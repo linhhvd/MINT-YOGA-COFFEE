@@ -379,7 +379,13 @@ const ESSAY_SECTION = {
 };
 
 const TXT_IMAGE_EXT = /\.(jpe?g|png|gif)$/i;
+/** Ảnh hoạt động (Về chúng tôi): ảnh + mp4. */
+const ACTIVITY_MEDIA_EXT = /\.(jpe?g|png|gif|mp4)$/i;
 const TXT_IMAGE_MAX = 5;
+
+function isActivityVideo(name) {
+  return /\.mp4$/i.test(name || "");
+}
 
 function parseCsv(text) {
   const rows = [];
@@ -1782,8 +1788,6 @@ async function loadTxtSection(section) {
 /* ——— Ảnh hoạt động (trong Về chúng tôi) ——— */
 
 const ACTIVITY_DIR = "data/ảnh hoạt động";
-const ACTIVITY_API =
-  `https://api.github.com/repos/${TXT_REPO}/contents/data/${encodeURIComponent("ảnh hoạt động")}?ref=main`;
 const ACTIVITY_ROTATE_MS = 15000;
 
 function layoutTier() {
@@ -1814,31 +1818,15 @@ function shuffleCopy(list) {
   return arr;
 }
 
+/** Chỉ đọc `_list.txt` (giống thông báo/bài viết dùng list, không GitHub API). */
 async function listActivityImageNames() {
-  try {
-    const response = await fetch(ACTIVITY_API, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (response.ok) {
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        const names = data
-          .filter((item) => item && item.type === "file" && typeof item.name === "string")
-          .map((item) => item.name)
-          .filter((name) => TXT_IMAGE_EXT.test(name));
-        if (names.length) return names;
-      }
-    }
-  } catch (error) {
-    /* fallback */
-  }
   const response = await fetch(`${encodeURI(`${ACTIVITY_DIR}/_list.txt`)}?t=${Date.now()}`);
   if (!response.ok) throw new Error(String(response.status));
   return (await response.text())
     .replace(/^\uFEFF/, "")
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((name) => name && name !== "_list.txt" && TXT_IMAGE_EXT.test(name));
+    .filter((name) => name && name !== "_list.txt" && ACTIVITY_MEDIA_EXT.test(name));
 }
 
 function paintActivityCard(names) {
@@ -1854,11 +1842,24 @@ function paintActivityCard(names) {
   picks.forEach((name) => {
     const cell = document.createElement("span");
     cell.className = "activity-card__cell";
-    const img = document.createElement("img");
-    img.src = `${assetUrl(ACTIVITY_DIR, name)}?t=${Date.now()}`;
-    img.alt = "";
-    img.loading = "lazy";
-    cell.append(img);
+    const src = `${assetUrl(ACTIVITY_DIR, name)}?t=${Date.now()}`;
+    if (isActivityVideo(name)) {
+      cell.classList.add("activity-card__cell--video");
+      const video = document.createElement("video");
+      video.src = src;
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      video.preload = "metadata";
+      video.setAttribute("aria-hidden", "true");
+      cell.append(video);
+    } else {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      img.loading = "lazy";
+      cell.append(img);
+    }
     state.grid.append(cell);
   });
 }
@@ -1878,14 +1879,43 @@ function placeActivityOverlay() {
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
 }
 
+function pauseActivityOverlayVideo() {
+  const state = activityState;
+  if (!state || !state.video) return;
+  try {
+    state.video.pause();
+  } catch (error) {
+    /* ignore */
+  }
+}
+
 function showActivitySlide(index) {
   const state = activityState;
   if (!state || !state.allNames.length) return;
   const total = state.allNames.length;
   state.index = ((index % total) + total) % total;
   const name = state.allNames[state.index];
-  state.img.src = `${assetUrl(ACTIVITY_DIR, name)}?t=${Date.now()}`;
-  state.img.alt = `Ảnh hoạt động ${state.index + 1} / ${total}`;
+  const src = `${assetUrl(ACTIVITY_DIR, name)}?t=${Date.now()}`;
+  const label = `Hoạt động ${state.index + 1} / ${total}`;
+  pauseActivityOverlayVideo();
+  if (isActivityVideo(name)) {
+    state.img.hidden = true;
+    state.img.removeAttribute("src");
+    state.video.hidden = false;
+    state.video.src = src;
+    state.video.setAttribute("aria-label", label);
+    try {
+      state.video.load();
+    } catch (error) {
+      /* ignore */
+    }
+  } else {
+    state.video.hidden = true;
+    state.video.removeAttribute("src");
+    state.img.hidden = false;
+    state.img.src = src;
+    state.img.alt = label;
+  }
   if (state.counter) state.counter.textContent = `${state.index + 1} / ${total}`;
 }
 
@@ -1956,6 +1986,7 @@ function ensureActivityOverlay() {
       <button class="activity-overlay__nav activity-overlay__nav--prev" type="button" aria-label="Ảnh trước"></button>
       <div class="activity-overlay__stage">
         <img class="activity-overlay__img" alt="" draggable="false">
+        <video class="activity-overlay__video" controls playsinline preload="metadata" hidden></video>
       </div>
       <button class="activity-overlay__nav activity-overlay__nav--next" type="button" aria-label="Ảnh sau"></button>
       <p class="activity-overlay__counter" aria-live="polite"></p>
@@ -1988,10 +2019,15 @@ function ensureActivityOverlay() {
   const stage = overlay.querySelector(".activity-overlay__stage");
   bindActivitySwipe(stage);
 
+  const video = overlay.querySelector(".activity-overlay__video");
+  // Giữ nút điều khiển video; không để swipe stage nuốt chạm.
+  video.addEventListener("pointerdown", (event) => event.stopPropagation());
+
   if (!activityState) activityState = {};
   Object.assign(activityState, {
     overlay,
     img: overlay.querySelector(".activity-overlay__img"),
+    video,
     counter: overlay.querySelector(".activity-overlay__counter"),
     onKey,
     index: 0,
@@ -2016,6 +2052,15 @@ function openActivityOverlay() {
 function closeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
+  pauseActivityOverlayVideo();
+  if (state.video) {
+    state.video.removeAttribute("src");
+    try {
+      state.video.load();
+    } catch (error) {
+      /* ignore */
+    }
+  }
   state.overlay.hidden = true;
   document.body.classList.remove("is-activity-open");
   document.removeEventListener("keydown", state.onKey);
