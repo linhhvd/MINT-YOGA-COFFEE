@@ -2319,12 +2319,35 @@ body.is-event-open {
   height: 100%;
 }
 
-.activity-card__cell img {
+.activity-card__cell img,
+.activity-card__cell video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
+  pointer-events: none;
+}
+
+.activity-card__cell--video {
+  position: relative;
+}
+
+.activity-card__cell--video::after {
+  content: "";
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: rgba(16, 28, 26, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 252, 247, 0.35);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23fffcf7' d='M4 2.5v7l6-3.5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 55% 50%;
+  background-size: 0.55rem;
+  pointer-events: none;
 }
 
 .lich-status,
@@ -3093,15 +3116,29 @@ body.is-activity-open {
   padding: 2.6rem 0.5rem 0.5rem;
 }
 
-.activity-overlay__img {
+.activity-overlay__img,
+.activity-overlay__video {
   display: block;
   max-width: 100%;
   max-height: 100%;
   width: auto;
   height: auto;
   object-fit: contain;
-  pointer-events: none;
   -webkit-user-drag: none;
+}
+
+.activity-overlay__img {
+  pointer-events: none;
+}
+
+.activity-overlay__video {
+  pointer-events: auto;
+  background: #000;
+}
+
+.activity-overlay__video[hidden],
+.activity-overlay__img[hidden] {
+  display: none !important;
 }
 
 /* Nút duyệt: mặc định chỉ mũi tên; hover mới hiện vòng tròn. */

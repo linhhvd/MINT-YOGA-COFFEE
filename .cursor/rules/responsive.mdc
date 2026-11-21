@@ -21,7 +21,7 @@ Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh
 - **Bài viết:** hẹp 1 / TB 2 / rộng 3 cột; band = hàng + ⅓ card (trần 3+⅓); chữ ngoài band. Overlay giữ nguyên.
 - **Lịch:** hẹp+TB xếp từng ngày; rộng bảng tuần như hiện tại.
 - **Chat / liên lạc (band thu):** mọi màn cùng cao; 6 nút 2 mép như TB; bot + label căn giữa dọc. Band nở giữ như hiện tại.
-- **Về chúng tôi:** bỏ mục Hoạt động riêng. Hẹp+TB 1 cột (thư → video → card ảnh). Rộng 2 cột (trái thư; phải video + card ảnh). Ảnh trong `data/ảnh hoạt động`. Card thumbnail random, đổi mỗi 15s (4 / 8 / 12). Overlay xem hết ảnh; đứng/ngang theo **chiều cao vs rộng cửa sổ trang**.
+- **Về chúng tôi:** bỏ mục Hoạt động riêng. Hẹp+TB 1 cột (thư → video → card ảnh). Rộng 2 cột (trái thư; phải video + card ảnh). Media trong `data/ảnh hoạt động` (jpg/png/gif/mp4). Card thumbnail random, đổi mỗi 15s (4 / 8 / 12). Overlay xem hết ảnh/video; đứng/ngang theo **chiều cao vs rộng cửa sổ trang**.
 
 ## Kiểm tra
 
