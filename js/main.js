@@ -1788,8 +1788,6 @@ async function loadTxtSection(section) {
 /* ——— Ảnh hoạt động (trong Về chúng tôi) ——— */
 
 const ACTIVITY_DIR = "data/ảnh hoạt động";
-const ACTIVITY_API =
-  `https://api.github.com/repos/${TXT_REPO}/contents/data/${encodeURIComponent("ảnh hoạt động")}?ref=main`;
 const ACTIVITY_ROTATE_MS = 15000;
 
 function layoutTier() {
@@ -1820,24 +1818,8 @@ function shuffleCopy(list) {
   return arr;
 }
 
+/** Chỉ đọc `_list.txt` (giống thông báo/bài viết dùng list, không GitHub API). */
 async function listActivityImageNames() {
-  try {
-    const response = await fetch(ACTIVITY_API, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (response.ok) {
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        const names = data
-          .filter((item) => item && item.type === "file" && typeof item.name === "string")
-          .map((item) => item.name)
-          .filter((name) => ACTIVITY_MEDIA_EXT.test(name));
-        if (names.length) return names;
-      }
-    }
-  } catch (error) {
-    /* fallback */
-  }
   const response = await fetch(`${encodeURI(`${ACTIVITY_DIR}/_list.txt`)}?t=${Date.now()}`);
   if (!response.ok) throw new Error(String(response.status));
   return (await response.text())
