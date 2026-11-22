@@ -2,8 +2,9 @@
 
 ## Đang làm
 
-- [ ] Lề hai bên lệch/phình ngang (iOS + rail) — overflow-x hidden + wrap ≤1023 = 1rem
-- [x] Ảnh hoạt động scroll-chain JS (#135 merged)
+- [x] Ảnh hoạt động: TB+rộng cuộn dọc như hẹp, bỏ JS scroll-chain
+- [x] Lề hai bên lệch/phình ngang (#136 merged)
+- [x] Ảnh hoạt động scroll-chain JS (#135) — đã gỡ (rail dọc mọi case)
 - [x] Overscroll: ảnh hoạt động nối scroll trang (#134 merged)
 - [x] Về chúng tôi: card theo năm (2023–2026), 2 card + scroll (#133 merged)
 - [x] Về chúng tôi / ảnh hoạt động: mp4 + chỉ `_list.txt` (#131 merged)
