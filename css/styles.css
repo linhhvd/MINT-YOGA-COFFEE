@@ -2308,7 +2308,6 @@ body.is-event-open {
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: auto;
-    touch-action: pan-x;
   }
 }
 

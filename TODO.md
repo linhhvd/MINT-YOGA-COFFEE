@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Overscroll: ảnh hoạt động nối scroll trang (bỏ contain); bài viết/tin pan-y
+- [ ] Ảnh hoạt động vẫn kẹt overscroll — JS scroll-chain touchmove → window.scrollBy
+- [x] Overscroll: ảnh hoạt động nối scroll trang (#134 merged)
 - [x] Về chúng tôi: card theo năm (2023–2026), 2 card + scroll (#133 merged)
 - [x] Về chúng tôi / ảnh hoạt động: mp4 + chỉ `_list.txt` (#131 merged)
 - [x] Mint bot: đưa BÂY GIỜ (VN) vào prompt (#130 merged) — còn dán `bot/Code.gs` mới + Deploy lại web app

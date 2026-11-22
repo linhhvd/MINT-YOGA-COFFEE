@@ -2091,6 +2091,72 @@ function closeActivityOverlay() {
   window.scrollTo(0, state.returnScroll || 0);
 }
 
+/**
+ * iOS/Safari thường kẹt ở scroller con: hết mép không nhả ra trang.
+ * Khi vuốt vượt biên (hoặc scroller không cuộn được theo trục đó) → cuộn window.
+ */
+function bindScrollChainToPage(el) {
+  if (!el || el.dataset.scrollChain === "1") return;
+  el.dataset.scrollChain = "1";
+  let lastY = 0;
+  let lastX = 0;
+  let tracking = false;
+
+  el.addEventListener(
+    "touchstart",
+    (event) => {
+      if (!event.touches.length) return;
+      tracking = true;
+      lastY = event.touches[0].clientY;
+      lastX = event.touches[0].clientX;
+    },
+    { passive: true }
+  );
+
+  el.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!tracking || !event.touches.length) return;
+      const y = event.touches[0].clientY;
+      const x = event.touches[0].clientX;
+      const dy = lastY - y;
+      const dx = lastX - x;
+      lastY = y;
+      lastX = x;
+      if (!dy && !dx) return;
+
+      const style = window.getComputedStyle(el);
+      const overflowY = style.overflowY;
+      const canY = overflowY === "auto" || overflowY === "scroll";
+      const maxY = Math.max(0, el.scrollHeight - el.clientHeight);
+      const vertical = Math.abs(dy) >= Math.abs(dx);
+
+      if (!vertical) return;
+
+      // Không cuộn dọc được (vd. rail ngang TB+rộng) → luôn đưa cử chỉ dọc cho trang.
+      if (!canY || maxY <= 1) {
+        window.scrollBy(0, dy);
+        event.preventDefault();
+        return;
+      }
+
+      const atTop = el.scrollTop <= 0;
+      const atBottom = el.scrollTop >= maxY - 1;
+      if ((atTop && dy < 0) || (atBottom && dy > 0)) {
+        window.scrollBy(0, dy);
+        event.preventDefault();
+      }
+    },
+    { passive: false }
+  );
+
+  const end = () => {
+    tracking = false;
+  };
+  el.addEventListener("touchend", end, { passive: true });
+  el.addEventListener("touchcancel", end, { passive: true });
+}
+
 async function initActivityGallery() {
   const rail = document.querySelector("#activity-rail");
   if (!rail) return;
@@ -2152,6 +2218,7 @@ async function initActivityGallery() {
   });
 
   activityState.rotateTimer = window.setInterval(rotateActivityThumbs, ACTIVITY_ROTATE_MS);
+  bindScrollChainToPage(rail);
 
   if (header) {
     header.addEventListener("click", () => {
