@@ -2002,6 +2002,7 @@ function ensureActivityOverlay() {
   overlay.innerHTML = `
     <div class="activity-overlay__scrim" data-activity-close="1"></div>
     <div class="activity-overlay__panel" role="dialog" aria-modal="true" aria-label="Ảnh hoạt động">
+      <p class="activity-overlay__year" aria-hidden="true"></p>
       <button class="activity-overlay__close" type="button" aria-label="Đóng ảnh hoạt động" data-activity-close="1"></button>
       <button class="activity-overlay__nav activity-overlay__nav--prev" type="button" aria-label="Ảnh trước"></button>
       <div class="activity-overlay__stage">
@@ -2049,6 +2050,7 @@ function ensureActivityOverlay() {
     img: overlay.querySelector(".activity-overlay__img"),
     video,
     counter: overlay.querySelector(".activity-overlay__counter"),
+    yearLabel: overlay.querySelector(".activity-overlay__year"),
     onKey,
     index: 0,
     returnScroll: 0,
@@ -2062,6 +2064,7 @@ function openActivityOverlay(year) {
   const media = entry && entry.media && entry.media.length ? entry.media : [];
   if (!media.length) return;
   state.overlayMedia = media.map((name) => ({ year, name }));
+  if (state.yearLabel) state.yearLabel.textContent = year;
   state.returnScroll = window.scrollY || 0;
   state.overlay.hidden = false;
   document.body.classList.add("is-activity-open");
