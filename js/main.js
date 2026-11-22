@@ -1267,8 +1267,11 @@ function fitEssayExcerptClamp(excerptEl) {
   if (avail <= 0) return;
 
   const lines = Math.max(1, Math.floor((avail - 0.5) / lineHeight));
+  const fullLinesH = lines * lineHeight;
+  const leftover = Math.max(0, avail - fullLinesH);
+  // Khoảng trống dưới chữ ≈ ½ phần lẻ dòng (phần còn lại overflow:hidden).
   // -1px tránh anti-alias / subpixel lộ mép dòng dưới.
-  const clipH = Math.max(1, Math.floor(lines * lineHeight) - 1);
+  const clipH = Math.max(1, Math.floor(fullLinesH + leftover / 2) - 1);
   excerptEl.style.height = `${clipH}px`;
   excerptEl.style.maxHeight = `${clipH}px`;
 
