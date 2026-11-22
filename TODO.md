@@ -3,6 +3,7 @@
 ## Đang làm
 
 - [x] Safe-area: Edge ngang né tai thỏ như Safari (viewport-fit=cover)
+- [x] Ảnh hoạt động: rail cao theo số năm, trần 3 card
 - [x] Ảnh hoạt động: rail tối đa 3 card năm
 - [x] Ảnh hoạt động: sửa gap 0→0rem (calc hỏng → mất scroll 2 card)
 - [x] Bài viết card: ảnh ngang 65/35 (đứng giữ 50/50)
