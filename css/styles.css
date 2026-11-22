@@ -2324,6 +2324,11 @@ body.is-event-open {
 @media (min-width: 1024px) {
   .studio__panel {
     gap: 1rem;
+    font-size: 1.125rem; /* hẹp/TB giữ body 1.05rem */
+  }
+
+  .studio__panel p {
+    font-size: inherit;
   }
 
   .studio__media {
