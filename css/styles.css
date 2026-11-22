@@ -2395,8 +2395,9 @@ body.is-event-open {
   max-height: var(--studio-card-h);
   margin: 0;
   padding: 0.45rem;
-  border: 1px solid var(--line);
-  border-radius: 1.2rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
   background: var(--paper);
   cursor: pointer;
   overflow: hidden;
