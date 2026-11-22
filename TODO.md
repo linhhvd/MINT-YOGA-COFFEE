@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Thông báo lead: bỏ viền mint mọi màn
 - [x] Thanh scroll con màu mint; thanh trang giữ mặc định
 - [x] Ảnh hoạt động: TB+rộng cuộn dọc như hẹp, bỏ JS scroll-chain
 - [x] Lề hai bên lệch/phình ngang (#136 merged)
@@ -20,7 +21,7 @@
 - [x] Liên lạc: band thu thống nhất mọi màn (cao TB, nút 2 mép, bot giữa dọc)
 - [x] Bài viết: thêm 10 bài mẫu layout (04–13) — có thể xóa sau khi check
 - [x] Về chúng tôi: thư/video/ảnh cao +¼ mọi case
-- [x] Thông báo: viền mint lead mọi màn; đáy section còn ½ như bài viết
+- [x] Thông báo: đáy section còn ½ như bài viết (viền mint lead đã bỏ)
 - [x] Thông báo TB+rộng: cửa sổ phải = đúng cao card trái
 - [x] Thông báo: band/xem cũ như bài viết (chữ ngoài, peek ⅓, nhét/lấy)
 - [x] Bài viết: khoảng chữ “Xem cũ…” → đáy section còn ½ (2.25rem)

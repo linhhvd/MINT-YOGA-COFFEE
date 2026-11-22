@@ -2512,11 +2512,6 @@ body.is-event-open {
   min-width: 0;
 }
 
-/* Tin mới nhất: viền mint mọi màn. */
-.news__band > .card--lead {
-  border: 2px solid #2dd4bf;
-}
-
 .news__rest {
   display: grid;
   gap: 0.8rem;
