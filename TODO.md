@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [ ] Thanh scroll con màu mint; thanh trang giữ mặc định
 - [x] Ảnh hoạt động: TB+rộng cuộn dọc như hẹp, bỏ JS scroll-chain
 - [x] Lề hai bên lệch/phình ngang (#136 merged)
 - [x] Ảnh hoạt động scroll-chain JS (#135) — đã gỡ (rail dọc mọi case)
