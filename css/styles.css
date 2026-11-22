@@ -2192,7 +2192,7 @@ body.is-event-open {
 .studio {
   /* Hẹp: thư/band cao cố định rem + thư cuộn trong panel.
      TB+rộng: thư (và band) cao theo nội dung — đủ chứa, không cắt.
-     Rail 2 card xếp dọc + cuộn dọc. */
+     Rail tối đa ≈ 3.5 card xếp dọc + cuộn dọc. */
   --studio-video-h: 16.875rem;
   --studio-card-h: 16.875rem;
   --studio-media-gap: 1rem;
@@ -2201,7 +2201,7 @@ body.is-event-open {
   --studio-grid-gap: 1.2rem;
   --studio-letter-h: 30rem;
   --studio-activity-h: calc(
-    2 * var(--studio-card-h) + var(--studio-rail-gap)
+    3.5 * var(--studio-card-h) + var(--studio-rail-gap)
   );
   --studio-band-h: calc(
     var(--studio-letter-h) + var(--studio-grid-gap) + var(--studio-video-h) + var(--studio-media-gap) +
@@ -2250,7 +2250,7 @@ body.is-event-open {
     --studio-video-h: 17.5rem;
     --studio-card-h: 20rem;
     --studio-activity-h: calc(
-      2 * var(--studio-card-h) + var(--studio-rail-gap)
+      3.5 * var(--studio-card-h) + var(--studio-rail-gap)
     );
     --studio-letter-h: auto;
     --studio-band-h: auto;
@@ -2387,7 +2387,7 @@ body.is-event-open {
   }
 }
 
-/* Rail: mọi case xếp dọc + scroll dọc. Viewport ≈ 2 card.
+/* Rail: mọi case xếp dọc + scroll dọc. Viewport ≈ 3.5 card.
    overscroll auto — hết mép thì trình duyệt nối scroll trang (như thông báo). */
 .activity-rail {
   box-sizing: border-box;
