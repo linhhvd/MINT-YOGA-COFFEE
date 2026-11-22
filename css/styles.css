@@ -17,6 +17,11 @@
   /* Thanh scroll con (band/rail/panel) — mint; trang (html/body) giữ mặc định OS. */
   --scrollbar-child: rgba(13, 148, 136, 0.55);
   --scrollbar-child-on-dark: rgba(183, 228, 218, 0.55);
+  /* Tai thỏ / home indicator — Edge ngang: né notch như Safari (inset 0 → không đổi). */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }
 
 *,
@@ -46,6 +51,10 @@ body {
   line-height: 1.7;
   overflow-x: hidden;
   max-width: 100%;
+  /* Nội dung + scroll con cùng né tai thỏ (tránh Edge tràn notch còn thanh mint thụt đè chữ). */
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+  padding-bottom: var(--safe-bottom);
 }
 
 img,
@@ -87,10 +96,12 @@ h3 {
 .site-header {
   position: fixed;
   top: 0;
-  left: 0;
-  right: 0;
+  left: var(--safe-left);
+  right: var(--safe-right);
   z-index: 10;
-  height: var(--header);
+  box-sizing: border-box;
+  height: calc(var(--header) + var(--safe-top));
+  padding-top: var(--safe-top);
   display: flex;
   align-items: center;
   background: transparent;
@@ -111,7 +122,7 @@ h3 {
 .site-header.is-compact,
 .site-header.is-slogan-docked {
   /* Header trắng (rộng): cao 90% lần trước (3.584 → 3.226). */
-  height: 3.226rem;
+  height: calc(3.226rem + var(--safe-top));
   background: #ffffff;
   color: var(--ink);
   border-bottom-color: var(--line);
@@ -1888,11 +1899,14 @@ body.is-event-open {
   /* Khớp header trắng rộng (3.226rem). */
   height: 3.226rem;
   padding: 0;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   background: #ffffff;
   color: var(--muted);
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
+  box-sizing: border-box;
 }
 
 .site-footer .wrap {
