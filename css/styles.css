@@ -881,6 +881,8 @@ h3 {
   max-height: var(--essay-band-max);
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
   scrollbar-width: thin;
   scrollbar-color: rgba(17, 94, 89, 0.35) transparent;
 }
@@ -2090,6 +2092,8 @@ body.is-event-open {
     max-height: calc(var(--news-col-h) + var(--news-peek));
     overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior-y: auto;
+    touch-action: pan-y;
     align-content: start;
     scrollbar-width: thin;
     scrollbar-color: rgba(17, 94, 89, 0.35) transparent;
@@ -2280,7 +2284,9 @@ body.is-event-open {
   }
 }
 
-/* Rail: hẹp xếp dọc + scroll; TB+rộng xếp ngang + scroll. Viewport ≈ 2 card. */
+/* Rail: hẹp xếp dọc + scroll; TB+rộng xếp ngang + scroll. Viewport ≈ 2 card.
+   Không contain — hết mép thì nối scroll trang (giống thông báo).
+   TB+rộng: pan-x để vuốt dọc trên rail vẫn cuộn trang. */
 .activity-rail {
   box-sizing: border-box;
   display: flex;
@@ -2292,7 +2298,7 @@ body.is-event-open {
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -2301,6 +2307,8 @@ body.is-event-open {
     flex-direction: row;
     overflow-x: auto;
     overflow-y: hidden;
+    overscroll-behavior-x: auto;
+    touch-action: pan-x;
   }
 }
 
@@ -2585,6 +2593,8 @@ body.is-event-open {
     max-height: var(--news-col-h);
     overflow-x: hidden;
     overflow-y: auto;
+    overscroll-behavior-y: auto;
+    touch-action: pan-y;
     align-content: start;
     scrollbar-width: thin;
     scrollbar-color: rgba(17, 94, 89, 0.35) transparent;

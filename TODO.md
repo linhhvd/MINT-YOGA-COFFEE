@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Về chúng tôi: card theo năm (2023–2026), 2 card hiện + scroll; TB+rộng nửa thumb ngang
+- [ ] Overscroll: ảnh hoạt động nối scroll trang (bỏ contain); bài viết/tin pan-y
+- [x] Về chúng tôi: card theo năm (2023–2026), 2 card + scroll (#133 merged)
 - [x] Về chúng tôi / ảnh hoạt động: mp4 + chỉ `_list.txt` (#131 merged)
 - [x] Mint bot: đưa BÂY GIỜ (VN) vào prompt (#130 merged) — còn dán `bot/Code.gs` mới + Deploy lại web app
 - [x] Messenger iOS: m.me mở Safari — #129 merged (fb-messenger://user-thread/…)
