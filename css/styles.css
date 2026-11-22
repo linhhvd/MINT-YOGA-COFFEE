@@ -54,10 +54,6 @@ body {
   line-height: 1.7;
   overflow-x: hidden;
   max-width: 100%;
-  /* Nội dung + scroll con cùng né tai thỏ (tránh Edge tràn notch còn thanh mint thụt đè chữ). */
-  padding-left: var(--safe-left);
-  padding-right: var(--safe-right);
-  padding-bottom: var(--safe-bottom);
 }
 
 img,
@@ -291,7 +287,8 @@ h3 {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: calc(var(--header) + 1.5rem) 0 2.8rem;
+  /* Ảnh full-bleed (kể cả tai thỏ); chữ né qua .hero__copy. */
+  padding: calc(var(--header) + var(--safe-top) + 1.5rem) 0 2.8rem;
   overflow: hidden;
 }
 
@@ -431,7 +428,9 @@ h3 {
 }
 
 .section {
-  padding: 4.5rem 0;
+  /* Pad trái/phải = safe-area: nền band tô vào tai thỏ, chữ/scroll né. */
+  padding: 4.5rem var(--safe-right) 4.5rem var(--safe-left);
+  box-sizing: border-box;
 }
 
 /* Bài viết / Thông báo: đáy dưới dòng “Xem … cũ…” còn ½ padding section. */
@@ -1902,11 +1901,9 @@ body.is-event-open {
 }
 
 .site-footer {
-  /* Khớp header trắng rộng (3.226rem). */
-  height: 3.226rem;
-  padding: 0;
-  padding-left: var(--safe-left);
-  padding-right: var(--safe-right);
+  /* Khớp header trắng rộng (3.226rem); nền trắng tràn safe-area đáy/hai bên. */
+  height: calc(3.226rem + var(--safe-bottom));
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
   background: #ffffff;
   color: var(--muted);
   border-top: 1px solid var(--line);
@@ -1960,12 +1957,15 @@ body.is-event-open {
 .hero__copy {
   position: relative;
   z-index: 1;
+  box-sizing: border-box;
   padding-bottom: 0.4rem;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   gap: 1rem;
-  min-height: calc(100vh - var(--header) - 2.4rem);
+  min-height: calc(100vh - var(--header) - var(--safe-top) - 2.4rem);
 }
 
 .hero__slogan {
@@ -2017,7 +2017,7 @@ body.is-event-open {
 
   .hero {
     min-height: 100svh;
-    padding-top: calc(var(--header) + 0.2rem);
+    padding-top: calc(var(--header) + var(--safe-top) + 0.2rem);
     padding-bottom: 2.2rem;
   }
 
@@ -2712,7 +2712,7 @@ body.is-event-open {
 .contact-band {
   box-sizing: border-box;
   height: calc(20.45rem * 0.75);
-  padding: 1.75rem 0;
+  padding: 1.75rem var(--safe-right) 1.75rem var(--safe-left);
   display: flex;
   flex-direction: column;
   background: #143833;
@@ -2724,7 +2724,7 @@ body.is-event-open {
    Padding trên/dưới bằng nhau; JS đặt lề trái/phải ô chat = 1/2 lề đứng. */
 .contact-band.is-tall {
   height: var(--band-tall-h, calc(100svh - 3.226rem));
-  padding: 1.5rem 0;
+  padding: 1.5rem var(--safe-right) 1.5rem var(--safe-left);
 }
 
 .contact-band.is-tall .icon-btn {
