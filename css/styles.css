@@ -2644,26 +2644,28 @@ body.is-event-open {
   outline-offset: 3px;
 }
 
-/* TB + rộng: lead trái cao theo nội dung (min ≈ 3.5 card đóng); cửa sổ phải = cao lead. */
+/* TB + rộng: lead trái cao theo nội dung (min ≈ 3.5 card đóng), không phụ thuộc
+   số card phải; cửa sổ phải absolute bám cao lead. */
 @media (min-width: 391px) {
   .news {
     --news-lead-line: calc(1.05rem * 1.7);
     --news-lead-chrome: 5.75rem;
     --news-col-min: calc(3.5 * var(--news-card-closed));
+    --news-col-gap: 1rem;
   }
 
   .news__band {
-    grid-template-columns: 1fr 1fr;
-    align-items: stretch;
+    position: relative;
+    display: block;
+    min-height: var(--news-col-min);
   }
 
   .news__band > .card--lead {
-    align-self: stretch;
-    width: 100%;
-    min-width: 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
+    width: calc((100% - var(--news-col-gap)) / 2);
+    min-width: 0;
     height: auto;
     min-height: var(--news-col-min);
     max-height: none;
@@ -2687,11 +2689,14 @@ body.is-event-open {
   }
 
   .news__rest {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
     box-sizing: border-box;
-    height: auto;
-    max-height: none;
+    width: calc((100% - var(--news-col-gap)) / 2);
+    min-width: 0;
     min-height: 0;
-    align-self: stretch;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: auto;
