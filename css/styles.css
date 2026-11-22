@@ -2118,34 +2118,20 @@ body.is-event-open {
     grid-template-columns: 1fr;
   }
 
-  /* Thông báo hẹp: cửa sổ ≈ 15 dòng + lộ ⅓ thẻ đóng; chữ xem cũ ngoài band.
-     Mọi card mở body tối đa 15 dòng (không tách lead/rest). */
+  /* Thông báo hẹp: band cao theo nội dung đang hiện + 2.5 card đóng;
+     chữ xem cũ ngoài band. Mọi card mở body tối đa 15 dòng. */
   .news {
     --news-lead-line: calc(1.05rem * 1.7);
-    --news-lead-chrome: 5.75rem;
-    --news-col-h: calc(var(--news-lead-line) * 15 + var(--news-lead-chrome));
   }
 
   .news__band {
     box-sizing: border-box;
-    height: calc(var(--news-col-h) + var(--news-peek));
-    max-height: calc(var(--news-col-h) + var(--news-peek));
+    height: auto;
+    max-height: none;
+    padding-bottom: calc(2.5 * var(--news-card-closed));
     overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior-y: auto;
-    touch-action: pan-y;
+    overflow-y: visible;
     align-content: start;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-child) transparent;
-  }
-
-  .news__band::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  .news__band::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-child);
-    border-radius: 999px;
   }
 
   .news .card .card__body {
