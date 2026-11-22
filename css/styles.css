@@ -1754,6 +1754,8 @@ body.is-event-open {
 
 .icon-btn--youtube {
   background-image: url("../img/icon-youtube.png");
+  /* Logo YT ngang (~264×186); không ép 82%×82% (méo). Hở mép vòng. */
+  background-size: 68% auto;
 }
 
 .icon-btn--map {
