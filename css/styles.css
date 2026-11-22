@@ -871,8 +871,8 @@ h3 {
 
 .essays {
   --essay-card-h: 22rem;
-  /* Hàng: khoảng hở đứng giữa card (không dính đôi viền). Cột: chỉ thở, không ngăn. */
-  --essay-gap: 0.85rem;
+  /* Hàng: không hở đứng giữa card. Cột: chỉ thở ngang, không ngăn. */
+  --essay-gap: 0;
   --essay-col-gap: 1.25rem;
   --essay-peek: calc(var(--essay-card-h) / 3);
   --essay-rows: 1;
@@ -2185,7 +2185,7 @@ body.is-event-open {
   --studio-video-h: 16.875rem;
   --studio-card-h: 16.875rem;
   --studio-media-gap: 1rem;
-  --studio-rail-gap: 0.5rem;
+  --studio-rail-gap: 0;
   --studio-grid-gap: 1.2rem;
   --studio-letter-h: 30rem;
   --studio-activity-h: calc(

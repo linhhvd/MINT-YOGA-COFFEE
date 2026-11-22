@@ -3,6 +3,7 @@
 ## Đang làm
 
 - [x] Safe-area: Edge ngang né tai thỏ như Safari (viewport-fit=cover)
+- [x] Bài viết + ảnh hoạt động: hở đứng giữa card = 0 (ngang giữ)
 - [x] Bài viết card: giảm hở đáy còn ½ (pad + phần lẻ dòng)
 - [x] Bài viết card: ảnh/text 50/50, ảnh cover crop
 - [x] Bài viết card: phẳng, viền trên/dưới, không ngăn cột
