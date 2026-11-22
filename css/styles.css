@@ -2273,7 +2273,7 @@ body.is-event-open {
 .studio__portrait {
   float: right;
   display: block;
-  width: 6.75rem;
+  width: 8.1rem;
   height: auto;
   aspect-ratio: 360 / 477;
   object-fit: cover;
@@ -2287,14 +2287,14 @@ body.is-event-open {
 
 @media (min-width: 391px) {
   .studio__portrait {
-    width: 8.25rem;
+    width: 9.9rem;
     margin: 0 0 0.85rem 1rem;
   }
 }
 
 @media (min-width: 1024px) {
   .studio__portrait {
-    width: 9.5rem;
+    width: 11.4rem;
     margin: 0 0 1rem 1.15rem;
   }
 }
