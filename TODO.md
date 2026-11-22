@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Bài viết card: phẳng, viền trên/dưới, không ngăn cột
 - [ ] Bài viết: mẫu ảnh đứng (14) — xóa sau khi check
 - [x] Nút YouTube: giữ tỉ lệ logo + hở mép vòng
 - [x] Ảnh hoạt động TB: 6 thumb/card như rộng
