@@ -2644,13 +2644,13 @@ body.is-event-open {
   outline-offset: 3px;
 }
 
-/* TB + rộng: lead trái cao theo nội dung (min ≈ 3.5 card đóng), không phụ thuộc
+/* TB + rộng: lead trái cao theo nội dung (min ≈ 4.5 card đóng), không phụ thuộc
    số card phải; cửa sổ phải absolute bám cao lead. */
 @media (min-width: 391px) {
   .news {
     --news-lead-line: calc(1.05rem * 1.7);
     --news-lead-chrome: 5.75rem;
-    --news-col-min: calc(3.5 * var(--news-card-closed));
+    --news-col-min: calc(4.5 * var(--news-card-closed));
     --news-col-gap: 1rem;
   }
 
