@@ -855,7 +855,9 @@ h3 {
 
 .essays {
   --essay-card-h: 22rem;
-  --essay-gap: 1rem;
+  /* Hàng: khoảng hở đứng giữa card (không dính đôi viền). Cột: chỉ thở, không ngăn. */
+  --essay-gap: 0.85rem;
+  --essay-col-gap: 1.25rem;
   --essay-peek: calc(var(--essay-card-h) / 3);
   --essay-rows: 1;
   /* Trần: 3 hàng + 2 gap + ⅓ card. */
@@ -881,7 +883,8 @@ h3 {
   );
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--essay-gap);
+  row-gap: var(--essay-gap);
+  column-gap: var(--essay-col-gap);
   align-content: start;
   align-items: stretch;
   box-sizing: border-box;
@@ -904,13 +907,16 @@ h3 {
   border-radius: 999px;
 }
 
+/* Card phẳng: nền trong suốt (= nền band), chỉ viền trên/dưới, không bo góc. */
 .essay-card {
   box-sizing: border-box;
   height: var(--essay-card-h);
   margin: 0;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 1.1rem;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
   overflow: hidden;
   box-shadow: none;
 }
