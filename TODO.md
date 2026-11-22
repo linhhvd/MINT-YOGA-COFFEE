@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Ảnh hoạt động TB: 6 thumb/card như rộng
 - [x] Thư cô: chân dung góc phải + wrap chữ (JPG từ HEIC)
 - [x] Thông báo lead: bỏ viền mint mọi màn
 - [x] Thanh scroll con màu mint; thanh trang giữ mặc định

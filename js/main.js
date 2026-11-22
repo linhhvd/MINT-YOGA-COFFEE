@@ -1795,16 +1795,15 @@ function layoutTier() {
   return "medium";
 }
 
-/** Thumb / card: hẹp giữ 4; TB/rộng = nửa card cũ (8→4, 12→6). */
+/** Thumb / card: hẹp 4 (2×2); TB+rộng 6 (3×2). */
 function activityThumbCount(tier) {
   if (tier === "narrow") return 4;
-  if (tier === "wide") return 6;
-  return 4;
+  return 6;
 }
 
 function activityThumbGrid(tier) {
-  if (tier === "wide") return { cols: 3, rows: 2 };
-  return { cols: 2, rows: 2 };
+  if (tier === "narrow") return { cols: 2, rows: 2 };
+  return { cols: 3, rows: 2 };
 }
 
 function isPortraitWindow() {
