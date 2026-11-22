@@ -997,12 +997,12 @@ h3 {
   gap: 0.7rem;
 }
 
-/* Ảnh ngang: ảnh trên, chữ dưới; ảnh cao tối đa 1/2 card. */
+/* Ảnh ngang: ảnh trên, chữ dưới — mỗi bên 50% body. */
 .essay-card--landscape .essay-card__body {
   flex-direction: column;
 }
 
-/* Ảnh đứng: ảnh trái, chữ phải; ảnh rộng tối đa 1/2 card. */
+/* Ảnh đứng: ảnh trái, chữ phải — mỗi bên 50% body. */
 .essay-card--portrait .essay-card__body {
   flex-direction: row;
   align-items: stretch;
@@ -1012,7 +1012,7 @@ h3 {
   flex-direction: column;
 }
 
-/* Text chỉ chiếm phần còn lại sau ảnh; fill hết rồi mới cắt — không lấn ảnh. */
+/* Ảnh / text luôn 50/50 (có ảnh); text fill hết nửa mình rồi mới cắt. */
 .essay-card__copy {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
@@ -1037,49 +1037,35 @@ h3 {
   display: block;
 }
 
-/* Ảnh giữ phần riêng (không shrink vì text dài). */
 .essay-card__thumb {
   display: block;
   margin: 0;
   border-radius: 0.7rem;
   overflow: hidden;
   background: rgba(28, 44, 41, 0.04);
-  flex: 0 0 auto;
+  flex: 1 1 0;
+  align-self: stretch;
   min-height: 0;
   min-width: 0;
   line-height: 0;
+  position: relative;
 }
 
-/* Giữ tỉ lệ gốc; không crop/kéo. */
+/* Fill nửa ảnh; crop một chiều nếu cần. */
 .essay-card__thumb img {
+  position: absolute;
+  inset: 0;
   display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
-.essay-card--landscape .essay-card__thumb {
-  max-width: 100%;
-  max-height: 50%;
-  align-self: center;
-}
-
-.essay-card--landscape .essay-card__thumb img {
-  max-width: 100%;
-  max-height: calc((var(--essay-card-h) - 1.7rem) / 2);
-}
-
+.essay-card--landscape .essay-card__thumb,
 .essay-card--portrait .essay-card__thumb {
-  max-width: 50%;
-  max-height: 100%;
-  align-self: center;
-}
-
-.essay-card--portrait .essay-card__thumb img {
-  max-width: 100%;
-  max-height: 100%;
+  max-width: none;
+  max-height: none;
 }
 
 .essay-card__hit:focus-visible {
