@@ -1785,21 +1785,26 @@ async function loadTxtSection(section) {
   }
 }
 
-/* ——— Ảnh hoạt động (trong Về chúng tôi) ——— */
+/* ——— Ảnh hoạt động (trong Về chúng tôi): mỗi năm một card ——— */
 
 const ACTIVITY_DIR = "data/ảnh hoạt động";
 const ACTIVITY_ROTATE_MS = 15000;
-
 function layoutTier() {
   if (narrowLayout.matches) return "narrow";
   if (wideLayout.matches) return "wide";
   return "medium";
 }
 
+/** Thumb / card: hẹp giữ 4; TB/rộng = nửa card cũ (8→4, 12→6). */
 function activityThumbCount(tier) {
   if (tier === "narrow") return 4;
-  if (tier === "wide") return 12;
-  return 8;
+  if (tier === "wide") return 6;
+  return 4;
+}
+
+function activityThumbGrid(tier) {
+  if (tier === "wide") return { cols: 3, rows: 2 };
+  return { cols: 2, rows: 2 };
 }
 
 function isPortraitWindow() {
@@ -1818,31 +1823,45 @@ function shuffleCopy(list) {
   return arr;
 }
 
-/** Chỉ đọc `_list.txt` (giống thông báo/bài viết dùng list, không GitHub API). */
-async function listActivityImageNames() {
-  const response = await fetch(`${encodeURI(`${ACTIVITY_DIR}/_list.txt`)}?t=${Date.now()}`);
-  if (!response.ok) throw new Error(String(response.status));
-  return (await response.text())
+function parseActivityListText(text) {
+  return text
     .replace(/^\uFEFF/, "")
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((name) => name && name !== "_list.txt" && ACTIVITY_MEDIA_EXT.test(name));
+    .filter((name) => name && name !== "_list.txt");
 }
 
-function paintActivityCard(names) {
-  const state = activityState;
-  if (!state || !state.grid) return;
+/** Root `_list.txt`: mỗi dòng một folder năm (mới → cũ). */
+async function listActivityYears() {
+  const response = await fetch(`${encodeURI(`${ACTIVITY_DIR}/_list.txt`)}?t=${Date.now()}`);
+  if (!response.ok) throw new Error(String(response.status));
+  return parseActivityListText(await response.text()).filter((name) => /^\d{4}$/.test(name));
+}
+
+async function listActivityYearMedia(year) {
+  const response = await fetch(
+    `${encodeURI(`${ACTIVITY_DIR}/${year}/_list.txt`)}?t=${Date.now()}`
+  );
+  if (!response.ok) throw new Error(String(response.status));
+  return parseActivityListText(await response.text()).filter((name) => ACTIVITY_MEDIA_EXT.test(name));
+}
+
+function paintYearCardThumbs(cardEl, year, names) {
+  const grid = cardEl.querySelector(".activity-card__grid");
+  if (!grid) return;
   const tier = layoutTier();
   const count = activityThumbCount(tier);
+  const { cols, rows } = activityThumbGrid(tier);
   const picks = names.slice(0, Math.min(count, names.length));
-  state.card.dataset.tier = tier;
-  state.grid.style.setProperty("--activity-cols", tier === "wide" ? "4" : tier === "medium" ? "4" : "2");
-  state.grid.style.setProperty("--activity-rows", tier === "wide" ? "3" : tier === "medium" ? "2" : "2");
-  state.grid.replaceChildren();
+  cardEl.dataset.tier = tier;
+  grid.style.setProperty("--activity-cols", String(cols));
+  grid.style.setProperty("--activity-rows", String(rows));
+  grid.replaceChildren();
+  const dir = `${ACTIVITY_DIR}/${year}`;
   picks.forEach((name) => {
     const cell = document.createElement("span");
     cell.className = "activity-card__cell";
-    const src = `${assetUrl(ACTIVITY_DIR, name)}?t=${Date.now()}`;
+    const src = `${assetUrl(dir, name)}?t=${Date.now()}`;
     if (isActivityVideo(name)) {
       cell.classList.add("activity-card__cell--video");
       const video = document.createElement("video");
@@ -1860,15 +1879,17 @@ function paintActivityCard(names) {
       img.loading = "lazy";
       cell.append(img);
     }
-    state.grid.append(cell);
+    grid.append(cell);
   });
 }
 
 function rotateActivityThumbs() {
   const state = activityState;
-  if (!state || !state.allNames.length) return;
-  state.shown = shuffleCopy(state.allNames);
-  paintActivityCard(state.shown);
+  if (!state || !state.years || !state.years.length) return;
+  state.years.forEach((entry) => {
+    entry.shown = shuffleCopy(entry.media);
+    if (entry.card) paintYearCardThumbs(entry.card, entry.year, entry.shown);
+  });
 }
 
 function placeActivityOverlay() {
@@ -1891,14 +1912,14 @@ function pauseActivityOverlayVideo() {
 
 function showActivitySlide(index) {
   const state = activityState;
-  if (!state || !state.allNames.length) return;
-  const total = state.allNames.length;
+  if (!state || !state.overlayMedia || !state.overlayMedia.length) return;
+  const total = state.overlayMedia.length;
   state.index = ((index % total) + total) % total;
-  const name = state.allNames[state.index];
-  const src = `${assetUrl(ACTIVITY_DIR, name)}?t=${Date.now()}`;
-  const label = `Hoạt động ${state.index + 1} / ${total}`;
+  const item = state.overlayMedia[state.index];
+  const src = `${assetUrl(`${ACTIVITY_DIR}/${item.year}`, item.name)}?t=${Date.now()}`;
+  const label = `${item.year} · ${state.index + 1} / ${total}`;
   pauseActivityOverlayVideo();
-  if (isActivityVideo(name)) {
+  if (isActivityVideo(item.name)) {
     state.img.hidden = true;
     state.img.removeAttribute("src");
     state.video.hidden = false;
@@ -2036,9 +2057,12 @@ function ensureActivityOverlay() {
   return activityState;
 }
 
-function openActivityOverlay() {
+function openActivityOverlay(year) {
   const state = ensureActivityOverlay();
-  if (!state.allNames || !state.allNames.length) return;
+  const entry = (state.years || []).find((item) => item.year === year);
+  const media = entry && entry.media && entry.media.length ? entry.media : [];
+  if (!media.length) return;
+  state.overlayMedia = media.map((name) => ({ year, name }));
   state.returnScroll = window.scrollY || 0;
   state.overlay.hidden = false;
   document.body.classList.add("is-activity-open");
@@ -2068,33 +2092,66 @@ function closeActivityOverlay() {
 }
 
 async function initActivityGallery() {
-  const card = document.querySelector("#activity-card");
-  const grid = document.querySelector("#activity-card-grid");
-  if (!card || !grid) return;
+  const rail = document.querySelector("#activity-rail");
+  if (!rail) return;
 
   activityState = {
-    card,
-    grid,
-    allNames: [],
-    shown: [],
+    rail,
+    years: [],
+    overlayMedia: [],
     rotateTimer: 0,
   };
 
+  let yearIds = [];
   try {
-    activityState.allNames = await listActivityImageNames();
+    yearIds = await listActivityYears();
   } catch (error) {
-    card.hidden = true;
+    rail.hidden = true;
     return;
   }
-  if (!activityState.allNames.length) {
-    card.hidden = true;
+  if (!yearIds.length) {
+    rail.hidden = true;
     return;
   }
 
-  rotateActivityThumbs();
+  const loaded = await Promise.all(
+    yearIds.map(async (year) => {
+      try {
+        const media = await listActivityYearMedia(year);
+        return media.length ? { year, media } : null;
+      } catch (error) {
+        return null;
+      }
+    })
+  );
+
+  activityState.years = loaded.filter(Boolean);
+  if (!activityState.years.length) {
+    rail.hidden = true;
+    return;
+  }
+
+  rail.replaceChildren();
+  activityState.years.forEach((entry) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "activity-card";
+    card.dataset.year = entry.year;
+    card.setAttribute("aria-label", `Xem ảnh hoạt động ${entry.year}`);
+    const label = document.createElement("span");
+    label.className = "activity-card__year";
+    label.textContent = entry.year;
+    const grid = document.createElement("div");
+    grid.className = "activity-card__grid";
+    card.append(label, grid);
+    card.addEventListener("click", () => openActivityOverlay(entry.year));
+    rail.append(card);
+    entry.card = card;
+    entry.shown = shuffleCopy(entry.media);
+    paintYearCardThumbs(card, entry.year, entry.shown);
+  });
+
   activityState.rotateTimer = window.setInterval(rotateActivityThumbs, ACTIVITY_ROTATE_MS);
-
-  card.addEventListener("click", () => openActivityOverlay());
 
   if (header) {
     header.addEventListener("click", () => {
@@ -2104,8 +2161,8 @@ async function initActivityGallery() {
   }
 
   window.addEventListener("viewport-refresh", () => {
-    if (!activityState || !activityState.allNames.length) return;
-    paintActivityCard(activityState.shown.length ? activityState.shown : activityState.allNames);
+    if (!activityState || !activityState.years.length) return;
+    rotateActivityThumbs();
     placeActivityOverlay();
   });
 }

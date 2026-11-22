@@ -2149,17 +2149,29 @@ body.is-event-open {
 
 .studio {
   /* Cao cố định theo case 1 cột / 2 cột — không theo viewport.
-     Thư +¼ so với trước; video/ảnh scale cùng tỉ lệ. */
+     Thư +¼ so với trước; video/ảnh scale cùng tỉ lệ.
+     Hẹp: rail 2 card dọc; TB+rộng: 2 card ngang trong đúng cao card cũ. */
   --studio-video-h: 16.875rem;
   --studio-card-h: 16.875rem;
   --studio-media-gap: 1rem;
+  --studio-rail-gap: 0.5rem;
   --studio-grid-gap: 1.2rem;
   --studio-letter-h: 30rem;
+  --studio-activity-h: calc(
+    2 * var(--studio-card-h) + var(--studio-rail-gap)
+  );
   --studio-band-h: calc(
     var(--studio-letter-h) + var(--studio-grid-gap) + var(--studio-video-h) + var(--studio-media-gap) +
-      var(--studio-card-h)
+      var(--studio-activity-h)
   );
   padding-top: 1.2rem;
+}
+
+@media (min-width: 391px) {
+  .studio {
+    /* TB: hai card ngang = một card cũ. */
+    --studio-activity-h: var(--studio-card-h);
+  }
 }
 
 .studio__grid {
@@ -2174,11 +2186,12 @@ body.is-event-open {
 
 @media (min-width: 1024px) {
   .studio {
-    /* Video/ảnh +¼; thư vẫn = video + gap + card. */
+    /* Video/ảnh +¼; thư = video + gap + rail (2 card ngang = 1 card cũ). */
     --studio-video-h: 17.5rem;
     --studio-card-h: 20rem;
+    --studio-activity-h: var(--studio-card-h);
     --studio-letter-h: calc(
-      var(--studio-video-h) + var(--studio-media-gap) + var(--studio-card-h)
+      var(--studio-video-h) + var(--studio-media-gap) + var(--studio-activity-h)
     );
     --studio-band-h: var(--studio-letter-h);
   }
@@ -2267,29 +2280,74 @@ body.is-event-open {
   }
 }
 
+/* Rail: hẹp xếp dọc + scroll; TB+rộng xếp ngang + scroll. Viewport ≈ 2 card. */
+.activity-rail {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--studio-rail-gap, 0.5rem);
+  width: 100%;
+  height: var(--studio-activity-h);
+  max-height: var(--studio-activity-h);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 391px) {
+  .activity-rail {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
+
 .activity-card {
+  position: relative;
   box-sizing: border-box;
   display: block;
+  flex: 0 0 var(--studio-card-h);
   width: 100%;
+  height: var(--studio-card-h);
+  max-height: var(--studio-card-h);
   margin: 0;
   padding: 0.45rem;
   border: 1px solid var(--line);
   border-radius: 1.2rem;
   background: var(--paper);
   cursor: pointer;
-  aspect-ratio: 1 / 1;
   overflow: hidden;
 }
 
-.studio .activity-card {
-  height: var(--studio-card-h);
-  max-height: var(--studio-card-h);
-  aspect-ratio: auto;
+@media (min-width: 391px) {
+  .activity-card {
+    flex: 0 0 calc((100% - var(--studio-rail-gap, 0.5rem)) / 2);
+    width: calc((100% - var(--studio-rail-gap, 0.5rem)) / 2);
+    height: 100%;
+    max-height: none;
+  }
 }
 
 .activity-card:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 3px;
+}
+
+.activity-card__year {
+  position: absolute;
+  z-index: 1;
+  top: 0.55rem;
+  left: 0.55rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(20, 56, 51, 0.72);
+  color: #f6f1e6;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  pointer-events: none;
 }
 
 .activity-card__grid {
