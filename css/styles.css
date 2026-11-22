@@ -907,7 +907,7 @@ h3 {
   border-radius: 999px;
 }
 
-/* Card phẳng: nền trong suốt (= nền band), chỉ viền trên/dưới, không bo góc. */
+/* Card phẳng: nền trong suốt (= nền band), chỉ viền trên, không bo góc. */
 .essay-card {
   box-sizing: border-box;
   height: var(--essay-card-h);
@@ -915,7 +915,6 @@ h3 {
   background: transparent;
   border: 0;
   border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
   border-radius: 0;
   overflow: hidden;
   box-shadow: none;
