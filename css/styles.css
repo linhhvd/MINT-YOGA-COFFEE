@@ -25,6 +25,9 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header) + 1rem);
+  /* Tránh con overflow (rail ảnh) làm trang phình ngang trên iOS → lệch lề. */
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 [hidden] {
@@ -38,6 +41,8 @@ body {
   font-family: var(--sans);
   font-size: 1.05rem;
   line-height: 1.7;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 img,
@@ -1999,6 +2004,11 @@ body.is-event-open {
     grid-template-columns: 1fr;
   }
 
+  /* Mọi .wrap (kể cả nội dung): lề hai bên nhỏ bằng nhau, khớp header. */
+  .wrap {
+    width: calc(100% - 1rem);
+  }
+
   .site-header .wrap,
   .site-footer .wrap {
     width: calc(100% - 1rem);
@@ -2169,6 +2179,8 @@ body.is-event-open {
       var(--studio-activity-h)
   );
   padding-top: 1.2rem;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 @media (min-width: 391px) {
@@ -2186,6 +2198,9 @@ body.is-event-open {
   box-sizing: border-box;
   height: var(--studio-band-h);
   max-height: var(--studio-band-h);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 @media (min-width: 1024px) {
@@ -2260,7 +2275,10 @@ body.is-event-open {
   gap: var(--studio-media-gap);
   align-content: start;
   box-sizing: border-box;
+  min-width: 0;
   min-height: 0;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 /* Rộng: thư cao = video + card (đã cố định rem); chữ giãn khoảng chào / thân mến. */
@@ -2293,6 +2311,8 @@ body.is-event-open {
   flex-direction: column;
   gap: var(--studio-rail-gap, 0.5rem);
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: var(--studio-activity-h);
   max-height: var(--studio-activity-h);
   overflow-x: hidden;
