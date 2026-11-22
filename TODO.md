@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Safe-area: Edge ngang né tai thỏ như Safari (viewport-fit=cover)
 - [x] Bài viết card: phẳng, viền trên/dưới, không ngăn cột
 - [ ] Bài viết: mẫu ảnh đứng (14) — xóa sau khi check
 - [x] Nút YouTube: giữ tỉ lệ logo + hở mép vòng
