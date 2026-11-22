@@ -2260,6 +2260,45 @@ body.is-event-open {
   color: rgba(246, 241, 230, 0.86);
 }
 
+/* Khối chữ + chân dung: flow thường để float wrap (không flex). */
+.studio__letter {
+  display: flow-root;
+  min-width: 0;
+}
+
+.studio__letter > p + p {
+  margin-top: 0.9rem;
+}
+
+.studio__portrait {
+  float: right;
+  display: block;
+  width: 6.75rem;
+  height: auto;
+  aspect-ratio: 360 / 477;
+  object-fit: cover;
+  object-position: center top;
+  margin: 0 0 0.75rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(183, 228, 218, 0.28);
+  background: rgba(0, 0, 0, 0.15);
+  shape-outside: margin-box;
+}
+
+@media (min-width: 391px) {
+  .studio__portrait {
+    width: 8.25rem;
+    margin: 0 0 0.85rem 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .studio__portrait {
+    width: 9.5rem;
+    margin: 0 0 1rem 1.15rem;
+  }
+}
+
 .studio__hello {
   color: #f6f1e6;
 }
@@ -2290,7 +2329,7 @@ body.is-event-open {
     align-content: start;
   }
 
-  .studio__panel > .studio__hello {
+  .studio__letter > .studio__hello {
     margin: 0 0 1.15rem;
   }
 
