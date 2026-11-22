@@ -17,7 +17,7 @@ Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh
 
 ## Layout đã chốt
 
-- **Thông báo:** 3 mới nhất; chữ “Xem thông báo cũ hơn…” / “Thu gọn…” ngoài band (như bài viết); nhấn nhét/lấy tin cũ. Lead không viền mint. Hẹp 1 cột (1 card mở). TB+rộng 2 cột (lead trái luôn mở, cao đủ nội dung, min ≈ 4.5 card đóng, không phụ thuộc số card phải; cửa sổ phải bám cao lead; phải tối đa 1 card mở; tin cũ thêm vào cột phải).
+- **Thông báo:** 3 mới nhất; chữ “Xem thông báo cũ hơn…” / “Thu gọn…” ngoài band (như bài viết); nhấn nhét/lấy tin cũ — trước đó đóng card đang mở (hẹp mọi card; TB+rộng chỉ cột phải). Lead không viền mint. Hẹp 1 cột (1 card mở). TB+rộng 2 cột (lead trái luôn mở, cao đủ nội dung, min ≈ 4.5 card đóng, không phụ thuộc số card phải; cửa sổ phải bám cao lead; phải tối đa 1 card mở; tin cũ thêm vào cột phải).
 - **Bài viết:** hẹp 1 / TB 2 / rộng 3 cột; band = hàng + ⅓ card (trần 3+⅓); chữ ngoài band. Card phẳng (chỉ viền trên, nền trong suốt, không bo góc); cột không ngăn. Overlay giữ nguyên.
 - **Lịch:** hẹp+TB xếp từng ngày; rộng bảng tuần như hiện tại.
 - **Chat / liên lạc (band thu):** mọi màn cùng cao; 6 nút 2 mép như TB; bot + label căn giữa dọc. Band nở giữ như hiện tại.
