@@ -36,6 +36,9 @@ html {
   /* Tránh con overflow (rail ảnh) làm trang phình ngang trên iOS → lệch lề. */
   overflow-x: hidden;
   max-width: 100%;
+  /* viewport-fit=cover: tô vùng tai thỏ — tránh nền đen mặc định trình duyệt. */
+  background: var(--bg);
+  min-height: 100%;
 }
 
 [hidden] {
@@ -96,12 +99,15 @@ h3 {
 .site-header {
   position: fixed;
   top: 0;
-  left: var(--safe-left);
-  right: var(--safe-right);
+  left: 0;
+  right: 0;
   z-index: 10;
   box-sizing: border-box;
   height: calc(var(--header) + var(--safe-top));
+  /* Full bleed nền; chữ/logo né tai thỏ bằng padding. */
   padding-top: var(--safe-top);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   display: flex;
   align-items: center;
   background: transparent;
