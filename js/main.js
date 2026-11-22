@@ -1638,6 +1638,16 @@ function collapseTxtCard(card) {
   if (body) body.hidden = true;
 }
 
+/** Trước xem cũ / thu gọn: đóng card đang mở. Hẹp mọi card; TB+rộng chỉ cột phải (lead luôn mở). */
+function collapseOpenNewsBeforeMore(root, section) {
+  if (!root) return;
+  if (window.matchMedia("(min-width: 391px)").matches) {
+    root.querySelectorAll(`.${section.restClass} .card.is-open`).forEach(collapseTxtCard);
+    return;
+  }
+  root.querySelectorAll(".card.is-open").forEach(collapseTxtCard);
+}
+
 /** Vùng cuộn khi nhét tin cũ: hẹp = band; TB+rộng = cột phải. */
 function newsScrollPane(root) {
   if (!root) return null;
@@ -1649,6 +1659,7 @@ function newsScrollPane(root) {
 
 function bindNewsMoreButton(root, section, more) {
   more.addEventListener("click", () => {
+    collapseOpenNewsBeforeMore(root, section);
     const expanded = !root.classList.contains("is-expanded");
     const pane = newsScrollPane(root);
     const keepScroll = expanded && pane ? pane.scrollTop : 0;
