@@ -998,13 +998,13 @@ h3 {
   gap: 0.7rem;
 }
 
-/* Ảnh ngang: ảnh trên, chữ dưới — 60/40. */
+/* Ảnh ngang: ảnh trên, chữ dưới — 65/35. */
 .essay-card--landscape .essay-card__body {
   flex-direction: column;
 }
 
 .essay-card--landscape .essay-card__copy {
-  flex: 4 1 0;
+  flex: 35 1 0;
 }
 
 /* Ảnh đứng: ảnh trái, chữ phải — 50/50. */
@@ -1074,7 +1074,7 @@ h3 {
 }
 
 .essay-card--landscape .essay-card__thumb {
-  flex: 6 1 0;
+  flex: 65 1 0;
   max-width: none;
   max-height: none;
 }
