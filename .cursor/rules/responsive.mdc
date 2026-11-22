@@ -21,7 +21,7 @@ Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh
 - **Bài viết:** hẹp 1 / TB 2 / rộng 3 cột; band = hàng + ⅓ card (trần 3+⅓); chữ ngoài band. Card phẳng (chỉ viền trên, nền trong suốt, không bo góc); hở đứng giữa card = 0, hở ngang giữ; có ảnh thì ngang 65/35, đứng 50/50 (cover crop); cột không ngăn. Overlay giữ nguyên.
 - **Lịch:** hẹp+TB xếp từng ngày; rộng bảng tuần như hiện tại.
 - **Chat / liên lạc (band thu):** mọi màn cùng cao; 6 nút 2 mép như TB; bot + label căn giữa dọc. Band nở giữ như hiện tại.
-- **Về chúng tôi:** bỏ mục Hoạt động riêng. Hẹp+TB 1 cột (thư → video → rail ảnh). Rộng 2 cột (trái thư; phải video + rail). Hẹp: thư cao cố định + cuộn trong panel. TB+rộng: thư cao đủ nội dung. Media theo năm `data/ảnh hoạt động/{năm}/` + `_list.txt`. viewport tối đa ≈ 3.5 card xếp dọc mọi case (hẹp 4 thumb; TB+rộng 6; hở đứng giữa card = 0); cuộn dọc xem thêm năm (trình duyệt tự nối trang). Overlay ảnh/video; đứng/ngang theo **cao/rộng cửa sổ**.
+- **Về chúng tôi:** bỏ mục Hoạt động riêng. Hẹp+TB 1 cột (thư → video → rail ảnh). Rộng 2 cột (trái thư; phải video + rail). Hẹp: thư cao cố định + cuộn trong panel. TB+rộng: thư cao đủ nội dung. Media theo năm `data/ảnh hoạt động/{năm}/` + `_list.txt`. viewport tối đa 3 card xếp dọc mọi case (hẹp 4 thumb; TB+rộng 6; hở đứng giữa card = 0); cuộn dọc xem thêm năm (trình duyệt tự nối trang). Overlay ảnh/video; đứng/ngang theo **cao/rộng cửa sổ**.
 
 ## Kiểm tra
 
