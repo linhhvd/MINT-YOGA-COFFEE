@@ -2164,7 +2164,7 @@ body.is-event-open {
 .studio {
   /* Cao cố định theo case 1 cột / 2 cột — không theo viewport.
      Thư +¼ so với trước; video/ảnh scale cùng tỉ lệ.
-     Hẹp: rail 2 card dọc; TB+rộng: 2 card ngang trong đúng cao card cũ. */
+     Mọi case: rail 2 card xếp dọc + cuộn dọc (trình duyệt tự nối trang). */
   --studio-video-h: 16.875rem;
   --studio-card-h: 16.875rem;
   --studio-media-gap: 1rem;
@@ -2183,13 +2183,6 @@ body.is-event-open {
   max-width: 100%;
 }
 
-@media (min-width: 391px) {
-  .studio {
-    /* TB: hai card ngang = một card cũ. */
-    --studio-activity-h: var(--studio-card-h);
-  }
-}
-
 .studio__grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -2205,10 +2198,12 @@ body.is-event-open {
 
 @media (min-width: 1024px) {
   .studio {
-    /* Video/ảnh +¼; thư = video + gap + rail (2 card ngang = 1 card cũ). */
+    /* Video/ảnh +¼; thư = video + gap + rail (2 card dọc). */
     --studio-video-h: 17.5rem;
     --studio-card-h: 20rem;
-    --studio-activity-h: var(--studio-card-h);
+    --studio-activity-h: calc(
+      2 * var(--studio-card-h) + var(--studio-rail-gap)
+    );
     --studio-letter-h: calc(
       var(--studio-video-h) + var(--studio-media-gap) + var(--studio-activity-h)
     );
@@ -2302,9 +2297,8 @@ body.is-event-open {
   }
 }
 
-/* Rail: hẹp xếp dọc + scroll; TB+rộng xếp ngang + scroll. Viewport ≈ 2 card.
-   Không contain — hết mép thì nối scroll trang (giống thông báo).
-   TB+rộng: pan-x để vuốt dọc trên rail vẫn cuộn trang. */
+/* Rail: mọi case xếp dọc + scroll dọc. Viewport ≈ 2 card.
+   overscroll auto — hết mép thì trình duyệt nối scroll trang (như thông báo). */
 .activity-rail {
   box-sizing: border-box;
   display: flex;
@@ -2319,16 +2313,8 @@ body.is-event-open {
   overflow-y: auto;
   scrollbar-width: thin;
   overscroll-behavior-y: auto;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-}
-
-@media (min-width: 391px) {
-  .activity-rail {
-    flex-direction: row;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: auto;
-  }
 }
 
 .activity-card {
@@ -2346,15 +2332,6 @@ body.is-event-open {
   background: var(--paper);
   cursor: pointer;
   overflow: hidden;
-}
-
-@media (min-width: 391px) {
-  .activity-card {
-    flex: 0 0 calc((100% - var(--studio-rail-gap, 0.5rem)) / 2);
-    width: calc((100% - var(--studio-rail-gap, 0.5rem)) / 2);
-    height: 100%;
-    max-height: none;
-  }
 }
 
 .activity-card:focus-visible {
