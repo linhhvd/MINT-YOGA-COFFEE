@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Thư cô: chữ = body mọi case (bỏ 1.2rem rộng)
+- [ ] Bài viết: peek band ⅓ → ⅕ card
+- [x] Thư cô: chữ = body mọi case (#183)
 - [x] Rộng: rail ảnh max = cao thư (đáy ngang nhau) (#182)
 - [x] Thông báo TB+rộng: lead dưới min → text canh giữa dọc (#181)
 - [x] Thông báo tin 4+: chữ xám mọi màn (đóng/mở)
