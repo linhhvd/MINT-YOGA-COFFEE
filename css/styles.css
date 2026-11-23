@@ -2612,6 +2612,28 @@ body.is-event-open {
   display: none;
 }
 
+/* Tin thứ 4+: mọi chữ (title, ngày, body, markdown màu) luôn xám — đóng/mở, mọi màn. */
+.news__card--more,
+.news__card--more .card__toggle,
+.news__card--more .card__name,
+.news__card--more .card__posted,
+.news__card--more .card__posted--new,
+.news__card--more .card__body,
+.news__card--more .card__body a,
+.news__card--more .news__md,
+.news__card--more .news__md .md-xanh,
+.news__card--more .news__md .md-do,
+.news__card--more .news__md .md-cam,
+.news__card--more .news__md .md-tim,
+.news__card--more .news__md .md-mo {
+  color: var(--muted);
+}
+
+.news__card--more .card__mark {
+  border-right-color: var(--muted);
+  border-bottom-color: var(--muted);
+}
+
 .news__more,
 .essays__more {
   flex: 0 0 auto;

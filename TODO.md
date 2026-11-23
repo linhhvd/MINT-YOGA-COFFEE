@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Thông báo tin 4+: chữ xám mọi màn (đóng/mở)
 - [x] Safe-area: Edge ngang né tai thỏ như Safari (viewport-fit=cover)
 - [x] Ảnh hoạt động: rail cao theo số năm, trần 3 card
 - [x] Ảnh hoạt động: rail tối đa 3 card năm
