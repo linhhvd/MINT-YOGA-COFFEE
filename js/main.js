@@ -2272,6 +2272,26 @@ function layoutActivityTrack(animate) {
   });
 }
 
+/** Ẩn nút khi hết hướng: đầu → ẩn mới hơn; cuối → ẩn cũ hơn (ô năm vẫn cho bấm vào năm). */
+function syncActivityNavButtons() {
+  const state = activityState;
+  if (!state || !state.slides || !state.slides.length) return;
+  const total = state.slides.length;
+  const slide = state.slides[state.index];
+  const canPrev =
+    state.index > 0 || (slide && slide.type === "year-gate" && slide.side === "prev");
+  const canNext =
+    state.index < total - 1 || (slide && slide.type === "year-gate" && slide.side === "next");
+  if (state.navPrev) {
+    state.navPrev.hidden = !canPrev;
+    state.navPrev.disabled = !canPrev;
+  }
+  if (state.navNext) {
+    state.navNext.hidden = !canNext;
+    state.navNext.disabled = !canNext;
+  }
+}
+
 function syncActivityActiveMedia() {
   const state = activityState;
   if (!state || !state.slides || !state.slideEls) return;
@@ -2291,6 +2311,7 @@ function syncActivityActiveMedia() {
       }
     }
   });
+  syncActivityNavButtons();
   if (!slide) return;
   if (slide.type === "year-gate") {
     if (state.yearLabel) state.yearLabel.textContent = slide.year;
@@ -2481,6 +2502,8 @@ function ensureActivityOverlay() {
     track,
     slideEls: [],
     slides: [],
+    navPrev: overlay.querySelector(".activity-overlay__nav--prev"),
+    navNext: overlay.querySelector(".activity-overlay__nav--next"),
     counter: overlay.querySelector(".activity-overlay__counter"),
     yearLabel: overlay.querySelector(".activity-overlay__year"),
     onKey,

@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Overlay: bỏ hiện ảnh lân cận
+- [ ] Overlay: ẩn nút duyệt khi hết đầu/cuối
+- [x] Overlay: bỏ hiện ảnh lân cận (#188)
 - [x] Overlay: peek ⅓ cover, mũi tên xám/mint, center to hơn (#187)
 - [x] Ảnh hoạt động: lỗi list `<>` (folder/empty/file not found) (#186)
 - [x] Overlay ảnh hoạt động: peek ≤⅓ + ô năm chuyển năm (#185)

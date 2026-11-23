@@ -3504,6 +3504,10 @@ body.is-activity-open {
   color: rgba(92, 107, 102, 0.45);
 }
 
+.activity-overlay__nav[hidden] {
+  display: none !important;
+}
+
 .activity-overlay__nav::before {
   content: "";
   position: absolute;
