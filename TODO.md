@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [ ] Admin: menu login/logout + viền đỏ 1px khi đã login
+- [x] Admin: menu login/logout + viền đỏ 1px khi đã login (#212)
 - [x] Admin: Chụp ảnh = app Camera mặc định (`input capture`, không getUserMedia)
 - [ ] Admin: poll Pages rồi tự F5 sau drop/gỡ
 - [x] Ảnh hoạt động: reset trống + đánh số 0001.webp (#202)
