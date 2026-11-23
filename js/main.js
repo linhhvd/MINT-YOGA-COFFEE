@@ -146,6 +146,53 @@ function fitFooterAddress() {
   footerAddress.style.fontSize = `${fitted.toFixed(2)}px`;
 }
 
+/** Cuộn trang tới section: đỉnh band sát header trắng (trừ liên lạc → cuối trang). */
+function syncScrollPaddingToHeader() {
+  if (!header) return;
+  const h = Math.ceil(header.getBoundingClientRect().height);
+  if (h > 0) document.documentElement.style.scrollPaddingTop = `${h}px`;
+}
+
+function scrollPageToSection(id, behavior = "smooth") {
+  if (!id) return;
+  if (id === "home" || id === "noi-dung") {
+    window.scrollTo({ top: 0, behavior });
+    return;
+  }
+  if (id === "lien-lac") {
+    const top = Math.max(
+      document.documentElement.scrollHeight,
+      document.body.scrollHeight
+    );
+    window.scrollTo({ top, behavior });
+    return;
+  }
+  const el = document.getElementById(id);
+  if (!el) return;
+  syncScrollPaddingToHeader();
+  el.scrollIntoView({ behavior, block: "start" });
+}
+
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const href = link.getAttribute("href");
+  if (!href || href === "#" || href.length < 2) return;
+  let id = href.slice(1);
+  try {
+    id = decodeURIComponent(id);
+  } catch (error) {
+    /* giữ raw */
+  }
+  if (id === "lien-lac" || document.getElementById(id)) {
+    event.preventDefault();
+    if (history.pushState) history.pushState(null, "", href);
+    else window.location.hash = href;
+    scrollPageToSection(id);
+  }
+});
+
 const onScroll = () => {
   if (!header) return;
   const phone = phoneHeader.matches;
@@ -162,6 +209,7 @@ const onScroll = () => {
   // Bản trong header chỉ là bản nhìn; h1 thật nằm ở hero.
   if (headerSlogan) headerSlogan.setAttribute("aria-hidden", "true");
   fitHeaderSlogan();
+  syncScrollPaddingToHeader();
 };
 onScroll();
 window.addEventListener("scroll", onScroll, { passive: true });
@@ -1719,8 +1767,7 @@ function bindNewsMoreButton(root, section, more) {
           band.style.maxHeight = `${h}px`;
           band.style.minHeight = `${h}px`;
           // Trang → mục thông báo; cửa sổ band → card thứ 3 (trong 3 tin đầu).
-          const sectionEl = document.getElementById("thong-bao");
-          if (sectionEl) sectionEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          scrollPageToSection("thong-bao");
           const cards = [...band.querySelectorAll(".card")];
           const third = cards[TXT_VISIBLE - 1];
           if (third) {
@@ -1739,8 +1786,7 @@ function bindNewsMoreButton(root, section, more) {
       root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
       restoreNewsNarrowLoadState(root, section);
       if (band) band.scrollTop = 0;
-      const sectionEl = document.getElementById("thong-bao");
-      if (sectionEl) sectionEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollPageToSection("thong-bao");
       return;
     }
 

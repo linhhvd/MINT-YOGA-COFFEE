@@ -32,7 +32,8 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--header) + 1rem);
+  /* Sát đáy header trắng (compact); JS đồng bộ theo chiều cao header đo được. */
+  scroll-padding-top: calc(3.226rem + var(--safe-top));
   /* Tránh con overflow (rail ảnh) làm trang phình ngang trên iOS → lệch lề. */
   overflow-x: hidden;
   max-width: 100%;
