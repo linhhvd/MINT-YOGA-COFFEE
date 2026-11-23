@@ -399,7 +399,7 @@ function essayVisibleCap() {
   return essayCols() * 3;
 }
 
-/** Cao band = min(hàng đang hiện, 3) — CSS cộng thêm ⅓ card. */
+/** Cao band = min(hàng đang hiện, 3) — CSS cộng thêm ⅕ card. */
 function syncEssayBandHeight(root) {
   const band = root && root.querySelector(":scope > .essays__band");
   if (!band) return;
@@ -1530,7 +1530,7 @@ function bindEssayMoreButton(root, section, more) {
   more.addEventListener("click", () => {
     const expanded = !root.classList.contains("is-expanded");
     const band = root.querySelector(":scope > .essays__band");
-    // Giữ scroll khi nhét card → lộ ~⅓ card mới (peek); user tự cuộn tiếp.
+    // Giữ scroll khi nhét card → lộ ~⅕ card mới (peek); user tự cuộn tiếp.
     const keepScroll = expanded && band ? band.scrollTop : 0;
     root.classList.toggle("is-expanded", expanded);
     more.textContent = expanded ? "Thu gọn..." : section.moreText;
