@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Overlay: sửa nav/slide + logo thumb card ⅔
+- [ ] Video: thumb logo nhỏ hơn + bỏ logo popup
+- [x] Overlay: sửa nav/slide + logo thumb card ⅔ (#191)
 - [x] Video hoạt động: thumb/poster = logo xám + play (#190)
 - [x] Overlay: ẩn nút duyệt khi hết đầu/cuối (#189)
 - [x] Overlay: bỏ hiện ảnh lân cận (#188)

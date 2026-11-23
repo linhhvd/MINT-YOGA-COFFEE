@@ -1943,7 +1943,7 @@ async function loadTxtSection(section) {
 
 const ACTIVITY_DIR = "data/ảnh hoạt động";
 const ACTIVITY_ROTATE_MS = 15000;
-/** Thumb/poster video: logo xám mờ (CSS), không frame video. */
+/** Thumb video trên card: logo xám mờ (CSS), không frame video. Popup không dùng logo. */
 const ACTIVITY_VIDEO_THUMB = "img/logo-teal.png";
 function layoutTier() {
   if (narrowLayout.matches) return "narrow";
@@ -2218,7 +2218,6 @@ function createActivitySlideEl(slide) {
     const video = document.createElement("video");
     video.className = "activity-overlay__video";
     video.src = src;
-    video.poster = ACTIVITY_VIDEO_THUMB;
     video.muted = true;
     video.playsInline = true;
     video.setAttribute("playsinline", "");
@@ -2226,16 +2225,6 @@ function createActivitySlideEl(slide) {
     video.setAttribute("aria-label", label);
     video.addEventListener("pointerdown", (event) => event.stopPropagation());
     video.addEventListener("error", () => fillActivityMissingSlide(el, slide.name));
-    const syncPosterLogo = () => {
-      const playing = !video.paused && video.currentTime > 0.05;
-      el.classList.toggle("is-video-playing", playing);
-    };
-    video.addEventListener("play", syncPosterLogo);
-    video.addEventListener("playing", syncPosterLogo);
-    video.addEventListener("pause", syncPosterLogo);
-    video.addEventListener("ended", () => {
-      el.classList.remove("is-video-playing");
-    });
     el.append(video);
   } else {
     const img = document.createElement("img");
