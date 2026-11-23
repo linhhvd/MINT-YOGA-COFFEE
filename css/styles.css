@@ -1790,8 +1790,7 @@ body.is-event-open {
 
 .footer-phone {
   color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 0.12em;
+  text-decoration: none;
   -webkit-tap-highlight-color: rgba(13, 148, 136, 0.25);
 }
 
