@@ -6,7 +6,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
-- **Admin gallery:** Pages + ảnh trong repo; admin = GitHub OAuth (owner) + Worker đổi token. UI: Đăng nhập → Quản lý ảnh → Thư viện/File (nhiều ảnh) + **Chụp ảnh** = camera trong trang (`getUserMedia` + canvas JPEG → WebP; không dùng `input capture` vì iPhone hay đen) — resize cạnh ≤1800, tên `0001.webp`… 4 số nối tiếp không tái dùng, folder năm theo EXIF/ngày VN, cập nhật `_list.txt` + `_meta.json` / Gỡ khỏi list + xóa file. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
+- **Admin gallery:** Pages + ảnh trong repo; admin = GitHub OAuth (owner) + Worker đổi token. UI: Đăng nhập → Quản lý ảnh → Thư viện/File (nhiều ảnh) + **Chụp ảnh** = `<input capture="environment">` mở app Camera mặc định điện thoại (không multiple; không getUserMedia trong trang) → resize WebP cạnh ≤1800, tên `0001.webp`… 4 số nối tiếp không tái dùng, folder năm theo EXIF/ngày VN, cập nhật `_list.txt` + `_meta.json` / Gỡ khỏi list + xóa file. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
 
 ## Chạy / xem
 
