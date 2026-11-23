@@ -47,6 +47,8 @@
     }
     const input = document.querySelector("[data-admin-file]");
     if (input) input.disabled = busy;
+    const cameraInput = document.querySelector("[data-admin-camera]");
+    if (cameraInput) cameraInput.disabled = busy;
     const cameraBtn = document.querySelector("[data-admin-camera-btn]");
     if (cameraBtn) cameraBtn.disabled = busy;
     const yearSelect = document.querySelector("[data-admin-year]");
@@ -597,7 +599,6 @@
 
   function logout() {
     manageOpen = false;
-    stopInPageCamera();
     clearSession();
     updateChrome(null);
     setStatus("Đã đăng xuất.");
@@ -846,133 +847,10 @@
     }
   }
 
-  let cameraStream = null;
-
-  function stopInPageCamera() {
-    if (cameraStream) {
-      cameraStream.getTracks().forEach((track) => {
-        try {
-          track.stop();
-        } catch (error) {
-          /* ignore */
-        }
-      });
-      cameraStream = null;
-    }
-    const modal = document.querySelector("[data-admin-cam-modal]");
-    const video = modal && modal.querySelector("[data-admin-cam-video]");
-    if (video) video.srcObject = null;
-    if (modal) modal.hidden = true;
-    document.body.classList.remove("is-admin-cam-open");
-  }
-
-  function ensureCameraModal() {
-    let modal = document.querySelector("[data-admin-cam-modal]");
-    if (modal) return modal;
-    modal = document.createElement("div");
-    modal.className = "activity-admin-cam";
-    modal.hidden = true;
-    modal.setAttribute("data-admin-cam-modal", "1");
-    modal.innerHTML = `
-      <div class="activity-admin-cam__backdrop" data-admin-cam-close="1"></div>
-      <div class="activity-admin-cam__sheet" role="dialog" aria-modal="true" aria-label="Chụp ảnh">
-        <video class="activity-admin-cam__video" data-admin-cam-video playsinline webkit-playsinline muted autoplay></video>
-        <p class="activity-admin-cam__status" data-admin-cam-status hidden></p>
-        <div class="activity-admin-cam__actions">
-          <button type="button" class="activity-admin__btn" data-admin-cam-close="1">Đóng</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-cam-shot>Chụp</button>
-        </div>
-      </div>
-    `;
-    document.body.append(modal);
-    modal.addEventListener("click", (event) => {
-      if (event.target.closest("[data-admin-cam-close]")) stopInPageCamera();
-    });
-    modal.querySelector("[data-admin-cam-shot]").addEventListener("click", async () => {
-      const video = modal.querySelector("[data-admin-cam-video]");
-      const status = modal.querySelector("[data-admin-cam-status]");
-      if (!video || !video.videoWidth) {
-        if (status) {
-          status.hidden = false;
-          status.textContent = "Camera chưa sẵn sàng — đợi hình hiện rồi chụp.";
-        }
-        return;
-      }
-      const canvas = document.createElement("canvas");
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext("2d").drawImage(video, 0, 0);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
-      if (!blob) {
-        if (status) {
-          status.hidden = false;
-          status.textContent = "Không lấy được khung hình.";
-        }
-        return;
-      }
-      stopInPageCamera();
-      const file = new File([blob], `capture-${Date.now()}.jpg`, { type: "image/jpeg" });
-      uploadFiles([file]);
-    });
-    return modal;
-  }
-
-  async function openInPageCamera() {
-    if (busy) return;
-    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
-      setStatus("Trình duyệt không hỗ trợ camera trong trang. Dùng Thư viện / File.", true);
-      return;
-    }
-    if (cameraStream) {
-      cameraStream.getTracks().forEach((track) => {
-        try {
-          track.stop();
-        } catch (error) {
-          /* ignore */
-        }
-      });
-      cameraStream = null;
-    }
-    const modal = ensureCameraModal();
-    const video = modal.querySelector("[data-admin-cam-video]");
-    const status = modal.querySelector("[data-admin-cam-status]");
-    const shotBtn = modal.querySelector("[data-admin-cam-shot]");
-    if (video) video.srcObject = null;
-    if (status) {
-      status.hidden = false;
-      status.textContent = "Đang mở camera…";
-    }
-    if (shotBtn) shotBtn.disabled = true;
-    modal.hidden = false;
-    document.body.classList.add("is-admin-cam-open");
-    try {
-      cameraStream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: {
-          facingMode: { ideal: "environment" },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-        },
-      });
-      video.srcObject = cameraStream;
-      video.setAttribute("playsinline", "");
-      video.muted = true;
-      await video.play();
-      if (status) status.hidden = true;
-      if (shotBtn) shotBtn.disabled = false;
-    } catch (error) {
-      if (status) {
-        status.hidden = false;
-        status.textContent =
-          "Không mở được camera. Trong Safari: aA → … → Website Settings → Camera → Allow, hoặc dùng Thư viện / File.";
-      }
-      if (shotBtn) shotBtn.disabled = true;
-    }
-  }
-
   function bindPanel() {
     const drop = document.querySelector("[data-admin-drop]");
     const input = document.querySelector("[data-admin-file]");
+    const cameraInput = document.querySelector("[data-admin-camera]");
     const cameraBtn = document.querySelector("[data-admin-camera-btn]");
     const yearSelect = document.querySelector("[data-admin-year]");
     if (yearSelect) {
@@ -990,10 +868,17 @@
         input.value = "";
       });
     }
+    if (cameraInput) {
+      cameraInput.addEventListener("change", () => {
+        if (busy) return;
+        if (cameraInput.files && cameraInput.files.length) uploadFiles(cameraInput.files);
+        cameraInput.value = "";
+      });
+    }
     if (cameraBtn) {
       cameraBtn.addEventListener("click", () => {
-        if (busy) return;
-        openInPageCamera();
+        if (busy || !cameraInput || cameraInput.disabled) return;
+        cameraInput.click();
       });
     }
     if (drop) {
@@ -1044,8 +929,10 @@
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-camera-btn>
             Chụp ảnh
           </button>
+          <!-- capture (không multiple) → mở app Camera mặc định trên điện thoại -->
+          <input type="file" data-admin-camera accept="image/*" capture="environment" hidden>
         </div>
-        <p class="activity-admin__hint">Chụp ảnh mở camera trong trang (cho phép quyền Camera). Thư viện/File dùng ô phía trên.</p>
+        <p class="activity-admin__hint">Chụp ảnh mở app Camera điện thoại. HEIC: Camera → Định dạng → Tương thích nhất.</p>
         <ul class="activity-admin-files" data-admin-files></ul>
       </div>
     `;
