@@ -2668,7 +2668,8 @@ body.is-event-open {
 }
 
 /* TB + rộng: lead trái cao theo nội dung (min ≈ 4.5 card đóng), không phụ thuộc
-   số card phải; cửa sổ phải absolute bám cao lead. */
+   số card phải; cửa sổ phải absolute bám cao lead. Nội dung ngắn hơn min →
+   khối title+body canh giữa dọc trong card. */
 @media (min-width: 391px) {
   .news {
     --news-lead-line: calc(1.05rem * 1.7);
@@ -2687,6 +2688,7 @@ body.is-event-open {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
+    justify-content: center;
     width: calc((100% - var(--news-col-gap)) / 2);
     min-width: 0;
     height: auto;
@@ -2700,7 +2702,7 @@ body.is-event-open {
   }
 
   .news__band > .card--lead .card__body {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-height: 0;
     max-height: none;
     overflow: visible;
