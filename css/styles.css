@@ -31,8 +31,8 @@
 }
 
 html {
-  /* Toàn trang: chữ (và rem) ≈ +21% so với mặc định trình duyệt (110% × 1.1). */
-  font-size: 121%;
+  /* Toàn trang: chữ (và rem) ≈ +15% so với mặc định trình duyệt. */
+  font-size: 115%;
   scroll-behavior: smooth;
   /* Sát đáy header trắng (compact); JS đồng bộ theo chiều cao header đo được. */
   scroll-padding-top: calc(3.226rem + var(--safe-top));
