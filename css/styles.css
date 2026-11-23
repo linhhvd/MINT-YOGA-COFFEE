@@ -2547,6 +2547,18 @@ body.is-event-open {
   cursor: wait;
 }
 
+.activity-admin-panel__row--camera {
+  margin-top: 0.55rem;
+  margin-bottom: 0.25rem;
+}
+
+.activity-admin__hint {
+  margin: 0 0 0.55rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
 .activity-admin-files {
   list-style: none;
   margin: 0.65rem 0 0;

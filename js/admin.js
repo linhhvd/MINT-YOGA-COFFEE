@@ -47,6 +47,10 @@
     }
     const input = document.querySelector("[data-admin-file]");
     if (input) input.disabled = busy;
+    const cameraInput = document.querySelector("[data-admin-camera]");
+    if (cameraInput) cameraInput.disabled = busy;
+    const cameraBtn = document.querySelector("[data-admin-camera-btn]");
+    if (cameraBtn) cameraBtn.disabled = busy;
     const yearSelect = document.querySelector("[data-admin-year]");
     if (yearSelect) yearSelect.disabled = busy;
     document.querySelectorAll("[data-remove-name]").forEach((btn) => {
@@ -846,6 +850,8 @@
   function bindPanel() {
     const drop = document.querySelector("[data-admin-drop]");
     const input = document.querySelector("[data-admin-file]");
+    const cameraInput = document.querySelector("[data-admin-camera]");
+    const cameraBtn = document.querySelector("[data-admin-camera-btn]");
     const yearSelect = document.querySelector("[data-admin-year]");
     if (yearSelect) {
       yearSelect.addEventListener("change", async () => {
@@ -860,6 +866,19 @@
         if (busy) return;
         if (input.files && input.files.length) uploadFiles(input.files);
         input.value = "";
+      });
+    }
+    if (cameraInput) {
+      cameraInput.addEventListener("change", () => {
+        if (busy) return;
+        if (cameraInput.files && cameraInput.files.length) uploadFiles(cameraInput.files);
+        cameraInput.value = "";
+      });
+    }
+    if (cameraBtn) {
+      cameraBtn.addEventListener("click", () => {
+        if (busy || !cameraInput || cameraInput.disabled) return;
+        cameraInput.click();
       });
     }
     if (drop) {
@@ -902,10 +921,18 @@
             <select data-admin-year></select>
           </label>
         </div>
-        <div class="activity-admin-drop" data-admin-drop tabindex="0" role="button" aria-label="Thả ảnh vào đây">
-          Thả ảnh vào đây hoặc bấm để chọn (jpg/png/gif/webp → WebP)
+        <div class="activity-admin-drop" data-admin-drop tabindex="0" role="button" aria-label="Chọn ảnh từ thư viện hoặc file">
+          Thư viện / File — bấm hoặc thả ảnh (có thể chọn nhiều)
           <input type="file" data-admin-file accept="image/*" multiple hidden>
         </div>
+        <div class="activity-admin-panel__row activity-admin-panel__row--camera">
+          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-camera-btn>
+            Chụp ảnh
+          </button>
+          <!-- iOS: capture + không multiple — tránh camera đen khi dùng input multiple -->
+          <input type="file" data-admin-camera accept="image/*" capture="environment" hidden>
+        </div>
+        <p class="activity-admin__hint">Chụp ảnh dùng nút riêng (camera iPhone). HEIC: Camera → Định dạng → Tương thích nhất.</p>
         <ul class="activity-admin-files" data-admin-files></ul>
       </div>
     `;
