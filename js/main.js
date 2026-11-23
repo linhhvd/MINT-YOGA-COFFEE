@@ -2122,10 +2122,11 @@ function rotateActivityThumbs() {
 }
 
 /**
- * Peek kế cận luôn lộ sẵn, ≤ ⅓ khung; slide cùng cỡ lúc vào giữa (không scale).
- * Slide chiếm ⅔ khung → mỗi bên lộ ⅙ (< ⅓); bước trượt = bề rộng/cao slide.
+ * Slide = full ô stage; bước = ⅔ → lộ đúng ⅓ ảnh kế (cũ hơn: ngang=phải, đứng=dưới).
+ * Neighbor cover fill ô; center contain (fit cạnh lớn).
  */
-const ACTIVITY_SLIDE_FRAC = 2 / 3;
+const ACTIVITY_PEEK_FRAC = 1 / 3;
+const ACTIVITY_SLIDE_STEP = 1 - ACTIVITY_PEEK_FRAC;
 
 function placeActivityOverlay() {
   const state = activityState;
@@ -2254,7 +2255,7 @@ function activityStepPx(state) {
   if (!stage) return 0;
   const portrait = isPortraitWindow();
   const size = portrait ? stage.clientHeight : stage.clientWidth;
-  return size * ACTIVITY_SLIDE_FRAC;
+  return size * ACTIVITY_SLIDE_STEP;
 }
 
 function layoutActivityTrack(animate) {
@@ -2406,7 +2407,7 @@ function bindActivitySwipe(stage) {
       layoutActivityTrack(true);
       return;
     }
-    // Vuốt lên / trái = ảnh sau (+1); xuống / phải = ảnh trước (−1).
+    // Vuốt lên/trái = cũ hơn (+1, phải/dưới); xuống/phải = mới hơn (−1).
     stepActivitySlide(delta < 0 ? 1 : -1);
   };
 
@@ -2438,11 +2439,11 @@ function ensureActivityOverlay() {
     <div class="activity-overlay__panel" role="dialog" aria-modal="true" aria-label="Ảnh hoạt động">
       <p class="activity-overlay__year" aria-hidden="true"></p>
       <button class="activity-overlay__close" type="button" aria-label="Đóng ảnh hoạt động" data-activity-close="1"></button>
-      <button class="activity-overlay__nav activity-overlay__nav--prev" type="button" aria-label="Ảnh trước"></button>
+      <button class="activity-overlay__nav activity-overlay__nav--prev" type="button" aria-label="Ảnh mới hơn"></button>
       <div class="activity-overlay__stage">
         <div class="activity-overlay__track"></div>
       </div>
-      <button class="activity-overlay__nav activity-overlay__nav--next" type="button" aria-label="Ảnh sau"></button>
+      <button class="activity-overlay__nav activity-overlay__nav--next" type="button" aria-label="Ảnh cũ hơn"></button>
       <p class="activity-overlay__counter" aria-live="polite"></p>
     </div>
   `;
