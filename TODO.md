@@ -107,8 +107,8 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 - [x] Tạo GitHub OAuth App (Client ID trong `js/admin-config.js`)
 - [x] Admin = owner repo (`linhhvd`)
 - [ ] Đặt **Callback URL** OAuth App = `https://linhhvd.github.io/MINT-YOGA-COFFEE/admin-oauth.html`
-- [ ] Deploy Worker: `workers/github-oauth-exchange` → `wrangler secret put GITHUB_CLIENT_SECRET` → `wrangler deploy`
-- [ ] Điền `exchangeUrl` trong `js/admin-config.js` (URL Worker + `/exchange`)
+- [x] Deploy Worker Cloudflare `mint-oauth-exchange` + biến/secret
+- [x] Điền `exchangeUrl` → `https://mint-oauth-exchange.linh-hvd.workers.dev/exchange`
 - [ ] Đồng ý giới hạn: chỉ ảnh (webp pipeline), chưa video upload qua admin
 
 ## Chưa quyết
