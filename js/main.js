@@ -2071,7 +2071,7 @@ function paintYearCardThumbs(cardEl, entry, items) {
     }
     const cell = document.createElement("span");
     cell.className = "activity-card__cell";
-    const src = `${assetUrl(dir, name)}?t=${Date.now()}`;
+    const src = assetUrl(dir, name);
     if (isActivityVideo(name)) {
       cell.classList.add("activity-card__cell--video");
       const thumb = document.createElement("img");
@@ -2109,14 +2109,47 @@ function paintActivityCard(entry) {
   paintYearCardThumbs(card, entry, entry.shown || entry.media);
 }
 
+/** Card năm đang lộ: giao viewport và vùng nhìn thấy của rail. */
+function isActivityCardInViewport(card) {
+  if (!card || !card.isConnected) return false;
+  const rect = card.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return false;
+  const vv = window.visualViewport;
+  const top = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+  const left = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
+  const bottom = top + (vv && Number.isFinite(vv.height) ? vv.height : window.innerHeight);
+  const right = left + (vv && Number.isFinite(vv.width) ? vv.width : window.innerWidth);
+  if (!(rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right)) {
+    return false;
+  }
+  const rail = activityState && activityState.rail;
+  if (!rail) return true;
+  const railRect = rail.getBoundingClientRect();
+  return (
+    rect.bottom > railRect.top &&
+    rect.top < railRect.bottom &&
+    rect.right > railRect.left &&
+    rect.left < railRect.right
+  );
+}
+
+/** Đổi thumb 15s: chỉ card đang trong viewport; không cache-bust URL. */
 function rotateActivityThumbs() {
   const state = activityState;
   if (!state || !state.years || !state.years.length) return;
   state.years.forEach((entry) => {
     if (!isActivityOpenable(entry)) return;
+    if (!isActivityCardInViewport(entry.card)) return;
     entry.shown = shuffleCopy(entry.media);
     paintActivityCard(entry);
   });
+}
+
+/** Đổi tier/grid: vẽ lại mọi card (giữ shown, không shuffle). */
+function refreshActivityCards() {
+  const state = activityState;
+  if (!state || !state.years || !state.years.length) return;
+  state.years.forEach((entry) => paintActivityCard(entry));
 }
 
 /**
@@ -2649,7 +2682,7 @@ async function initActivityGallery() {
 
   window.addEventListener("viewport-refresh", () => {
     if (!activityState || !activityState.years.length) return;
-    rotateActivityThumbs();
+    refreshActivityCards();
     placeActivityOverlay();
   });
 }
