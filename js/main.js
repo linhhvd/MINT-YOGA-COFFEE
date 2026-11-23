@@ -2045,55 +2045,198 @@ function rotateActivityThumbs() {
   });
 }
 
+/**
+ * Peek kế cận luôn lộ sẵn, ≤ ⅓ khung; slide cùng cỡ lúc vào giữa (không scale).
+ * Slide chiếm ⅔ khung → mỗi bên lộ ⅙ (< ⅓); bước trượt = bề rộng/cao slide.
+ */
+const ACTIVITY_SLIDE_FRAC = 2 / 3;
+
 function placeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
   applyOverlayFrame(state.overlay, { essayVars: true });
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
+  layoutActivityTrack(false);
 }
 
-function pauseActivityOverlayVideo() {
+function pauseActivityOverlayVideos() {
   const state = activityState;
-  if (!state || !state.video) return;
-  try {
-    state.video.pause();
-  } catch (error) {
-    /* ignore */
-  }
-}
-
-function showActivitySlide(index) {
-  const state = activityState;
-  if (!state || !state.overlayMedia || !state.overlayMedia.length) return;
-  const total = state.overlayMedia.length;
-  state.index = ((index % total) + total) % total;
-  const item = state.overlayMedia[state.index];
-  const src = `${assetUrl(`${ACTIVITY_DIR}/${item.year}`, item.name)}?t=${Date.now()}`;
-  const label = `${item.year} · ${state.index + 1} / ${total}`;
-  pauseActivityOverlayVideo();
-  if (isActivityVideo(item.name)) {
-    state.img.hidden = true;
-    state.img.removeAttribute("src");
-    state.video.hidden = false;
-    state.video.src = src;
-    state.video.setAttribute("aria-label", label);
+  if (!state || !state.track) return;
+  state.track.querySelectorAll("video").forEach((video) => {
     try {
-      state.video.load();
+      video.pause();
     } catch (error) {
       /* ignore */
     }
-  } else {
-    state.video.hidden = true;
-    state.video.removeAttribute("src");
-    state.img.hidden = false;
-    state.img.src = src;
-    state.img.alt = label;
-  }
-  if (state.counter) state.counter.textContent = `${state.index + 1} / ${total}`;
+  });
 }
 
-/** Quẹt ảnh: đứng = lên/xuống; ngang = trái/phải. */
+/** List: gate năm trước (mới hơn) + media năm này + gate năm sau (cũ hơn). */
+function buildActivitySlides(year) {
+  const years = (activityState && activityState.years) || [];
+  const yi = years.findIndex((entry) => entry.year === year);
+  const entry = yi >= 0 ? years[yi] : null;
+  const media = entry && entry.media ? entry.media : [];
+  const slides = [];
+  if (yi > 0) {
+    slides.push({ type: "year-gate", year: years[yi - 1].year, side: "prev" });
+  }
+  media.forEach((name, mediaIndex) => {
+    slides.push({ type: "media", year, name, mediaIndex, mediaTotal: media.length });
+  });
+  if (yi >= 0 && yi < years.length - 1) {
+    slides.push({ type: "year-gate", year: years[yi + 1].year, side: "next" });
+  }
+  return slides;
+}
+
+function activityMediaSrc(year, name) {
+  return `${assetUrl(`${ACTIVITY_DIR}/${year}`, name)}?t=${Date.now()}`;
+}
+
+function createActivitySlideEl(slide) {
+  const el = document.createElement("div");
+  el.className = "activity-overlay__slide";
+  el.dataset.type = slide.type;
+  if (slide.type === "year-gate") {
+    el.classList.add("activity-overlay__slide--year");
+    el.dataset.year = slide.year;
+    el.dataset.side = slide.side;
+    const label = document.createElement("span");
+    label.className = "activity-overlay__year-gate";
+    label.textContent = slide.year;
+    el.append(label);
+    return el;
+  }
+  el.dataset.year = slide.year;
+  const src = activityMediaSrc(slide.year, slide.name);
+  const label = `${slide.year} · ${slide.mediaIndex + 1} / ${slide.mediaTotal}`;
+  if (isActivityVideo(slide.name)) {
+    el.classList.add("activity-overlay__slide--video");
+    const video = document.createElement("video");
+    video.className = "activity-overlay__video";
+    video.src = src;
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.preload = "metadata";
+    video.setAttribute("aria-label", label);
+    video.addEventListener("pointerdown", (event) => event.stopPropagation());
+    el.append(video);
+  } else {
+    const img = document.createElement("img");
+    img.className = "activity-overlay__img";
+    img.src = src;
+    img.alt = label;
+    img.draggable = false;
+    el.append(img);
+  }
+  return el;
+}
+
+function renderActivityTrack(slides) {
+  const state = activityState;
+  if (!state || !state.track) return;
+  pauseActivityOverlayVideos();
+  state.slides = slides;
+  state.track.replaceChildren(...slides.map(createActivitySlideEl));
+  state.slideEls = [...state.track.children];
+}
+
+function activityStepPx(state) {
+  const stage = state.stage;
+  if (!stage) return 0;
+  const portrait = isPortraitWindow();
+  const size = portrait ? stage.clientHeight : stage.clientWidth;
+  return size * ACTIVITY_SLIDE_FRAC;
+}
+
+function layoutActivityTrack(animate) {
+  const state = activityState;
+  if (!state || !state.track || !state.slideEls || !state.slideEls.length) return;
+  const portrait = isPortraitWindow();
+  const step = activityStepPx(state);
+  const drag = state.dragOffset || 0;
+  state.track.classList.toggle("is-animating", Boolean(animate));
+  state.slideEls.forEach((el, i) => {
+    const delta = (i - state.index) * step + drag;
+    const axis = portrait ? `translate3d(0, ${delta}px, 0)` : `translate3d(${delta}px, 0, 0)`;
+    el.style.transform = axis;
+    el.classList.toggle("is-active", i === state.index);
+  });
+}
+
+function syncActivityActiveMedia() {
+  const state = activityState;
+  if (!state || !state.slides || !state.slideEls) return;
+  const slide = state.slides[state.index];
+  pauseActivityOverlayVideos();
+  state.slideEls.forEach((el, i) => {
+    const video = el.querySelector("video");
+    if (!video) return;
+    const active = i === state.index;
+    video.controls = active;
+    video.muted = !active;
+    if (!active) {
+      try {
+        video.pause();
+      } catch (error) {
+        /* ignore */
+      }
+    }
+  });
+  if (!slide) return;
+  if (slide.type === "year-gate") {
+    if (state.yearLabel) state.yearLabel.textContent = slide.year;
+    if (state.counter) state.counter.textContent = slide.year;
+    return;
+  }
+  if (state.yearLabel) state.yearLabel.textContent = slide.year;
+  if (state.counter) {
+    state.counter.textContent = `${slide.mediaIndex + 1} / ${slide.mediaTotal}`;
+  }
+}
+
+function enterActivityYearFromGate(slide) {
+  if (!slide || slide.type !== "year-gate") return;
+  const atEnd = slide.side === "next";
+  openActivityOverlay(slide.year, atEnd ? "start" : "end");
+}
+
+function showActivitySlide(index, options = {}) {
+  const state = activityState;
+  if (!state || !state.slides || !state.slides.length) return;
+  const animate = options.animate !== false;
+  const total = state.slides.length;
+  const current = state.slides[state.index];
+  // Đang đứng trên ô năm + vuốt tiếp cùng hướng → vào năm đó
+  // (kể cả khi index vượt biên list hiện tại).
+  if (current && current.type === "year-gate") {
+    if (index > state.index && current.side === "next") {
+      enterActivityYearFromGate(current);
+      return;
+    }
+    if (index < state.index && current.side === "prev") {
+      enterActivityYearFromGate(current);
+      return;
+    }
+  }
+  if (index < 0 || index >= total) return;
+
+  state.index = index;
+  state.dragOffset = 0;
+  layoutActivityTrack(animate);
+  syncActivityActiveMedia();
+}
+
+function stepActivitySlide(dir) {
+  const state = activityState;
+  if (!state) return;
+  showActivitySlide(state.index + dir);
+}
+
+/** Quẹt: đứng = dọc; ngang = ngang. Kéo theo tay rồi snap. */
 function bindActivitySwipe(stage) {
   if (!stage) return;
   const THRESH = 48;
@@ -2101,13 +2244,20 @@ function bindActivitySwipe(stage) {
   let startY = 0;
   let tracking = false;
   let pointerId = null;
+  let axis = null;
 
   const onDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.target.closest("video") && event.target.controls) return;
+    const state = activityState;
+    if (!state) return;
     tracking = true;
+    axis = null;
     pointerId = event.pointerId;
     startX = event.clientX;
     startY = event.clientY;
+    state.dragOffset = 0;
+    state.track && state.track.classList.remove("is-animating");
     try {
       stage.setPointerCapture(event.pointerId);
     } catch (error) {
@@ -2115,34 +2265,59 @@ function bindActivitySwipe(stage) {
     }
   };
 
+  const onMove = (event) => {
+    if (!tracking || (pointerId != null && event.pointerId !== pointerId)) return;
+    const state = activityState;
+    if (!state) return;
+    const dx = event.clientX - startX;
+    const dy = event.clientY - startY;
+    const portrait = isPortraitWindow();
+    if (!axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      axis = Math.abs(dy) > Math.abs(dx) ? "y" : "x";
+      if (portrait && axis !== "y") return;
+      if (!portrait && axis !== "x") return;
+    }
+    if (portrait && axis !== "y") return;
+    if (!portrait && axis !== "x") return;
+    state.dragOffset = portrait ? dy : dx;
+    layoutActivityTrack(false);
+  };
+
   const onUp = (event) => {
     if (!tracking || (pointerId != null && event.pointerId !== pointerId)) return;
     tracking = false;
     pointerId = null;
+    const state = activityState;
+    if (!state) return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
-    const absX = Math.abs(dx);
-    const absY = Math.abs(dy);
-    if (Math.max(absX, absY) < THRESH) return;
-
-    if (isPortraitWindow()) {
-      // Ưu tiên trục dọc: quẹt lên = ảnh sau, quẹt xuống = ảnh trước.
-      if (absY < absX) return;
-      showActivitySlide(activityState.index + (dy < 0 ? 1 : -1));
+    const portrait = isPortraitWindow();
+    const delta = portrait ? dy : dx;
+    const abs = Math.abs(delta);
+    const cross = portrait ? Math.abs(dx) : Math.abs(dy);
+    state.dragOffset = 0;
+    if (abs < THRESH || abs < cross) {
+      layoutActivityTrack(true);
       return;
     }
-    // Ngang: quẹt trái = ảnh sau, quẹt phải = ảnh trước.
-    if (absX < absY) return;
-    showActivitySlide(activityState.index + (dx < 0 ? 1 : -1));
+    // Vuốt lên / trái = ảnh sau (+1); xuống / phải = ảnh trước (−1).
+    stepActivitySlide(delta < 0 ? 1 : -1);
   };
 
   const onCancel = (event) => {
     if (pointerId != null && event.pointerId !== pointerId) return;
     tracking = false;
     pointerId = null;
+    axis = null;
+    if (activityState) {
+      activityState.dragOffset = 0;
+      layoutActivityTrack(true);
+    }
   };
 
   stage.addEventListener("pointerdown", onDown);
+  stage.addEventListener("pointermove", onMove);
   stage.addEventListener("pointerup", onUp);
   stage.addEventListener("pointercancel", onCancel);
 }
@@ -2160,8 +2335,7 @@ function ensureActivityOverlay() {
       <button class="activity-overlay__close" type="button" aria-label="Đóng ảnh hoạt động" data-activity-close="1"></button>
       <button class="activity-overlay__nav activity-overlay__nav--prev" type="button" aria-label="Ảnh trước"></button>
       <div class="activity-overlay__stage">
-        <img class="activity-overlay__img" alt="" draggable="false">
-        <video class="activity-overlay__video" controls playsinline preload="metadata" hidden></video>
+        <div class="activity-overlay__track"></div>
       </div>
       <button class="activity-overlay__nav activity-overlay__nav--next" type="button" aria-label="Ảnh sau"></button>
       <p class="activity-overlay__counter" aria-live="polite"></p>
@@ -2173,11 +2347,11 @@ function ensureActivityOverlay() {
     if (event.key === "Escape") closeActivityOverlay();
     if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
       event.preventDefault();
-      showActivitySlide(activityState.index - 1);
+      stepActivitySlide(-1);
     }
     if (event.key === "ArrowDown" || event.key === "ArrowRight") {
       event.preventDefault();
-      showActivitySlide(activityState.index + 1);
+      stepActivitySlide(1);
     }
   };
 
@@ -2185,46 +2359,58 @@ function ensureActivityOverlay() {
     if (event.target.closest("[data-activity-close]")) closeActivityOverlay();
   });
   overlay.querySelector(".activity-overlay__nav--prev").addEventListener("click", () => {
-    showActivitySlide(activityState.index - 1);
+    stepActivitySlide(-1);
   });
   overlay.querySelector(".activity-overlay__nav--next").addEventListener("click", () => {
-    showActivitySlide(activityState.index + 1);
+    stepActivitySlide(1);
   });
 
   const stage = overlay.querySelector(".activity-overlay__stage");
+  const track = overlay.querySelector(".activity-overlay__track");
   bindActivitySwipe(stage);
-
-  const video = overlay.querySelector(".activity-overlay__video");
-  // Giữ nút điều khiển video; không để swipe stage nuốt chạm.
-  video.addEventListener("pointerdown", (event) => event.stopPropagation());
 
   if (!activityState) activityState = {};
   Object.assign(activityState, {
     overlay,
-    img: overlay.querySelector(".activity-overlay__img"),
-    video,
+    stage,
+    track,
+    slideEls: [],
+    slides: [],
     counter: overlay.querySelector(".activity-overlay__counter"),
     yearLabel: overlay.querySelector(".activity-overlay__year"),
     onKey,
     index: 0,
+    dragOffset: 0,
     returnScroll: 0,
   });
   return activityState;
 }
 
-function openActivityOverlay(year) {
+/** position: "start" = ảnh đầu; "end" = ảnh cuối (sau khi qua ô năm). */
+function openActivityOverlay(year, position = "start") {
   const state = ensureActivityOverlay();
   const entry = (state.years || []).find((item) => item.year === year);
   const media = entry && entry.media && entry.media.length ? entry.media : [];
   if (!media.length) return;
-  state.overlayMedia = media.map((name) => ({ year, name }));
+  const slides = buildActivitySlides(year);
+  if (!slides.length) return;
+  const wasOpen = !state.overlay.hidden;
+  renderActivityTrack(slides);
+  const mediaIndexes = slides
+    .map((slide, i) => (slide.type === "media" ? i : -1))
+    .filter((i) => i >= 0);
+  const startIndex =
+    position === "end" ? mediaIndexes[mediaIndexes.length - 1] : mediaIndexes[0];
+  state.index = Number.isFinite(startIndex) ? startIndex : 0;
+  state.dragOffset = 0;
   if (state.yearLabel) state.yearLabel.textContent = year;
-  state.returnScroll = window.scrollY || 0;
+  if (!wasOpen) state.returnScroll = window.scrollY || 0;
   state.overlay.hidden = false;
   document.body.classList.add("is-activity-open");
-  showActivitySlide(0);
   placeActivityOverlay();
-  document.addEventListener("keydown", state.onKey);
+  layoutActivityTrack(false);
+  syncActivityActiveMedia();
+  if (!wasOpen) document.addEventListener("keydown", state.onKey);
   const closeBtn = state.overlay.querySelector(".activity-overlay__close");
   if (closeBtn) closeBtn.focus();
 }
@@ -2232,15 +2418,10 @@ function openActivityOverlay(year) {
 function closeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  pauseActivityOverlayVideo();
-  if (state.video) {
-    state.video.removeAttribute("src");
-    try {
-      state.video.load();
-    } catch (error) {
-      /* ignore */
-    }
-  }
+  pauseActivityOverlayVideos();
+  if (state.track) state.track.replaceChildren();
+  state.slideEls = [];
+  state.slides = [];
   state.overlay.hidden = true;
   document.body.classList.remove("is-activity-open");
   document.removeEventListener("keydown", state.onKey);

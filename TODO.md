@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Bài viết: peek band ⅓ → ⅕ card
+- [ ] Overlay ảnh hoạt động: peek ≤⅓ + ô năm chuyển năm
+- [x] Bài viết: peek band ⅓ → ⅕ card (#184)
 - [x] Thư cô: chữ = body mọi case (#183)
 - [x] Rộng: rail ảnh max = cao thư (đáy ngang nhau) (#182)
 - [x] Thông báo TB+rộng: lead dưới min → text canh giữa dọc (#181)

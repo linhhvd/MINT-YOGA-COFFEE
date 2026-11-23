@@ -3337,11 +3337,10 @@ body.is-activity-open {
 }
 
 .activity-overlay__stage {
+  position: relative;
   min-width: 0;
   min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
   padding: 2.6rem 1rem 1rem;
   touch-action: none;
   cursor: grab;
@@ -3357,6 +3356,52 @@ body.is-activity-open {
   grid-column: 2;
   grid-row: 1;
   padding: 2.6rem 0.5rem 0.5rem;
+}
+
+/* Track: mỗi slide = ⅔ khung (cùng cỡ lúc giữa); hai bên lộ ~⅙ (< ⅓). */
+.activity-overlay__track {
+  position: absolute;
+  inset: 2.6rem 1rem 1rem;
+  z-index: 0;
+}
+
+.activity-overlay--landscape .activity-overlay__track {
+  inset: 2.6rem 0.5rem 0.5rem;
+}
+
+.activity-overlay__slide {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 66.666%;
+  height: 66.666%;
+  left: 16.667%;
+  top: 16.667%;
+  background: transparent;
+  will-change: transform;
+}
+
+.activity-overlay__track.is-animating .activity-overlay__slide {
+  transition: transform 0.35s ease;
+}
+
+.activity-overlay__slide.is-active {
+  z-index: 2;
+}
+
+.activity-overlay__slide:not(.is-active) {
+  z-index: 1;
+}
+
+.activity-overlay__year-gate {
+  font-family: var(--sans);
+  font-size: clamp(2rem, 8vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: rgba(20, 56, 51, 0.72);
+  pointer-events: none;
 }
 
 .activity-overlay__img,
@@ -3379,9 +3424,8 @@ body.is-activity-open {
   background: #000;
 }
 
-.activity-overlay__video[hidden],
-.activity-overlay__img[hidden] {
-  display: none !important;
+.activity-overlay__slide:not(.is-active) .activity-overlay__video {
+  pointer-events: none;
 }
 
 /* Nút duyệt: mặc định chỉ mũi tên; hover mới hiện vòng tròn. */
