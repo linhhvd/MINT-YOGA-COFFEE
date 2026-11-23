@@ -439,13 +439,25 @@ const ESSAY_SECTION = {
   layout: "essay-grid",
 };
 
-const TXT_IMAGE_EXT = /\.(jpe?g|png|gif)$/i;
-/** Ảnh hoạt động (Về chúng tôi): ảnh + mp4. */
-const ACTIVITY_MEDIA_EXT = /\.(jpe?g|png|gif|mp4)$/i;
+/** Ảnh bài viết / tin (legacy folder): jpg/png/gif/webp. */
+const TXT_IMAGE_EXT = /\.(jpe?g|png|gif|webp)$/i;
+const ESSAY_VIDEO_EXT = /\.mp4$/i;
+/** Ảnh hoạt động: jpg/png/gif/webp/mp4. */
+const ACTIVITY_MEDIA_EXT = /\.(jpe?g|png|gif|webp|mp4)$/i;
 const TXT_IMAGE_MAX = 5;
+/** Overlay hoạt động: DOM chỉ giữ đang xem ± N. */
+const ACTIVITY_PREFETCH = 3;
 
 function isActivityVideo(name) {
   return /\.mp4$/i.test(name || "");
+}
+
+function isEssayImage(name) {
+  return TXT_IMAGE_EXT.test(name || "");
+}
+
+function isEssayVideo(name) {
+  return ESSAY_VIDEO_EXT.test(name || "");
 }
 
 function parseCsv(text) {
@@ -724,7 +736,7 @@ async function listDirFileNames(section) {
 
   // Fallback: dò ảnh trùng tên với từng file txt (tối đa 5/bài).
   const found = [...texts];
-  const exts = ["jpg", "jpeg", "png", "gif"];
+  const exts = ["jpg", "jpeg", "png", "gif", "webp", "mp4"];
   await Promise.all(
     texts.map(async (txtName) => {
       const base = txtName.replace(/\.txt$/i, "");
@@ -763,9 +775,9 @@ function imagesForTxtBase(base, imageFiles) {
     if (real && !matched.includes(real)) matched.push(real);
   };
 
-  ["jpg", "jpeg", "png", "gif"].forEach((ext) => pushIf(`${base}.${ext}`));
+  ["jpg", "jpeg", "png", "gif", "webp", "mp4"].forEach((ext) => pushIf(`${base}.${ext}`));
   for (let i = 1; i <= TXT_IMAGE_MAX; i += 1) {
-    ["jpg", "jpeg", "png", "gif"].forEach((ext) => pushIf(`${base}_${i}.${ext}`));
+    ["jpg", "jpeg", "png", "gif", "webp", "mp4"].forEach((ext) => pushIf(`${base}_${i}.${ext}`));
   }
   return matched.slice(0, TXT_IMAGE_MAX);
 }
@@ -1108,12 +1120,12 @@ function scheduleEventOverlays(items) {
 }
 
 function isEssayAssetName(name) {
-  return /\.(txt|jpe?g|png|gif)$/i.test(String(name || "").trim());
+  return /\.(txt|jpe?g|png|gif|webp|mp4)$/i.test(String(name || "").trim());
 }
 
 /**
  * Bài viết `_list.csv`:
- * `title;ngày;file;file;…` — file .txt / .jpg|.jpeg|.png|.gif, không giới hạn số.
+ * `title;ngày;file;file;…` — .txt / .jpg|.jpeg|.png|.gif|.webp|.mp4, không giới hạn số.
  */
 function parseEssayListCsv(text) {
   return String(text || "")
@@ -1139,11 +1151,13 @@ function parseEssayListCsv(text) {
 }
 
 async function fetchEssayAsset(dir, name) {
-  const kind = TXT_IMAGE_EXT.test(name) ? "img" : "txt";
+  let kind = "txt";
+  if (isEssayImage(name)) kind = "img";
+  else if (isEssayVideo(name)) kind = "video";
   try {
     const response = await fetch(`${encodeURI(`${dir}/${name}`)}?t=${Date.now()}`);
     if (!response.ok) return { name, kind, missing: true };
-    if (kind === "img") {
+    if (kind === "img" || kind === "video") {
       return { name, kind, missing: false, url: `${assetUrl(dir, name)}?t=${Date.now()}` };
     }
     const body = String(await response.text()).replace(/^\uFEFF/, "").trim();
@@ -1169,6 +1183,9 @@ async function loadEssaysFromList(section) {
         );
         const firstTxt = assets.find((a) => a.kind === "txt");
         const firstImg = assets.find((a) => a.kind === "img");
+        const firstVideo = assets.find((a) => a.kind === "video");
+        const hasOkImg = Boolean(firstImg && !firstImg.missing);
+        const hasOkVideo = Boolean(firstVideo && !firstVideo.missing);
         return {
           name: row.files[0] || row.title,
           title: row.title,
@@ -1176,8 +1193,11 @@ async function loadEssaysFromList(section) {
           assets,
           body: firstTxt && !firstTxt.missing ? firstTxt.body : "",
           bodyMissing: Boolean(firstTxt && firstTxt.missing) || !firstTxt,
-          images: firstImg && !firstImg.missing ? [firstImg.name] : [],
-          firstImgMissing: Boolean(firstImg && firstImg.missing),
+          images: hasOkImg ? [firstImg.name] : [],
+          videoThumb: !hasOkImg && hasOkVideo,
+          firstImgMissing:
+            Boolean(firstImg && firstImg.missing) ||
+            Boolean(!firstImg && firstVideo && firstVideo.missing),
         };
       })
     );
@@ -1231,8 +1251,13 @@ async function loadNewsFromList(section) {
 function appendMissingPlaceholder(el, kind = "text") {
   if (!el) return;
   const p = document.createElement("p");
-  p.className = kind === "img" ? "missing-file missing-file--img" : "missing-file";
-  p.textContent = kind === "img" ? "<img not found>" : "<not found>";
+  if (kind === "img" || kind === "video") {
+    p.className = "missing-file missing-file--img";
+    p.textContent = kind === "video" ? "<mp4 not found>" : "<img not found>";
+  } else {
+    p.className = "missing-file";
+    p.textContent = "<not found>";
+  }
   el.append(p);
 }
 
@@ -1431,7 +1456,7 @@ function appendEssayAssetBlock(container, asset) {
     return;
   }
   if (asset.missing) {
-    appendMissingPlaceholder(slot, "img");
+    appendMissingPlaceholder(slot, asset.kind === "video" ? "video" : "img");
     container.append(slot);
     return;
   }
@@ -1439,11 +1464,22 @@ function appendEssayAssetBlock(container, asset) {
   wrap.className = "essay__photos";
   const figure = document.createElement("figure");
   figure.className = "essay__photo";
-  const img = document.createElement("img");
-  img.src = asset.url || "";
-  img.alt = "";
-  img.loading = "lazy";
-  figure.append(img);
+  if (asset.kind === "video") {
+    const video = document.createElement("video");
+    video.className = "essay__video";
+    video.src = asset.url || "";
+    video.controls = true;
+    video.playsInline = true;
+    video.setAttribute("playsinline", "");
+    video.preload = "metadata";
+    figure.append(video);
+  } else {
+    const img = document.createElement("img");
+    img.src = asset.url || "";
+    img.alt = "";
+    img.loading = "lazy";
+    figure.append(img);
+  }
   wrap.append(figure);
   slot.append(wrap);
   container.append(slot);
@@ -1455,7 +1491,7 @@ function fillEssayOverlayContent(item) {
   if (!state) return;
   const assets = Array.isArray(item.assets) ? item.assets : [];
   const texts = assets.filter((a) => a.kind === "txt");
-  const images = assets.filter((a) => a.kind === "img");
+  const images = assets.filter((a) => a.kind === "img" || a.kind === "video");
   const oneColumn = narrowLayout.matches;
   const hasImages = images.length > 0;
 
@@ -1604,10 +1640,11 @@ function renderEssaySection(section, items) {
     if (hasMore && index >= cap) card.classList.add(section.moreCardClass);
 
     const thumbName = item.images && item.images[0];
-    const showThumb = Boolean(thumbName) || item.firstImgMissing;
-    if (thumbName) card.classList.add("essay-card--landscape");
+    const showThumb = Boolean(thumbName) || item.videoThumb || item.firstImgMissing;
+    if (thumbName || item.videoThumb) card.classList.add("essay-card--landscape");
     else if (item.firstImgMissing) card.classList.add("essay-card--landscape");
     else card.classList.add("essay-card--text");
+    if (item.videoThumb) card.classList.add("essay-card--video-thumb");
 
     card.innerHTML = `
       <button class="essay-card__hit" type="button">
@@ -1646,17 +1683,23 @@ function renderEssaySection(section, items) {
       excerptEl.dataset.fullText = plain;
       excerptEl.textContent = plain;
     }
-    if (thumbName) {
+    if (thumbName || item.videoThumb) {
       const img = card.querySelector(".essay-card__thumb img");
-      img.src = `${assetUrl(section.dir, thumbName)}?t=${Date.now()}`;
-      applyEssayThumbOrient(card, img);
-      img.addEventListener(
-        "load",
-        () => {
-          window.requestAnimationFrame(() => fitEssayExcerptClamp(excerptEl));
-        },
-        { once: true }
-      );
+      if (item.videoThumb) {
+        img.src = ACTIVITY_VIDEO_THUMB;
+        img.classList.add("essay-card__video-thumb");
+        window.requestAnimationFrame(() => fitEssayExcerptClamp(excerptEl));
+      } else {
+        img.src = `${assetUrl(section.dir, thumbName)}?t=${Date.now()}`;
+        applyEssayThumbOrient(card, img);
+        img.addEventListener(
+          "load",
+          () => {
+            window.requestAnimationFrame(() => fitEssayExcerptClamp(excerptEl));
+          },
+          { once: true }
+        );
+      }
     }
     card.querySelector(".essay-card__hit").addEventListener("click", () => {
       openEssayOverlay(item, section);
@@ -1911,7 +1954,9 @@ async function loadTxtSection(section) {
   try {
     const fileNames = await listDirFileNames(section);
     const names = sortTxtNames(listTxtNamesFromDir(fileNames));
-    const imageFiles = section.withImages ? fileNames.filter((name) => TXT_IMAGE_EXT.test(name)) : [];
+    const imageFiles = section.withImages
+      ? fileNames.filter((name) => TXT_IMAGE_EXT.test(name) || ESSAY_VIDEO_EXT.test(name))
+      : [];
     const items = [];
     for (const name of names) {
       const response = await fetch(`${encodeURI(`${section.dir}/${name}`)}?t=${Date.now()}`);
@@ -1919,12 +1964,16 @@ async function loadTxtSection(section) {
       const parsed = parseTxtCard(await response.text());
       if (!parsed.title && !parsed.body) continue;
       const base = name.replace(/\.txt$/i, "");
+      const matched = section.withImages ? imagesForTxtBase(base, imageFiles) : [];
+      const firstMedia = matched[0];
+      const videoFirst = Boolean(firstMedia && isEssayVideo(firstMedia));
       items.push({
         name,
         title: parsed.title,
         body: parsed.body,
         createdAt: null,
-        images: section.withImages ? imagesForTxtBase(base, imageFiles) : [],
+        images: firstMedia && !videoFirst ? [firstMedia] : [],
+        videoThumb: videoFirst,
       });
     }
     await Promise.all(
@@ -2271,13 +2320,54 @@ function createActivitySlideEl(slide) {
   return el;
 }
 
+function pauseActivitySlideEl(el) {
+  if (!el) return;
+  el.querySelectorAll("video").forEach((video) => {
+    try {
+      video.pause();
+    } catch (error) {
+      /* ignore */
+    }
+  });
+}
+
+/** Chỉ giữ DOM đang xem ± ACTIVITY_PREFETCH; timeline state.slides vẫn đủ. */
+function syncActivityTrackWindow() {
+  const state = activityState;
+  if (!state || !state.track || !state.slides || !state.slides.length) return;
+  const total = state.slides.length;
+  const index = Math.max(0, Math.min(state.index || 0, total - 1));
+  const lo = Math.max(0, index - ACTIVITY_PREFETCH);
+  const hi = Math.min(total - 1, index + ACTIVITY_PREFETCH);
+  const kept = new Map();
+  (state.slideEls || []).forEach((el) => {
+    const i = Number(el.dataset.slideIndex);
+    if (Number.isFinite(i) && i >= lo && i <= hi) kept.set(i, el);
+    else pauseActivitySlideEl(el);
+  });
+  const nextEls = [];
+  for (let i = lo; i <= hi; i += 1) {
+    let el = kept.get(i);
+    if (!el) {
+      el = createActivitySlideEl(state.slides[i]);
+      el.dataset.slideIndex = String(i);
+    }
+    nextEls.push(el);
+  }
+  state.track.replaceChildren(...nextEls);
+  state.slideEls = nextEls;
+  state.windowLo = lo;
+  state.windowHi = hi;
+}
+
 function renderActivityTrack(slides) {
   const state = activityState;
   if (!state || !state.track) return;
   pauseActivityOverlayVideos();
   state.slides = slides;
-  state.track.replaceChildren(...slides.map(createActivitySlideEl));
-  state.slideEls = [...state.track.children];
+  state.slideEls = [];
+  state.track.replaceChildren();
+  syncActivityTrackWindow();
 }
 
 function activityStepPx(state) {
@@ -2295,7 +2385,9 @@ function layoutActivityTrack(animate) {
   const step = activityStepPx(state);
   const drag = state.dragOffset || 0;
   state.track.classList.toggle("is-animating", Boolean(animate));
-  state.slideEls.forEach((el, i) => {
+  state.slideEls.forEach((el) => {
+    const i = Number(el.dataset.slideIndex);
+    if (!Number.isFinite(i)) return;
     const delta = (i - state.index) * step + drag;
     const axis = portrait ? `translate3d(0, ${delta}px, 0)` : `translate3d(${delta}px, 0, 0)`;
     el.style.transform = axis;
@@ -2331,9 +2423,10 @@ function syncActivityActiveMedia() {
   if (!state || !state.slides || !state.slideEls) return;
   const slide = state.slides[state.index];
   pauseActivityOverlayVideos();
-  state.slideEls.forEach((el, i) => {
+  state.slideEls.forEach((el) => {
     const video = el.querySelector("video");
     if (!video) return;
+    const i = Number(el.dataset.slideIndex);
     const active = i === state.index;
     video.controls = active;
     video.muted = !active;
@@ -2386,6 +2479,7 @@ function showActivitySlide(index, options = {}) {
 
   state.index = index;
   state.dragOffset = 0;
+  syncActivityTrackWindow();
   layoutActivityTrack(animate);
   syncActivityActiveMedia();
 }
@@ -2557,7 +2651,6 @@ function openActivityOverlay(year, position = "start") {
   const slides = buildActivitySlides(year);
   if (!slides.length) return;
   const wasOpen = !state.overlay.hidden;
-  renderActivityTrack(slides);
   const mediaIndexes = slides
     .map((slide, i) => (slide.type === "media" ? i : -1))
     .filter((i) => i >= 0);
@@ -2565,6 +2658,7 @@ function openActivityOverlay(year, position = "start") {
     position === "end" ? mediaIndexes[mediaIndexes.length - 1] : mediaIndexes[0];
   state.index = Number.isFinite(startIndex) ? startIndex : 0;
   state.dragOffset = 0;
+  renderActivityTrack(slides);
   if (state.yearLabel) state.yearLabel.textContent = year;
   if (!wasOpen) state.returnScroll = window.scrollY || 0;
   state.overlay.hidden = false;
