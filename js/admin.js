@@ -1,5 +1,13 @@
 (() => {
+  const ACTIVITY_DIR = "data/ảnh hoạt động";
+  const MAX_EDGE = 1800;
+  const WEBP_QUALITY = 0.82;
+  const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
+
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
+  let manageOpen = false;
+  let busy = false;
+  let panelYear = "";
 
   function storageKey() {
     return cfg().storageKey || "mint.admin.github";
@@ -49,6 +57,7 @@
     if (manageBtn) {
       manageBtn.hidden = !canWrite;
       manageBtn.disabled = !canWrite;
+      manageBtn.textContent = manageOpen ? "Đóng quản lý" : "Quản lý ảnh";
     }
     if (who) {
       if (loggedIn) {
@@ -61,22 +70,354 @@
         who.textContent = "";
       }
     }
+    const panel = document.querySelector("[data-admin-panel]");
+    if (panel) panel.hidden = !(canWrite && manageOpen);
   }
 
-  async function githubJson(path, token) {
+  function apiHeaders(token, jsonBody) {
+    const headers = {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (jsonBody) headers["Content-Type"] = "application/json";
+    return headers;
+  }
+
+  async function githubJson(path, token, options = {}) {
     const res = await fetch(`https://api.github.com${path}`, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-      },
+      method: options.method || "GET",
+      headers: apiHeaders(token, Boolean(options.body)),
+      body: options.body ? JSON.stringify(options.body) : undefined,
     });
+    if (res.status === 204) return null;
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const err = new Error(`github_${res.status}`);
+      const err = new Error(data.message || `github_${res.status}`);
       err.status = res.status;
+      err.data = data;
       throw err;
     }
-    return res.json();
+    return data;
+  }
+
+  function contentsApiPath(relPath) {
+    return relPath
+      .split("/")
+      .filter(Boolean)
+      .map((p) => encodeURIComponent(p))
+      .join("/");
+  }
+
+  function yearDir(year) {
+    return `${ACTIVITY_DIR}/${year}`;
+  }
+
+  function metaPath(year) {
+    return `${yearDir(year)}/_meta.json`;
+  }
+
+  function listPath(year) {
+    return `${yearDir(year)}/_list.txt`;
+  }
+
+  function rootListPath() {
+    return `${ACTIVITY_DIR}/_list.txt`;
+  }
+
+  function padId(n) {
+    return String(n).padStart(3, "0");
+  }
+
+  function parseListText(text) {
+    return String(text || "")
+      .replace(/^\uFEFF/, "")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((name) => name && name !== "_list.txt" && name !== "_meta.json");
+  }
+
+  function idsFromNames(names) {
+    return names
+      .map((name) => {
+        const m = String(name).match(/^(\d{3,})\./);
+        return m ? parseInt(m[1], 10) : 0;
+      })
+      .filter((n) => n > 0);
+  }
+
+  async function getFileIfExists(token, relPath) {
+    const { owner, repo } = cfg();
+    try {
+      return await githubJson(
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${contentsApiPath(
+          relPath
+        )}`,
+        token
+      );
+    } catch (error) {
+      if (error.status === 404) return null;
+      throw error;
+    }
+  }
+
+  function decodeContent(file) {
+    if (!file || !file.content) return "";
+    try {
+      return decodeURIComponent(escape(atob(file.content.replace(/\n/g, ""))));
+    } catch (error) {
+      return atob(file.content.replace(/\n/g, ""));
+    }
+  }
+
+  function utf8ToBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let bin = "";
+    bytes.forEach((b) => {
+      bin += String.fromCharCode(b);
+    });
+    return btoa(bin);
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  async function commitFiles(token, files, message) {
+    const { owner, repo } = cfg();
+    const o = encodeURIComponent(owner);
+    const r = encodeURIComponent(repo);
+    const ref = await githubJson(`/repos/${o}/${r}/git/ref/heads/main`, token);
+    const baseSha = ref.object.sha;
+    const baseCommit = await githubJson(`/repos/${o}/${r}/git/commits/${baseSha}`, token);
+    const treeItems = [];
+    for (const file of files) {
+      const blob = await githubJson(`/repos/${o}/${r}/git/blobs`, token, {
+        method: "POST",
+        body: {
+          content: file.contentBase64,
+          encoding: "base64",
+        },
+      });
+      treeItems.push({
+        path: file.path,
+        mode: "100644",
+        type: "blob",
+        sha: blob.sha,
+      });
+    }
+    const tree = await githubJson(`/repos/${o}/${r}/git/trees`, token, {
+      method: "POST",
+      body: {
+        base_tree: baseCommit.tree.sha,
+        tree: treeItems,
+      },
+    });
+    const commit = await githubJson(`/repos/${o}/${r}/git/commits`, token, {
+      method: "POST",
+      body: {
+        message,
+        tree: tree.sha,
+        parents: [baseSha],
+      },
+    });
+    await githubJson(`/repos/${o}/${r}/git/refs/heads/main`, token, {
+      method: "PATCH",
+      body: { sha: commit.sha },
+    });
+    return commit.sha;
+  }
+
+  async function deleteFile(token, relPath, message) {
+    const file = await getFileIfExists(token, relPath);
+    if (!file || !file.sha) return false;
+    const { owner, repo } = cfg();
+    await githubJson(
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${contentsApiPath(
+        relPath
+      )}`,
+      token,
+      {
+        method: "DELETE",
+        body: {
+          message,
+          sha: file.sha,
+          branch: "main",
+        },
+      }
+    );
+    return true;
+  }
+
+  async function loadYearState(token, year) {
+    const listFile = await getFileIfExists(token, listPath(year));
+    const metaFile = await getFileIfExists(token, metaPath(year));
+    const names = listFile ? parseListText(decodeContent(listFile)) : [];
+    let nextId = 1;
+    if (metaFile) {
+      try {
+        const meta = JSON.parse(decodeContent(metaFile));
+        if (meta && Number.isFinite(meta.nextId) && meta.nextId >= 1) nextId = Math.floor(meta.nextId);
+      } catch (error) {
+        /* ignore */
+      }
+    }
+    const maxExisting = Math.max(0, ...idsFromNames(names));
+    // Thư mục có thể còn file đã gỡ khỏi list — quét API để không tái dùng số.
+    const { owner, repo } = cfg();
+    try {
+      const listing = await githubJson(
+        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${contentsApiPath(
+          yearDir(year)
+        )}`,
+        token
+      );
+      if (Array.isArray(listing)) {
+        const fromDir = idsFromNames(listing.map((item) => item.name));
+        const maxDir = Math.max(0, ...fromDir);
+        nextId = Math.max(nextId, maxDir + 1, maxExisting + 1);
+      } else {
+        nextId = Math.max(nextId, maxExisting + 1);
+      }
+    } catch (error) {
+      nextId = Math.max(nextId, maxExisting + 1);
+    }
+    return { names, nextId, folderExists: Boolean(listFile) || names.length > 0 };
+  }
+
+  async function ensureRootYear(token, year) {
+    const root = await getFileIfExists(token, rootListPath());
+    const years = root ? parseListText(decodeContent(root)) : [];
+    if (years.includes(year)) return null;
+    const next = [year, ...years.filter((y) => y !== year)];
+    return {
+      path: rootListPath(),
+      contentBase64: utf8ToBase64(`${next.join("\n")}\n`),
+    };
+  }
+
+  /** Đọc DateTimeOriginal JPEG nếu có → Date; không thì null. */
+  function exifDateFromJpeg(buffer) {
+    const view = new DataView(buffer);
+    if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return null;
+    let offset = 2;
+    while (offset + 4 < view.byteLength) {
+      if (view.getUint8(offset) !== 0xff) break;
+      const marker = view.getUint8(offset + 1);
+      const size = view.getUint16(offset + 2);
+      if (marker === 0xe1) {
+        const start = offset + 4;
+        const exifHeader = String.fromCharCode(
+          view.getUint8(start),
+          view.getUint8(start + 1),
+          view.getUint8(start + 2),
+          view.getUint8(start + 3)
+        );
+        if (exifHeader !== "Exif") break;
+        const tiff = start + 6;
+        const little = view.getUint16(tiff) === 0x4949;
+        const u16 = (o) => (little ? view.getUint16(o, true) : view.getUint16(o, false));
+        const u32 = (o) => (little ? view.getUint32(o, true) : view.getUint32(o, false));
+        const ifd0 = tiff + u32(tiff + 4);
+        const entries0 = u16(ifd0);
+        let exifOffset = 0;
+        for (let i = 0; i < entries0; i += 1) {
+          const e = ifd0 + 2 + i * 12;
+          if (u16(e) === 0x8769) exifOffset = u32(e + 8);
+        }
+        if (!exifOffset) break;
+        const ifdExif = tiff + exifOffset;
+        const entries = u16(ifdExif);
+        for (let i = 0; i < entries; i += 1) {
+          const e = ifdExif + 2 + i * 12;
+          if (u16(e) !== 0x9003) continue;
+          const type = u16(e + 2);
+          const count = u32(e + 4);
+          const valOff = u32(e + 8);
+          if (type !== 2 || count < 19) continue;
+          let s = "";
+          for (let c = 0; c < count - 1; c += 1) s += String.fromCharCode(view.getUint8(tiff + valOff + c));
+          // "YYYY:MM:DD HH:MM:SS"
+          const m = s.match(/^(\d{4}):(\d{2}):(\d{2})/);
+          if (!m) return null;
+          return new Date(`${m[1]}-${m[2]}-${m[3]}T12:00:00+07:00`);
+        }
+        break;
+      }
+      if (marker === 0xda) break;
+      offset += 2 + size;
+    }
+    return null;
+  }
+
+  function vietnamNow() {
+    const fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    const parts = fmt.formatToParts(new Date());
+    const y = parts.find((p) => p.type === "year").value;
+    const mo = parts.find((p) => p.type === "month").value;
+    const d = parts.find((p) => p.type === "day").value;
+    return new Date(`${y}-${mo}-${d}T12:00:00+07:00`);
+  }
+
+  async function takenDateForFile(file) {
+    if (/\.jpe?g$/i.test(file.name)) {
+      const buf = await file.arrayBuffer();
+      const fromExif = exifDateFromJpeg(buf);
+      if (fromExif && !Number.isNaN(fromExif.getTime())) return fromExif;
+    }
+    return vietnamNow();
+  }
+
+  function yearFromDate(date) {
+    const fmt = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      year: "numeric",
+    });
+    return fmt.format(date);
+  }
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Không đọc được ảnh"));
+      };
+      img.src = url;
+    });
+  }
+
+  async function fileToWebpBytes(file) {
+    const img = await loadImageFromFile(file);
+    const w0 = img.naturalWidth || img.width;
+    const h0 = img.naturalHeight || img.height;
+    const scale = Math.min(1, MAX_EDGE / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
+    if (!blob) throw new Error("Trình duyệt không encode được WebP");
+    const buf = await blob.arrayBuffer();
+    return new Uint8Array(buf);
   }
 
   async function refreshPermissions(session) {
@@ -94,7 +435,6 @@
       const level = String(perm.permission || "").toLowerCase();
       canWrite = level === "admin" || level === "write" || level === "maintain";
     } catch (error) {
-      // Public repo: owner thường OK; fallback kiểm tra login === owner
       canWrite = String(user.login || "").toLowerCase() === String(owner || "").toLowerCase();
     }
     const next = {
@@ -115,10 +455,7 @@
       return;
     }
     if (!exchangeUrl) {
-      setStatus(
-        "Chưa có exchangeUrl — deploy Worker rồi điền URL /exchange vào js/admin-config.js.",
-        true
-      );
+      setStatus("Chưa có exchangeUrl Worker.", true);
       return;
     }
     const state =
@@ -135,17 +472,218 @@
   }
 
   function logout() {
+    manageOpen = false;
     clearSession();
     updateChrome(null);
     setStatus("Đã đăng xuất.");
     window.dispatchEvent(new CustomEvent("mint-admin-change", { detail: null }));
   }
 
-  function onManage() {
+  async function renderFileList(token, year) {
+    const listEl = document.querySelector("[data-admin-files]");
+    if (!listEl) return;
+    listEl.innerHTML = `<li class="activity-admin__muted">Đang tải list ${year}…</li>`;
+    try {
+      const state = await loadYearState(token, year);
+      if (!state.names.length) {
+        listEl.innerHTML = `<li class="activity-admin__muted">Chưa có ảnh trong list ${year}.</li>`;
+        return;
+      }
+      listEl.replaceChildren();
+      state.names.forEach((name) => {
+        const li = document.createElement("li");
+        li.className = "activity-admin__file";
+        const label = document.createElement("span");
+        label.textContent = name;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "activity-admin__btn activity-admin__btn--danger";
+        btn.textContent = "Gỡ";
+        btn.dataset.removeName = name;
+        btn.addEventListener("click", () => removeMedia(year, name));
+        li.append(label, btn);
+        listEl.append(li);
+      });
+    } catch (error) {
+      listEl.innerHTML = `<li class="activity-admin__muted is-error">Không tải list: ${error.message}</li>`;
+    }
+  }
+
+  async function fillYearSelect(token) {
+    const select = document.querySelector("[data-admin-year]");
+    if (!select) return;
+    const root = await getFileIfExists(token, rootListPath());
+    const years = root ? parseListText(decodeContent(root)) : [];
+    const currentY = yearFromDate(vietnamNow());
+    if (!years.includes(currentY)) years.unshift(currentY);
+    const unique = [...new Set(years)];
+    select.replaceChildren();
+    unique.forEach((y) => {
+      const opt = document.createElement("option");
+      opt.value = y;
+      opt.textContent = y;
+      select.append(opt);
+    });
+    panelYear = panelYear && unique.includes(panelYear) ? panelYear : unique[0];
+    select.value = panelYear;
+  }
+
+  async function openManage() {
     const session = readSession();
     if (!session || !session.canWrite) return;
-    setStatus("Chế độ quản lý ảnh — bước drop/xóa sẽ làm tiếp.");
-    window.dispatchEvent(new CustomEvent("mint-admin-manage", { detail: session }));
+    manageOpen = !manageOpen;
+    updateChrome(session);
+    if (!manageOpen) {
+      setStatus("");
+      return;
+    }
+    setStatus("Chế độ quản lý: drop ảnh hoặc gỡ khỏi list.");
+    try {
+      await fillYearSelect(session.accessToken);
+      await renderFileList(session.accessToken, panelYear);
+    } catch (error) {
+      setStatus(error.message || "Không mở được panel.", true);
+    }
+  }
+
+  async function uploadFiles(fileList) {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    const files = [...fileList].filter((f) => IMAGE_ACCEPT.test(f.name));
+    const skipped = [...fileList].length - files.length;
+    if (!files.length) {
+      setStatus("Chỉ nhận ảnh jpg/png/gif/webp (chưa nhận video).", true);
+      return;
+    }
+    busy = true;
+    setStatus(`Đang xử lý ${files.length} ảnh…`);
+    try {
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        setStatus(`Ảnh ${i + 1}/${files.length}: ${file.name}…`);
+        const taken = await takenDateForFile(file);
+        const year = yearFromDate(taken);
+        panelYear = year;
+        const yearSelect = document.querySelector("[data-admin-year]");
+        if (yearSelect) {
+          if (![...yearSelect.options].some((o) => o.value === year)) {
+            const opt = document.createElement("option");
+            opt.value = year;
+            opt.textContent = year;
+            yearSelect.prepend(opt);
+          }
+          yearSelect.value = year;
+        }
+        const webp = await fileToWebpBytes(file);
+        const state = await loadYearState(session.accessToken, year);
+        const id = state.nextId;
+        const fileName = `${padId(id)}.webp`;
+        const newList = [...state.names, fileName];
+        const changes = [
+          {
+            path: `${yearDir(year)}/${fileName}`,
+            contentBase64: bytesToBase64(webp),
+          },
+          {
+            path: listPath(year),
+            contentBase64: utf8ToBase64(`${newList.join("\n")}\n`),
+          },
+          {
+            path: metaPath(year),
+            contentBase64: utf8ToBase64(`${JSON.stringify({ nextId: id + 1 }, null, 2)}\n`),
+          },
+        ];
+        const rootChange = await ensureRootYear(session.accessToken, year);
+        if (rootChange) changes.push(rootChange);
+        await commitFiles(
+          session.accessToken,
+          changes,
+          `Admin: thêm ${fileName} vào ảnh hoạt động ${year}`
+        );
+      }
+      setStatus(
+        `Đã commit ${files.length} ảnh` +
+          (skipped ? ` (bỏ ${skipped} file không phải ảnh)` : "") +
+          `. Pages cập nhật sau vài phút — F5 sau đó.`
+      );
+      await fillYearSelect(session.accessToken);
+      await renderFileList(session.accessToken, panelYear);
+    } catch (error) {
+      setStatus(error.message || "Upload thất bại.", true);
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function removeMedia(year, name) {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (!window.confirm(`Gỡ ${name} khỏi năm ${year}? Số thứ tự sẽ không dùng lại.`)) return;
+    busy = true;
+    setStatus(`Đang gỡ ${name}…`);
+    try {
+      const state = await loadYearState(session.accessToken, year);
+      const newList = state.names.filter((n) => n !== name);
+      // Giữ nextId ≥ max(đã dùng)+1 — không giảm khi xóa.
+      const nextId = Math.max(state.nextId, Math.max(0, ...idsFromNames(state.names)) + 1);
+      await deleteFile(
+        session.accessToken,
+        `${yearDir(year)}/${name}`,
+        `Admin: xóa file ${name} (${year})`
+      );
+      await commitFiles(
+        session.accessToken,
+        [
+          {
+            path: listPath(year),
+            contentBase64: utf8ToBase64(newList.length ? `${newList.join("\n")}\n` : ""),
+          },
+          {
+            path: metaPath(year),
+            contentBase64: utf8ToBase64(`${JSON.stringify({ nextId }, null, 2)}\n`),
+          },
+        ],
+        `Admin: gỡ ${name} khỏi list ảnh hoạt động ${year}`
+      );
+      setStatus(`Đã gỡ ${name}. Pages cập nhật sau vài phút — F5 sau đó.`);
+      await renderFileList(session.accessToken, year);
+    } catch (error) {
+      setStatus(error.message || "Gỡ thất bại.", true);
+    } finally {
+      busy = false;
+    }
+  }
+
+  function bindPanel() {
+    const drop = document.querySelector("[data-admin-drop]");
+    const input = document.querySelector("[data-admin-file]");
+    const yearSelect = document.querySelector("[data-admin-year]");
+    if (yearSelect) {
+      yearSelect.addEventListener("change", async () => {
+        panelYear = yearSelect.value;
+        const session = readSession();
+        if (session) await renderFileList(session.accessToken, panelYear);
+      });
+    }
+    if (input) {
+      input.addEventListener("change", () => {
+        if (input.files && input.files.length) uploadFiles(input.files);
+        input.value = "";
+      });
+    }
+    if (drop) {
+      drop.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        drop.classList.add("is-drag");
+      });
+      drop.addEventListener("dragleave", () => drop.classList.remove("is-drag"));
+      drop.addEventListener("drop", (event) => {
+        event.preventDefault();
+        drop.classList.remove("is-drag");
+        if (event.dataTransfer && event.dataTransfer.files) uploadFiles(event.dataTransfer.files);
+      });
+      drop.addEventListener("click", () => input && input.click());
+    }
   }
 
   async function initBar() {
@@ -162,11 +700,24 @@
         </div>
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
+      <div class="activity-admin-panel" data-admin-panel hidden>
+        <div class="activity-admin-panel__row">
+          <label class="activity-admin-panel__label">Năm
+            <select data-admin-year></select>
+          </label>
+        </div>
+        <div class="activity-admin-drop" data-admin-drop tabindex="0" role="button" aria-label="Thả ảnh vào đây">
+          Thả ảnh vào đây hoặc bấm để chọn (jpg/png/gif/webp → WebP)
+          <input type="file" data-admin-file accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden>
+        </div>
+        <ul class="activity-admin-files" data-admin-files></ul>
+      </div>
     `;
 
     mount.querySelector("[data-admin-login]").addEventListener("click", beginLogin);
     mount.querySelector("[data-admin-logout]").addEventListener("click", logout);
-    mount.querySelector("[data-admin-manage]").addEventListener("click", onManage);
+    mount.querySelector("[data-admin-manage]").addEventListener("click", openManage);
+    bindPanel();
 
     let session = readSession();
     if (session) {
