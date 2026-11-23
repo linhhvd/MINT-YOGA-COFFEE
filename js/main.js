@@ -1739,6 +1739,8 @@ function bindNewsMoreButton(root, section, more) {
       root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
       restoreNewsNarrowLoadState(root, section);
       if (band) band.scrollTop = 0;
+      const sectionEl = document.getElementById("thong-bao");
+      if (sectionEl) sectionEl.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
 
