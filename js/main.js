@@ -1718,7 +1718,18 @@ function bindNewsMoreButton(root, section, more) {
           band.style.height = `${h}px`;
           band.style.maxHeight = `${h}px`;
           band.style.minHeight = `${h}px`;
-          band.scrollTop = 0;
+          // Trang → mục thông báo; cửa sổ band → card thứ 3 (trong 3 tin đầu).
+          const sectionEl = document.getElementById("thong-bao");
+          if (sectionEl) sectionEl.scrollIntoView({ behavior: "smooth", block: "start" });
+          const cards = [...band.querySelectorAll(".card")];
+          const third = cards[TXT_VISIBLE - 1];
+          if (third) {
+            const delta =
+              third.getBoundingClientRect().top - band.getBoundingClientRect().top;
+            band.scrollTop += delta;
+          } else {
+            band.scrollTop = 0;
+          }
         });
         return;
       }
