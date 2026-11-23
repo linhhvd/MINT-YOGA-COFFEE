@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Kế hoạch admin gallery GitHub (drop/xóa) — xem mục dưới
+- [ ] Admin gallery phase 1: OAuth GitHub + Worker exchange + nút Quản lý ảnh
+- [x] Kế hoạch admin gallery GitHub (#198)
 - [x] Ảnh hoạt động: overlay lazy ±3; webp; bài viết webp+mp4 (#197)
 - [x] Ảnh hoạt động: thumb 15s chỉ viewport + bỏ cache-bust (#196)
 - [x] Popup TB/sự kiện: cascade bước 0.5rem (#195)
@@ -103,8 +104,11 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 7. **Phase sau (không làm ngay)** — admin bài viết/tin; xử lý mp4; GitHub Action hậu kỳ nếu cần tối ưu thêm.
 
 ### Việc chuẩn bị ngoài code (bạn)
-- [ ] Tạo GitHub OAuth App (Homepage = Pages URL; callback URL chốt khi implement)
-- [ ] Xác nhận ai là admin (username GitHub)
+- [x] Tạo GitHub OAuth App (Client ID trong `js/admin-config.js`)
+- [x] Admin = owner repo (`linhhvd`)
+- [ ] Đặt **Callback URL** OAuth App = `https://linhhvd.github.io/MINT-YOGA-COFFEE/admin-oauth.html`
+- [ ] Deploy Worker: `workers/github-oauth-exchange` → `wrangler secret put GITHUB_CLIENT_SECRET` → `wrangler deploy`
+- [ ] Điền `exchangeUrl` trong `js/admin-config.js` (URL Worker + `/exchange`)
 - [ ] Đồng ý giới hạn: chỉ ảnh (webp pipeline), chưa video upload qua admin
 
 ## Chưa quyết
