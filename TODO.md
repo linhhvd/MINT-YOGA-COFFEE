@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Overlay: phục hồi trượt như trước logo popup; giữ logo card
+- [ ] Popup TB/sự kiện: cascade bước ×1.5 (card trên thấp hơn)
+- [x] Overlay: phục hồi trượt như trước logo popup (#193)
 - [x] Video: thumb logo nhỏ hơn + bỏ logo popup (#192)
 - [x] Overlay: sửa nav/slide + logo thumb card ⅔ (#191)
 - [x] Video hoạt động: thumb/poster = logo xám + play (#190)
