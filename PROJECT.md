@@ -6,6 +6,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
+- **Kế hoạch admin gallery (chưa làm):** Pages + ảnh trong repo như hiện tại; admin = GitHub OAuth (không Google); drop/xóa ảnh hoạt động → xử lý WebP trên client → commit qua GitHub API. Chi tiết giai đoạn: `TODO.md` → «Admin gallery (GitHub)».
 
 ## Chạy / xem
 
