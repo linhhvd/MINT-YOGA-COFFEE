@@ -10,6 +10,17 @@
   let manageOpen = false;
   let busy = false;
   let panelYear = "";
+  /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
+  let gitWriteTail = Promise.resolve();
+
+  function withGitWrite(task) {
+    const run = gitWriteTail.then(task, task);
+    gitWriteTail = run.then(
+      () => undefined,
+      () => undefined
+    );
+    return run;
+  }
 
   /** Khóa drop / chọn file / gỡ / đổi năm tới khi xong (hoặc reload). */
   function setBusy(on) {
@@ -281,84 +292,79 @@
   }
 
   async function commitFiles(token, files, message) {
-    const { owner, repo } = cfg();
-    const o = encodeURIComponent(owner);
-    const r = encodeURIComponent(repo);
-    const maxAttempts = 4;
-    let lastError = null;
-    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-      try {
-        const ref = await githubJson(`/repos/${o}/${r}/git/ref/heads/main`, token);
-        const baseSha = ref.object.sha;
-        const baseCommit = await githubJson(`/repos/${o}/${r}/git/commits/${baseSha}`, token);
-        const treeItems = [];
-        for (const file of files) {
-          const blob = await githubJson(`/repos/${o}/${r}/git/blobs`, token, {
+    return withGitWrite(async () => {
+      const { owner, repo } = cfg();
+      const o = encodeURIComponent(owner);
+      const r = encodeURIComponent(repo);
+      const maxAttempts = 6;
+      let lastError = null;
+      for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        try {
+          const ref = await githubJson(`/repos/${o}/${r}/git/ref/heads/main`, token);
+          const baseSha = ref.object.sha;
+          const baseCommit = await githubJson(`/repos/${o}/${r}/git/commits/${baseSha}`, token);
+          const treeItems = [];
+          for (const file of files) {
+            if (file.delete) {
+              treeItems.push({
+                path: file.path,
+                mode: "100644",
+                type: "blob",
+                sha: null,
+              });
+              continue;
+            }
+            const blob = await githubJson(`/repos/${o}/${r}/git/blobs`, token, {
+              method: "POST",
+              body: {
+                content: file.contentBase64,
+                encoding: "base64",
+              },
+            });
+            treeItems.push({
+              path: file.path,
+              mode: "100644",
+              type: "blob",
+              sha: blob.sha,
+            });
+          }
+          const tree = await githubJson(`/repos/${o}/${r}/git/trees`, token, {
             method: "POST",
             body: {
-              content: file.contentBase64,
-              encoding: "base64",
+              base_tree: baseCommit.tree.sha,
+              tree: treeItems,
             },
           });
-          treeItems.push({
-            path: file.path,
-            mode: "100644",
-            type: "blob",
-            sha: blob.sha,
+          const commit = await githubJson(`/repos/${o}/${r}/git/commits`, token, {
+            method: "POST",
+            body: {
+              message,
+              tree: tree.sha,
+              parents: [baseSha],
+            },
           });
+          // Lần cuối sau FF: force (site chỉ admin một người). Các lần trước không force.
+          const useForce = attempt >= maxAttempts - 1;
+          await githubJson(`/repos/${o}/${r}/git/refs/heads/main`, token, {
+            method: "PATCH",
+            body: { sha: commit.sha, force: useForce },
+          });
+          return commit.sha;
+        } catch (error) {
+          lastError = error;
+          const msg = String((error && error.message) || "");
+          const ff =
+            error &&
+            (error.status === 409 ||
+              error.status === 422 ||
+              /fast.?forward/i.test(msg) ||
+              /not a fast forward/i.test(msg));
+          if (!ff || attempt === maxAttempts) throw error;
+          await sleep(500 * attempt);
         }
-        const tree = await githubJson(`/repos/${o}/${r}/git/trees`, token, {
-          method: "POST",
-          body: {
-            base_tree: baseCommit.tree.sha,
-            tree: treeItems,
-          },
-        });
-        const commit = await githubJson(`/repos/${o}/${r}/git/commits`, token, {
-          method: "POST",
-          body: {
-            message,
-            tree: tree.sha,
-            parents: [baseSha],
-          },
-        });
-        await githubJson(`/repos/${o}/${r}/git/refs/heads/main`, token, {
-          method: "PATCH",
-          body: { sha: commit.sha },
-        });
-        return commit.sha;
-      } catch (error) {
-        lastError = error;
-        const msg = String((error && error.message) || "");
-        const ff =
-          error &&
-          (error.status === 422 || /fast.?forward/i.test(msg) || /not a fast forward/i.test(msg));
-        if (!ff || attempt === maxAttempts) throw error;
-        await sleep(400 * attempt);
       }
-    }
-    throw lastError || new Error("commit_failed");
-  }
-
-  async function deleteFile(token, relPath, message) {
-    const file = await getFileIfExists(token, relPath);
-    if (!file || !file.sha) return false;
-    const { owner, repo } = cfg();
-    await githubJson(
-      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${contentsApiPath(
-        relPath
-      )}`,
-      token,
-      {
-        method: "DELETE",
-        body: {
-          message,
-          sha: file.sha,
-          branch: "main",
-        },
-      }
-    );
-    return true;
+      throw lastError || new Error("commit_failed");
+    });
   }
 
   async function loadYearState(token, year) {
@@ -656,22 +662,27 @@
 
   async function uploadFiles(fileList) {
     const session = readSession();
-    if (!session || !session.canWrite || busy) return;
+    if (!session || !session.canWrite) return;
+    // Khóa đồng bộ ngay — trước mọi await (tránh double-fire trên iPhone).
+    if (busy) return;
+    setBusy(true);
+
     const files = [...fileList].filter((f) => IMAGE_ACCEPT.test(f.name));
     const skipped = [...fileList].length - files.length;
     if (!files.length) {
       setStatus("Chỉ nhận ảnh jpg/png/gif/webp (chưa nhận video).", true);
+      setBusy(false);
       return;
     }
-    setBusy(true);
     setStatus(`Đang xử lý ${files.length} ảnh…`);
     let lastYear = "";
     let lastName = "";
     try {
-      // Gom mọi ảnh → một commit (tránh lỗi "update is not a fast forward" khi commit từng file).
+      // Gom mọi ảnh → một commit.
       const yearStates = new Map();
       const changesByPath = new Map();
       const addedNames = [];
+      const rootYears = new Set();
 
       async function yearState(year) {
         if (!yearStates.has(year)) {
@@ -690,6 +701,7 @@
         const taken = await takenDateForFile(file);
         const year = yearFromDate(taken);
         panelYear = year;
+        rootYears.add(year);
         const yearSelect = document.querySelector("[data-admin-year]");
         if (yearSelect) {
           if (![...yearSelect.options].some((o) => o.value === year)) {
@@ -728,8 +740,23 @@
             `${JSON.stringify({ nextId: state.nextId }, null, 2)}\n`
           ),
         });
-        const rootChange = await ensureRootYear(session.accessToken, year);
-        if (rootChange) changesByPath.set(rootChange.path, rootChange);
+      }
+
+      // Root list: đọc 1 lần, thêm mọi năm mới (tránh ghi đè khi nhiều năm trong 1 batch).
+      const root = await getFileIfExists(session.accessToken, rootListPath());
+      let rootYearsList = root ? parseListText(decodeContent(root)) : [];
+      let rootChanged = false;
+      [...rootYears].forEach((year) => {
+        if (!rootYearsList.includes(year)) {
+          rootYearsList = [year, ...rootYearsList.filter((y) => y !== year)];
+          rootChanged = true;
+        }
+      });
+      if (rootChanged) {
+        changesByPath.set(rootListPath(), {
+          path: rootListPath(),
+          contentBase64: utf8ToBase64(`${rootYearsList.join("\n")}\n`),
+        });
       }
 
       setStatus(`Đang commit ${files.length} ảnh lên GitHub…`);
@@ -765,7 +792,8 @@
 
   async function removeMedia(year, name) {
     const session = readSession();
-    if (!session || !session.canWrite || busy) return;
+    if (!session || !session.canWrite) return;
+    if (busy) return;
     if (!window.confirm(`Gỡ ${name} khỏi năm ${year}? Số thứ tự sẽ không dùng lại.`)) return;
     setBusy(true);
     setStatus(`Đang gỡ ${name}…`);
@@ -774,14 +802,11 @@
       const newList = state.names.filter((n) => n !== name);
       // Giữ nextId ≥ max(đã dùng)+1 — không giảm khi xóa.
       const nextId = Math.max(state.nextId, Math.max(0, ...idsFromNames(state.names)) + 1);
-      await deleteFile(
-        session.accessToken,
-        `${yearDir(year)}/${name}`,
-        `Admin: xóa file ${name} (${year})`
-      );
+      // Một commit: xóa file + cập nhật list/meta (không DELETE API riêng).
       await commitFiles(
         session.accessToken,
         [
+          { path: `${yearDir(year)}/${name}`, delete: true },
           {
             path: listPath(year),
             contentBase64: utf8ToBase64(newList.length ? `${newList.join("\n")}\n` : ""),
