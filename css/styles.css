@@ -2116,18 +2116,23 @@ body.is-event-open {
     grid-template-columns: 1fr;
   }
 
-  /* Thông báo hẹp: cửa sổ ≈ 15 dòng + lộ ⅓ thẻ đóng; chữ xem cũ ngoài band.
+  /* Thông báo hẹp: band cao theo nội dung đang hiện;
+     min = mức cửa sổ cũ (≈ 15 dòng + lộ ⅓ card đóng);
+     max = min + 5 card đóng; chữ xem cũ ngoài band.
      Mọi card mở body tối đa 15 dòng (không tách lead/rest). */
   .news {
     --news-lead-line: calc(1.05rem * 1.7);
     --news-lead-chrome: 5.75rem;
     --news-col-h: calc(var(--news-lead-line) * 15 + var(--news-lead-chrome));
+    --news-band-min: calc(var(--news-col-h) + var(--news-peek));
+    --news-band-max: calc(var(--news-band-min) + 5 * var(--news-card-closed));
   }
 
   .news__band {
     box-sizing: border-box;
-    height: calc(var(--news-col-h) + var(--news-peek));
-    max-height: calc(var(--news-col-h) + var(--news-peek));
+    height: auto;
+    min-height: var(--news-band-min);
+    max-height: var(--news-band-max);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: auto;

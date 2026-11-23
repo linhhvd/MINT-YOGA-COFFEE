@@ -35,6 +35,7 @@
 - [x] Bài viết: thêm 10 bài mẫu layout (04–13) — có thể xóa sau khi check
 - [x] Về chúng tôi: thư/video/ảnh cao +¼ mọi case
 - [x] Thông báo: đáy section còn ½ như bài viết (viền mint lead đã bỏ)
+- [x] Thông báo hẹp: band theo nội dung, min cửa sổ cũ, max = min+5 card
 - [x] Thông báo hẹp: phục hồi cửa sổ cố định (revert #160)
 - [x] Thông báo: xem cũ / thu gọn đóng card đang mở trước (3 case)
 - [x] Thông báo TB+rộng: lead cao theo nội dung (min 4.5), độc lập số card phải; cửa sổ phải bám lead
