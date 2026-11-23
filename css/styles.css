@@ -2569,12 +2569,14 @@ body.is-event-open {
   background: #d7e4df;
 }
 
-.activity-card__video-thumb {
+/* Cụ thể hơn `.activity-card__cell img` (100% cover) — logo nhỏ, không tràn. */
+.activity-card__cell--video .activity-card__video-thumb {
   display: block;
-  /* ~⅔ cỡ trước (58% → ~39%). */
-  width: 39%;
+  width: auto;
   height: auto;
-  max-height: 47%;
+  max-width: 36%;
+  max-height: 36%;
+  margin: auto;
   object-fit: contain;
   object-position: center;
   filter: grayscale(1);
@@ -3500,22 +3502,6 @@ body.is-activity-open {
 
 .activity-overlay__slide--video {
   background: #10211f;
-}
-
-/* Logo xám trước khi play (pseudo trên slide active — không thêm lớp img). */
-.activity-overlay__slide--video.is-active:not(.is-video-playing)::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(36%, 11rem);
-  height: min(36%, 11rem);
-  transform: translate(-50%, -50%);
-  background: url("../img/logo-teal.png") center / contain no-repeat;
-  filter: grayscale(1);
-  opacity: 0.5;
-  pointer-events: none;
-  z-index: 1;
 }
 
 .activity-overlay__slide:not(.is-active) .activity-overlay__video {
