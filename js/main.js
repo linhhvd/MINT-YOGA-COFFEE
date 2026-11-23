@@ -1991,6 +1991,7 @@ async function listActivityYears() {
   return parseActivityListText(await response.text()).filter((name) => /^\d{4}$/.test(name));
 }
 
+/** Đọc list file năm. throw nếu không có folder / không đọc được list. */
 async function listActivityYearMedia(year) {
   const response = await fetch(
     `${encodeURI(`${ACTIVITY_DIR}/${year}/_list.txt`)}?t=${Date.now()}`
@@ -1999,19 +2000,73 @@ async function listActivityYearMedia(year) {
   return parseActivityListText(await response.text()).filter((name) => ACTIVITY_MEDIA_EXT.test(name));
 }
 
-function paintYearCardThumbs(cardEl, year, names) {
+async function activityFileExists(year, name) {
+  const url = `${assetUrl(`${ACTIVITY_DIR}/${year}`, name)}?t=${Date.now()}`;
+  try {
+    const head = await fetch(url, { method: "HEAD" });
+    if (head.ok) return true;
+    if (head.status !== 405 && head.status !== 501) return false;
+  } catch (error) {
+    /* fall through */
+  }
+  try {
+    const res = await fetch(url, { method: "GET" });
+    return res.ok;
+  } catch (error) {
+    return false;
+  }
+}
+
+function isActivityOpenable(entry) {
+  return Boolean(entry && entry.status === "media" && entry.media && entry.media.length);
+}
+
+function activityFileMissingLabel(name) {
+  return `<${name} not found>`;
+}
+
+function paintActivityStatusCard(cardEl, label) {
   const grid = cardEl.querySelector(".activity-card__grid");
   if (!grid) return;
+  cardEl.dataset.tier = layoutTier();
+  grid.className = "activity-card__grid activity-card__grid--status";
+  grid.replaceChildren();
+  const p = document.createElement("p");
+  p.className = "missing-file activity-card__status";
+  p.textContent = label;
+  grid.append(p);
+}
+
+function paintActivityMissingCell(name) {
+  const cell = document.createElement("span");
+  cell.className = "activity-card__cell activity-card__cell--missing";
+  const p = document.createElement("p");
+  p.className = "missing-file missing-file--img";
+  p.textContent = activityFileMissingLabel(name);
+  cell.append(p);
+  return cell;
+}
+
+function paintYearCardThumbs(cardEl, entry, items) {
+  const grid = cardEl.querySelector(".activity-card__grid");
+  if (!grid || !entry) return;
   const tier = layoutTier();
   const count = activityThumbCount(tier);
   const { cols, rows } = activityThumbGrid(tier);
-  const picks = names.slice(0, Math.min(count, names.length));
+  const picks = (items || []).slice(0, Math.min(count, (items || []).length));
   cardEl.dataset.tier = tier;
+  grid.className = "activity-card__grid";
   grid.style.setProperty("--activity-cols", String(cols));
   grid.style.setProperty("--activity-rows", String(rows));
   grid.replaceChildren();
-  const dir = `${ACTIVITY_DIR}/${year}`;
-  picks.forEach((name) => {
+  const dir = `${ACTIVITY_DIR}/${entry.year}`;
+  picks.forEach((item) => {
+    const name = typeof item === "string" ? item : item.name;
+    const missing = typeof item === "string" ? false : Boolean(item.missing);
+    if (missing) {
+      grid.append(paintActivityMissingCell(name));
+      return;
+    }
     const cell = document.createElement("span");
     cell.className = "activity-card__cell";
     const src = `${assetUrl(dir, name)}?t=${Date.now()}`;
@@ -2024,24 +2079,45 @@ function paintYearCardThumbs(cardEl, year, names) {
       video.setAttribute("playsinline", "");
       video.preload = "metadata";
       video.setAttribute("aria-hidden", "true");
+      video.addEventListener("error", () => {
+        cell.replaceWith(paintActivityMissingCell(name));
+      });
       cell.append(video);
     } else {
       const img = document.createElement("img");
       img.src = src;
       img.alt = "";
       img.loading = "lazy";
+      img.addEventListener("error", () => {
+        cell.replaceWith(paintActivityMissingCell(name));
+      });
       cell.append(img);
     }
     grid.append(cell);
   });
 }
 
+function paintActivityCard(entry) {
+  const card = entry.card;
+  if (!card) return;
+  if (entry.status === "folder-missing") {
+    paintActivityStatusCard(card, "<folder not found>");
+    return;
+  }
+  if (entry.status === "empty") {
+    paintActivityStatusCard(card, "<empty>");
+    return;
+  }
+  paintYearCardThumbs(card, entry, entry.shown || entry.media);
+}
+
 function rotateActivityThumbs() {
   const state = activityState;
   if (!state || !state.years || !state.years.length) return;
   state.years.forEach((entry) => {
+    if (!isActivityOpenable(entry)) return;
     entry.shown = shuffleCopy(entry.media);
-    if (entry.card) paintYearCardThumbs(entry.card, entry.year, entry.shown);
+    paintActivityCard(entry);
   });
 }
 
@@ -2072,27 +2148,50 @@ function pauseActivityOverlayVideos() {
   });
 }
 
-/** List: gate năm trước (mới hơn) + media năm này + gate năm sau (cũ hơn). */
+/** Năm mở được gần nhất theo hướng (bỏ folder-missing / empty). */
+function findOpenableActivityYear(fromIndex, dir) {
+  const years = (activityState && activityState.years) || [];
+  for (let i = fromIndex + dir; i >= 0 && i < years.length; i += dir) {
+    if (isActivityOpenable(years[i])) return years[i];
+  }
+  return null;
+}
+
+/** List: gate năm mở được trước/sau + media năm này (kể cả file missing). */
 function buildActivitySlides(year) {
   const years = (activityState && activityState.years) || [];
   const yi = years.findIndex((entry) => entry.year === year);
   const entry = yi >= 0 ? years[yi] : null;
   const media = entry && entry.media ? entry.media : [];
   const slides = [];
-  if (yi > 0) {
-    slides.push({ type: "year-gate", year: years[yi - 1].year, side: "prev" });
-  }
-  media.forEach((name, mediaIndex) => {
-    slides.push({ type: "media", year, name, mediaIndex, mediaTotal: media.length });
+  const prev = findOpenableActivityYear(yi, -1);
+  if (prev) slides.push({ type: "year-gate", year: prev.year, side: "prev" });
+  media.forEach((item, mediaIndex) => {
+    slides.push({
+      type: "media",
+      year,
+      name: item.name,
+      missing: Boolean(item.missing),
+      mediaIndex,
+      mediaTotal: media.length,
+    });
   });
-  if (yi >= 0 && yi < years.length - 1) {
-    slides.push({ type: "year-gate", year: years[yi + 1].year, side: "next" });
-  }
+  const next = findOpenableActivityYear(yi, 1);
+  if (next) slides.push({ type: "year-gate", year: next.year, side: "next" });
   return slides;
 }
 
 function activityMediaSrc(year, name) {
   return `${assetUrl(`${ACTIVITY_DIR}/${year}`, name)}?t=${Date.now()}`;
+}
+
+function fillActivityMissingSlide(el, name) {
+  el.classList.add("activity-overlay__slide--missing");
+  el.replaceChildren();
+  const p = document.createElement("p");
+  p.className = "missing-file";
+  p.textContent = activityFileMissingLabel(name);
+  el.append(p);
 }
 
 function createActivitySlideEl(slide) {
@@ -2110,6 +2209,10 @@ function createActivitySlideEl(slide) {
     return el;
   }
   el.dataset.year = slide.year;
+  if (slide.missing) {
+    fillActivityMissingSlide(el, slide.name);
+    return el;
+  }
   const src = activityMediaSrc(slide.year, slide.name);
   const label = `${slide.year} · ${slide.mediaIndex + 1} / ${slide.mediaTotal}`;
   if (isActivityVideo(slide.name)) {
@@ -2123,6 +2226,7 @@ function createActivitySlideEl(slide) {
     video.preload = "metadata";
     video.setAttribute("aria-label", label);
     video.addEventListener("pointerdown", (event) => event.stopPropagation());
+    video.addEventListener("error", () => fillActivityMissingSlide(el, slide.name));
     el.append(video);
   } else {
     const img = document.createElement("img");
@@ -2130,6 +2234,7 @@ function createActivitySlideEl(slide) {
     img.src = src;
     img.alt = label;
     img.draggable = false;
+    img.addEventListener("error", () => fillActivityMissingSlide(el, slide.name));
     el.append(img);
   }
   return el;
@@ -2390,8 +2495,7 @@ function ensureActivityOverlay() {
 function openActivityOverlay(year, position = "start") {
   const state = ensureActivityOverlay();
   const entry = (state.years || []).find((item) => item.year === year);
-  const media = entry && entry.media && entry.media.length ? entry.media : [];
-  if (!media.length) return;
+  if (!isActivityOpenable(entry)) return;
   const slides = buildActivitySlides(year);
   if (!slides.length) return;
   const wasOpen = !state.overlay.hidden;
@@ -2443,49 +2547,70 @@ async function initActivityGallery() {
   try {
     yearIds = await listActivityYears();
   } catch (error) {
+    // Không list năm → không card, band cao 0.
+    rail.replaceChildren();
     rail.hidden = true;
     return;
   }
   if (!yearIds.length) {
+    rail.replaceChildren();
     rail.hidden = true;
     return;
   }
 
   const loaded = await Promise.all(
     yearIds.map(async (year) => {
+      let names;
       try {
-        const media = await listActivityYearMedia(year);
-        return media.length ? { year, media } : null;
+        names = await listActivityYearMedia(year);
       } catch (error) {
-        return null;
+        return { year, status: "folder-missing", media: [] };
       }
+      if (!names.length) {
+        return { year, status: "empty", media: [] };
+      }
+      const media = await Promise.all(
+        names.map(async (name) => ({
+          name,
+          missing: !(await activityFileExists(year, name)),
+        }))
+      );
+      return { year, status: "media", media };
     })
   );
 
-  activityState.years = loaded.filter(Boolean);
-  if (!activityState.years.length) {
-    rail.hidden = true;
-    return;
-  }
-
+  activityState.years = loaded;
+  rail.hidden = false;
   rail.replaceChildren();
   activityState.years.forEach((entry) => {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "activity-card";
+    const openable = isActivityOpenable(entry);
+    const card = document.createElement(openable ? "button" : "div");
+    if (openable) card.type = "button";
+    card.className = openable ? "activity-card" : "activity-card activity-card--inert";
     card.dataset.year = entry.year;
-    card.setAttribute("aria-label", `Xem ảnh hoạt động ${entry.year}`);
+    card.dataset.status = entry.status;
+    if (openable) {
+      card.setAttribute("aria-label", `Xem ảnh hoạt động ${entry.year}`);
+    } else {
+      card.setAttribute("role", "group");
+      card.setAttribute(
+        "aria-label",
+        entry.status === "empty" ? `Năm ${entry.year} empty` : `Năm ${entry.year} folder not found`
+      );
+    }
     const label = document.createElement("span");
     label.className = "activity-card__year";
     label.textContent = entry.year;
     const grid = document.createElement("div");
     grid.className = "activity-card__grid";
     card.append(label, grid);
-    card.addEventListener("click", () => openActivityOverlay(entry.year));
+    if (openable) {
+      card.addEventListener("click", () => openActivityOverlay(entry.year));
+      entry.shown = shuffleCopy(entry.media);
+    }
     rail.append(card);
     entry.card = card;
-    entry.shown = shuffleCopy(entry.media);
-    paintYearCardThumbs(card, entry.year, entry.shown);
+    paintActivityCard(entry);
   });
 
   activityState.rotateTimer = window.setInterval(rotateActivityThumbs, ACTIVITY_ROTATE_MS);

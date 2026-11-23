@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Overlay ảnh hoạt động: peek ≤⅓ + ô năm chuyển năm
+- [ ] Ảnh hoạt động: lỗi list `<>` (folder/empty/file not found)
+- [x] Overlay ảnh hoạt động: peek ≤⅓ + ô năm chuyển năm (#185)
 - [x] Bài viết: peek band ⅓ → ⅕ card (#184)
 - [x] Thư cô: chữ = body mọi case (#183)
 - [x] Rộng: rail ảnh max = cao thư (đáy ngang nhau) (#182)

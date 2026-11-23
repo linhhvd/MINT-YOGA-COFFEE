@@ -2455,11 +2455,31 @@ body.is-event-open {
   background: transparent;
   cursor: pointer;
   overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.activity-card--inert {
+  cursor: default;
 }
 
 .activity-card:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 3px;
+}
+
+.activity-card--inert:focus {
+  outline: none;
+}
+
+.activity-rail[hidden] {
+  display: none !important;
+  height: 0;
+  max-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 .activity-card__year {
@@ -2512,6 +2532,33 @@ body.is-event-open {
   object-fit: cover;
   object-position: center;
   pointer-events: none;
+}
+
+.activity-card__grid--status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-template-columns: none;
+  grid-template-rows: none;
+}
+
+.activity-card__status {
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.activity-card__cell--missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  background: rgba(215, 228, 223, 0.55);
+}
+
+.activity-card__cell--missing .missing-file {
+  text-align: center;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .activity-card__cell--video {
@@ -3402,6 +3449,12 @@ body.is-activity-open {
   line-height: 1.2;
   color: rgba(20, 56, 51, 0.72);
   pointer-events: none;
+}
+
+.activity-overlay__slide--missing .missing-file {
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 1rem;
 }
 
 .activity-overlay__img,
