@@ -260,45 +260,60 @@
     const { owner, repo } = cfg();
     const o = encodeURIComponent(owner);
     const r = encodeURIComponent(repo);
-    const ref = await githubJson(`/repos/${o}/${r}/git/ref/heads/main`, token);
-    const baseSha = ref.object.sha;
-    const baseCommit = await githubJson(`/repos/${o}/${r}/git/commits/${baseSha}`, token);
-    const treeItems = [];
-    for (const file of files) {
-      const blob = await githubJson(`/repos/${o}/${r}/git/blobs`, token, {
-        method: "POST",
-        body: {
-          content: file.contentBase64,
-          encoding: "base64",
-        },
-      });
-      treeItems.push({
-        path: file.path,
-        mode: "100644",
-        type: "blob",
-        sha: blob.sha,
-      });
+    const maxAttempts = 4;
+    let lastError = null;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      try {
+        const ref = await githubJson(`/repos/${o}/${r}/git/ref/heads/main`, token);
+        const baseSha = ref.object.sha;
+        const baseCommit = await githubJson(`/repos/${o}/${r}/git/commits/${baseSha}`, token);
+        const treeItems = [];
+        for (const file of files) {
+          const blob = await githubJson(`/repos/${o}/${r}/git/blobs`, token, {
+            method: "POST",
+            body: {
+              content: file.contentBase64,
+              encoding: "base64",
+            },
+          });
+          treeItems.push({
+            path: file.path,
+            mode: "100644",
+            type: "blob",
+            sha: blob.sha,
+          });
+        }
+        const tree = await githubJson(`/repos/${o}/${r}/git/trees`, token, {
+          method: "POST",
+          body: {
+            base_tree: baseCommit.tree.sha,
+            tree: treeItems,
+          },
+        });
+        const commit = await githubJson(`/repos/${o}/${r}/git/commits`, token, {
+          method: "POST",
+          body: {
+            message,
+            tree: tree.sha,
+            parents: [baseSha],
+          },
+        });
+        await githubJson(`/repos/${o}/${r}/git/refs/heads/main`, token, {
+          method: "PATCH",
+          body: { sha: commit.sha },
+        });
+        return commit.sha;
+      } catch (error) {
+        lastError = error;
+        const msg = String((error && error.message) || "");
+        const ff =
+          error &&
+          (error.status === 422 || /fast.?forward/i.test(msg) || /not a fast forward/i.test(msg));
+        if (!ff || attempt === maxAttempts) throw error;
+        await sleep(400 * attempt);
+      }
     }
-    const tree = await githubJson(`/repos/${o}/${r}/git/trees`, token, {
-      method: "POST",
-      body: {
-        base_tree: baseCommit.tree.sha,
-        tree: treeItems,
-      },
-    });
-    const commit = await githubJson(`/repos/${o}/${r}/git/commits`, token, {
-      method: "POST",
-      body: {
-        message,
-        tree: tree.sha,
-        parents: [baseSha],
-      },
-    });
-    await githubJson(`/repos/${o}/${r}/git/refs/heads/main`, token, {
-      method: "PATCH",
-      body: { sha: commit.sha },
-    });
-    return commit.sha;
+    throw lastError || new Error("commit_failed");
   }
 
   async function deleteFile(token, relPath, message) {
@@ -628,6 +643,22 @@
     let lastYear = "";
     let lastName = "";
     try {
+      // Gom mọi ảnh → một commit (tránh lỗi "update is not a fast forward" khi commit từng file).
+      const yearStates = new Map();
+      const changesByPath = new Map();
+      const addedNames = [];
+
+      async function yearState(year) {
+        if (!yearStates.has(year)) {
+          const remote = await loadYearState(session.accessToken, year);
+          yearStates.set(year, {
+            names: [...remote.names],
+            nextId: remote.nextId,
+          });
+        }
+        return yearStates.get(year);
+      }
+
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
         setStatus(`Ảnh ${i + 1}/${files.length}: ${file.name}…`);
@@ -645,34 +676,44 @@
           yearSelect.value = year;
         }
         const webp = await fileToWebpBytes(file);
-        const state = await loadYearState(session.accessToken, year);
+        const state = await yearState(year);
         const id = state.nextId;
+        state.nextId = id + 1;
         const fileName = `${padId(id)}.webp`;
-        const newList = [...state.names, fileName];
-        const changes = [
-          {
-            path: `${yearDir(year)}/${fileName}`,
-            contentBase64: bytesToBase64(webp),
-          },
-          {
-            path: listPath(year),
-            contentBase64: utf8ToBase64(`${newList.join("\n")}\n`),
-          },
-          {
-            path: metaPath(year),
-            contentBase64: utf8ToBase64(`${JSON.stringify({ nextId: id + 1 }, null, 2)}\n`),
-          },
-        ];
-        const rootChange = await ensureRootYear(session.accessToken, year);
-        if (rootChange) changes.push(rootChange);
-        await commitFiles(
-          session.accessToken,
-          changes,
-          `Admin: thêm ${fileName} vào ảnh hoạt động ${year}`
-        );
+        state.names.push(fileName);
+        changesByPath.set(`${yearDir(year)}/${fileName}`, {
+          path: `${yearDir(year)}/${fileName}`,
+          contentBase64: bytesToBase64(webp),
+        });
         lastYear = year;
         lastName = fileName;
+        addedNames.push(`${year}/${fileName}`);
       }
+
+      for (const [year, state] of yearStates) {
+        changesByPath.set(listPath(year), {
+          path: listPath(year),
+          contentBase64: utf8ToBase64(
+            state.names.length ? `${state.names.join("\n")}\n` : ""
+          ),
+        });
+        changesByPath.set(metaPath(year), {
+          path: metaPath(year),
+          contentBase64: utf8ToBase64(
+            `${JSON.stringify({ nextId: state.nextId }, null, 2)}\n`
+          ),
+        });
+        const rootChange = await ensureRootYear(session.accessToken, year);
+        if (rootChange) changesByPath.set(rootChange.path, rootChange);
+      }
+
+      setStatus(`Đang commit ${files.length} ảnh lên GitHub…`);
+      await commitFiles(
+        session.accessToken,
+        [...changesByPath.values()],
+        `Admin: thêm ${addedNames.join(", ")}`
+      );
+
       const summary =
         `Đã commit ${files.length} ảnh` +
         (skipped ? ` (bỏ ${skipped} file không phải ảnh)` : "") +
@@ -685,7 +726,13 @@
         setStatus(summary);
       }
     } catch (error) {
-      setStatus(error.message || "Upload thất bại.", true);
+      const msg = String((error && error.message) || "Upload thất bại.");
+      setStatus(
+        /fast.?forward/i.test(msg)
+          ? "GitHub bận cập nhật nhánh — thử lại lần nữa (chọn lại ảnh)."
+          : msg,
+        true
+      );
     } finally {
       busy = false;
     }
