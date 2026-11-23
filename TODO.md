@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Overlay: peek ⅓ cover, mũi tên xám/mint, center to hơn
+- [ ] Overlay: bỏ hiện ảnh lân cận
+- [x] Overlay: peek ⅓ cover, mũi tên xám/mint, center to hơn (#187)
 - [x] Ảnh hoạt động: lỗi list `<>` (folder/empty/file not found) (#186)
 - [x] Overlay ảnh hoạt động: peek ≤⅓ + ô năm chuyển năm (#185)
 - [x] Bài viết: peek band ⅓ → ⅕ card (#184)

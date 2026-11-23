@@ -2122,11 +2122,10 @@ function rotateActivityThumbs() {
 }
 
 /**
- * Slide = full ô stage; bước = ⅔ → lộ đúng ⅓ ảnh kế (cũ hơn: ngang=phải, đứng=dưới).
- * Neighbor cover fill ô; center contain (fit cạnh lớn).
+ * Một ảnh giữa ô (không lộ ảnh lân cận). Bước = full khung.
+ * Cũ hơn: ngang=phải, đứng=dưới. Ảnh contain (fit cạnh lớn).
  */
-const ACTIVITY_PEEK_FRAC = 1 / 3;
-const ACTIVITY_SLIDE_STEP = 1 - ACTIVITY_PEEK_FRAC;
+const ACTIVITY_SLIDE_STEP = 1;
 
 function placeActivityOverlay() {
   const state = activityState;
