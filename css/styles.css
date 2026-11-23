@@ -1374,7 +1374,8 @@ body.is-event-open {
 /* Cascade: full khung viewport như panel bài viết/ảnh.
    Đáy ngang nhau; card trên (mới) thấp hơn card dưới (cũ) một chút. */
 .event-overlay__stack {
-  --event-cascade-step: 1.35rem;
+  /* Card trên thấp hơn thêm ½ bước cũ (1.35 → 2.025). */
+  --event-cascade-step: 2.025rem;
   position: relative;
   z-index: 1;
   box-sizing: border-box;
