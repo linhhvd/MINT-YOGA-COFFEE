@@ -2248,7 +2248,8 @@ body.is-event-open {
 
 @media (min-width: 1024px) {
   .studio {
-    /* Video/ảnh +¼; thư không còn khóa bằng cột phải. */
+    /* Video/ảnh +¼; thư không còn khóa bằng cột phải.
+       Rail rộng: trần = phần còn lại dưới video đến đáy thư (không trần 3 card). */
     --studio-video-h: 17.5rem;
     --studio-card-h: 20rem;
     --studio-activity-h: calc(
@@ -2260,7 +2261,8 @@ body.is-event-open {
 
   .studio__grid {
     grid-template-columns: 1.15fr 0.85fr;
-    align-items: start;
+    /* stretch: hàng cao theo thư; media height:0 + min-height:100% không đẩy hàng. */
+    align-items: stretch;
   }
 }
 
@@ -2363,7 +2365,8 @@ body.is-event-open {
   overflow-x: hidden;
 }
 
-/* Rộng: chữ thư lớn hơn; media cao theo video+rail (không khóa theo thư). */
+/* Rộng: chữ thư lớn hơn; cột media cao = thư (đáy ngang nhau);
+   rail lấp phần còn lại dưới video, thừa cuộn. */
 @media (min-width: 1024px) {
   .studio__panel {
     gap: 1rem;
@@ -2375,8 +2378,26 @@ body.is-event-open {
   }
 
   .studio__media {
+    display: flex;
+    flex-direction: column;
+    gap: var(--studio-media-gap);
+    /* Grid hack: intrinsic height ~0 → hàng theo thư; rồi stretch full cao hàng. */
+    height: 0;
+    min-height: 100%;
+    max-height: 100%;
+    align-self: stretch;
+    overflow: hidden;
+  }
+
+  .studio__media > .video {
+    flex: 0 0 var(--studio-video-h);
+  }
+
+  .studio__media > .activity-rail {
+    flex: 1 1 auto;
+    min-height: 0;
     height: auto;
-    align-content: start;
+    max-height: none;
   }
 
   .studio__letter > .studio__hello {
