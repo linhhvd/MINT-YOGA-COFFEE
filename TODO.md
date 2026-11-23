@@ -35,6 +35,7 @@
 - [x] Bài viết: thêm 10 bài mẫu layout (04–13) — có thể xóa sau khi check
 - [x] Về chúng tôi: thư/video/ảnh cao +¼ mọi case
 - [x] Thông báo: đáy section còn ½ như bài viết (viền mint lead đã bỏ)
+- [x] Thông báo hẹp thu gọn: cuộn trang tới `#thong-bao`
 - [x] Thông báo hẹp xem cũ: cuộn trang + band tới tin thứ 3
 - [x] Thông báo hẹp: load 3 card / xem cũ +3.5 / thu gọn về load
 - [x] Thông báo hẹp: band theo nội dung, min cửa sổ cũ, max = min+5 card
