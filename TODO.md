@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [ ] Admin gallery: full-page overlay (đề xuất đang bàn — chưa code)
+- [ ] Admin: Login/Logout (L hoa) + nút Quản lý ảnh đỏ/trắng
 - [x] Admin: menu login/logout + viền đỏ 2px khi đã login (#212)
 - [x] Admin: Chụp ảnh = app Camera mặc định (`input capture`, không getUserMedia)
 - [ ] Admin: poll Pages rồi tự F5 sau drop/gỡ
