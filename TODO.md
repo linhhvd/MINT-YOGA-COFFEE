@@ -2,11 +2,11 @@
 
 ## Đang làm
 
-- [ ] Admin gallery: full-page overlay (đề xuất đang bàn — chưa code)
-- [ ] Admin: Login/Logout (L hoa) + nút Quản lý ảnh đỏ/trắng
+- [x] Admin gallery: overlay full-page + chọn xóa nhiều + busy/poll (không F5 giữa chừng)
+- [x] Admin: Login/Logout (L hoa) + nút Quản lý ảnh đỏ/trắng (#215)
 - [x] Admin: menu login/logout + viền đỏ 2px khi đã login (#212)
 - [x] Admin: Chụp ảnh = app Camera mặc định (`input capture`, không getUserMedia)
-- [ ] Admin: poll Pages rồi tự F5 sau drop/gỡ
+- [x] Admin: poll Pages trong busy modal; Đóng overlay → #activity-rail + F5
 - [x] Ảnh hoạt động: reset trống + đánh số 0001.webp (#202)
 - [x] Admin gallery: drop/gỡ ảnh hoạt động (WebP + commit) (#201)
 - [x] Admin gallery phase 1: OAuth + Worker + nút Quản lý (#199–#200)

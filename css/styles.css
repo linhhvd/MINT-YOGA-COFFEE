@@ -2612,6 +2612,250 @@ body.is-event-open {
   font-style: normal;
 }
 
+html.is-admin-overlay-open,
+html.is-admin-busy {
+  overflow: hidden;
+}
+
+.activity-admin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90000;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-deep);
+  color: var(--ink);
+  font-family: var(--sans);
+  padding: max(0.5rem, env(safe-area-inset-top, 0px)) max(0.65rem, env(safe-area-inset-right, 0px))
+    max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.65rem, env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
+}
+
+.activity-admin-overlay[hidden] {
+  display: none !important;
+}
+
+.activity-admin-overlay__chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  padding: 0.35rem 0 0.55rem;
+  border-bottom: 1px solid rgba(20, 56, 51, 0.12);
+}
+
+.activity-admin-overlay__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.activity-admin-overlay__who {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.activity-admin-overlay__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.65rem 0 1rem;
+}
+
+.activity-admin-overlay__foot {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.55rem 0 0.25rem;
+  border-top: 1px solid rgba(20, 56, 51, 0.12);
+  background: var(--bg-deep);
+}
+
+.activity-admin-overlay__foot .activity-admin__btn--danger {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #fff;
+}
+
+.activity-admin-overlay__status {
+  flex-shrink: 0;
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+}
+
+.activity-admin-overlay__status.is-error {
+  color: #a33;
+}
+
+.activity-admin-overlay__muted {
+  margin: 0.35rem 0;
+  color: var(--muted);
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+.activity-admin-overlay__muted.is-error {
+  color: #a33;
+  font-style: normal;
+}
+
+.activity-admin-year {
+  margin: 0 0 1.1rem;
+}
+
+.activity-admin-year__band {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  margin: 0 0 0.55rem;
+  padding: 0.45rem 0;
+  background: rgba(231, 225, 212, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(20, 56, 51, 0.1);
+}
+
+.activity-admin-year__badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.25rem;
+  background: rgba(20, 56, 51, 0.88);
+  color: #f4f7f6;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.activity-admin-year__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+@media (min-width: 391px) and (max-width: 1023px) {
+  .activity-admin-year__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .activity-admin-year__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.activity-admin-thumb {
+  position: relative;
+  display: block;
+  margin: 0;
+  border: 1px solid rgba(20, 56, 51, 0.12);
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  overflow: hidden;
+  aspect-ratio: 1;
+}
+
+.activity-admin-thumb.is-selected {
+  outline: 2px solid #e11d48;
+  outline-offset: -2px;
+}
+
+.activity-admin-thumb input {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  z-index: 1;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+}
+
+.activity-admin-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.activity-admin-thumb__name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0.2rem 0.35rem;
+  background: rgba(16, 28, 26, 0.55);
+  color: #f4f7f6;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.activity-admin-busy {
+  position: fixed;
+  inset: 0;
+  z-index: 95000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(16, 28, 26, 0.45);
+  box-sizing: border-box;
+}
+
+.activity-admin-busy[hidden] {
+  display: none !important;
+}
+
+.activity-admin-busy__card {
+  width: min(100%, 22rem);
+  padding: 1.1rem 1rem 1rem;
+  border-radius: 0.4rem;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.activity-admin-busy__title {
+  margin: 0 0 0.65rem;
+  font-weight: 600;
+}
+
+.activity-admin-busy__steps {
+  margin: 0 0 0.65rem;
+  padding: 0 0 0 1.15rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.activity-admin-busy__steps li {
+  color: var(--muted);
+}
+
+.activity-admin-busy__steps li.is-done {
+  color: var(--teal);
+}
+
+.activity-admin-busy__steps li.is-active {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.activity-admin-busy__detail {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
 /* Rail: mọi case xếp dọc + scroll dọc. Cao theo số năm, trần 3 card.
    overscroll auto — hết mép thì trình duyệt nối scroll trang (như thông báo). */
 .activity-rail {

@@ -14,11 +14,14 @@
   }
   const PAGES_POLL_MS = 4000;
   const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
+  const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
+  const BUSY_STEPS = ["Chuẩn bị", "Xử lý ảnh", "Commit GitHub", "Chờ Pages", "Xong"];
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   let manageOpen = false;
   let busy = false;
-  let panelYear = "";
+  /** @type {Set<string>} keys `${year}/${name}` */
+  let selected = new Set();
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
   let gitWriteTail = Promise.resolve();
 
@@ -31,31 +34,50 @@
     return run;
   }
 
-  /** Khóa drop / chọn file / gỡ / đổi năm tới khi xong (hoặc reload). */
+  function setBusyProgress(stepIndex, detail) {
+    const modal = document.querySelector("[data-admin-busy]");
+    const title = document.querySelector("[data-admin-busy-title]");
+    const stepsEl = document.querySelector("[data-admin-busy-steps]");
+    const detailEl = document.querySelector("[data-admin-busy-detail]");
+    if (!modal) return;
+    modal.hidden = false;
+    if (title) title.textContent = "Đang xử lý…";
+    if (detailEl) detailEl.textContent = detail || "";
+    if (stepsEl) {
+      stepsEl.replaceChildren();
+      BUSY_STEPS.forEach((label, i) => {
+        const li = document.createElement("li");
+        li.textContent = label;
+        if (i < stepIndex) li.className = "is-done";
+        else if (i === stepIndex) li.className = "is-active";
+        stepsEl.append(li);
+      });
+    }
+  }
+
+  function hideBusyModal() {
+    const modal = document.querySelector("[data-admin-busy]");
+    if (modal) modal.hidden = true;
+  }
+
+  /** Khóa overlay tới khi poll Pages xong (hoặc lỗi). */
   function setBusy(on) {
     busy = Boolean(on);
-    const panel = document.querySelector("[data-admin-panel]");
-    if (panel) {
-      panel.classList.toggle("is-busy", busy);
-      panel.setAttribute("aria-busy", busy ? "true" : "false");
-    }
-    const drop = document.querySelector("[data-admin-drop]");
-    if (drop) {
-      drop.classList.toggle("is-busy", busy);
-      drop.setAttribute("aria-disabled", busy ? "true" : "false");
-      drop.tabIndex = busy ? -1 : 0;
-    }
-    const input = document.querySelector("[data-admin-file]");
-    if (input) input.disabled = busy;
-    const cameraInput = document.querySelector("[data-admin-camera]");
-    if (cameraInput) cameraInput.disabled = busy;
-    const cameraBtn = document.querySelector("[data-admin-camera-btn]");
-    if (cameraBtn) cameraBtn.disabled = busy;
-    const yearSelect = document.querySelector("[data-admin-year]");
-    if (yearSelect) yearSelect.disabled = busy;
-    document.querySelectorAll("[data-remove-name]").forEach((btn) => {
-      btn.disabled = busy;
+    document.documentElement.classList.toggle("is-admin-busy", busy);
+    const overlay = document.querySelector("[data-admin-overlay]");
+    if (overlay) overlay.setAttribute("aria-busy", busy ? "true" : "false");
+    const closeBtn = document.querySelector("[data-admin-close]");
+    if (closeBtn) closeBtn.disabled = busy;
+    document.querySelectorAll("[data-admin-file], [data-admin-camera]").forEach((el) => {
+      el.disabled = busy;
     });
+    document.querySelectorAll("[data-admin-camera-btn], [data-admin-library-btn], [data-admin-delete-selected]").forEach((el) => {
+      el.disabled = busy;
+    });
+    document.querySelectorAll("[data-admin-thumb] input[type=checkbox]").forEach((el) => {
+      el.disabled = busy;
+    });
+    if (!busy) hideBusyModal();
   }
 
   /** Origin site trên Pages (project site). */
@@ -82,17 +104,23 @@
   }
 
   /**
-   * Chờ Pages phục vụ (hoặc ngừng phục vụ) file công khai, rồi reload.
-   * expectOk=true: upload; false: remove (chờ 404).
+   * Chờ Pages phục vụ (hoặc ngừng phục vụ) file công khai.
+   * expectOk=true: upload; false: remove (chờ 404). Không F5 — đóng busy modal khi xong.
    */
-  async function waitPagesThenReload(url, expectOk, label) {
+  async function waitPagesPoll(url, expectOk, label) {
     const start = Date.now();
     let n = 0;
+    setBusyProgress(3, label || "Đang chờ Pages…");
     while (Date.now() - start < PAGES_POLL_TIMEOUT_MS) {
       n += 1;
       const sec = Math.round((Date.now() - start) / 1000);
+      setBusyProgress(
+        3,
+        `${label || ""} Đang chờ Pages… (${sec}s, lần ${n})`.trim() +
+          (expectOk ? "" : " — chờ file biến mất")
+      );
       setStatus(
-        `${label} Đang chờ Pages cập nhật… (${sec}s, lần ${n})` +
+        `${label || ""} Đang chờ Pages… (${sec}s)`.trim() +
           (expectOk ? "" : " — chờ file biến mất")
       );
       try {
@@ -101,15 +129,15 @@
           cache: "no-store",
         });
         if (expectOk && res.ok) {
-          setStatus("Pages đã có bản mới — đang tải lại trang…");
-          await sleep(400);
-          window.location.reload();
+          setBusyProgress(4, "Pages đã cập nhật.");
+          setStatus(`${label || ""} Pages đã cập nhật.`.trim());
+          await sleep(300);
           return true;
         }
         if (!expectOk && (res.status === 404 || res.status === 403)) {
-          setStatus("Pages đã gỡ file — đang tải lại trang…");
-          await sleep(400);
-          window.location.reload();
+          setBusyProgress(4, "Pages đã gỡ file.");
+          setStatus(`${label || ""} Pages đã gỡ file.`.trim());
+          await sleep(300);
           return true;
         }
       } catch (error) {
@@ -117,11 +145,10 @@
       }
       await sleep(PAGES_POLL_MS);
     }
-        setStatus(
-      `${label} Hết thời gian chờ Pages. Bấm F5 sau khi site cập nhật.`,
+    setStatus(
+      `${label || ""} Hết thời gian chờ Pages. Đóng overlay rồi F5 sau khi site cập nhật.`.trim(),
       true
     );
-    setBusy(false);
     return false;
   }
 
@@ -151,44 +178,66 @@
   }
 
   function setStatus(text, isError) {
-    const el = document.querySelector("[data-admin-status]");
-    if (!el) return;
-    el.textContent = text || "";
-    el.hidden = !text;
-    el.classList.toggle("is-error", Boolean(isError));
+    document.querySelectorAll("[data-admin-status]").forEach((el) => {
+      el.textContent = text || "";
+      el.hidden = !text;
+      el.classList.toggle("is-error", Boolean(isError));
+    });
   }
 
   function updateChrome(session) {
     const loggedIn = Boolean(session && session.accessToken);
     const canWrite = Boolean(session && session.canWrite);
     document.documentElement.classList.toggle("is-admin-session", loggedIn);
+    document.documentElement.classList.toggle("is-admin-overlay-open", manageOpen);
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
       el.textContent = loggedIn ? "Logout" : "Login";
       el.setAttribute("aria-label", loggedIn ? "Logout" : "Login");
     });
     const root = document.querySelector("[data-admin-bar]");
-    if (!root) return;
-    root.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-    const manageBtn = root.querySelector("[data-admin-manage]");
-    const who = root.querySelector("[data-admin-who]");
-    if (manageBtn) {
-      manageBtn.hidden = !canWrite;
-      manageBtn.disabled = !canWrite;
-      manageBtn.textContent = manageOpen ? "Đóng quản lý" : "Quản lý ảnh";
-    }
-    if (who) {
-      if (loggedIn) {
-        who.hidden = false;
-        who.textContent = canWrite
-          ? `Admin · ${session.login || "GitHub"}`
-          : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
-      } else {
-        who.hidden = true;
-        who.textContent = "";
+    if (root) {
+      root.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
+      const manageBtn = root.querySelector("[data-admin-manage]");
+      const who = root.querySelector("[data-admin-who]");
+      if (manageBtn) {
+        manageBtn.hidden = !canWrite || manageOpen;
+        manageBtn.disabled = !canWrite || busy;
+        manageBtn.textContent = "Quản lý ảnh";
+      }
+      if (who) {
+        if (loggedIn && !manageOpen) {
+          who.hidden = false;
+          who.textContent = canWrite
+            ? `Admin · ${session.login || "GitHub"}`
+            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+        } else {
+          who.hidden = true;
+          who.textContent = "";
+        }
       }
     }
-    const panel = document.querySelector("[data-admin-panel]");
-    if (panel) panel.hidden = !(canWrite && manageOpen);
+    const overlay = document.querySelector("[data-admin-overlay]");
+    if (overlay) {
+      overlay.hidden = !(canWrite && manageOpen);
+      const overlayWho = overlay.querySelector("[data-admin-overlay-who]");
+      if (overlayWho) {
+        overlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
+      }
+    }
+    updateDeleteSelectedBtn();
+  }
+
+  function updateDeleteSelectedBtn() {
+    const btn = document.querySelector("[data-admin-delete-selected]");
+    if (!btn) return;
+    const n = selected.size;
+    btn.hidden = n === 0;
+    btn.textContent = n ? `Xóa đã chọn (${n})` : "Xóa đã chọn";
+    btn.disabled = busy || n === 0;
+  }
+
+  function selKey(year, name) {
+    return `${year}/${name}`;
   }
 
   function apiHeaders(token, jsonBody) {
@@ -599,87 +648,141 @@
   }
 
   function logout() {
+    if (busy) return;
     manageOpen = false;
+    selected = new Set();
     clearSession();
     updateChrome(null);
     setStatus("Đã đăng xuất.");
     window.dispatchEvent(new CustomEvent("mint-admin-change", { detail: null }));
   }
 
-  async function renderFileList(token, year) {
-    const listEl = document.querySelector("[data-admin-files]");
-    if (!listEl) return;
-    listEl.innerHTML = `<li class="activity-admin__muted">Đang tải list ${year}…</li>`;
-    try {
-      const state = await loadYearState(token, year);
-      if (!state.names.length) {
-        listEl.innerHTML = `<li class="activity-admin__muted">Chưa có ảnh trong list ${year}.</li>`;
-        return;
-      }
-      listEl.replaceChildren();
-      state.names.forEach((name) => {
-        const li = document.createElement("li");
-        li.className = "activity-admin__file";
-        const label = document.createElement("span");
-        label.textContent = name;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "activity-admin__btn activity-admin__btn--danger";
-        btn.textContent = "Gỡ";
-        btn.dataset.removeName = name;
-        btn.disabled = busy;
-        btn.addEventListener("click", () => removeMedia(year, name));
-        li.append(label, btn);
-        listEl.append(li);
-      });
-    } catch (error) {
-      listEl.innerHTML = `<li class="activity-admin__muted is-error">Không tải list: ${error.message}</li>`;
-    }
-  }
-
-  async function fillYearSelect(token) {
-    const select = document.querySelector("[data-admin-year]");
-    if (!select) return;
+  async function listYears(token) {
     const root = await getFileIfExists(token, rootListPath());
     const years = root ? parseListText(decodeContent(root)) : [];
     const currentY = yearFromDate(vietnamNow());
     if (!years.includes(currentY)) years.unshift(currentY);
-    const unique = [...new Set(years)];
-    select.replaceChildren();
-    unique.forEach((y) => {
-      const opt = document.createElement("option");
-      opt.value = y;
-      opt.textContent = y;
-      select.append(opt);
-    });
-    panelYear = panelYear && unique.includes(panelYear) ? panelYear : unique[0];
-    select.value = panelYear;
+    return [...new Set(years)];
+  }
+
+  async function renderGallery(token) {
+    const gallery = document.querySelector("[data-admin-gallery]");
+    if (!gallery) return;
+    gallery.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải gallery…</p>`;
+    selected = new Set();
+    updateDeleteSelectedBtn();
+    try {
+      const years = await listYears(token);
+      gallery.replaceChildren();
+      for (const year of years) {
+        const section = document.createElement("section");
+        section.className = "activity-admin-year";
+        section.dataset.year = year;
+        const band = document.createElement("div");
+        band.className = "activity-admin-year__band";
+        const badge = document.createElement("span");
+        badge.className = "activity-admin-year__badge";
+        badge.textContent = year;
+        band.append(badge);
+        section.append(band);
+        const grid = document.createElement("div");
+        grid.className = "activity-admin-year__grid";
+        const state = await loadYearState(token, year);
+        const names = [...state.names].reverse();
+        if (!names.length) {
+          const empty = document.createElement("p");
+          empty.className = "activity-admin-overlay__muted";
+          empty.textContent = "Chưa có ảnh.";
+          grid.append(empty);
+        } else {
+          names.forEach((name) => {
+            const key = selKey(year, name);
+            const cell = document.createElement("label");
+            cell.className = "activity-admin-thumb";
+            cell.dataset.adminThumb = "1";
+            const check = document.createElement("input");
+            check.type = "checkbox";
+            check.disabled = busy;
+            check.addEventListener("change", () => {
+              if (check.checked) selected.add(key);
+              else selected.delete(key);
+              cell.classList.toggle("is-selected", check.checked);
+              updateDeleteSelectedBtn();
+            });
+            const img = document.createElement("img");
+            img.alt = name;
+            img.loading = "lazy";
+            img.decoding = "async";
+            img.src = `${mediaPublicUrl(year, name)}?t=${Date.now()}`;
+            const cap = document.createElement("span");
+            cap.className = "activity-admin-thumb__name";
+            cap.textContent = name;
+            cell.append(check, img, cap);
+            grid.append(cell);
+          });
+        }
+        section.append(grid);
+        gallery.append(section);
+      }
+    } catch (error) {
+      gallery.innerHTML = `<p class="activity-admin-overlay__muted is-error">Không tải gallery: ${error.message}</p>`;
+    }
+    updateDeleteSelectedBtn();
   }
 
   async function openManage() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
-    manageOpen = !manageOpen;
+    manageOpen = true;
+    selected = new Set();
     updateChrome(session);
-    if (!manageOpen) {
-      setStatus("");
+    setStatus("Quản lý ảnh: thêm / chọn để xóa.");
+    try {
+      await renderGallery(session.accessToken);
+    } catch (error) {
+      setStatus(error.message || "Không mở được gallery.", true);
+    }
+  }
+
+  /** Đóng overlay → F5 về phần ảnh hoạt động. */
+  function closeManageToMain() {
+    if (busy) return;
+    manageOpen = false;
+    selected = new Set();
+    try {
+      sessionStorage.setItem(AFTER_RELOAD_KEY, "activity-rail");
+    } catch (error) {
+      /* ignore */
+    }
+    const base = `${location.pathname}${location.search}`;
+    window.location.replace(`${base}#activity-rail`);
+    window.location.reload();
+  }
+
+  function maybeScrollAfterReload() {
+    let target = "";
+    try {
+      target = sessionStorage.getItem(AFTER_RELOAD_KEY) || "";
+      sessionStorage.removeItem(AFTER_RELOAD_KEY);
+    } catch (error) {
       return;
     }
-    setStatus("Chế độ quản lý: drop ảnh hoặc gỡ khỏi list.");
-    try {
-      await fillYearSelect(session.accessToken);
-      await renderFileList(session.accessToken, panelYear);
-    } catch (error) {
-      setStatus(error.message || "Không mở được panel.", true);
-    }
+    if (!target) return;
+    requestAnimationFrame(() => {
+      const el = document.getElementById(target);
+      if (el) el.scrollIntoView({ block: "start" });
+      else if (location.hash === `#${target}`) {
+        /* hash đã có */
+      }
+    });
   }
 
   async function uploadFiles(fileList) {
     const session = readSession();
     if (!session || !session.canWrite) return;
-    // Khóa đồng bộ ngay — trước mọi await (tránh double-fire trên iPhone).
     if (busy) return;
     setBusy(true);
+    setBusyProgress(0, "Chuẩn bị…");
 
     const files = [...fileList].filter((f) => isAcceptableImageFile(f));
     const skipped = [...fileList].length - files.length;
@@ -695,7 +798,6 @@
     let lastYear = "";
     let lastName = "";
     try {
-      // Gom mọi ảnh → một commit.
       const yearStates = new Map();
       const changesByPath = new Map();
       const addedNames = [];
@@ -712,23 +814,14 @@
         return yearStates.get(year);
       }
 
+      setBusyProgress(1, `WebP 0/${files.length}`);
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
+        setBusyProgress(1, `WebP ${i + 1}/${files.length}: ${file.name}`);
         setStatus(`Ảnh ${i + 1}/${files.length}: ${file.name}…`);
         const taken = await takenDateForFile(file);
         const year = yearFromDate(taken);
-        panelYear = year;
         rootYears.add(year);
-        const yearSelect = document.querySelector("[data-admin-year]");
-        if (yearSelect) {
-          if (![...yearSelect.options].some((o) => o.value === year)) {
-            const opt = document.createElement("option");
-            opt.value = year;
-            opt.textContent = year;
-            yearSelect.prepend(opt);
-          }
-          yearSelect.value = year;
-        }
         const webp = await fileToWebpBytes(file);
         const state = await yearState(year);
         const id = state.nextId;
@@ -759,7 +852,6 @@
         });
       }
 
-      // Root list: đọc 1 lần, thêm mọi năm mới (tránh ghi đè khi nhiều năm trong 1 batch).
       const root = await getFileIfExists(session.accessToken, rootListPath());
       let rootYearsList = root ? parseListText(decodeContent(root)) : [];
       let rootChanged = false;
@@ -776,6 +868,7 @@
         });
       }
 
+      setBusyProgress(2, `Commit ${files.length} ảnh…`);
       setStatus(`Đang commit ${files.length} ảnh lên GitHub…`);
       await commitFiles(
         session.accessToken,
@@ -787,13 +880,14 @@
         `Đã commit ${files.length} ảnh` +
         (skipped ? ` (bỏ ${skipped} file không phải ảnh)` : "") +
         ".";
-      await fillYearSelect(session.accessToken);
-      await renderFileList(session.accessToken, panelYear);
       if (lastYear && lastName) {
-        await waitPagesThenReload(mediaPublicUrl(lastYear, lastName), true, summary);
+        await waitPagesPoll(mediaPublicUrl(lastYear, lastName), true, summary);
       } else {
+        setBusyProgress(4, summary);
         setStatus(summary);
       }
+      await renderGallery(session.accessToken);
+      setBusy(false);
     } catch (error) {
       const msg = String((error && error.message) || "Upload thất bại.");
       setStatus(
@@ -804,64 +898,83 @@
       );
       setBusy(false);
     }
-    // Thành công: giữ khóa tới khi Pages poll → reload.
   }
 
-  async function removeMedia(year, name) {
+  async function removeSelected() {
     const session = readSession();
     if (!session || !session.canWrite) return;
     if (busy) return;
-    if (!window.confirm(`Gỡ ${name} khỏi năm ${year}? Số thứ tự sẽ không dùng lại.`)) return;
+    const items = [...selected].map((key) => {
+      const i = key.indexOf("/");
+      return { year: key.slice(0, i), name: key.slice(i + 1) };
+    });
+    if (!items.length) return;
+    if (
+      !window.confirm(
+        `Gỡ ${items.length} ảnh đã chọn? Số thứ tự sẽ không dùng lại.`
+      )
+    ) {
+      return;
+    }
     setBusy(true);
-    setStatus(`Đang gỡ ${name}…`);
+    setBusyProgress(0, `Chuẩn bị gỡ ${items.length} ảnh…`);
+    setStatus(`Đang gỡ ${items.length} ảnh…`);
     try {
-      const state = await loadYearState(session.accessToken, year);
-      const newList = state.names.filter((n) => n !== name);
-      // Giữ nextId ≥ max(đã dùng)+1 — không giảm khi xóa.
-      const nextId = Math.max(state.nextId, Math.max(0, ...idsFromNames(state.names)) + 1);
-      // Một commit: xóa file + cập nhật list/meta (không DELETE API riêng).
+      const byYear = new Map();
+      items.forEach(({ year, name }) => {
+        if (!byYear.has(year)) byYear.set(year, new Set());
+        byYear.get(year).add(name);
+      });
+      const changes = [];
+      let pollYear = items[0].year;
+      let pollName = items[0].name;
+      setBusyProgress(1, "Cập nhật list theo năm…");
+      for (const [year, namesSet] of byYear) {
+        const state = await loadYearState(session.accessToken, year);
+        const newList = state.names.filter((n) => !namesSet.has(n));
+        const nextId = Math.max(state.nextId, Math.max(0, ...idsFromNames(state.names)) + 1);
+        namesSet.forEach((name) => {
+          changes.push({ path: `${yearDir(year)}/${name}`, delete: true });
+          pollYear = year;
+          pollName = name;
+        });
+        changes.push({
+          path: listPath(year),
+          contentBase64: utf8ToBase64(newList.length ? `${newList.join("\n")}\n` : ""),
+        });
+        changes.push({
+          path: metaPath(year),
+          contentBase64: utf8ToBase64(`${JSON.stringify({ nextId }, null, 2)}\n`),
+        });
+      }
+      setBusyProgress(2, `Commit gỡ ${items.length} ảnh…`);
       await commitFiles(
         session.accessToken,
-        [
-          { path: `${yearDir(year)}/${name}`, delete: true },
-          {
-            path: listPath(year),
-            contentBase64: utf8ToBase64(newList.length ? `${newList.join("\n")}\n` : ""),
-          },
-          {
-            path: metaPath(year),
-            contentBase64: utf8ToBase64(`${JSON.stringify({ nextId }, null, 2)}\n`),
-          },
-        ],
-        `Admin: gỡ ${name} khỏi list ảnh hoạt động ${year}`
+        changes,
+        `Admin: gỡ ${items.length} ảnh hoạt động`
       );
-      await renderFileList(session.accessToken, year);
-      await waitPagesThenReload(
-        mediaPublicUrl(year, name),
-        false,
-        `Đã gỡ ${name}.`
-      );
-      // Thành công: giữ khóa tới reload.
+      const summary = `Đã gỡ ${items.length} ảnh.`;
+      await waitPagesPoll(mediaPublicUrl(pollYear, pollName), false, summary);
+      selected = new Set();
+      await renderGallery(session.accessToken);
+      setBusy(false);
     } catch (error) {
       setStatus(error.message || "Gỡ thất bại.", true);
       setBusy(false);
     }
   }
 
-  function bindPanel() {
-    const drop = document.querySelector("[data-admin-drop]");
+  function bindOverlay() {
     const input = document.querySelector("[data-admin-file]");
     const cameraInput = document.querySelector("[data-admin-camera]");
     const cameraBtn = document.querySelector("[data-admin-camera-btn]");
-    const yearSelect = document.querySelector("[data-admin-year]");
-    if (yearSelect) {
-      yearSelect.addEventListener("change", async () => {
-        if (busy) return;
-        panelYear = yearSelect.value;
-        const session = readSession();
-        if (session) await renderFileList(session.accessToken, panelYear);
-      });
-    }
+    const libraryBtn = document.querySelector("[data-admin-library-btn]");
+    const deleteBtn = document.querySelector("[data-admin-delete-selected]");
+    const closeBtn = document.querySelector("[data-admin-close]");
+    const overlay = document.querySelector("[data-admin-overlay]");
+
+    if (closeBtn) closeBtn.addEventListener("click", () => closeManageToMain());
+    if (deleteBtn) deleteBtn.addEventListener("click", () => removeSelected());
     if (input) {
       input.addEventListener("change", () => {
         if (busy) return;
@@ -882,29 +995,79 @@
         cameraInput.click();
       });
     }
-    if (drop) {
-      drop.addEventListener("dragover", (event) => {
-        if (busy) return;
-        event.preventDefault();
-        drop.classList.add("is-drag");
-      });
-      drop.addEventListener("dragleave", () => drop.classList.remove("is-drag"));
-      drop.addEventListener("drop", (event) => {
-        event.preventDefault();
-        drop.classList.remove("is-drag");
-        if (busy) return;
-        if (event.dataTransfer && event.dataTransfer.files) uploadFiles(event.dataTransfer.files);
-      });
-      drop.addEventListener("click", () => {
+    if (libraryBtn) {
+      libraryBtn.addEventListener("click", () => {
         if (busy || !input || input.disabled) return;
         input.click();
       });
+    }
+    if (overlay) {
+      overlay.addEventListener("dragover", (event) => {
+        if (busy) return;
+        event.preventDefault();
+      });
+      overlay.addEventListener("drop", (event) => {
+        event.preventDefault();
+        if (busy) return;
+        if (event.dataTransfer && event.dataTransfer.files) uploadFiles(event.dataTransfer.files);
+      });
+    }
+  }
+
+  function ensureShell() {
+    if (!document.querySelector("[data-admin-overlay]")) {
+      const overlay = document.createElement("div");
+      overlay.className = "activity-admin-overlay";
+      overlay.hidden = true;
+      overlay.setAttribute("data-admin-overlay", "1");
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", "Quản lý ảnh");
+      overlay.innerHTML = `
+        <div class="activity-admin-overlay__chrome">
+          <div class="activity-admin-overlay__titles">
+            <h2 class="activity-admin-overlay__title">Quản lý ảnh</h2>
+            <p class="activity-admin-overlay__who" data-admin-overlay-who></p>
+          </div>
+          <button type="button" class="activity-admin__btn" data-admin-close>Đóng</button>
+        </div>
+        <div class="activity-admin-overlay__body" data-admin-gallery></div>
+        <div class="activity-admin-overlay__foot">
+          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-library-btn>Thư viện / File</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-camera-btn>Chụp ảnh</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--danger" data-admin-delete-selected hidden>Xóa đã chọn</button>
+          <input type="file" data-admin-file accept="image/*" multiple hidden>
+          <input type="file" data-admin-camera accept="image/*" capture="environment" hidden>
+        </div>
+        <p class="activity-admin-overlay__status" data-admin-status hidden></p>
+      `;
+      document.body.append(overlay);
+    }
+    if (!document.querySelector("[data-admin-busy]")) {
+      const busyEl = document.createElement("div");
+      busyEl.className = "activity-admin-busy";
+      busyEl.hidden = true;
+      busyEl.setAttribute("data-admin-busy", "1");
+      busyEl.setAttribute("role", "alertdialog");
+      busyEl.setAttribute("aria-modal", "true");
+      busyEl.setAttribute("aria-label", "Đang xử lý");
+      busyEl.innerHTML = `
+        <div class="activity-admin-busy__card">
+          <p class="activity-admin-busy__title" data-admin-busy-title>Đang xử lý…</p>
+          <ol class="activity-admin-busy__steps" data-admin-busy-steps></ol>
+          <p class="activity-admin-busy__detail" data-admin-busy-detail></p>
+        </div>
+      `;
+      document.body.append(busyEl);
     }
   }
 
   async function initBar() {
     const mount = document.querySelector("#activity-admin");
     if (!mount) return;
+
+    maybeScrollAfterReload();
+    ensureShell();
 
     mount.innerHTML = `
       <div class="activity-admin" data-admin-bar data-state="guest">
@@ -914,38 +1077,19 @@
         </div>
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
-      <div class="activity-admin-panel" data-admin-panel hidden>
-        <div class="activity-admin-panel__row">
-          <label class="activity-admin-panel__label">Năm
-            <select data-admin-year></select>
-          </label>
-        </div>
-        <div class="activity-admin-drop" data-admin-drop tabindex="0" role="button" aria-label="Chọn ảnh từ thư viện hoặc file">
-          Thư viện / File — bấm hoặc thả ảnh (có thể chọn nhiều)
-          <input type="file" data-admin-file accept="image/*" multiple hidden>
-        </div>
-        <div class="activity-admin-panel__row activity-admin-panel__row--camera">
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-camera-btn>
-            Chụp ảnh
-          </button>
-          <!-- capture (không multiple) → mở app Camera mặc định trên điện thoại -->
-          <input type="file" data-admin-camera accept="image/*" capture="environment" hidden>
-        </div>
-        <p class="activity-admin__hint">Chụp ảnh mở app Camera điện thoại. HEIC: Camera → Định dạng → Tương thích nhất.</p>
-        <ul class="activity-admin-files" data-admin-files></ul>
-      </div>
     `;
 
     mount.querySelector("[data-admin-manage]").addEventListener("click", openManage);
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
       el.addEventListener("click", (event) => {
         event.preventDefault();
+        if (busy) return;
         const session = readSession();
         if (session && session.accessToken) logout();
         else beginLogin();
       });
     });
-    bindPanel();
+    bindOverlay();
 
     let session = readSession();
     if (session) {
