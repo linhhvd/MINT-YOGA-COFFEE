@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Rộng: rail ảnh max = cao thư (đáy ngang nhau)
+- [ ] Thư cô: chữ = body mọi case (bỏ 1.2rem rộng)
+- [x] Rộng: rail ảnh max = cao thư (đáy ngang nhau) (#182)
 - [x] Thông báo TB+rộng: lead dưới min → text canh giữa dọc (#181)
 - [x] Thông báo tin 4+: chữ xám mọi màn (đóng/mở)
 - [x] Safe-area: Edge ngang né tai thỏ như Safari (viewport-fit=cover)

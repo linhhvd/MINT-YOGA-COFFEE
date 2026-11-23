@@ -2365,16 +2365,11 @@ body.is-event-open {
   overflow-x: hidden;
 }
 
-/* Rộng: chữ thư lớn hơn; cột media cao = thư (đáy ngang nhau);
+/* Rộng: chữ thư = body (1.05rem) như hẹp/TB; cột media cao = thư (đáy ngang);
    rail lấp phần còn lại dưới video, thừa cuộn. */
 @media (min-width: 1024px) {
   .studio__panel {
     gap: 1rem;
-    font-size: 1.2rem; /* hẹp/TB giữ body 1.05rem */
-  }
-
-  .studio__panel p {
-    font-size: inherit;
   }
 
   .studio__media {
