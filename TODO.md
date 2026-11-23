@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [ ] Thông báo TB+rộng: lead dưới min → text canh giữa dọc
+- [x] Thông báo TB+rộng: lead dưới min → text canh giữa dọc (#181)
 - [x] Thông báo tin 4+: chữ xám mọi màn (đóng/mở)
 - [x] Safe-area: Edge ngang né tai thỏ như Safari (viewport-fit=cover)
 - [x] Ảnh hoạt động: rail cao theo số năm, trần 3 card
