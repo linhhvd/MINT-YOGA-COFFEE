@@ -126,7 +126,7 @@
   }
 
   function padId(n) {
-    return String(n).padStart(3, "0");
+    return String(n).padStart(4, "0");
   }
 
   function parseListText(text) {
@@ -140,7 +140,7 @@
   function idsFromNames(names) {
     return names
       .map((name) => {
-        const m = String(name).match(/^(\d{3,})\./);
+        const m = String(name).match(/^(\d{4,})\./);
         return m ? parseInt(m[1], 10) : 0;
       })
       .filter((n) => n > 0);

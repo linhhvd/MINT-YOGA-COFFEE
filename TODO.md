@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Admin gallery: drop/gỡ ảnh hoạt động (WebP + commit)
+- [ ] Ảnh hoạt động: reset trống + đánh số 0001.webp (4 digit)
+- [x] Admin gallery: drop/gỡ ảnh hoạt động (WebP + commit) (#201)
 - [x] Admin gallery phase 1: OAuth + Worker + nút Quản lý (#199–#200)
 - [x] Kế hoạch admin gallery GitHub (#198)
 - [x] Ảnh hoạt động: overlay lazy ±3; webp; bài viết webp+mp4 (#197)
