@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Ảnh hoạt động: reset trống + đánh số 0001.webp (4 digit)
+- [ ] Admin: poll Pages rồi tự F5 sau drop/gỡ
+- [x] Ảnh hoạt động: reset trống + đánh số 0001.webp (#202)
 - [x] Admin gallery: drop/gỡ ảnh hoạt động (WebP + commit) (#201)
 - [x] Admin gallery phase 1: OAuth + Worker + nút Quản lý (#199–#200)
 - [x] Kế hoạch admin gallery GitHub (#198)

@@ -3,11 +3,79 @@
   const MAX_EDGE = 1800;
   const WEBP_QUALITY = 0.82;
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
+  const PAGES_POLL_MS = 4000;
+  const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   let manageOpen = false;
   let busy = false;
   let panelYear = "";
+
+  /** Origin site trên Pages (project site). */
+  function pagesBaseUrl() {
+    const fromCfg = String(cfg().pagesBase || "").replace(/\/$/, "");
+    if (fromCfg) return fromCfg;
+    if (typeof location !== "undefined" && /\.github\.io$/i.test(location.hostname)) {
+      const seg = location.pathname.split("/").filter(Boolean)[0];
+      return seg ? `${location.origin}/${seg}` : location.origin;
+    }
+    return "https://linhhvd.github.io/MINT-YOGA-COFFEE";
+  }
+
+  function mediaPublicUrl(year, name) {
+    const rel = `${ACTIVITY_DIR}/${year}/${name}`
+      .split("/")
+      .map((p) => encodeURIComponent(p))
+      .join("/");
+    return `${pagesBaseUrl()}/${rel}`;
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  /**
+   * Chờ Pages phục vụ (hoặc ngừng phục vụ) file công khai, rồi reload.
+   * expectOk=true: upload; false: remove (chờ 404).
+   */
+  async function waitPagesThenReload(url, expectOk, label) {
+    const start = Date.now();
+    let n = 0;
+    while (Date.now() - start < PAGES_POLL_TIMEOUT_MS) {
+      n += 1;
+      const sec = Math.round((Date.now() - start) / 1000);
+      setStatus(
+        `${label} Đang chờ Pages cập nhật… (${sec}s, lần ${n})` +
+          (expectOk ? "" : " — chờ file biến mất")
+      );
+      try {
+        const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
+          method: "GET",
+          cache: "no-store",
+        });
+        if (expectOk && res.ok) {
+          setStatus("Pages đã có bản mới — đang tải lại trang…");
+          await sleep(400);
+          window.location.reload();
+          return true;
+        }
+        if (!expectOk && (res.status === 404 || res.status === 403)) {
+          setStatus("Pages đã gỡ file — đang tải lại trang…");
+          await sleep(400);
+          window.location.reload();
+          return true;
+        }
+      } catch (error) {
+        /* thử lại */
+      }
+      await sleep(PAGES_POLL_MS);
+    }
+    setStatus(
+      `${label} Hết thời gian chờ Pages. Bấm F5 sau khi site cập nhật.`,
+      true
+    );
+    return false;
+  }
 
   function storageKey() {
     return cfg().storageKey || "mint.admin.github";
@@ -557,6 +625,8 @@
     }
     busy = true;
     setStatus(`Đang xử lý ${files.length} ảnh…`);
+    let lastYear = "";
+    let lastName = "";
     try {
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
@@ -600,14 +670,20 @@
           changes,
           `Admin: thêm ${fileName} vào ảnh hoạt động ${year}`
         );
+        lastYear = year;
+        lastName = fileName;
       }
-      setStatus(
+      const summary =
         `Đã commit ${files.length} ảnh` +
-          (skipped ? ` (bỏ ${skipped} file không phải ảnh)` : "") +
-          `. Pages cập nhật sau vài phút — F5 sau đó.`
-      );
+        (skipped ? ` (bỏ ${skipped} file không phải ảnh)` : "") +
+        ".";
       await fillYearSelect(session.accessToken);
       await renderFileList(session.accessToken, panelYear);
+      if (lastYear && lastName) {
+        await waitPagesThenReload(mediaPublicUrl(lastYear, lastName), true, summary);
+      } else {
+        setStatus(summary);
+      }
     } catch (error) {
       setStatus(error.message || "Upload thất bại.", true);
     } finally {
@@ -645,8 +721,12 @@
         ],
         `Admin: gỡ ${name} khỏi list ảnh hoạt động ${year}`
       );
-      setStatus(`Đã gỡ ${name}. Pages cập nhật sau vài phút — F5 sau đó.`);
       await renderFileList(session.accessToken, year);
+      await waitPagesThenReload(
+        mediaPublicUrl(year, name),
+        false,
+        `Đã gỡ ${name}.`
+      );
     } catch (error) {
       setStatus(error.message || "Gỡ thất bại.", true);
     } finally {
