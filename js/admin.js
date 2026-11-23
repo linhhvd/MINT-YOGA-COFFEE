@@ -159,17 +159,18 @@
   }
 
   function updateChrome(session) {
-    const root = document.querySelector("[data-admin-bar]");
-    if (!root) return;
     const loggedIn = Boolean(session && session.accessToken);
     const canWrite = Boolean(session && session.canWrite);
+    document.documentElement.classList.toggle("is-admin-session", loggedIn);
+    document.querySelectorAll("[data-admin-auth]").forEach((el) => {
+      el.textContent = loggedIn ? "logout" : "login";
+      el.setAttribute("aria-label", loggedIn ? "Logout" : "Login");
+    });
+    const root = document.querySelector("[data-admin-bar]");
+    if (!root) return;
     root.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-    const loginBtn = root.querySelector("[data-admin-login]");
-    const logoutBtn = root.querySelector("[data-admin-logout]");
     const manageBtn = root.querySelector("[data-admin-manage]");
     const who = root.querySelector("[data-admin-who]");
-    if (loginBtn) loginBtn.hidden = loggedIn;
-    if (logoutBtn) logoutBtn.hidden = !loggedIn;
     if (manageBtn) {
       manageBtn.hidden = !canWrite;
       manageBtn.disabled = !canWrite;
@@ -909,9 +910,7 @@
       <div class="activity-admin" data-admin-bar data-state="guest">
         <p class="activity-admin__who" data-admin-who hidden></p>
         <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn" data-admin-login>Đăng nhập GitHub</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-manage hidden>Quản lý ảnh</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-admin-logout hidden>Đăng xuất</button>
         </div>
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
@@ -937,9 +936,15 @@
       </div>
     `;
 
-    mount.querySelector("[data-admin-login]").addEventListener("click", beginLogin);
-    mount.querySelector("[data-admin-logout]").addEventListener("click", logout);
     mount.querySelector("[data-admin-manage]").addEventListener("click", openManage);
+    document.querySelectorAll("[data-admin-auth]").forEach((el) => {
+      el.addEventListener("click", (event) => {
+        event.preventDefault();
+        const session = readSession();
+        if (session && session.accessToken) logout();
+        else beginLogin();
+      });
+    });
     bindPanel();
 
     let session = readSession();

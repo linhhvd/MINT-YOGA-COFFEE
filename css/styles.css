@@ -30,6 +30,17 @@
   box-sizing: border-box;
 }
 
+/* Viền đỏ 1px toàn viewport khi admin đã login (menu logout). */
+html.is-admin-session::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  border: 1px solid #e11d48;
+  pointer-events: none;
+  z-index: 100000;
+  box-sizing: border-box;
+}
+
 html {
   /* Toàn trang: chữ (và rem) ≈ +15% so với mặc định trình duyệt. */
   font-size: 115%;
