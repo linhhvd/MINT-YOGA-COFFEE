@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Overlay: ẩn nút duyệt khi hết đầu/cuối
+- [ ] Video hoạt động: thumb/poster = logo xám + play
+- [x] Overlay: ẩn nút duyệt khi hết đầu/cuối (#189)
 - [x] Overlay: bỏ hiện ảnh lân cận (#188)
 - [x] Overlay: peek ⅓ cover, mũi tên xám/mint, center to hơn (#187)
 - [x] Ảnh hoạt động: lỗi list `<>` (folder/empty/file not found) (#186)
