@@ -2426,6 +2426,71 @@ body.is-event-open {
   }
 }
 
+/* Admin gallery — chỉ hiện công cụ khi đã login GitHub có quyền ghi. */
+.activity-admin {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  width: 100%;
+  margin: 0 0 0.65rem;
+  padding: 0.55rem 0.65rem;
+  border-top: 1px solid rgba(20, 56, 51, 0.14);
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.activity-admin__who {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 8rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.activity-admin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.activity-admin__btn {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid rgba(20, 56, 51, 0.22);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.activity-admin__btn--primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+.activity-admin__btn--ghost {
+  border-color: transparent;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.activity-admin__status {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.activity-admin__status.is-error {
+  color: #a33;
+}
+
 /* Rail: mọi case xếp dọc + scroll dọc. Cao theo số năm, trần 3 card.
    overscroll auto — hết mép thì trình duyệt nối scroll trang (như thông báo). */
 .activity-rail {

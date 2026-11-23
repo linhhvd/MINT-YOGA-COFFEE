@@ -6,7 +6,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
-- **Kế hoạch admin gallery (chưa làm):** Pages + ảnh trong repo như hiện tại; admin = GitHub OAuth (không Google); drop/xóa ảnh hoạt động → xử lý WebP trên client → commit qua GitHub API. Chi tiết giai đoạn: `TODO.md` → «Admin gallery (GitHub)».
+- **Admin gallery (đang làm):** Pages + ảnh trong repo; admin = GitHub OAuth (owner). Đổi `code`→token qua Cloudflare Worker (`workers/github-oauth-exchange`, secret không vào repo). Phase 1: login + nút «Quản lý ảnh». Drop/xóa WebP = phase sau. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
 
 ## Chạy / xem
 

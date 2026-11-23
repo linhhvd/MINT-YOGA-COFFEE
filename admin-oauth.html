@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập admin — Mint Yoga</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="css/styles.css?v=admin-oauth">
+  <style>
+    .oauth-page {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 2rem 1rem;
+      background: var(--paper, #f3efe6);
+      color: var(--ink, #143833);
+      font-family: var(--sans, "Be Vietnam Pro", sans-serif);
+      text-align: center;
+    }
+    .oauth-page p { margin: 0.35rem 0; }
+    .oauth-page .is-error { color: #a33; }
+  </style>
+</head>
+<body>
+  <main class="oauth-page">
+    <div>
+      <p id="oauth-msg">Đang hoàn tất đăng nhập GitHub…</p>
+      <p><a id="oauth-home" href="./">Về trang chủ</a></p>
+    </div>
+  </main>
+  <script src="js/admin-config.js"></script>
+  <script>
+    (async () => {
+      const msg = document.getElementById("oauth-msg");
+      const cfg = window.MINT_ADMIN_CONFIG || {};
+      const params = new URLSearchParams(window.location.search);
+      const err = params.get("error");
+      const code = params.get("code");
+      const state = params.get("state");
+      const storageKey = cfg.storageKey || "mint.admin.github";
+      const expected = sessionStorage.getItem(`${storageKey}.oauth_state`);
+
+      const fail = (text) => {
+        msg.textContent = text;
+        msg.classList.add("is-error");
+      };
+
+      if (err) {
+        fail(`GitHub từ chối: ${err}`);
+        return;
+      }
+      if (!code) {
+        fail("Thiếu mã đăng nhập.");
+        return;
+      }
+      if (!state || !expected || state !== expected) {
+        fail("State không khớp — thử đăng nhập lại từ trang chủ.");
+        return;
+      }
+      if (!cfg.exchangeUrl) {
+        fail("Chưa cấu hình exchangeUrl (Worker). Xem workers/github-oauth-exchange/README.md");
+        return;
+      }
+
+      try {
+        const res = await fetch(cfg.exchangeUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code,
+            redirect_uri: cfg.redirectUri,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.access_token) {
+          fail(data.detail || data.error || "Không đổi được token.");
+          return;
+        }
+        sessionStorage.removeItem(`${storageKey}.oauth_state`);
+        sessionStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            accessToken: data.access_token,
+            checkedAt: 0,
+          })
+        );
+        msg.textContent = "Đăng nhập OK — đang về trang…";
+        window.location.replace("./#gioi-thieu");
+      } catch (error) {
+        fail("Lỗi mạng khi đổi token.");
+      }
+    })();
+  </script>
+</body>
+</html>
