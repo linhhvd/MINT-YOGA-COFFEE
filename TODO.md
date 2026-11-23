@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Admin gallery phase 1: OAuth GitHub + Worker exchange + nút Quản lý ảnh
+- [ ] Admin gallery: drop/gỡ ảnh hoạt động (WebP + commit)
+- [x] Admin gallery phase 1: OAuth + Worker + nút Quản lý (#199–#200)
 - [x] Kế hoạch admin gallery GitHub (#198)
 - [x] Ảnh hoạt động: overlay lazy ±3; webp; bài viết webp+mp4 (#197)
 - [x] Ảnh hoạt động: thumb 15s chỉ viewport + bỏ cache-bust (#196)
