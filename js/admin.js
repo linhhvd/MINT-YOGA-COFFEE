@@ -3,6 +3,15 @@
   const MAX_EDGE = 1800;
   const WEBP_QUALITY = 0.82;
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
+  /** MIME ảnh nhận (iPhone camera hay trả type, đuôi có thể lạ). */
+  const IMAGE_MIME = /^(image\/jpeg|image\/png|image\/gif|image\/webp)$/i;
+
+  function isAcceptableImageFile(file) {
+    if (!file) return false;
+    if (IMAGE_ACCEPT.test(file.name || "")) return true;
+    if (IMAGE_MIME.test(file.type || "")) return true;
+    return false;
+  }
   const PAGES_POLL_MS = 4000;
   const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -667,10 +676,13 @@
     if (busy) return;
     setBusy(true);
 
-    const files = [...fileList].filter((f) => IMAGE_ACCEPT.test(f.name));
+    const files = [...fileList].filter((f) => isAcceptableImageFile(f));
     const skipped = [...fileList].length - files.length;
     if (!files.length) {
-      setStatus("Chỉ nhận ảnh jpg/png/gif/webp (chưa nhận video).", true);
+      setStatus(
+        "Chỉ nhận jpg/png/gif/webp. Ảnh HEIC từ camera: trong Cài đặt iPhone → Camera → Định dạng → 'Tương thích nhất' (JPEG).",
+        true
+      );
       setBusy(false);
       return;
     }
@@ -892,7 +904,7 @@
         </div>
         <div class="activity-admin-drop" data-admin-drop tabindex="0" role="button" aria-label="Thả ảnh vào đây">
           Thả ảnh vào đây hoặc bấm để chọn (jpg/png/gif/webp → WebP)
-          <input type="file" data-admin-file accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden>
+          <input type="file" data-admin-file accept="image/*" multiple hidden>
         </div>
         <ul class="activity-admin-files" data-admin-files></ul>
       </div>
