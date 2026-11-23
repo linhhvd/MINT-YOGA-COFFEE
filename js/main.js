@@ -1631,6 +1631,8 @@ function renderEssaySection(section, items) {
 
 window.addEventListener("viewport-refresh", () => {
   syncEssayBandMore(ESSAY_SECTION);
+  const newsRoot = document.querySelector(NEWS_SECTION.rootSelector);
+  if (newsRoot && !narrowLayout.matches) clearNewsNarrowBandLock(newsRoot);
 });
 
 function collapseTxtCard(card) {
@@ -1641,6 +1643,15 @@ function collapseTxtCard(card) {
   if (body) body.hidden = true;
 }
 
+function openTxtCard(card) {
+  if (!card) return;
+  card.classList.add("is-open");
+  const button = card.querySelector(".card__toggle");
+  const body = card.querySelector(".card__body");
+  if (button) button.setAttribute("aria-expanded", "true");
+  if (body) body.hidden = false;
+}
+
 /** Trước xem cũ / thu gọn: đóng card đang mở. Hẹp mọi card; TB+rộng chỉ cột phải (lead luôn mở). */
 function collapseOpenNewsBeforeMore(root, section) {
   if (!root) return;
@@ -1649,6 +1660,34 @@ function collapseOpenNewsBeforeMore(root, section) {
     return;
   }
   root.querySelectorAll(".card.is-open").forEach(collapseTxtCard);
+}
+
+function getNewsCardClosedPx(root) {
+  const raw = getComputedStyle(root).getPropertyValue("--news-card-closed").trim();
+  const rem = raw.match(/^([\d.]+)rem$/i);
+  if (rem) {
+    const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return parseFloat(rem[1]) * rootPx;
+  }
+  const px = raw.match(/^([\d.]+)px$/i);
+  if (px) return parseFloat(px[1]);
+  return 5.75 * 16;
+}
+
+function clearNewsNarrowBandLock(root) {
+  const band = root && root.querySelector(":scope > .news__band");
+  if (!band) return;
+  band.style.height = "";
+  band.style.maxHeight = "";
+  band.style.minHeight = "";
+}
+
+/** Hẹp + thu gọn / load: mở lại lead, khóa cao band gỡ. */
+function restoreNewsNarrowLoadState(root, section) {
+  if (!root) return;
+  root.querySelectorAll(".card").forEach(collapseTxtCard);
+  openTxtCard(root.querySelector(".card--lead"));
+  clearNewsNarrowBandLock(root);
 }
 
 /** Vùng cuộn khi nhét tin cũ: hẹp = band; TB+rộng = cột phải. */
@@ -1662,19 +1701,48 @@ function newsScrollPane(root) {
 
 function bindNewsMoreButton(root, section, more) {
   more.addEventListener("click", () => {
+    const narrow = window.matchMedia("(max-width: 390px)").matches;
+    const band = root.querySelector(":scope > .news__band");
+    const expanding = !root.classList.contains("is-expanded");
+
+    if (narrow) {
+      if (expanding) {
+        const beforeH = band ? band.getBoundingClientRect().height : 0;
+        collapseOpenNewsBeforeMore(root, section);
+        root.classList.add("is-expanded");
+        more.textContent = "Thu gọn...";
+        more.setAttribute("aria-expanded", "true");
+        window.requestAnimationFrame(() => {
+          if (!band) return;
+          const h = beforeH + 3.5 * getNewsCardClosedPx(root);
+          band.style.height = `${h}px`;
+          band.style.maxHeight = `${h}px`;
+          band.style.minHeight = `${h}px`;
+          band.scrollTop = 0;
+        });
+        return;
+      }
+      root.classList.remove("is-expanded");
+      more.textContent = section.moreText;
+      more.setAttribute("aria-expanded", "false");
+      root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
+      restoreNewsNarrowLoadState(root, section);
+      if (band) band.scrollTop = 0;
+      return;
+    }
+
     collapseOpenNewsBeforeMore(root, section);
-    const expanded = !root.classList.contains("is-expanded");
     const pane = newsScrollPane(root);
-    const keepScroll = expanded && pane ? pane.scrollTop : 0;
-    root.classList.toggle("is-expanded", expanded);
-    more.textContent = expanded ? "Thu gọn..." : section.moreText;
-    more.setAttribute("aria-expanded", String(expanded));
-    if (!expanded) {
+    const keepScroll = expanding && pane ? pane.scrollTop : 0;
+    root.classList.toggle("is-expanded", expanding);
+    more.textContent = expanding ? "Thu gọn..." : section.moreText;
+    more.setAttribute("aria-expanded", String(expanding));
+    if (!expanding) {
       root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
     }
     const after = () => {
       if (!pane) return;
-      pane.scrollTop = expanded ? keepScroll : 0;
+      pane.scrollTop = expanding ? keepScroll : 0;
     };
     window.requestAnimationFrame(() => window.requestAnimationFrame(after));
   });
