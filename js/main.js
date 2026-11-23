@@ -193,6 +193,19 @@ document.addEventListener("click", (event) => {
   }
 });
 
+/** Logo / vùng header (trừ menu) → luôn về đầu trang. */
+if (header) {
+  header.addEventListener("click", (event) => {
+    if (event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.target.closest(".site-nav a, .nav-toggle")) return;
+    event.preventDefault();
+    if (history.pushState) history.pushState(null, "", "#home");
+    else window.location.hash = "#home";
+    scrollPageToSection("home");
+  });
+}
+
 const onScroll = () => {
   if (!header) return;
   const phone = phoneHeader.matches;
