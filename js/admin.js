@@ -638,7 +638,7 @@
 
   async function openManage() {
     const session = readSession();
-    if (!session || !session.canWrite) return;
+    if (!session || !session.canWrite || busy) return;
     manageOpen = !manageOpen;
     updateChrome(session);
     if (!manageOpen) {
