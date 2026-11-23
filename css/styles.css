@@ -2563,6 +2563,22 @@ body.is-event-open {
 
 .activity-card__cell--video {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #d7e4df;
+}
+
+.activity-card__video-thumb {
+  display: block;
+  width: 58%;
+  height: auto;
+  max-height: 70%;
+  object-fit: contain;
+  object-position: center;
+  filter: grayscale(1);
+  opacity: 0.42;
+  pointer-events: none;
 }
 
 .activity-card__cell--video::after {
@@ -3476,6 +3492,29 @@ body.is-activity-open {
 .activity-overlay__video {
   pointer-events: auto;
   background: #000;
+}
+
+.activity-overlay__slide--video {
+  background: #10211f;
+}
+
+.activity-overlay__video-cover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(42%, 14rem);
+  height: auto;
+  max-height: 42%;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.activity-overlay__video-cover[hidden] {
+  display: none !important;
 }
 
 .activity-overlay__slide:not(.is-active) .activity-overlay__video {

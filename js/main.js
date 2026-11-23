@@ -1943,6 +1943,8 @@ async function loadTxtSection(section) {
 
 const ACTIVITY_DIR = "data/ảnh hoạt động";
 const ACTIVITY_ROTATE_MS = 15000;
+/** Thumb/poster video: logo xám mờ (CSS), không frame video. */
+const ACTIVITY_VIDEO_THUMB = "img/logo-teal.png";
 function layoutTier() {
   if (narrowLayout.matches) return "narrow";
   if (wideLayout.matches) return "wide";
@@ -2072,17 +2074,13 @@ function paintYearCardThumbs(cardEl, entry, items) {
     const src = `${assetUrl(dir, name)}?t=${Date.now()}`;
     if (isActivityVideo(name)) {
       cell.classList.add("activity-card__cell--video");
-      const video = document.createElement("video");
-      video.src = src;
-      video.muted = true;
-      video.playsInline = true;
-      video.setAttribute("playsinline", "");
-      video.preload = "metadata";
-      video.setAttribute("aria-hidden", "true");
-      video.addEventListener("error", () => {
-        cell.replaceWith(paintActivityMissingCell(name));
-      });
-      cell.append(video);
+      const thumb = document.createElement("img");
+      thumb.className = "activity-card__video-thumb";
+      thumb.src = ACTIVITY_VIDEO_THUMB;
+      thumb.alt = "";
+      thumb.loading = "lazy";
+      thumb.draggable = false;
+      cell.append(thumb);
     } else {
       const img = document.createElement("img");
       img.src = src;
@@ -2220,6 +2218,7 @@ function createActivitySlideEl(slide) {
     const video = document.createElement("video");
     video.className = "activity-overlay__video";
     video.src = src;
+    video.poster = ACTIVITY_VIDEO_THUMB;
     video.muted = true;
     video.playsInline = true;
     video.setAttribute("playsinline", "");
@@ -2227,7 +2226,21 @@ function createActivitySlideEl(slide) {
     video.setAttribute("aria-label", label);
     video.addEventListener("pointerdown", (event) => event.stopPropagation());
     video.addEventListener("error", () => fillActivityMissingSlide(el, slide.name));
-    el.append(video);
+    const cover = document.createElement("img");
+    cover.className = "activity-overlay__video-cover";
+    cover.src = ACTIVITY_VIDEO_THUMB;
+    cover.alt = "";
+    cover.draggable = false;
+    const syncCover = () => {
+      cover.hidden = !video.paused || video.currentTime > 0.05;
+    };
+    video.addEventListener("play", syncCover);
+    video.addEventListener("playing", syncCover);
+    video.addEventListener("pause", syncCover);
+    video.addEventListener("ended", () => {
+      cover.hidden = false;
+    });
+    el.append(video, cover);
   } else {
     const img = document.createElement("img");
     img.className = "activity-overlay__img";
