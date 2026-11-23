@@ -2559,6 +2559,72 @@ body.is-event-open {
   line-height: 1.35;
 }
 
+body.is-admin-cam-open {
+  overflow: hidden;
+}
+
+.activity-admin-cam {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.activity-admin-cam[hidden] {
+  display: none !important;
+}
+
+.activity-admin-cam__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.activity-admin-cam__sheet {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(100%, 42rem);
+  margin: auto;
+  padding: 0.75rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-height: 100%;
+}
+
+.activity-admin-cam__video {
+  display: block;
+  width: 100%;
+  max-height: min(70vh, 100%);
+  object-fit: cover;
+  background: #111;
+  border-radius: 0.35rem;
+  aspect-ratio: 3 / 4;
+}
+
+.activity-admin-cam__status {
+  margin: 0;
+  color: #f4f7f6;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.activity-admin-cam__actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.activity-admin-cam__actions .activity-admin__btn {
+  min-width: 7rem;
+}
+
 .activity-admin-files {
   list-style: none;
   margin: 0.65rem 0 0;

@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [ ] Admin: Chụp ảnh = getUserMedia trong trang (bỏ input capture đen trên iPhone)
 - [ ] Admin: poll Pages rồi tự F5 sau drop/gỡ
 - [x] Ảnh hoạt động: reset trống + đánh số 0001.webp (#202)
 - [x] Admin gallery: drop/gỡ ảnh hoạt động (WebP + commit) (#201)
