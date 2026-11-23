@@ -2540,6 +2540,13 @@ body.is-event-open {
   background: rgba(13, 148, 136, 0.08);
 }
 
+.activity-admin-panel.is-busy,
+.activity-admin-drop.is-busy {
+  opacity: 0.55;
+  pointer-events: none;
+  cursor: wait;
+}
+
 .activity-admin-files {
   list-style: none;
   margin: 0.65rem 0 0;

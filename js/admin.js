@@ -11,6 +11,29 @@
   let busy = false;
   let panelYear = "";
 
+  /** Khóa drop / chọn file / gỡ / đổi năm tới khi xong (hoặc reload). */
+  function setBusy(on) {
+    busy = Boolean(on);
+    const panel = document.querySelector("[data-admin-panel]");
+    if (panel) {
+      panel.classList.toggle("is-busy", busy);
+      panel.setAttribute("aria-busy", busy ? "true" : "false");
+    }
+    const drop = document.querySelector("[data-admin-drop]");
+    if (drop) {
+      drop.classList.toggle("is-busy", busy);
+      drop.setAttribute("aria-disabled", busy ? "true" : "false");
+      drop.tabIndex = busy ? -1 : 0;
+    }
+    const input = document.querySelector("[data-admin-file]");
+    if (input) input.disabled = busy;
+    const yearSelect = document.querySelector("[data-admin-year]");
+    if (yearSelect) yearSelect.disabled = busy;
+    document.querySelectorAll("[data-remove-name]").forEach((btn) => {
+      btn.disabled = busy;
+    });
+  }
+
   /** Origin site trên Pages (project site). */
   function pagesBaseUrl() {
     const fromCfg = String(cfg().pagesBase || "").replace(/\/$/, "");
@@ -70,10 +93,11 @@
       }
       await sleep(PAGES_POLL_MS);
     }
-    setStatus(
+        setStatus(
       `${label} Hết thời gian chờ Pages. Bấm F5 sau khi site cập nhật.`,
       true
     );
+    setBusy(false);
     return false;
   }
 
@@ -583,6 +607,7 @@
         btn.className = "activity-admin__btn activity-admin__btn--danger";
         btn.textContent = "Gỡ";
         btn.dataset.removeName = name;
+        btn.disabled = busy;
         btn.addEventListener("click", () => removeMedia(year, name));
         li.append(label, btn);
         listEl.append(li);
@@ -613,7 +638,7 @@
 
   async function openManage() {
     const session = readSession();
-    if (!session || !session.canWrite) return;
+    if (!session || !session.canWrite || busy) return;
     manageOpen = !manageOpen;
     updateChrome(session);
     if (!manageOpen) {
@@ -638,7 +663,7 @@
       setStatus("Chỉ nhận ảnh jpg/png/gif/webp (chưa nhận video).", true);
       return;
     }
-    busy = true;
+    setBusy(true);
     setStatus(`Đang xử lý ${files.length} ảnh…`);
     let lastYear = "";
     let lastName = "";
@@ -733,16 +758,16 @@
           : msg,
         true
       );
-    } finally {
-      busy = false;
+      setBusy(false);
     }
+    // Thành công: giữ khóa tới khi Pages poll → reload.
   }
 
   async function removeMedia(year, name) {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     if (!window.confirm(`Gỡ ${name} khỏi năm ${year}? Số thứ tự sẽ không dùng lại.`)) return;
-    busy = true;
+    setBusy(true);
     setStatus(`Đang gỡ ${name}…`);
     try {
       const state = await loadYearState(session.accessToken, year);
@@ -774,10 +799,10 @@
         false,
         `Đã gỡ ${name}.`
       );
+      // Thành công: giữ khóa tới reload.
     } catch (error) {
       setStatus(error.message || "Gỡ thất bại.", true);
-    } finally {
-      busy = false;
+      setBusy(false);
     }
   }
 
@@ -787,6 +812,7 @@
     const yearSelect = document.querySelector("[data-admin-year]");
     if (yearSelect) {
       yearSelect.addEventListener("change", async () => {
+        if (busy) return;
         panelYear = yearSelect.value;
         const session = readSession();
         if (session) await renderFileList(session.accessToken, panelYear);
@@ -794,12 +820,14 @@
     }
     if (input) {
       input.addEventListener("change", () => {
+        if (busy) return;
         if (input.files && input.files.length) uploadFiles(input.files);
         input.value = "";
       });
     }
     if (drop) {
       drop.addEventListener("dragover", (event) => {
+        if (busy) return;
         event.preventDefault();
         drop.classList.add("is-drag");
       });
@@ -807,9 +835,13 @@
       drop.addEventListener("drop", (event) => {
         event.preventDefault();
         drop.classList.remove("is-drag");
+        if (busy) return;
         if (event.dataTransfer && event.dataTransfer.files) uploadFiles(event.dataTransfer.files);
       });
-      drop.addEventListener("click", () => input && input.click());
+      drop.addEventListener("click", () => {
+        if (busy || !input || input.disabled) return;
+        input.click();
+      });
     }
   }
 
