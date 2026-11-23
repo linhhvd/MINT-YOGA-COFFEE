@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Ảnh hoạt động: overlay lazy ±3; webp; bài viết webp+mp4
+- [ ] Kế hoạch admin gallery GitHub (drop/xóa) — xem mục dưới
+- [x] Ảnh hoạt động: overlay lazy ±3; webp; bài viết webp+mp4 (#197)
 - [x] Ảnh hoạt động: thumb 15s chỉ viewport + bỏ cache-bust (#196)
 - [x] Popup TB/sự kiện: cascade bước 0.5rem (#195)
 - [x] Popup TB/sự kiện: cascade bước ×1.5 (#194)
@@ -82,10 +83,35 @@
 
 - DNS tên miền ở GoDaddy (`ns35/ns36.domaincontrol.com`). `www` đang CNAME tới `ghs.googlehosted.com`. Chưa gắn lại custom domain trên Pages.
 
+## Admin gallery (GitHub) — kế hoạch
+
+Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài khoản GitHub** (đơn giản hơn Google trong case này). Phạm vi phase 1: chỉ **ảnh hoạt động** (photo gallery).
+
+### Quyết định sản phẩm
+- Login GitHub OAuth; chỉ user có quyền ghi repo (owner/collaborator) dùng được UI admin.
+- Drop/chọn ảnh → client: đọc taken date (EXIF; không có → ngày VN hiện tại) → resize cạnh dài ~1600–2000 → WebP → tên `NNN.webp` **nối tiếp, không tái dùng số đã xóa** → folder năm theo taken date → cập nhật `_list.txt` (+ root `_list.txt` nếu năm mới) → commit qua GitHub Contents API.
+- Remove: gỡ khỏi `_list` (+ xóa file trên repo); số slot không dùng lại (theo dõi max id / `_meta` hoặc quét tên đã từng dùng).
+- Khách không login: trang như hiện tại (chỉ đọc).
+
+### Giai đoạn
+1. **Nền tảng auth** — GitHub OAuth App (callback Pages hoặc `github.io`); lưu token session (memory/`sessionStorage`); nút «Quản lý ảnh» chỉ hiện khi login + có quyền `contents:write`.
+2. **Schema list** — chốt quy ước: `_list.txt` chỉ file đang hiện; cấp số = max từng thấy + 1 (file `_next` hoặc quét mọi blob/`removed` log) để không tái dùng slot.
+3. **UI admin** — trên rail/overlay hoặc panel riêng: chọn năm / tự theo ngày chụp; drop zone; danh sách ảnh + nút xóa; trạng thái đang commit / lỗi.
+4. **Pipeline ảnh** — canvas/WASM encode WebP; giới hạn size; (mp4 phase sau — chưa trong drop ảnh).
+5. **Ghi repo** — tạo/sửa file + `_list.txt` (và folder năm mới); message commit rõ; sau commit Pages cập nhật (đợi vài phút hoặc soft-refresh).
+6. **Bảo mật / vận hành** — không PAT trong repo; OAuth client cho public Pages (PKCE nếu SPA); allowlist optional theo GitHub username; báo lỗi quota/file lớn.
+7. **Phase sau (không làm ngay)** — admin bài viết/tin; xử lý mp4; GitHub Action hậu kỳ nếu cần tối ưu thêm.
+
+### Việc chuẩn bị ngoài code (bạn)
+- [ ] Tạo GitHub OAuth App (Homepage = Pages URL; callback URL chốt khi implement)
+- [ ] Xác nhận ai là admin (username GitHub)
+- [ ] Đồng ý giới hạn: chỉ ảnh (webp pipeline), chưa video upload qua admin
+
 ## Chưa quyết
 
 - Lịch đọc `data/lịch học.csv`. Mint bot đọc `data/prompt min bot.txt` và `data/lịch học.csv`. mintyogacoffee.com vẫn là Google Sites cho đến khi đổi DNS GoDaddy.
 - Mint bot đã đọc thêm cột Đối tượng học viên. Cần dán `bot/Code.gs` mới và Deploy lại. Thêm câu hỏi ở dưới dòng 12, không chèn lên trên.
+- Admin OAuth: callback exact URL + có cần allowlist username ngoài quyền repo không.
 
 ## Không đụng
 
