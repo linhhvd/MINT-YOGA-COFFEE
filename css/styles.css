@@ -1098,12 +1098,33 @@ h3 {
   margin: 0;
 }
 
-.essay__photo img {
+.essay__photo img,
+.essay__photo .essay__video {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 0.7rem;
   background: rgba(28, 44, 41, 0.04);
+}
+
+.essay__photo .essay__video {
+  background: #10211f;
+}
+
+.essay-card--video-thumb .essay-card__thumb {
+  display: grid;
+  place-items: center;
+  background: rgba(20, 56, 51, 0.06);
+}
+
+.essay-card--video-thumb .essay-card__video-thumb {
+  width: auto;
+  height: auto;
+  max-width: 42%;
+  max-height: 42%;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.42;
 }
 
 body.is-essay-open {

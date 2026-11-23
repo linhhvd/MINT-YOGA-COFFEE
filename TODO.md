@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Ảnh hoạt động: thumb 15s chỉ viewport + bỏ cache-bust
+- [ ] Ảnh hoạt động: overlay lazy ±3; webp; bài viết webp+mp4
+- [x] Ảnh hoạt động: thumb 15s chỉ viewport + bỏ cache-bust (#196)
 - [x] Popup TB/sự kiện: cascade bước 0.5rem (#195)
 - [x] Popup TB/sự kiện: cascade bước ×1.5 (#194)
 - [x] Overlay: phục hồi trượt như trước logo popup (#193)
