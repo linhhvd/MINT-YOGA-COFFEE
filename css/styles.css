@@ -1934,17 +1934,17 @@ body.is-event-open {
 
 .footer-note {
   margin: 0;
-  /* Cách mép phải thêm ~2 ký tự (địa chỉ + cô Thủy Tiên). */
+  /* Cách mép phải ~2 ký tự. */
   padding-right: 2ch;
   text-align: right;
   line-height: 1.3;
-  font-size: 0.92rem;
+  font-size: 0.8rem;
 }
 
 .footer-address {
   display: inline-block;
   max-width: 100%;
-  font-size: 1.08rem;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 
@@ -2626,12 +2626,12 @@ body.is-event-open {
 .news__card--more .news__md .md-cam,
 .news__card--more .news__md .md-tim,
 .news__card--more .news__md .md-mo {
-  color: var(--muted);
+  color: rgba(92, 107, 102, 0.72);
 }
 
 .news__card--more .card__mark {
-  border-right-color: var(--muted);
-  border-bottom-color: var(--muted);
+  border-right-color: rgba(92, 107, 102, 0.72);
+  border-bottom-color: rgba(92, 107, 102, 0.72);
 }
 
 .news__more,
