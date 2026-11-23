@@ -2226,21 +2226,17 @@ function createActivitySlideEl(slide) {
     video.setAttribute("aria-label", label);
     video.addEventListener("pointerdown", (event) => event.stopPropagation());
     video.addEventListener("error", () => fillActivityMissingSlide(el, slide.name));
-    const cover = document.createElement("img");
-    cover.className = "activity-overlay__video-cover";
-    cover.src = ACTIVITY_VIDEO_THUMB;
-    cover.alt = "";
-    cover.draggable = false;
-    const syncCover = () => {
-      cover.hidden = !video.paused || video.currentTime > 0.05;
+    const syncPosterLogo = () => {
+      const playing = !video.paused && video.currentTime > 0.05;
+      el.classList.toggle("is-video-playing", playing);
     };
-    video.addEventListener("play", syncCover);
-    video.addEventListener("playing", syncCover);
-    video.addEventListener("pause", syncCover);
+    video.addEventListener("play", syncPosterLogo);
+    video.addEventListener("playing", syncPosterLogo);
+    video.addEventListener("pause", syncPosterLogo);
     video.addEventListener("ended", () => {
-      cover.hidden = false;
+      el.classList.remove("is-video-playing");
     });
-    el.append(video, cover);
+    el.append(video);
   } else {
     const img = document.createElement("img");
     img.className = "activity-overlay__img";
@@ -2295,13 +2291,16 @@ function syncActivityNavButtons() {
     state.index > 0 || (slide && slide.type === "year-gate" && slide.side === "prev");
   const canNext =
     state.index < total - 1 || (slide && slide.type === "year-gate" && slide.side === "next");
+  // visibility — không dùng hidden/display:none (tránh grid portrait đẩy nút vào giữa).
   if (state.navPrev) {
-    state.navPrev.hidden = !canPrev;
     state.navPrev.disabled = !canPrev;
+    state.navPrev.classList.toggle("is-unavailable", !canPrev);
+    state.navPrev.setAttribute("aria-hidden", canPrev ? "false" : "true");
   }
   if (state.navNext) {
-    state.navNext.hidden = !canNext;
     state.navNext.disabled = !canNext;
+    state.navNext.classList.toggle("is-unavailable", !canNext);
+    state.navNext.setAttribute("aria-hidden", canNext ? "false" : "true");
   }
 }
 
@@ -2396,7 +2395,8 @@ function bindActivitySwipe(stage) {
     startX = event.clientX;
     startY = event.clientY;
     state.dragOffset = 0;
-    state.track && state.track.classList.remove("is-animating");
+    if (state.track) state.track.classList.remove("is-animating");
+    stage.classList.add("is-dragging");
     try {
       stage.setPointerCapture(event.pointerId);
     } catch (error) {
@@ -2427,6 +2427,8 @@ function bindActivitySwipe(stage) {
     if (!tracking || (pointerId != null && event.pointerId !== pointerId)) return;
     tracking = false;
     pointerId = null;
+    axis = null;
+    stage.classList.remove("is-dragging");
     const state = activityState;
     if (!state) return;
     const dx = event.clientX - startX;
@@ -2449,6 +2451,7 @@ function bindActivitySwipe(stage) {
     tracking = false;
     pointerId = null;
     axis = null;
+    stage.classList.remove("is-dragging");
     if (activityState) {
       activityState.dragOffset = 0;
       layoutActivityTrack(true);

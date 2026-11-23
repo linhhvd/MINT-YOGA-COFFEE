@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Video hoạt động: thumb/poster = logo xám + play
+- [ ] Overlay: sửa nav/slide + logo thumb card ⅔
+- [x] Video hoạt động: thumb/poster = logo xám + play (#190)
 - [x] Overlay: ẩn nút duyệt khi hết đầu/cuối (#189)
 - [x] Overlay: bỏ hiện ảnh lân cận (#188)
 - [x] Overlay: peek ⅓ cover, mũi tên xám/mint, center to hơn (#187)
