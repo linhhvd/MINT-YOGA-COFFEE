@@ -3445,8 +3445,7 @@ body.is-activity-open {
   justify-content: center;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  background: var(--paper);
+  background: transparent;
   will-change: transform;
 }
 
@@ -3460,7 +3459,6 @@ body.is-activity-open {
 
 .activity-overlay__slide:not(.is-active) {
   z-index: 1;
-  pointer-events: none;
 }
 
 .activity-overlay__year-gate {
@@ -3478,15 +3476,14 @@ body.is-activity-open {
   padding: 1rem;
 }
 
-/* Fit cạnh lớn (contain); luôn chiếm ô để layout ổn định. */
+/* Fit cạnh lớn (contain) — như trước khi nhét logo popup. */
 .activity-overlay__img,
 .activity-overlay__video {
   display: block;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
   max-width: 100%;
   max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
   -webkit-user-drag: none;
 }
@@ -3497,11 +3494,7 @@ body.is-activity-open {
 
 .activity-overlay__video {
   pointer-events: auto;
-  background: #10211f;
-}
-
-.activity-overlay__slide--video {
-  background: #10211f;
+  background: #000;
 }
 
 .activity-overlay__slide:not(.is-active) .activity-overlay__video {

@@ -2385,7 +2385,6 @@ function bindActivitySwipe(stage) {
     startY = event.clientY;
     state.dragOffset = 0;
     if (state.track) state.track.classList.remove("is-animating");
-    stage.classList.add("is-dragging");
     try {
       stage.setPointerCapture(event.pointerId);
     } catch (error) {
@@ -2417,7 +2416,6 @@ function bindActivitySwipe(stage) {
     tracking = false;
     pointerId = null;
     axis = null;
-    stage.classList.remove("is-dragging");
     const state = activityState;
     if (!state) return;
     const dx = event.clientX - startX;
@@ -2440,7 +2438,6 @@ function bindActivitySwipe(stage) {
     tracking = false;
     pointerId = null;
     axis = null;
-    stage.classList.remove("is-dragging");
     if (activityState) {
       activityState.dragOffset = 0;
       layoutActivityTrack(true);
