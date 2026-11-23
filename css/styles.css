@@ -2485,6 +2485,12 @@ body.is-event-open {
   color: #fff;
 }
 
+.activity-admin__btn--manage {
+  background: #e11d48;
+  border-color: #e11d48;
+  color: #fff;
+}
+
 .activity-admin__btn--ghost {
   border-color: transparent;
   color: var(--muted);

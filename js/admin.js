@@ -163,7 +163,7 @@
     const canWrite = Boolean(session && session.canWrite);
     document.documentElement.classList.toggle("is-admin-session", loggedIn);
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
-      el.textContent = loggedIn ? "logout" : "login";
+      el.textContent = loggedIn ? "Logout" : "Login";
       el.setAttribute("aria-label", loggedIn ? "Logout" : "Login");
     });
     const root = document.querySelector("[data-admin-bar]");
@@ -910,7 +910,7 @@
       <div class="activity-admin" data-admin-bar data-state="guest">
         <p class="activity-admin__who" data-admin-who hidden></p>
         <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-manage hidden>Quản lý ảnh</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-admin-manage hidden>Quản lý ảnh</button>
         </div>
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
