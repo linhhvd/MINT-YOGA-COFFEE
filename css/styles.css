@@ -3736,8 +3736,13 @@ html.is-admin-busy {
 }
 
 
+/* iOS: fixed + top âm (JS) — overflow:hidden một mình vẫn xuyên cuộn trang. */
 body.is-activity-open {
   overflow: hidden;
+  position: fixed;
+  left: 0;
+  right: 0;
+  width: 100%;
 }
 
 .activity-overlay {
@@ -3757,6 +3762,8 @@ body.is-activity-open {
     max(0.6rem, env(safe-area-inset-right, 0px))
     max(0.6rem, env(safe-area-inset-bottom, 0px))
     max(0.6rem, env(safe-area-inset-left, 0px));
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 .activity-overlay[hidden] {
@@ -3785,6 +3792,9 @@ body.is-activity-open {
   display: grid;
   align-self: center;
   overflow: hidden;
+  /* Cả nền kem: bắt gesture — không xuyên cuộn trang dưới. */
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 .activity-overlay--portrait .activity-overlay__panel {
