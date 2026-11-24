@@ -301,7 +301,7 @@ function rawViewportBox() {
 /**
  * my-safe-viewport = rawViewport − env(safe) chỉ trên cạnh ngắn
  * (đứng: T/B; ngang: L/R). Cạnh dài = 0 — không trừ home indicator đáy ngang.
- * Gap cam ngoài rawViewport (Edge…) = ngoài đo được → không vá.
+ * Gap nền ngoài rawViewport (Edge/Chrome) = ngoài đo được → không vá.
  */
 function mySafeViewportBox() {
   const safe = measureSafeInsets();
@@ -2334,7 +2334,7 @@ const ACTIVITY_SLIDE_STEP = 1;
 function placeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  // Overlay phủ đúng my-safe-viewport; backdrop = rawViewport (tím = safe lộ quanh).
+  // Overlay phủ đúng my-safe-viewport; backdrop = rawViewport (safe cạnh ngắn).
   const el = state.overlay;
   el.style.removeProperty("--essay-overlay-top");
   el.style.removeProperty("--essay-overlay-height");
