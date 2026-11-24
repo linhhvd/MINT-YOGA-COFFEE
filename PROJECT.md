@@ -18,6 +18,7 @@ Mở http://127.0.0.1:5500/
 
 ## Module map
 
+- `docs/my-safe-viewport.md` — **template** bố trí overlay / my-safe-viewport (Safari vs Edge/Chrome, dải cam, chỉ trừ safe cạnh ngắn)
 - `index.html` — toàn bộ nội dung
 - `css/styles.css` — giao diện
 - `js/main.js` — menu, lịch đọc từ `data/lịch học.csv`
