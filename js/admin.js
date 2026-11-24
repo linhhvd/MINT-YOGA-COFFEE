@@ -1,5 +1,6 @@
 (() => {
   const ACTIVITY_DIR = "data/ảnh hoạt động";
+  const NEWS_JSON_PATH = "data/thông báo.json";
   const MAX_EDGE = 1800;
   const WEBP_QUALITY = 0.82;
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
@@ -16,12 +17,21 @@
   const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
   const BUSY_STEPS = ["Chuẩn bị", "Xử lý ảnh", "Commit GitHub", "Chờ Pages", "Xong"];
+  const NEWS_BUSY_STEPS = ["Chuẩn bị", "Commit GitHub", "Chờ Pages", "Xong"];
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   let manageOpen = false;
+  let newsManageOpen = false;
   let busy = false;
   /** @type {Set<string>} keys `${year}/${name}` */
   let selected = new Set();
+  /** @type {Set<string>} id thông báo */
+  let newsSelected = new Set();
+  /** @type {Array<object>} bản làm việc của thông báo.json */
+  let newsItems = [];
+  /** null = list; số = sửa item; -1 = thêm mới */
+  let newsEditIndex = null;
+  let activeBusySteps = BUSY_STEPS;
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
   let gitWriteTail = Promise.resolve();
   /** Khóa scroll trang khi overlay admin mở (giống overlay ảnh). */
@@ -49,7 +59,7 @@
     if (detailEl) detailEl.textContent = detail || "";
     if (stepsEl) {
       stepsEl.replaceChildren();
-      BUSY_STEPS.forEach((label, i) => {
+      activeBusySteps.forEach((label, i) => {
         const li = document.createElement("li");
         li.textContent = label;
         if (i < stepIndex) li.className = "is-done";
@@ -70,18 +80,29 @@
     document.documentElement.classList.toggle("is-admin-busy", busy);
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) overlay.setAttribute("aria-busy", busy ? "true" : "false");
-    const closeBtn = document.querySelector("[data-admin-close]");
-    if (closeBtn) closeBtn.disabled = busy;
+    const newsOverlay = document.querySelector("[data-news-admin-overlay]");
+    if (newsOverlay) newsOverlay.setAttribute("aria-busy", busy ? "true" : "false");
+    document.querySelectorAll("[data-admin-close], [data-news-admin-close]").forEach((el) => {
+      el.disabled = busy;
+    });
     document.querySelectorAll("[data-admin-file]").forEach((el) => {
       el.disabled = busy;
     });
-    document.querySelectorAll("[data-admin-library-btn], [data-admin-delete-selected]").forEach((el) => {
-      el.disabled = busy;
-    });
+    document
+      .querySelectorAll(
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel]"
+      )
+      .forEach((el) => {
+        el.disabled = busy;
+      });
     document.querySelectorAll("[data-admin-thumb] input[type=checkbox]").forEach((el) => {
       el.disabled = busy;
     });
+    document.querySelectorAll("[data-news-admin-row] input[type=checkbox]").forEach((el) => {
+      el.disabled = busy;
+    });
     if (!busy) hideBusyModal();
+    updateNewsDeleteBtn();
   }
 
   /** Origin site trên Pages (project site). */
@@ -111,15 +132,25 @@
    * Chờ Pages phục vụ (hoặc ngừng phục vụ) file công khai.
    * expectOk=true: upload; false: remove (chờ 404). Không F5 — đóng busy modal khi xong.
    */
+  function busyPagesStep() {
+    return Math.max(0, activeBusySteps.length - 2);
+  }
+
+  function busyDoneStep() {
+    return Math.max(0, activeBusySteps.length - 1);
+  }
+
   async function waitPagesPoll(url, expectOk, label) {
     const start = Date.now();
     let n = 0;
-    setBusyProgress(3, label || "Đang chờ Pages…");
+    const pagesStep = busyPagesStep();
+    const doneStep = busyDoneStep();
+    setBusyProgress(pagesStep, label || "Đang chờ Pages…");
     while (Date.now() - start < PAGES_POLL_TIMEOUT_MS) {
       n += 1;
       const sec = Math.round((Date.now() - start) / 1000);
       setBusyProgress(
-        3,
+        pagesStep,
         `${label || ""} Đang chờ Pages… (${sec}s, lần ${n})`.trim() +
           (expectOk ? "" : " — chờ file biến mất")
       );
@@ -133,16 +164,60 @@
           cache: "no-store",
         });
         if (expectOk && res.ok) {
-          setBusyProgress(4, "Pages đã cập nhật.");
+          setBusyProgress(doneStep, "Pages đã cập nhật.");
           setStatus(`${label || ""} Pages đã cập nhật.`.trim());
           await sleep(300);
           return true;
         }
         if (!expectOk && (res.status === 404 || res.status === 403)) {
-          setBusyProgress(4, "Pages đã gỡ file.");
+          setBusyProgress(doneStep, "Pages đã gỡ file.");
           setStatus(`${label || ""} Pages đã gỡ file.`.trim());
           await sleep(300);
           return true;
+        }
+      } catch (error) {
+        /* thử lại */
+      }
+      await sleep(PAGES_POLL_MS);
+    }
+    setStatus(
+      `${label || ""} Hết thời gian chờ Pages. Đóng overlay rồi F5 sau khi site cập nhật.`.trim(),
+      true
+    );
+    return false;
+  }
+
+  function newsPublicUrl() {
+    const rel = NEWS_JSON_PATH.split("/")
+      .filter(Boolean)
+      .map((p) => encodeURIComponent(p))
+      .join("/");
+    return `${pagesBaseUrl()}/${rel}`;
+  }
+
+  /** JSON luôn 200 — chờ nội dung Pages đổi so với trước commit. */
+  async function waitPagesTextChanged(prevText, label) {
+    const url = newsPublicUrl();
+    const start = Date.now();
+    let n = 0;
+    const pagesStep = busyPagesStep();
+    const doneStep = busyDoneStep();
+    setBusyProgress(pagesStep, label || "Đang chờ Pages…");
+    while (Date.now() - start < PAGES_POLL_TIMEOUT_MS) {
+      n += 1;
+      const sec = Math.round((Date.now() - start) / 1000);
+      setBusyProgress(pagesStep, `${label || ""} Đang chờ Pages… (${sec}s, lần ${n})`.trim());
+      setStatus(`${label || ""} Đang chờ Pages… (${sec}s)`.trim());
+      try {
+        const res = await fetch(`${url}?t=${Date.now()}`, { method: "GET", cache: "no-store" });
+        if (res.ok) {
+          const text = await res.text();
+          if (text !== prevText) {
+            setBusyProgress(doneStep, "Pages đã cập nhật.");
+            setStatus(`${label || ""} Pages đã cập nhật.`.trim());
+            await sleep(300);
+            return true;
+          }
         }
       } catch (error) {
         /* thử lại */
@@ -189,11 +264,15 @@
     });
   }
 
+  function anyAdminOverlayOpen() {
+    return manageOpen || newsManageOpen;
+  }
+
   function updateChrome(session) {
     const loggedIn = Boolean(session && session.accessToken);
     const canWrite = Boolean(session && session.canWrite);
     document.documentElement.classList.toggle("is-admin-session", loggedIn);
-    document.documentElement.classList.toggle("is-admin-overlay-open", manageOpen);
+    document.documentElement.classList.toggle("is-admin-overlay-open", anyAdminOverlayOpen());
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
       if (loggedIn) {
         const user = session.login || "GitHub";
@@ -210,12 +289,12 @@
       const manageBtn = root.querySelector("[data-admin-manage]");
       const who = root.querySelector("[data-admin-who]");
       if (manageBtn) {
-        manageBtn.hidden = !canWrite || manageOpen;
+        manageBtn.hidden = !canWrite || anyAdminOverlayOpen();
         manageBtn.disabled = !canWrite || busy;
         manageBtn.textContent = "Quản lý ảnh";
       }
       if (who) {
-        if (loggedIn && !manageOpen) {
+        if (loggedIn && !anyAdminOverlayOpen()) {
           who.hidden = false;
           who.textContent = canWrite
             ? `Admin · ${session.login || "GitHub"}`
@@ -223,6 +302,27 @@
         } else {
           who.hidden = true;
           who.textContent = "";
+        }
+      }
+    }
+    const newsBar = document.querySelector("[data-news-admin-bar]");
+    if (newsBar) {
+      newsBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
+      const newsBtn = newsBar.querySelector("[data-news-admin-manage]");
+      const newsWho = newsBar.querySelector("[data-news-admin-who]");
+      if (newsBtn) {
+        newsBtn.hidden = !canWrite || anyAdminOverlayOpen();
+        newsBtn.disabled = !canWrite || busy;
+      }
+      if (newsWho) {
+        if (loggedIn && !anyAdminOverlayOpen()) {
+          newsWho.hidden = false;
+          newsWho.textContent = canWrite
+            ? `Admin · ${session.login || "GitHub"}`
+            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+        } else {
+          newsWho.hidden = true;
+          newsWho.textContent = "";
         }
       }
     }
@@ -234,7 +334,16 @@
         overlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
       }
     }
+    const newsOverlay = document.querySelector("[data-news-admin-overlay]");
+    if (newsOverlay) {
+      newsOverlay.hidden = !(canWrite && newsManageOpen);
+      const newsOverlayWho = newsOverlay.querySelector("[data-news-admin-overlay-who]");
+      if (newsOverlayWho) {
+        newsOverlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
+      }
+    }
     updateDeleteSelectedBtn();
+    updateNewsDeleteBtn();
   }
 
   function updateDeleteSelectedBtn() {
@@ -781,12 +890,33 @@
       overlay.classList.toggle("activity-admin-overlay--portrait", portrait);
       overlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
     }
+    const newsOverlay = document.querySelector("[data-news-admin-overlay]");
+    if (newsOverlay && !newsOverlay.hidden) {
+      clearAdminShellInline(newsOverlay);
+      newsOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
+      newsOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+    }
     const busyEl = document.querySelector("[data-admin-busy]");
     if (busyEl && !busyEl.hidden) {
       clearAdminShellInline(busyEl);
       busyEl.classList.toggle("activity-admin-busy--portrait", portrait);
       busyEl.classList.toggle("activity-admin-busy--landscape", !portrait);
     }
+  }
+
+  function softClosePhotosOverlay() {
+    manageOpen = false;
+    selected = new Set();
+    const overlay = document.querySelector("[data-admin-overlay]");
+    if (overlay) overlay.hidden = true;
+  }
+
+  function softCloseNewsOverlay() {
+    newsManageOpen = false;
+    newsSelected = new Set();
+    newsEditIndex = null;
+    const overlay = document.querySelector("[data-news-admin-overlay]");
+    if (overlay) overlay.hidden = true;
   }
 
   function lockAdminPageScroll() {
@@ -809,8 +939,10 @@
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    softCloseNewsOverlay();
     manageOpen = true;
     selected = new Set();
+    activeBusySteps = BUSY_STEPS;
     updateChrome(session);
     lockAdminPageScroll();
     placeAdminShell();
@@ -838,6 +970,22 @@
     window.location.reload();
   }
 
+  function closeNewsManageToMain() {
+    if (busy) return;
+    newsManageOpen = false;
+    newsSelected = new Set();
+    newsEditIndex = null;
+    unlockAdminPageScroll();
+    try {
+      sessionStorage.setItem(AFTER_RELOAD_KEY, "thong-bao");
+    } catch (error) {
+      /* ignore */
+    }
+    const base = `${location.pathname}${location.search}`;
+    window.location.replace(`${base}#thong-bao`);
+    window.location.reload();
+  }
+
   function maybeScrollAfterReload() {
     let target = "";
     try {
@@ -861,6 +1009,7 @@
     if (!session || !session.canWrite) return;
     if (busy) return;
     setBusy(true);
+    activeBusySteps = BUSY_STEPS;
     setBusyProgress(0, "Chuẩn bị…");
 
     const files = [...fileList].filter((f) => isAcceptableImageFile(f));
@@ -947,6 +1096,7 @@
         });
       }
 
+      activeBusySteps = BUSY_STEPS;
       setBusyProgress(2, `Commit ${files.length} ảnh…`);
       setStatus(`Đang commit ${files.length} ảnh lên GitHub…`);
       await commitFiles(
@@ -996,6 +1146,7 @@
       return;
     }
     setBusy(true);
+    activeBusySteps = BUSY_STEPS;
     setBusyProgress(0, `Chuẩn bị gỡ ${items.length} ảnh…`);
     setStatus(`Đang gỡ ${items.length} ảnh…`);
     try {
@@ -1078,6 +1229,381 @@
     }
   }
 
+  function updateNewsDeleteBtn() {
+    const btn = document.querySelector("[data-news-admin-delete]");
+    if (!btn) return;
+    const n = newsSelected.size;
+    const empty = n === 0;
+    btn.hidden = newsEditIndex !== null;
+    btn.textContent = `Xóa đã chọn (${n})`;
+    btn.disabled = busy || empty;
+    btn.classList.toggle("is-empty", empty);
+  }
+
+  function todayDmY() {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      day: "numeric",
+      month: "numeric",
+      year: "numeric",
+    }).formatToParts(new Date());
+    const get = (type) => {
+      const p = parts.find((x) => x.type === type);
+      return p ? p.value : "";
+    };
+    return `${Number(get("day"))}/${Number(get("month"))}/${get("year")}`;
+  }
+
+  function slugifyNewsId(title) {
+    const base = String(title || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "d")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 48);
+    return base || `tb-${Date.now()}`;
+  }
+
+  function uniqueNewsId(title, excludeIndex) {
+    let id = slugifyNewsId(title);
+    const used = new Set(
+      newsItems
+        .map((item, i) => (i === excludeIndex ? null : item && item.id))
+        .filter(Boolean)
+    );
+    if (!used.has(id)) return id;
+    let n = 2;
+    while (used.has(`${id}-${n}`)) n += 1;
+    return `${id}-${n}`;
+  }
+
+  function normalizeNewsItem(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const title = String(raw.title || "").trim();
+    const body = String(raw.body || "").trim();
+    const id = String(raw.id || title || "").trim() || slugifyNewsId(title || "tin");
+    if (!title && !body) return null;
+    const item = {
+      id,
+      title: title || id,
+      date: String(raw.date || raw.posted || "").trim() || todayDmY(),
+      body,
+    };
+    const expires = String(raw.expires || "").trim();
+    if (expires) item.expires = expires;
+    const color = String(raw.color || "").trim().toUpperCase();
+    if (color === "G" || color === "P" || color === "O") item.color = color;
+    return item;
+  }
+
+  function colorLabel(color) {
+    if (color === "G") return "Sự kiện · xanh";
+    if (color === "P") return "Sự kiện · tím";
+    if (color === "O") return "Sự kiện · cam";
+    return "";
+  }
+
+  async function loadNewsItems(token) {
+    const file = await getFileIfExists(token, NEWS_JSON_PATH);
+    if (!file) {
+      newsItems = [];
+      return;
+    }
+    try {
+      const raw = JSON.parse(decodeContent(file));
+      const rows = Array.isArray(raw) ? raw : Array.isArray(raw && raw.items) ? raw.items : [];
+      newsItems = rows.map(normalizeNewsItem).filter(Boolean);
+    } catch (error) {
+      throw new Error("Không đọc được thông báo.json");
+    }
+  }
+
+  function newsFootMode() {
+    const listFoot = document.querySelector("[data-news-admin-foot-list]");
+    const formFoot = document.querySelector("[data-news-admin-foot-form]");
+    const editing = newsEditIndex !== null;
+    if (listFoot) listFoot.hidden = editing;
+    if (formFoot) formFoot.hidden = !editing;
+    updateNewsDeleteBtn();
+  }
+
+  function renderNewsList() {
+    const body = document.querySelector("[data-news-admin-body]");
+    if (!body) return;
+    body.replaceChildren();
+    if (!newsItems.length) {
+      const empty = document.createElement("p");
+      empty.className = "activity-admin-overlay__muted";
+      empty.textContent = "Chưa có thông báo.";
+      body.append(empty);
+      newsFootMode();
+      return;
+    }
+    const list = document.createElement("div");
+    list.className = "news-admin-list";
+    newsItems.forEach((item, index) => {
+      const row = document.createElement("article");
+      row.className = "news-admin-row";
+      row.setAttribute("data-news-admin-row", item.id);
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = newsSelected.has(item.id);
+      check.setAttribute("aria-label", `Chọn ${item.title}`);
+      check.addEventListener("change", () => {
+        if (check.checked) newsSelected.add(item.id);
+        else newsSelected.delete(item.id);
+        row.classList.toggle("is-selected", check.checked);
+        updateNewsDeleteBtn();
+      });
+      const main = document.createElement("button");
+      main.type = "button";
+      main.className = "news-admin-row__main";
+      const title = document.createElement("span");
+      title.className = "news-admin-row__title";
+      title.textContent = item.title;
+      const meta = document.createElement("span");
+      meta.className = "news-admin-row__meta";
+      const bits = [`Ngày đăng ${item.date}`];
+      if (item.expires) bits.push(`Hết ${item.expires}`);
+      const cLabel = colorLabel(item.color);
+      if (cLabel) bits.push(cLabel);
+      else if (item.expires) bits.push("Popup thông báo");
+      meta.textContent = bits.join(" · ");
+      main.append(title, meta);
+      bindActivate(main, () => openNewsEditor(index));
+      row.classList.toggle("is-selected", check.checked);
+      row.append(check, main);
+      list.append(row);
+    });
+    body.append(list);
+    newsFootMode();
+  }
+
+  function openNewsEditor(index) {
+    if (busy) return;
+    newsEditIndex = index;
+    const body = document.querySelector("[data-news-admin-body]");
+    if (!body) return;
+    const isNew = index === -1;
+    const item = isNew
+      ? { id: "", title: "", date: todayDmY(), body: "", expires: "", color: "" }
+      : { ...newsItems[index] };
+    body.replaceChildren();
+    const form = document.createElement("form");
+    form.className = "news-admin-form";
+    form.setAttribute("data-news-admin-form", "1");
+    form.innerHTML = `
+      <label class="news-admin-form__field">
+        <span>Tiêu đề</span>
+        <input type="text" name="title" required maxlength="160" autocomplete="off">
+      </label>
+      <div class="news-admin-form__row">
+        <label class="news-admin-form__field">
+          <span>Ngày đăng (d/m/y)</span>
+          <input type="text" name="date" required inputmode="numeric" placeholder="20/11/2026" autocomplete="off">
+        </label>
+        <label class="news-admin-form__field">
+          <span>Hết hạn (tuỳ chọn)</span>
+          <input type="text" name="expires" inputmode="numeric" placeholder="31/12/2026" autocomplete="off">
+        </label>
+      </div>
+      <label class="news-admin-form__field">
+        <span>Loại popup</span>
+        <select name="color">
+          <option value="">Không popup / hết hạn mới popup thông báo</option>
+          <option value="G">Sự kiện · xanh (G)</option>
+          <option value="P">Sự kiện · tím (P)</option>
+          <option value="O">Sự kiện · cam (O)</option>
+        </select>
+      </label>
+      <p class="news-admin-form__hint">Có hết hạn + màu G/P/O → popup sự kiện. Chỉ hết hạn → popup thông báo kem. Không hết hạn → chỉ hiện trong mục Thông báo.</p>
+      <label class="news-admin-form__field">
+        <span>Nội dung (Markdown)</span>
+        <textarea name="body" rows="12" maxlength="20000" spellcheck="true"></textarea>
+      </label>
+      <p class="news-admin-form__hint">Đậm **…**, nghiêng *…*, màu {xanh}…{/xanh} / {do} / {cam} / {tim} / {mo}.</p>
+    `;
+    form.title.value = item.title || "";
+    form.date.value = item.date || todayDmY();
+    form.expires.value = item.expires || "";
+    form.color.value = item.color || "";
+    form.body.value = item.body || "";
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveNewsEditor();
+    });
+    body.append(form);
+    newsFootMode();
+    form.title.focus();
+  }
+
+  function readNewsForm() {
+    const form = document.querySelector("[data-news-admin-form]");
+    if (!form) return null;
+    const title = String(form.title.value || "").trim();
+    const date = String(form.date.value || "").trim();
+    const expires = String(form.expires.value || "").trim();
+    const color = String(form.color.value || "").trim().toUpperCase();
+    const body = String(form.body.value || "").trim();
+    if (!title) {
+      setStatus("Cần tiêu đề.", true);
+      form.title.focus();
+      return null;
+    }
+    if (!date) {
+      setStatus("Cần ngày đăng.", true);
+      form.date.focus();
+      return null;
+    }
+    const exclude = newsEditIndex === -1 ? null : newsEditIndex;
+    const prevId =
+      newsEditIndex !== null && newsEditIndex >= 0 && newsItems[newsEditIndex]
+        ? newsItems[newsEditIndex].id
+        : "";
+    const id =
+      newsEditIndex === -1 || !prevId ? uniqueNewsId(title, exclude) : prevId;
+    const item = { id, title, date, body };
+    if (expires) item.expires = expires;
+    if ((color === "G" || color === "P" || color === "O") && expires) item.color = color;
+    else if ((color === "G" || color === "P" || color === "O") && !expires) {
+      setStatus("Sự kiện cần ngày hết hạn.", true);
+      form.expires.focus();
+      return null;
+    }
+    return item;
+  }
+
+  async function persistNewsItems(token, message) {
+    activeBusySteps = NEWS_BUSY_STEPS;
+    setBusy(true);
+    setBusyProgress(0, "Chuẩn bị…");
+    let prevText = "";
+    try {
+      const prevRes = await fetch(`${newsPublicUrl()}?t=${Date.now()}`, {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (prevRes.ok) prevText = await prevRes.text();
+    } catch (error) {
+      /* local / chưa có */
+    }
+    try {
+      const jsonText = `${JSON.stringify(newsItems, null, 2)}\n`;
+      setBusyProgress(1, "Commit thông báo.json…");
+      setStatus("Đang commit thông báo…");
+      await commitFiles(token, [{ path: NEWS_JSON_PATH, contentBase64: utf8ToBase64(jsonText) }], message);
+      await waitPagesTextChanged(prevText, "Đã commit.");
+      setBusy(false);
+      return true;
+    } catch (error) {
+      const msg = String((error && error.message) || "Lưu thất bại.");
+      setStatus(
+        /fast.?forward/i.test(msg)
+          ? "GitHub bận cập nhật nhánh — thử lại lần nữa."
+          : msg,
+        true
+      );
+      setBusy(false);
+      return false;
+    }
+  }
+
+  async function saveNewsEditor() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    const item = readNewsForm();
+    if (!item) return;
+    if (newsEditIndex === -1) newsItems.unshift(item);
+    else if (newsEditIndex >= 0) newsItems[newsEditIndex] = item;
+    newsEditIndex = null;
+    newsSelected = new Set();
+    const ok = await persistNewsItems(
+      session.accessToken,
+      `Admin: cập nhật thông báo «${item.title}»`
+    );
+    if (ok) {
+      setStatus(`Đã lưu «${item.title}».`);
+      renderNewsList();
+    } else {
+      await loadNewsItems(session.accessToken).catch(() => {});
+      renderNewsList();
+    }
+  }
+
+  function cancelNewsEditor() {
+    if (busy) return;
+    newsEditIndex = null;
+    setStatus("");
+    renderNewsList();
+  }
+
+  async function addNewsItem() {
+    if (busy) return;
+    openNewsEditor(-1);
+  }
+
+  async function deleteSelectedNews() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (!newsSelected.size) return;
+    const n = newsSelected.size;
+    if (!window.confirm(`Xóa ${n} thông báo đã chọn?`)) return;
+    newsItems = newsItems.filter((item) => !newsSelected.has(item.id));
+    newsSelected = new Set();
+    const ok = await persistNewsItems(session.accessToken, `Admin: xóa ${n} thông báo`);
+    if (ok) {
+      setStatus(`Đã xóa ${n} thông báo.`);
+      renderNewsList();
+    } else {
+      await loadNewsItems(session.accessToken).catch(() => {});
+      renderNewsList();
+    }
+  }
+
+  async function openNewsManage() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    softClosePhotosOverlay();
+    newsManageOpen = true;
+    newsSelected = new Set();
+    newsEditIndex = null;
+    activeBusySteps = NEWS_BUSY_STEPS;
+    updateChrome(session);
+    lockAdminPageScroll();
+    placeAdminShell();
+    setStatus("");
+    const body = document.querySelector("[data-news-admin-body]");
+    if (body) body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải thông báo…</p>`;
+    try {
+      await loadNewsItems(session.accessToken);
+      renderNewsList();
+    } catch (error) {
+      if (body) {
+        body.innerHTML = `<p class="activity-admin-overlay__muted is-error">Không tải được: ${
+          error.message || "lỗi"
+        }</p>`;
+      }
+      setStatus(error.message || "Không mở được quản lý thông báo.", true);
+    }
+  }
+
+  function bindNewsOverlay() {
+    const closeBtn = document.querySelector("[data-news-admin-close]");
+    const addBtn = document.querySelector("[data-news-admin-add]");
+    const deleteBtn = document.querySelector("[data-news-admin-delete]");
+    const saveBtn = document.querySelector("[data-news-admin-save]");
+    const cancelBtn = document.querySelector("[data-news-admin-cancel]");
+    if (closeBtn) bindActivate(closeBtn, () => closeNewsManageToMain());
+    if (addBtn) bindActivate(addBtn, () => addNewsItem());
+    if (deleteBtn) bindActivate(deleteBtn, () => deleteSelectedNews());
+    if (saveBtn) bindActivate(saveBtn, () => saveNewsEditor());
+    if (cancelBtn) bindActivate(cancelBtn, () => cancelNewsEditor());
+  }
+
   function ensureShell() {
     if (!document.querySelector("[data-admin-overlay]")) {
       const overlay = document.createElement("div");
@@ -1105,6 +1631,34 @@
       /* Cùng popup ảnh: ngoài body → fixed bám viewport (tránh khe --bg). */
       document.documentElement.append(overlay);
     }
+    if (!document.querySelector("[data-news-admin-overlay]")) {
+      const overlay = document.createElement("div");
+      overlay.className = "activity-admin-overlay news-admin-overlay";
+      overlay.hidden = true;
+      overlay.setAttribute("data-news-admin-overlay", "1");
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", "Quản lý thông báo");
+      overlay.innerHTML = `
+        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý thông báo" data-news-admin-close></button>
+        <div class="activity-admin-overlay__chrome">
+          <div class="activity-admin-overlay__titles">
+            <h2 class="activity-admin-overlay__title">Quản lý thông báo</h2>
+            <p class="activity-admin-overlay__who" data-news-admin-overlay-who></p>
+          </div>
+        </div>
+        <div class="activity-admin-overlay__body" data-news-admin-body></div>
+        <div class="activity-admin-overlay__foot" data-news-admin-foot-list>
+          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-add>Thêm tin</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-news-admin-delete disabled>Xóa đã chọn (0)</button>
+        </div>
+        <div class="activity-admin-overlay__foot" data-news-admin-foot-form hidden>
+          <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-news-admin-cancel>Hủy</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-save>Lưu</button>
+        </div>
+      `;
+      document.documentElement.append(overlay);
+    }
     if (!document.querySelector("[data-admin-busy]")) {
       const busyEl = document.createElement("div");
       busyEl.className = "activity-admin-busy";
@@ -1125,13 +1679,12 @@
   }
 
   async function initBar() {
-    const mount = document.querySelector("#activity-admin");
-    if (!mount) return;
-
     maybeScrollAfterReload();
     ensureShell();
 
-    mount.innerHTML = `
+    const mount = document.querySelector("#activity-admin");
+    if (mount) {
+      mount.innerHTML = `
       <div class="activity-admin" data-admin-bar data-state="guest">
         <p class="activity-admin__who" data-admin-who hidden></p>
         <div class="activity-admin__actions">
@@ -1140,8 +1693,23 @@
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
     `;
+      bindActivate(mount.querySelector("[data-admin-manage]"), openManage);
+    }
 
-    bindActivate(mount.querySelector("[data-admin-manage]"), openManage);
+    const newsMount = document.querySelector("#news-admin");
+    if (newsMount) {
+      newsMount.innerHTML = `
+      <div class="activity-admin news-admin" data-news-admin-bar data-state="guest">
+        <p class="activity-admin__who" data-news-admin-who hidden></p>
+        <div class="activity-admin__actions">
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-news-admin-manage hidden>Quản lý thông báo</button>
+        </div>
+        <p class="activity-admin__status" data-admin-status hidden></p>
+      </div>
+    `;
+      bindActivate(newsMount.querySelector("[data-news-admin-manage]"), openNewsManage);
+    }
+
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
       bindActivate(
         el,
@@ -1155,6 +1723,7 @@
       );
     });
     bindOverlay();
+    bindNewsOverlay();
 
     let session = readSession();
     if (session) {

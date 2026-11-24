@@ -6,7 +6,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
-- **Admin gallery:** Pages + ảnh trong repo; admin = GitHub OAuth (owner) + Worker đổi token. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. Nút **Quản lý ảnh** (đỏ/trắng) mở **overlay my-safe** (CSS inset:0 + pad safe cạnh ngắn; khóa scroll như overlay ảnh): timeline năm mới→cũ, thanh năm sticky mờ + badge, lưới thumb 2/3/4, tick chọn + **Xóa đã chọn**, **Thêm ảnh** (`input type=file` — iOS hiện Thư viện / Chụp / File). Busy: modal progress (chuẩn bị→WebP→commit→chờ Pages→xong); poll Pages xong mới free. Nút **X** tròn (như overlay ảnh) → F5 về `#activity-rail`. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
+- **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker đổi token. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) Nút **Quản lý ảnh** (đỏ) → overlay my-safe gallery: timeline năm, tick + **Xóa đã chọn**, **Thêm ảnh**; busy WebP→commit→poll Pages; **X** → F5 `#activity-rail`. (2) Nút **Quản lý thông báo** (đỏ, mục Thông báo) → overlay my-safe: list tin (mới→cũ) tick + **Xóa đã chọn**, **Thêm tin** / sửa form (`title`, `date`, `expires?`, `color?` G|P|O, `body` Markdown) → commit `data/thông báo.json` → poll Pages đến khi JSON đổi; **X** → F5 `#thong-bao`. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
 
 ## Chạy / xem
 
@@ -33,7 +33,7 @@ Mở http://127.0.0.1:5500/
 ## Quyết định
 
 - **Đồng bộ toàn trang:** UI/hành vi tương tự → dùng cùng quy luật (pad, overlay, nút, band, scroll…). Agent **hỏi user trước** khi làm nếu phát hiện pattern đã có / có thể reuse (xem `.cursor/rules/consistency.mdc`).
-- **Admin = guest (parity):** UI/action giống nhau trừ danh sách “admin có thêm”. Hiện chỉ: (1) viền trang đỏ 2px; (2) nút **Quản lý ảnh** → popup gallery. User chỉnh **không** nói “chỉ admin” → áp dụng chung. Viền đỏ **không** đè overlay/nút chung (z dưới `--overlay-shell-z`). Rule: `.cursor/rules/admin-guest-parity.mdc`.
+- **Admin = guest (parity):** UI/action giống nhau trừ danh sách “admin có thêm”. Hiện: (1) viền trang đỏ 2px; (2) **Quản lý ảnh**; (3) **Quản lý thông báo**. User chỉnh **không** nói “chỉ admin” → áp dụng chung. Viền đỏ **không** đè overlay/nút chung (z dưới `--overlay-shell-z`). Rule: `.cursor/rules/admin-guest-parity.mdc`.
 - **Màu CSS:** biến trong `:root` — `--rose` (đỏ đậm: viền admin, nút nguy hiểm/Quản lý ảnh), `--rose-muted` (đỏ mờ: Login/Logout, chữ lỗi), `--rose-soft` (nền đỏ nhạt nếu cần). Teal/clay/ink giữ `--teal` / `--clay` / `--ink`. Login → `Login`; đã login → `Logout (user)`.
 - Không bịa bài viết. Chỉ đưa chữ đã đọc được trên site cũ. Ba bài dạng ảnh (Drishti, lời tri ân, liên kết cơ thể) chưa đưa lên trang.
 - Body thông báo / bài viết / popup: Markdown GFM + DOMPurify. Đậm `**…**`, nghiêng `*…*`, list `- …`, blockquote `> …`. Màu: `{xanh}…{/xanh}` / `{do}` / `{cam}` / `{tim}` / `{mo}`. Cheatsheet: `data/bài viết/0 sample.txt` và `data/thông báo/0 sample.txt`.
