@@ -9,7 +9,8 @@
 - [x] Overlay ảnh: bỏ DEBUG màu (về --paper / --bg-deep / nút trong suốt)
 - [x] Overlay ảnh: bỏ JS px size → CSS inset:0 + pad safe cạnh ngắn (hit/vẽ chung)
 - [x] DEBUG hit X: insideHit YES nhưng đóng ngẫu nhiên → click bị touchmove+preventDefault nuốt
-- [ ] Overlay ảnh: đóng X bằng pointerup (+ bỏ preventDefault trên nút) — check Edge/Chrome ngang
+- [x] Overlay ảnh: đóng X bằng pointerup (#248)
+- [ ] Toàn site: `bindActivate` / template `docs/pointer-activate.md` — check touch + bàn phím
 - [x] Phân tích: Chrome≠Edge lệch khác nhau → không hiệu chỉnh tọa độ từng engine
 - [x] Overlay ảnh: CSS inset:0 (#246); Safari OK; Edge/Chrome ngang + notch vẫn lỗi
 - [x] Overlay ảnh: sửa vuốt xuyên thấu (panel + khóa body; chưa đụng size ảnh)

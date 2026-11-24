@@ -1,0 +1,15 @@
+---
+description: Kích hoạt UI touch-safe — pointerup qua bindActivate, không chỉ click
+alwaysApply: true
+---
+
+# pointer-activate
+
+Trước khi gắn sự kiện kích hoạt nút / toggle / đóng overlay: đọc **`docs/pointer-activate.md`**.
+
+Tóm tắt cứng:
+
+- Touch + `touchmove`/`preventDefault` → Chromium có thể **nuốt `click`**. Kích hoạt chính = **`pointerup`**.
+- Dùng `bindActivate` (`js/pointer-activate.js`): pointerup + click chỉ cho bàn phím / `.click()`; chống double-fire.
+- Không kích hoạt chính bằng `pointerdown`. Rê khỏi nút rồi nhả → không kích hoạt.
+- `change` / `submit` / link native không JS → không ép sang pointerup.

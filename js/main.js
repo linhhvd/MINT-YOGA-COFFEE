@@ -19,18 +19,25 @@ function activateHref(href) {
  * Messenger iOS: m.me hay mở Safari — dùng fb-messenger://, không fallback https.
  */
 document.querySelectorAll('[data-contact="tel"]').forEach((el) => {
-  el.addEventListener("click", () => {
+  bindActivate(el, () => {
     activateHref(el.getAttribute("href"));
   });
 });
 
 document.querySelectorAll('[data-contact="messenger"]').forEach((el) => {
-  el.addEventListener("click", (event) => {
-    if (!/iPhone|iPad|iPod/i.test(navigator.userAgent || "")) return;
-    event.preventDefault();
-    const page = el.getAttribute("data-page") || "108281021105168";
-    activateHref(`fb-messenger://user-thread/${page}`);
-  });
+  bindActivate(
+    el,
+    (event) => {
+      if (!/iPhone|iPad|iPod/i.test(navigator.userAgent || "")) return;
+      event.preventDefault();
+      const page = el.getAttribute("data-page") || "108281021105168";
+      activateHref(`fb-messenger://user-thread/${page}`);
+    },
+    {
+      shouldHandle: () => /iPhone|iPad|iPod/i.test(navigator.userAgent || ""),
+      preventDefault: true,
+    }
+  );
 });
 
 if (toggle && nav) {
@@ -40,12 +47,12 @@ if (toggle && nav) {
     toggle.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
   };
 
-  toggle.addEventListener("click", () => {
+  bindActivate(toggle, () => {
     setMenu(!nav.classList.contains("is-open"));
   });
 
   nav.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => setMenu(false));
+    bindActivate(link, () => setMenu(false));
   });
 }
 
@@ -173,37 +180,64 @@ function scrollPageToSection(id, behavior = "smooth") {
   el.scrollIntoView({ behavior, block: "start" });
 }
 
-document.addEventListener("click", (event) => {
-  const link = event.target.closest('a[href^="#"]');
-  if (!link || event.defaultPrevented || event.button !== 0) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const href = link.getAttribute("href");
-  if (!href || href === "#" || href.length < 2) return;
-  let id = href.slice(1);
-  try {
-    id = decodeURIComponent(id);
-  } catch (error) {
-    /* giữ raw */
+bindActivate(
+  document,
+  (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link || event.defaultPrevented) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const href = link.getAttribute("href");
+    if (!href || href === "#" || href.length < 2) return;
+    let id = href.slice(1);
+    try {
+      id = decodeURIComponent(id);
+    } catch (error) {
+      /* giữ raw */
+    }
+    if (id === "lien-lac" || document.getElementById(id)) {
+      event.preventDefault();
+      if (history.pushState) history.pushState(null, "", href);
+      else window.location.hash = href;
+      scrollPageToSection(id);
+    }
+  },
+  {
+    shouldHandle: (event) => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link || event.defaultPrevented) return false;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+      const href = link.getAttribute("href");
+      if (!href || href === "#" || href.length < 2) return false;
+      let id = href.slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch (error) {
+        /* giữ raw */
+      }
+      return id === "lien-lac" || Boolean(document.getElementById(id));
+    },
   }
-  if (id === "lien-lac" || document.getElementById(id)) {
-    event.preventDefault();
-    if (history.pushState) history.pushState(null, "", href);
-    else window.location.hash = href;
-    scrollPageToSection(id);
-  }
-});
+);
 
 /** Logo / vùng header (trừ menu) → luôn về đầu trang. */
 if (header) {
-  header.addEventListener("click", (event) => {
-    if (event.button !== 0) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (event.target.closest(".site-nav a, .nav-toggle")) return;
-    event.preventDefault();
-    if (history.pushState) history.pushState(null, "", "#home");
-    else window.location.hash = "#home";
-    scrollPageToSection("home");
-  });
+  bindActivate(
+    header,
+    (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.target.closest(".site-nav a, .nav-toggle")) return;
+      event.preventDefault();
+      if (history.pushState) history.pushState(null, "", "#home");
+      else window.location.hash = "#home";
+      scrollPageToSection("home");
+    },
+    {
+      shouldHandle: (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+        return !event.target.closest(".site-nav a, .nav-toggle");
+      },
+    }
+  );
 }
 
 const onScroll = () => {
@@ -534,17 +568,30 @@ function bindAccordion(root, restSelector) {
     rest.forEach((card) => setCard(card, openRest.length > 0 && card === openRest[0]));
   }
 
-  root.addEventListener("click", (event) => {
-    const card = event.target.closest(".card");
-    if (!card || !event.target.closest(".card__toggle")) return;
-    if (!narrow.matches && card.classList.contains("card--lead")) return;
-    const willOpen = !card.classList.contains("is-open");
-    const group = narrow.matches ? [...root.querySelectorAll(".card")] : [...root.querySelectorAll(restSelector)];
-    group.forEach((other) => {
-      if (other !== card) setCard(other, false);
-    });
-    setCard(card, willOpen);
-  });
+  bindActivate(
+    root,
+    (event) => {
+      const card = event.target.closest(".card");
+      if (!card || !event.target.closest(".card__toggle")) return;
+      if (!narrow.matches && card.classList.contains("card--lead")) return;
+      const willOpen = !card.classList.contains("is-open");
+      const group = narrow.matches
+        ? [...root.querySelectorAll(".card")]
+        : [...root.querySelectorAll(restSelector)];
+      group.forEach((other) => {
+        if (other !== card) setCard(other, false);
+      });
+      setCard(card, willOpen);
+    },
+    {
+      shouldHandle: (event) => {
+        const card = event.target.closest(".card");
+        if (!card || !event.target.closest(".card__toggle")) return false;
+        if (!narrow.matches && card.classList.contains("card--lead")) return false;
+        return true;
+      },
+    }
+  );
   layout();
   narrow.addEventListener("change", layout);
 }
@@ -1101,12 +1148,18 @@ function ensureEventOverlay() {
   `;
   document.body.append(overlay);
   // Chỉ đóng bằng nút X trên từng card (không scrim / Escape).
-  overlay.addEventListener("click", (event) => {
-    const dismiss = event.target.closest("[data-event-dismiss]");
-    if (!dismiss) return;
-    const panel = dismiss.closest(".event-overlay__panel");
-    if (panel) dismissEventPanel(panel);
-  });
+  bindActivate(
+    overlay,
+    (event) => {
+      const dismiss = event.target.closest("[data-event-dismiss]");
+      if (!dismiss) return;
+      const panel = dismiss.closest(".event-overlay__panel");
+      if (panel) dismissEventPanel(panel);
+    },
+    {
+      shouldHandle: (event) => Boolean(event.target.closest("[data-event-dismiss]")),
+    }
+  );
   eventOverlayState = {
     overlay,
     stack: overlay.querySelector(".event-overlay__stack"),
@@ -1590,9 +1643,13 @@ function ensureEssayOverlay() {
     if (event.key === "Escape") closeEssayOverlay();
   };
 
-  overlay.addEventListener("click", (event) => {
-    if (event.target.closest("[data-essay-close]")) closeEssayOverlay();
-  });
+  bindActivate(
+    overlay,
+    () => closeEssayOverlay(),
+    {
+      shouldHandle: (event) => Boolean(event.target.closest("[data-essay-close]")),
+    }
+  );
 
   essayOverlayState = {
     overlay,
@@ -1719,16 +1776,16 @@ function closeEssayOverlay() {
   window.scrollTo(0, state.returnScroll);
 }
 
-// Click/tap header (logo, slogan, menu, nav) cũng đóng overlay.
+// Tap header (logo, slogan, menu, nav) cũng đóng overlay.
 if (header) {
-  header.addEventListener("click", () => {
+  bindActivate(header, () => {
     if (!essayOverlayState || essayOverlayState.overlay.hidden) return;
     closeEssayOverlay();
   });
 }
 
 function bindEssayMoreButton(root, section, more) {
-  more.addEventListener("click", () => {
+  bindActivate(more, () => {
     const expanded = !root.classList.contains("is-expanded");
     const band = root.querySelector(":scope > .essays__band");
     // Giữ scroll khi nhét card → lộ ~⅕ card mới (peek); user tự cuộn tiếp.
@@ -1866,7 +1923,7 @@ function renderEssaySection(section, items) {
         );
       }
     }
-    card.querySelector(".essay-card__hit").addEventListener("click", () => {
+    bindActivate(card.querySelector(".essay-card__hit"), () => {
       openEssayOverlay(item, section);
     });
     band.append(card);
@@ -1969,7 +2026,7 @@ function newsScrollPane(root) {
 }
 
 function bindNewsMoreButton(root, section, more) {
-  more.addEventListener("click", () => {
+  bindActivate(more, () => {
     const narrow = window.matchMedia("(max-width: 390px)").matches;
     const band = root.querySelector(":scope > .news__band");
     const expanding = !root.classList.contains("is-expanded");
@@ -2922,29 +2979,19 @@ function ensureActivityOverlay() {
     }
   };
 
-  /* Đóng bằng pointerup trên nút — không chờ click (bị nuốt nếu có touchmove+preventDefault). */
   const closeBtn = overlay.querySelector(".activity-overlay__close");
-  const onClosePointerUp = (event) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-    closeActivityOverlay();
-  };
-  closeBtn.addEventListener("pointerup", onClosePointerUp);
-  closeBtn.addEventListener("click", (event) => {
+  bindActivate(closeBtn, (event) => {
     event.preventDefault();
     event.stopPropagation();
     closeActivityOverlay();
   });
   const navPrev = overlay.querySelector(".activity-overlay__nav--prev");
   const navNext = overlay.querySelector(".activity-overlay__nav--next");
-  navPrev.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+  bindActivate(navPrev, (event) => {
     event.preventDefault();
     stepActivitySlide(-1);
   });
-  navNext.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+  bindActivate(navNext, (event) => {
     event.preventDefault();
     stepActivitySlide(1);
   });
@@ -3099,7 +3146,7 @@ async function initActivityGallery() {
     grid.className = "activity-card__grid";
     card.append(label, grid);
     if (openable) {
-      card.addEventListener("click", () => openActivityOverlay(entry.year));
+      bindActivate(card, () => openActivityOverlay(entry.year));
       entry.shown = shuffleCopy(entry.media);
     }
     rail.append(card);
@@ -3110,7 +3157,7 @@ async function initActivityGallery() {
   activityState.rotateTimer = window.setInterval(rotateActivityThumbs, ACTIVITY_ROTATE_MS);
 
   if (header) {
-    header.addEventListener("click", () => {
+    bindActivate(header, () => {
       if (!activityState || !activityState.overlay || activityState.overlay.hidden) return;
       closeActivityOverlay();
     });

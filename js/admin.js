@@ -983,8 +983,8 @@
     const closeBtn = document.querySelector("[data-admin-close]");
     const overlay = document.querySelector("[data-admin-overlay]");
 
-    if (closeBtn) closeBtn.addEventListener("click", () => closeManageToMain());
-    if (deleteBtn) deleteBtn.addEventListener("click", () => removeSelected());
+    if (closeBtn) bindActivate(closeBtn, () => closeManageToMain());
+    if (deleteBtn) bindActivate(deleteBtn, () => removeSelected());
     if (input) {
       input.addEventListener("change", () => {
         if (busy) return;
@@ -1000,13 +1000,13 @@
       });
     }
     if (cameraBtn) {
-      cameraBtn.addEventListener("click", () => {
+      bindActivate(cameraBtn, () => {
         if (busy || !cameraInput || cameraInput.disabled) return;
         cameraInput.click();
       });
     }
     if (libraryBtn) {
-      libraryBtn.addEventListener("click", () => {
+      bindActivate(libraryBtn, () => {
         if (busy || !input || input.disabled) return;
         input.click();
       });
@@ -1090,15 +1090,18 @@
       </div>
     `;
 
-    mount.querySelector("[data-admin-manage]").addEventListener("click", openManage);
+    bindActivate(mount.querySelector("[data-admin-manage]"), openManage);
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
-      el.addEventListener("click", (event) => {
-        event.preventDefault();
-        if (busy) return;
-        const session = readSession();
-        if (session && session.accessToken) logout();
-        else beginLogin();
-      });
+      bindActivate(
+        el,
+        () => {
+          if (busy) return;
+          const session = readSession();
+          if (session && session.accessToken) logout();
+          else beginLogin();
+        },
+        { preventDefault: true }
+      );
     });
     bindOverlay();
 
