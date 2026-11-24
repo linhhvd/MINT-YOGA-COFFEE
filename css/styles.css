@@ -2615,9 +2615,12 @@ body.is-event-open {
   font-style: normal;
 }
 
+/* Overlay mở: tô html cùng shell — nếu còn khe không lộ --bg trang. */
+html.is-activity-open,
 html.is-admin-overlay-open,
 html.is-admin-busy {
   overflow: hidden;
+  background: var(--bg-deep);
 }
 
 .activity-admin-overlay {
@@ -2625,7 +2628,10 @@ html.is-admin-busy {
   inset: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   max-height: none;
+  min-height: 100%;
+  min-height: 100dvh;
   z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
@@ -3748,15 +3754,20 @@ body.is-activity-open {
   left: 0;
   right: 0;
   width: 100%;
+  background: var(--bg-deep);
 }
 
-/* Cùng quy luật khung với .activity-admin-overlay (fullbleed + pad safe-area). */
+/* Cùng quy luật khung với .activity-admin-overlay (fullbleed + pad safe-area).
+ * Node gắn dưới html — không bị body fixed làm containing block. */
 .activity-overlay {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   max-height: none;
+  min-height: 100%;
+  min-height: 100dvh;
   z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;

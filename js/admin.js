@@ -1041,7 +1041,8 @@
         </div>
         <p class="activity-admin-overlay__status" data-admin-status hidden></p>
       `;
-      document.body.append(overlay);
+      /* Cùng popup ảnh: ngoài body → fixed bám viewport (tránh khe --bg). */
+      document.documentElement.append(overlay);
     }
     if (!document.querySelector("[data-admin-busy]")) {
       const busyEl = document.createElement("div");
@@ -1058,7 +1059,7 @@
           <p class="activity-admin-busy__detail" data-admin-busy-detail></p>
         </div>
       `;
-      document.body.append(busyEl);
+      document.documentElement.append(busyEl);
     }
   }
 
