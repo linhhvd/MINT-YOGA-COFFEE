@@ -3908,6 +3908,9 @@ body.is-activity-open {
   height: 100%;
   background: transparent;
   will-change: transform;
+  /* Check: viền rất mờ quanh ô chứa ảnh — bỏ khi xong. */
+  outline: 1px solid rgba(20, 56, 51, 0.18);
+  outline-offset: -1px;
 }
 
 .activity-overlay__track.is-animating .activity-overlay__slide {
