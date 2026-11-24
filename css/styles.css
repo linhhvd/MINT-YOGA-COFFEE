@@ -32,14 +32,15 @@
   box-sizing: border-box;
 }
 
-/* Viền đỏ 2px toàn viewport khi admin đã login (menu logout). */
+/* Viền đỏ 2px toàn viewport khi admin đã login.
+   z dưới overlay-shell: không đè nút X / popup chung (parity guest). */
 html.is-admin-session::before {
   content: "";
   position: fixed;
   inset: 0;
   border: 2px solid #e11d48;
   pointer-events: none;
-  z-index: 100000;
+  z-index: calc(var(--overlay-shell-z) - 2);
   box-sizing: border-box;
 }
 

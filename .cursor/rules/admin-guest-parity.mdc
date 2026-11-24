@@ -1,0 +1,25 @@
+---
+description: UI/action admin = guest; chỉ khác theo danh sách chốt
+alwaysApply: true
+---
+
+# Admin / guest parity
+
+**Mặc định:** UI và hành vi **giống nhau** khi có admin và không có admin (cùng overlay, nút X, scroll, size, màu…).
+
+**Admin chỉ được thêm** những mục trong danh sách dưới đây (cập nhật `PROJECT.md` nếu danh sách đổi):
+
+1. Viền trang đỏ **2px** (`html.is-admin-session`)
+2. Nút **Quản lý ảnh** → mở popup gallery admin
+
+(Menu **Login** / **Logout** chỉ để vào/ra phiên — không được làm lệch UI trang/guest.)
+
+## Khi user bảo chỉnh
+
+- **Không** nói rõ “chỉ admin” → áp dụng **chung** (guest + admin), cùng class/helper.
+- Chỉ khi user nói rõ chỉ admin (hoặc thêm mục vào danh sách trên) mới làm lệch.
+
+## Cấm
+
+- Đổi kiểu nút X / overlay ảnh / scroll… chỉ vì đang login.
+- Để chrome admin (vd. viền đỏ) **đè** lên UI chung (z-index cao hơn overlay) làm nút/popup nhìn khác.
