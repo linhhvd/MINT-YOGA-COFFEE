@@ -1,0 +1,15 @@
+---
+description: Template iOS overlay + pointer — một file mẫu duy nhất
+alwaysApply: true
+---
+
+# site-template
+
+Nguồn sự thật duy nhất: **`docs/site-template.md`** (vùng màn / my-safe-viewport + `pointerup` / `bindActivate`).
+
+Tóm tắt cứng:
+
+- `viewport-fit=cover`; overlay `fixed; inset:0` + pad `env(safe)` **chỉ cạnh ngắn**; không JS px size.
+- Không trừ safe cạnh dài; cam Edge/Chrome ngoài đo → chấp nhận, không overscan.
+- UI chạm: `bindActivate` (`js/pointer-activate.js`) — `pointerup` chính, `click` bàn phím; không `pointerdown` kích hoạt chính.
+- Checkbox / `change` / `submit` / link native → không ép pointerup.

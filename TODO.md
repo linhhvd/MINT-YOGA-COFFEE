@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Doc template: `docs/my-safe-viewport.md` (Safari vs Edge/Chrome, cam, cạnh ngắn)
+- [x] Doc template gộp: `docs/site-template.md` (viewport + pointer)
 - [x] Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn — tím đáy ngang hết (#240)
 - [x] Overlay ảnh: chẩn đoán tím = trừ safe 4 cạnh (kể cả đáy ngang)
 - [x] Gap cam Edge/Chrome ngoài rawViewport: không đo chính xác được → bỏ qua, không vá (overscan rủi ro lệch)
@@ -10,7 +10,7 @@
 - [x] Overlay ảnh: bỏ JS px size → CSS inset:0 + pad safe cạnh ngắn (hit/vẽ chung)
 - [x] DEBUG hit X: insideHit YES nhưng đóng ngẫu nhiên → click bị touchmove+preventDefault nuốt
 - [x] Overlay ảnh: đóng X bằng pointerup (#248)
-- [ ] Toàn site: `bindActivate` / template `docs/pointer-activate.md` — check touch + bàn phím
+- [x] Toàn site: `bindActivate` (#249); template gộp `docs/site-template.md`
 - [x] Phân tích: Chrome≠Edge lệch khác nhau → không hiệu chỉnh tọa độ từng engine
 - [x] Overlay ảnh: CSS inset:0 (#246); Safari OK; Edge/Chrome ngang + notch vẫn lỗi
 - [x] Overlay ảnh: sửa vuốt xuyên thấu (panel + khóa body; chưa đụng size ảnh)
