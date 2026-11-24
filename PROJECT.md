@@ -18,7 +18,7 @@ Mở http://127.0.0.1:5500/
 
 ## Module map
 
-- `docs/site-template.md` — **template duy nhất** (vùng màn / my-safe-viewport + `pointerup` / `bindActivate`); helper `js/pointer-activate.js`
+- `docs/site-template.md` — **template duy nhất** (vùng màn / my-safe-viewport + `pointerup` / `bindActivate`); helper `js/pointer-activate.js`. Overlay ảnh + admin gallery cùng quy luật size/scroll.
 - `index.html` — toàn bộ nội dung
 - `css/styles.css` — giao diện
 - `js/main.js` — menu, lịch đọc từ `data/lịch học.csv`

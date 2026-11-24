@@ -429,24 +429,6 @@ function applyMySafeViewport(el) {
   return box;
 }
 
-/** Admin gallery: full viewport box (pad safe bằng CSS). */
-function applyFullBleedShell(el) {
-  if (!el) return null;
-  const raw = rawViewportBox();
-  el.style.position = "fixed";
-  el.style.top = `${Math.floor(raw.top)}px`;
-  el.style.left = `${Math.floor(raw.left)}px`;
-  el.style.right = "auto";
-  el.style.bottom = "auto";
-  el.style.width = `${Math.max(1, Math.ceil(raw.right - raw.left))}px`;
-  el.style.height = `${Math.max(1, Math.ceil(raw.bottom - raw.top))}px`;
-  el.style.maxHeight = "none";
-  el.style.minWidth = "0";
-  el.style.minHeight = "0";
-  return raw;
-}
-
-window.applyFullBleedShell = applyFullBleedShell;
 window.applyMySafeViewport = applyMySafeViewport;
 
 function visibleViewportBottom() {
@@ -2447,6 +2429,9 @@ function clearActivityOverlayInlineBox(el) {
     "transform",
   ].forEach((prop) => el.style.removeProperty(prop));
 }
+
+window.clearOverlayInlineBox = clearActivityOverlayInlineBox;
+window.isPortraitWindow = isPortraitWindow;
 
 /** TEMP DEBUG hit X — tắt sau khi chốt (screenshot đã có: insideHit YES nhưng click bị nuốt). */
 const ACTIVITY_CLOSE_HIT_DEBUG = false;

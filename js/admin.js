@@ -24,6 +24,9 @@
   let selected = new Set();
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
   let gitWriteTail = Promise.resolve();
+  /** Khóa scroll trang khi overlay admin mở (giống overlay ảnh). */
+  let adminReturnScroll = 0;
+  let adminScrollLocked = false;
 
   function withGitWrite(task) {
     const run = gitWriteTail.then(task, task);
@@ -731,12 +734,67 @@
     updateDeleteSelectedBtn();
   }
 
+  function clearAdminShellInline(el) {
+    if (!el) return;
+    if (typeof window.clearOverlayInlineBox === "function") {
+      window.clearOverlayInlineBox(el);
+      return;
+    }
+    [
+      "top",
+      "left",
+      "right",
+      "bottom",
+      "inset",
+      "width",
+      "height",
+      "max-width",
+      "max-height",
+      "min-width",
+      "min-height",
+      "transform",
+    ].forEach((prop) => el.style.removeProperty(prop));
+  }
+
+  function adminIsPortrait() {
+    if (typeof window.isPortraitWindow === "function") return window.isPortraitWindow();
+    const vv = window.visualViewport;
+    const w = vv && Number.isFinite(vv.width) ? vv.width : window.innerWidth;
+    const h = vv && Number.isFinite(vv.height) ? vv.height : window.innerHeight;
+    return h > w;
+  }
+
+  /** CSS inset:0 + class pad safe cạnh ngắn — không JS px size. */
   function placeAdminShell() {
-    if (typeof window.applyFullBleedShell !== "function") return;
+    const portrait = adminIsPortrait();
     const overlay = document.querySelector("[data-admin-overlay]");
-    if (overlay && !overlay.hidden) window.applyFullBleedShell(overlay);
+    if (overlay && !overlay.hidden) {
+      clearAdminShellInline(overlay);
+      overlay.classList.toggle("activity-admin-overlay--portrait", portrait);
+      overlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+    }
     const busyEl = document.querySelector("[data-admin-busy]");
-    if (busyEl && !busyEl.hidden) window.applyFullBleedShell(busyEl);
+    if (busyEl && !busyEl.hidden) {
+      clearAdminShellInline(busyEl);
+      busyEl.classList.toggle("activity-admin-busy--portrait", portrait);
+      busyEl.classList.toggle("activity-admin-busy--landscape", !portrait);
+    }
+  }
+
+  function lockAdminPageScroll() {
+    if (adminScrollLocked) return;
+    adminReturnScroll = window.scrollY || 0;
+    document.body.style.top = `-${adminReturnScroll}px`;
+    document.body.classList.add("is-admin-overlay-open");
+    adminScrollLocked = true;
+  }
+
+  function unlockAdminPageScroll() {
+    if (!adminScrollLocked) return;
+    document.body.classList.remove("is-admin-overlay-open");
+    document.body.style.top = "";
+    adminScrollLocked = false;
+    window.scrollTo(0, adminReturnScroll);
   }
 
   async function openManage() {
@@ -745,6 +803,7 @@
     manageOpen = true;
     selected = new Set();
     updateChrome(session);
+    lockAdminPageScroll();
     placeAdminShell();
     setStatus("Quản lý ảnh: thêm / chọn để xóa.");
     try {
@@ -759,6 +818,7 @@
     if (busy) return;
     manageOpen = false;
     selected = new Set();
+    unlockAdminPageScroll();
     try {
       sessionStorage.setItem(AFTER_RELOAD_KEY, "activity-rail");
     } catch (error) {
