@@ -22,6 +22,12 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+  /* Khung ngoài chung: popup ảnh + gallery admin (fullbleed viewport). */
+  --overlay-shell-z: 90000;
+  --overlay-shell-pad: max(0.5rem, env(safe-area-inset-top, 0px))
+    max(0.65rem, env(safe-area-inset-right, 0px))
+    max(0.5rem, env(safe-area-inset-bottom, 0px))
+    max(0.65rem, env(safe-area-inset-left, 0px));
 }
 
 *,
@@ -2620,14 +2626,16 @@ html.is-admin-busy {
 .activity-admin-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90000;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
   background: var(--bg-deep);
   color: var(--ink);
   font-family: var(--sans);
-  padding: max(0.5rem, env(safe-area-inset-top, 0px)) max(0.65rem, env(safe-area-inset-right, 0px))
-    max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.65rem, env(safe-area-inset-left, 0px));
+  padding: var(--overlay-shell-pad);
   box-sizing: border-box;
 }
 
@@ -3745,22 +3753,20 @@ body.is-activity-open {
   width: 100%;
 }
 
-/* Full viewport — che cả header trắng + menu (mọi màn), giống admin gallery. */
+/* Cùng quy luật khung với .activity-admin-overlay (fullbleed + pad safe-area). */
 .activity-overlay {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   max-height: none;
-  z-index: 90000;
+  z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
-  padding: max(0.6rem, env(safe-area-inset-top, 0px))
-    max(0.6rem, env(safe-area-inset-right, 0px))
-    max(0.6rem, env(safe-area-inset-bottom, 0px))
-    max(0.6rem, env(safe-area-inset-left, 0px));
+  padding: var(--overlay-shell-pad);
+  background: var(--bg-deep);
   touch-action: none;
   overscroll-behavior: none;
 }
@@ -3772,24 +3778,25 @@ body.is-activity-open {
 .activity-overlay__scrim {
   position: absolute;
   inset: 0;
-  background: rgba(16, 28, 26, 0.45);
+  /* Shell đã fullbleed; scrim giữ để đóng bằng tap nền nếu lộ — panel phủ hết. */
+  background: transparent;
 }
 
 .activity-overlay__panel {
   position: relative;
   z-index: 1;
   box-sizing: border-box;
-  width: min(52rem, 100%);
+  width: 100%;
   flex: 1 1 auto;
   min-height: 0;
-  max-height: 100%;
-  margin: 0 auto;
+  max-height: none;
+  margin: 0;
   background: var(--paper);
   color: var(--ink);
-  border-radius: 1rem;
-  box-shadow: 0 18px 50px rgba(28, 44, 41, 0.16);
+  border-radius: 0;
+  box-shadow: none;
   display: grid;
-  align-self: center;
+  align-self: stretch;
   overflow: hidden;
   /* Cả nền kem: bắt gesture — không xuyên cuộn trang dưới. */
   touch-action: none;
@@ -3805,7 +3812,7 @@ body.is-activity-open {
 .activity-overlay--landscape .activity-overlay__panel {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
-  width: min(72rem, 100%);
+  width: 100%;
 }
 
 /* Năm folder — cùng kiểu badge góc trái trên như card. */
