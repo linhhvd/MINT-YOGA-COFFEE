@@ -2391,8 +2391,8 @@ function clearActivityOverlayInlineBox(el) {
   ].forEach((prop) => el.style.removeProperty(prop));
 }
 
-/** TEMP DEBUG: khung hit X (lime) + chấm chạm (hồng) + HUD — xóa sau khi chốt. */
-const ACTIVITY_CLOSE_HIT_DEBUG = true;
+/** TEMP DEBUG hit X — tắt sau khi chốt (screenshot đã có: insideHit YES nhưng click bị nuốt). */
+const ACTIVITY_CLOSE_HIT_DEBUG = false;
 
 function ensureActivityCloseHitDebug(overlay) {
   if (!ACTIVITY_CLOSE_HIT_DEBUG || !overlay) return null;
@@ -2796,6 +2796,8 @@ function unlockActivityBodyScroll() {
 /** Chặn scroll trang khi touch trên overlay (iOS passive). */
 function onActivityOverlayTouchMove(event) {
   if (event.target.closest("video") && event.target.controls) return;
+  // Không preventDefault trên nút: jitter + preventDefault → Chromium nuốt click (ngang hay hụt).
+  if (event.target.closest("[data-activity-close], .activity-overlay__nav")) return;
   event.preventDefault();
 }
 
@@ -2920,13 +2922,30 @@ function ensureActivityOverlay() {
     }
   };
 
-  overlay.addEventListener("click", (event) => {
-    if (event.target.closest("[data-activity-close]")) closeActivityOverlay();
+  /* Đóng bằng pointerup trên nút — không chờ click (bị nuốt nếu có touchmove+preventDefault). */
+  const closeBtn = overlay.querySelector(".activity-overlay__close");
+  const onClosePointerUp = (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeActivityOverlay();
+  };
+  closeBtn.addEventListener("pointerup", onClosePointerUp);
+  closeBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    closeActivityOverlay();
   });
-  overlay.querySelector(".activity-overlay__nav--prev").addEventListener("click", () => {
+  const navPrev = overlay.querySelector(".activity-overlay__nav--prev");
+  const navNext = overlay.querySelector(".activity-overlay__nav--next");
+  navPrev.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
     stepActivitySlide(-1);
   });
-  overlay.querySelector(".activity-overlay__nav--next").addEventListener("click", () => {
+  navNext.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
     stepActivitySlide(1);
   });
   if (ACTIVITY_CLOSE_HIT_DEBUG) {
