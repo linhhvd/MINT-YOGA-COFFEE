@@ -335,6 +335,7 @@ function setupBotToggle() {
     layoutBot();
     const band = reach.closest(".contact-band");
     if (!open) {
+      if (typeof window.closeSiteNav === "function") window.closeSiteNav();
       toggle.setAttribute("aria-expanded", "true");
       labelBtn?.setAttribute("aria-expanded", "true");
       returnScroll = scroller.scrollTop;

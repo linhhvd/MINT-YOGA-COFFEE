@@ -40,6 +40,19 @@ document.querySelectorAll('[data-contact="messenger"]').forEach((el) => {
   );
 });
 
+/** Đóng menu hẹp/TB — gọi khi mở bất kỳ popup/overlay. */
+function closeSiteNav() {
+  if (!toggle || !nav) return;
+  const scrim = document.querySelector("[data-nav-scrim]");
+  nav.classList.remove("is-open");
+  document.documentElement.classList.remove("is-nav-open");
+  if (scrim) scrim.hidden = true;
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-label", "Mở menu");
+}
+
+window.closeSiteNav = closeSiteNav;
+
 if (toggle && nav) {
   const scrim = document.querySelector("[data-nav-scrim]");
 
@@ -1297,6 +1310,7 @@ function openEventOverlays(items) {
   // Đảo: cũ nhất trong nhóm → đầu cascade (hở sát header).
   const active = limited.slice().reverse();
   if (!active.length) return;
+  closeSiteNav();
   const state = ensureEventOverlay();
   state.returnScroll = window.scrollY || 0;
   state.stack.replaceChildren();
@@ -1730,6 +1744,7 @@ function fillEssayOverlayContent(item) {
 }
 
 function openEssayOverlay(item, section) {
+  closeSiteNav();
   const state = ensureEssayOverlay();
   state.returnScroll = window.scrollY || 0;
   state.currentItem = item;
@@ -3024,6 +3039,7 @@ function openActivityOverlay(year, position = "start") {
   const state = ensureActivityOverlay();
   const entry = (state.years || []).find((item) => item.year === year);
   if (!isActivityOpenable(entry)) return;
+  closeSiteNav();
   const slides = buildActivitySlides(year);
   if (!slides.length) return;
   const wasOpen = !state.overlay.hidden;

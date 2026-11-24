@@ -808,6 +808,7 @@
   async function openManage() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     manageOpen = true;
     selected = new Set();
     updateChrome(session);
