@@ -2729,6 +2729,16 @@ body.is-admin-overlay-open {
   color: #fff;
 }
 
+/* Chưa chọn: luôn hiện, xám rất mờ + disable; có chọn → đỏ (rule trên). */
+.activity-admin-overlay__foot .activity-admin__btn--danger.is-empty,
+.activity-admin-overlay__foot .activity-admin__btn--danger.is-empty:disabled {
+  background: transparent;
+  border-color: rgba(92, 107, 102, 0.22);
+  color: rgba(92, 107, 102, 0.35);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
 .activity-admin-overlay__muted {
   margin: 0.35rem 0;
   color: var(--muted);
