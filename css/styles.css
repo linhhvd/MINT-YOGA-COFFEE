@@ -2817,6 +2817,112 @@ body.is-admin-overlay-open {
   font-style: normal;
 }
 
+/* Admin thông báo — list + form trong overlay my-safe. */
+.news-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.news-admin-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.45rem 0.15rem;
+  border-bottom: 1px solid rgba(20, 56, 51, 0.1);
+}
+
+.news-admin-row.is-selected {
+  background: rgba(13, 148, 136, 0.06);
+}
+
+.news-admin-row input[type="checkbox"] {
+  margin: 0.35rem 0 0;
+  flex-shrink: 0;
+}
+
+.news-admin-row__main {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.news-admin-row__title {
+  display: block;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.news-admin-row__meta {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.news-admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 40rem;
+}
+
+.news-admin-form__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+@media (max-width: 390px) {
+  .news-admin-form__row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.news-admin-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.news-admin-form__field input,
+.news-admin-form__field select,
+.news-admin-form__field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid rgba(20, 56, 51, 0.22);
+  border-radius: 0.35rem;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.news-admin-form__field textarea {
+  min-height: 12rem;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.news-admin-form__hint {
+  margin: -0.35rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
 .activity-admin-year {
   margin: 0 0 1.1rem;
 }
