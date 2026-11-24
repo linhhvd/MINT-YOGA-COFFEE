@@ -105,9 +105,11 @@ Hướng cửa sổ (so `visualViewport` hoặc `innerWidth`/`innerHeight`):
 ## 4. Công thức my-safe-viewport (chốt)
 
 ```
-my-safe-viewport = rawViewport − safe(cạnh ngắn thôi)
+my-safe-viewport = vùng visual (client) − safe(cạnh ngắn thôi)
 cạnh dài: inset = 0
 ```
+
+**Hit vs vẽ (Edge/Chrome iOS):** `position:fixed` có thể bám **layout** trong khi ngón tay/`clientX` bám **visual** → nút nhìn một chỗ, vùng nhận tap chỗ khác (nhất là ngang). Cách xử lý: đo gốc `fixed;left:0;top:0` bằng `getBoundingClientRect()`, đặt overlay/backdrop trong tọa độ fixed sao cho khớp hộp visual client (0,0)→(vv.width, vv.height), rồi trừ safe cạnh ngắn. Safari thường gốc ≈ (0,0) sẵn — không lệch.
 
 ### Đứng
 

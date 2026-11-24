@@ -3833,15 +3833,15 @@ body.is-activity-open {
   position: absolute;
   top: 0.65rem;
   right: 0.65rem;
-  z-index: 2;
+  z-index: 5;
   width: 2.2rem;
   height: 2.2rem;
   border: 1px solid rgba(92, 107, 102, 0.55);
   border-radius: 999px;
-  /* Nền xám rất mờ — thử hit-target Edge/Chrome ngang (trước: transparent). */
   background: rgba(92, 107, 102, 0.12);
   color: rgba(92, 107, 102, 0.85);
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .activity-overlay__close::before,
