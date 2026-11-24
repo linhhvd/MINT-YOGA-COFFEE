@@ -327,9 +327,8 @@ h3 {
   color: var(--rose);
 }
 
-/* Rộng: hàng chữ — không scrim / nút X. */
+/* Rộng: hàng chữ — không scrim. */
 @media (min-width: 1024px) {
-  .site-nav__close,
   .site-nav-scrim {
     display: none !important;
   }
@@ -2088,16 +2087,6 @@ body.is-event-open {
     display: block;
   }
 
-  .site-nav:not(.is-open) .site-nav__close {
-    display: none;
-  }
-
-  .site-nav.is-open .site-nav__close {
-    display: block;
-    top: 0.45rem;
-    right: 0.55rem;
-  }
-
   html.is-nav-open {
     overflow: hidden;
   }
@@ -2182,10 +2171,6 @@ body.is-event-open {
 
   /* Hẹp ≤390: menu 2 cột — trái Về chúng tôi / Lịch / Thông báo; phải còn lại. */
   @media (max-width: 390px) {
-    .site-nav.is-open {
-      padding-right: 3rem; /* chừa nút X */
-    }
-
     .site-nav.is-open ul {
       display: grid;
       grid-template-columns: 1fr 1fr;
