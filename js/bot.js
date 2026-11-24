@@ -294,24 +294,42 @@ function setupBotToggle() {
     window.setTimeout(layoutBot, 280);
   });
 
-  panel.addEventListener("click", (event) => {
-    if (open || busy || event.target.closest(".mint-bot__chat")) return;
-    toggle.click();
-  });
+  bindActivate(
+    panel,
+    () => {
+      if (open || busy) return;
+      toggle.click();
+    },
+    {
+      shouldHandle: (event) =>
+        !open && !busy && !event.target.closest(".mint-bot__chat"),
+    }
+  );
 
-  document.addEventListener("click", (event) => {
-    if (!open || busy) return;
-    if (panel.contains(event.target) || mid.contains(event.target)) return;
-    toggle.click();
-  });
+  bindActivate(
+    document,
+    () => {
+      if (!open || busy) return;
+      toggle.click();
+    },
+    {
+      shouldHandle: (event) => {
+        if (!open || busy) return false;
+        return !(panel.contains(event.target) || mid.contains(event.target));
+      },
+    }
+  );
 
-  panel.querySelector(".mint-bot__close")?.addEventListener("click", (event) => {
-    event.stopPropagation();
-    if (!open || busy) return;
-    toggle.click();
-  });
+  const closeBtn = panel.querySelector(".mint-bot__close");
+  if (closeBtn) {
+    bindActivate(closeBtn, (event) => {
+      event.stopPropagation();
+      if (!open || busy) return;
+      toggle.click();
+    });
+  }
 
-  toggle.addEventListener("click", async () => {
+  bindActivate(toggle, async () => {
     if (busy) return;
     busy = true;
     layoutBot();

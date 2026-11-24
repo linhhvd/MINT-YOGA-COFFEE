@@ -230,7 +230,7 @@ Bệnh từng gặp: trừ safe **4 cạnh** → tím đáy ngang (home indicato
 | Trừ safe cả 4 cạnh cho overlay full-màn | Tím đáy ngang (home indicator), không phải notch. |
 | Overscan đáy/phải phủ cam | Loạn, không ổn định. |
 | JS gán `top/left/width/height` (kể cả hiệu chỉnh visual) | Lệch hit/vẽ; Chrome ≠ Edge. |
-| Chỉ lắng `click` đóng nút + `touchmove` preventDefault toàn overlay | Chromium nuốt click khi tay rung (ngang); dùng `pointerup` trên nút. |
+| Chỉ lắng `click` đóng nút + `touchmove` preventDefault toàn overlay | Chromium nuốt click khi tay rung (ngang). **Template kích hoạt:** `docs/pointer-activate.md` (`bindActivate` / `pointerup`). |
 | Coi cam = thanh scrollbar | Sai — đã bác bằng check màu. |
 | Coi cam = `safe-bottom` khi ngang + short-edge | Sai — short-edge không trừ đáy; cam vẫn ngoài vùng đo. |
 | `max(1.5rem, env(...))` bắt buộc khi debug | Chỉ để **nhìn** dải tím; production dùng `env` thật. |
@@ -277,4 +277,4 @@ function placeOverlay(el) {
 
 ## 10. Tóm tắt một câu
 
-**Overlay chạm được = `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); đừng quy đổi tọa độ fixed bằng JS. Safari thường kín; Edge/Chrome có thể lộ nền ngoài vùng đo — chấp nhận, không overscan.**
+**Overlay chạm được = `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); đừng quy đổi tọa độ fixed bằng JS. Safari thường kín; Edge/Chrome có thể lộ nền ngoài vùng đo — chấp nhận, không overscan. Nút trên overlay: `docs/pointer-activate.md`.**
