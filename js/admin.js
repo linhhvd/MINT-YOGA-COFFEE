@@ -195,8 +195,14 @@
     document.documentElement.classList.toggle("is-admin-session", loggedIn);
     document.documentElement.classList.toggle("is-admin-overlay-open", manageOpen);
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
-      el.textContent = loggedIn ? "Logout" : "Login";
-      el.setAttribute("aria-label", loggedIn ? "Logout" : "Login");
+      if (loggedIn) {
+        const user = session.login || "GitHub";
+        el.textContent = `Logout (${user})`;
+        el.setAttribute("aria-label", `Logout (${user})`);
+      } else {
+        el.textContent = "Login";
+        el.setAttribute("aria-label", "Login");
+      }
     });
     const root = document.querySelector("[data-admin-bar]");
     if (root) {

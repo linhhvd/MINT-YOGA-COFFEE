@@ -9,6 +9,10 @@
   --teal-soft: #d7efe9;
   --clay: #8c4a32;
   --clay-soft: #f3e4d8;
+  /* Đỏ: đậm (viền admin, nút nguy hiểm) / mờ (Login·Logout, lỗi chữ). */
+  --rose: #e11d48;
+  --rose-muted: #d46a7e;
+  --rose-soft: rgba(225, 29, 72, 0.14);
   --shadow: 0 18px 50px rgba(28, 44, 41, 0.08);
   --serif: "Fraunces", "Times New Roman", serif;
   --sans: "Be Vietnam Pro", "Segoe UI", sans-serif;
@@ -38,7 +42,7 @@ html.is-admin-session::before {
   content: "";
   position: fixed;
   inset: 0;
-  border: 2px solid #e11d48;
+  border: 2px solid var(--rose);
   pointer-events: none;
   z-index: calc(var(--overlay-shell-z) - 2);
   box-sizing: border-box;
@@ -296,6 +300,31 @@ h3 {
 .site-nav a:hover,
 .site-nav a:focus-visible {
   color: var(--ink);
+}
+
+/* Login / Logout: đỏ mờ (mọi trạng thái header). */
+.site-nav a[data-admin-auth],
+.site-header .site-nav a[data-admin-auth],
+.site-header.is-scrolled .site-nav a[data-admin-auth],
+.site-header.is-compact .site-nav a[data-admin-auth],
+.site-header.is-slogan-docked .site-nav a[data-admin-auth],
+.site-nav.is-open a[data-admin-auth] {
+  color: var(--rose-muted);
+}
+
+.site-nav a[data-admin-auth]:hover,
+.site-nav a[data-admin-auth]:focus-visible,
+.site-header .site-nav a[data-admin-auth]:hover,
+.site-header .site-nav a[data-admin-auth]:focus-visible,
+.site-header.is-scrolled .site-nav a[data-admin-auth]:hover,
+.site-header.is-scrolled .site-nav a[data-admin-auth]:focus-visible,
+.site-header.is-compact .site-nav a[data-admin-auth]:hover,
+.site-header.is-compact .site-nav a[data-admin-auth]:focus-visible,
+.site-header.is-slogan-docked .site-nav a[data-admin-auth]:hover,
+.site-header.is-slogan-docked .site-nav a[data-admin-auth]:focus-visible,
+.site-nav.is-open a[data-admin-auth]:hover,
+.site-nav.is-open a[data-admin-auth]:focus-visible {
+  color: var(--rose);
 }
 
 /* Rộng: hàng chữ — không scrim / nút X. */
@@ -2541,8 +2570,8 @@ body.is-event-open {
 }
 
 .activity-admin__btn--manage {
-  background: #e11d48;
-  border-color: #e11d48;
+  background: var(--rose);
+  border-color: var(--rose);
   color: #fff;
 }
 
@@ -2560,7 +2589,7 @@ body.is-event-open {
 }
 
 .activity-admin__status.is-error {
-  color: #a33;
+  color: var(--rose-muted);
 }
 
 .activity-admin-panel {
@@ -2653,8 +2682,8 @@ body.is-event-open {
 }
 
 .activity-admin__btn--danger {
-  border-color: rgba(160, 50, 40, 0.45);
-  color: #8a2f28;
+  border-color: var(--rose);
+  color: var(--rose);
 }
 
 .activity-admin__muted {
@@ -2663,7 +2692,7 @@ body.is-event-open {
 }
 
 .activity-admin__muted.is-error {
-  color: #a33;
+  color: var(--rose-muted);
   font-style: normal;
 }
 
@@ -2776,8 +2805,8 @@ body.is-admin-overlay-open {
 }
 
 .activity-admin-overlay__foot .activity-admin__btn--danger {
-  background: #e11d48;
-  border-color: #e11d48;
+  background: var(--rose);
+  border-color: var(--rose);
   color: #fff;
 }
 
@@ -2799,7 +2828,7 @@ body.is-admin-overlay-open {
 }
 
 .activity-admin-overlay__muted.is-error {
-  color: #a33;
+  color: var(--rose-muted);
   font-style: normal;
 }
 
@@ -2862,7 +2891,7 @@ body.is-admin-overlay-open {
 }
 
 .activity-admin-thumb.is-selected {
-  outline: 2px solid #e11d48;
+  outline: 2px solid var(--rose);
   outline-offset: -2px;
 }
 
