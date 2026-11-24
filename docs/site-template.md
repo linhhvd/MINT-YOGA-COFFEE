@@ -1,0 +1,271 @@
+# Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
+
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác cần overlay full-màn, né notch, và kích hoạt nút touch ổn định.
+
+Code tham chiếu trong repo này:
+
+| Phần | File |
+|------|------|
+| Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.activity-overlay`) |
+| Đổi class đứng/ngang | `js/main.js` (`placeActivityOverlay`) |
+| `bindActivate` | `js/pointer-activate.js` |
+| Meta viewport | `index.html` (`viewport-fit=cover`) |
+
+---
+
+# Phần A — Vùng màn hình & overlay (my-safe-viewport)
+
+## A1. Mục tiêu bố trí
+
+| Lớp | Việc cần làm |
+|-----|----------------|
+| **Trang** (`html`/`body`) | Nền trang bình thường; khi overlay mở có thể lộ ra **ngoài** vùng đo được (xem A6). |
+| **rawViewport** | Hộp lớn nhất đo được từ API trình duyệt (layout ∪ visual). |
+| **Vùng safe (cạnh ngắn)** | Notch / tai thỏ / Dynamic Island trên **cạnh ngắn** — không đặt nút/chữ quan trọng. |
+| **my-safe-viewport** | `rawViewport` trừ safe **chỉ trên cạnh ngắn**. |
+| **Overlay** | `position: fixed`, đúng bằng my-safe-viewport — không panel bọc thêm. |
+| **Stage + nút** | Nút trên **cạnh ngắn** của overlay; stage phần còn lại, sát **cạnh dài**. |
+
+Không overscan (đoán px ngoài rawViewport) — đã thử, bỏ.
+
+## A2. Điều kiện bắt buộc
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+```
+
+```css
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+```
+
+## A3. Định nghĩa các hộp
+
+### Layout viewport
+
+- `max(window.innerWidth, document.documentElement.clientWidth)`
+- `max(window.innerHeight, document.documentElement.clientHeight)`
+
+### Visual viewport (`window.visualViewport`)
+
+- Góc `(offsetLeft, offsetTop)`, size `(width, height)`
+
+### rawViewport = layout ∪ visual
+
+```
+left   = min(0, visual.offsetLeft)
+top    = min(0, visual.offsetTop)
+right  = max(layoutW, visual.offsetLeft + visual.width)
+bottom = max(layoutH, visual.offsetTop + visual.height)
+```
+
+### `env(safe-area-inset-*)`
+
+| Thành phần | Ý nghĩa |
+|------------|---------|
+| Notch / Dynamic Island | Thường **cạnh ngắn** (đứng: trên; ngang: trái hoặc phải). |
+| Home indicator | Có thể báo `safe-bottom` **kể cả khi ngang** (= **cạnh dài**). |
+
+**Safe ≠ chỉ notch.** Đo px: probe `padding` + `getComputedStyle` → `parseFloat`.
+
+### Cạnh ngắn vs cạnh dài
+
+| Hướng | Cạnh ngắn | Cạnh dài |
+|-------|-----------|---------|
+| **Đứng** (cao > rộng) | Trên + dưới | Trái + phải |
+| **Ngang** (rộng ≥ cao) | Trái + phải | Trên + dưới |
+
+## A4. Công thức my-safe-viewport (chốt)
+
+```
+my-safe-viewport ≈ fixed full viewport − padding env(safe) chỉ cạnh ngắn
+cạnh dài: padding = 0
+```
+
+| Hướng | Padding |
+|-------|---------|
+| **Đứng** | `padding-top/bottom: env(safe-*)`; trái/phải = 0 |
+| **Ngang** | `padding-left/right: env(safe-*)`; trên/dưới = 0 |
+
+### Áp overlay (UI chạm) — bắt buộc CSS, không JS px
+
+```css
+.overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding: var(--safe-top) 0 var(--safe-bottom) 0; /* đứng */
+}
+.overlay.is-landscape {
+  padding: 0 var(--safe-right) 0 var(--safe-left);
+}
+```
+
+- **Không** gán `top` / `left` / `width` / `height` bằng JS.
+- iOS: Safari / Chrome / Edge xử lý `fixed` vs visual **khác nhau** → JS tọa độ dễ khớp một engine, lệch engine kia (vẽ ≠ hit).
+- `fixed; inset:0` → vẽ và hit cùng hệ trong từng engine.
+- Gap nền ngoài đo (Edge/Chrome): chấp nhận (A6).
+
+### Đã thử và bỏ
+
+| Cách | Kết quả |
+|------|---------|
+| JS `top/left/width/height` từ layout ∪ visual | Lệch hit |
+| Hiệu chỉnh gốc fixed → visual client | Vẫn lệch; Chrome ≠ Edge |
+| Nền nút xám mờ | Không hết lệch hệ tọa độ |
+
+## A5. Sơ đồ (màn ngang, có notch)
+
+```
+|← rawViewport (đo được) →|  [? ngoài đo ?]
++----+------+--------+------+----+..........
+|safe| nav  | stage  | nav  |safe|  cam?   |
+| L  |      | (ảnh)  |      | R  | (Edge/  |
+|tím*| xanh | lục*   | xanh |tím*| Chrome) |
++----+------+--------+------+----+..........
+         ↑ my-safe-viewport (= overlay)
+```
+
+## A6. Dải cam (lộ nền trang) — Edge / Chrome vs Safari
+
+DEBUG từng tô `html`/`body` cam khi overlay mở → dải sát mép (thường đáy ngang) = pixel **ngoài** rawViewport.
+
+| Trình duyệt | Ngoài rawViewport (dải cam) |
+|-------------|-----------------------------|
+| **Safari** | Thường **không** |
+| **Edge / Chrome** (iOS) | **Có** — ngoài vùng API đo được |
+
+Không fix cam bằng overscan (đã loạn). Chấp nhận; overlay đúng my-safe-viewport là đủ.
+
+| Màu DEBUG | Ý nghĩa |
+|-----------|---------|
+| **Tím** | Safe cạnh ngắn trong rawViewport (hết khi chỉ trừ cạnh ngắn). |
+| **Cam** | Ngoài rawViewport — **không vá**. |
+| **Xanh** | Overlay = my-safe-viewport. |
+
+Bệnh: trừ safe **4 cạnh** → tím đáy ngang (home indicator). Thuốc: chỉ cạnh ngắn.
+
+## A7. Checklist overlay
+
+1. `viewport-fit=cover`
+2. Overlay: `fixed; inset:0; height:100dvh` + pad safe cạnh ngắn — **không** JS px size
+3. Gắn dưới `documentElement` nếu body `fixed` + `top` âm khi khóa scroll
+4. Nút cạnh ngắn; stage phần còn lại
+5. Class đứng/ngang khi xoay
+6. Test Safari / Edge / Chrome × đứng / ngang
+7. Cam Edge/Chrome → bỏ qua; đừng overscan / đừng hiệu chỉnh fixed bằng probe
+
+---
+
+# Phần B — Kích hoạt UI (`pointerup` / `bindActivate`)
+
+## B1. Bệnh
+
+| Điều kiện | Hệ quả |
+|-----------|--------|
+| Chỉ lắng `click` | OK desktop / Safari thường |
+| `touchmove` + `preventDefault` trên cha | Chromium iOS **hủy** `click` nếu tay rung giữa down→up |
+| Cầm ngang, tay ôm cạnh nút | Lúc được lúc không |
+
+**Không phải** lệch hit: `elementFromPoint` vẫn là nút. Safari vẫn hay sinh `click` → dễ tưởng chỉ Edge/Chrome lệch hit.
+
+## B2. Thuốc
+
+1. Kích hoạt chính = **`pointerup`** (nhả).
+2. Giữ **`click` chỉ bàn phím** (Enter/Space) và `el.click()` — chống double-fire.
+3. `touchmove`+`preventDefault` trên cha: **bỏ qua** khi target là nút.
+4. **Không** kích hoạt chính bằng `pointerdown`.
+
+## B3. Helper `bindActivate`
+
+```js
+function bindActivate(el, handler, options) {
+  if (!el || typeof handler !== "function") return;
+  const opts = options || {};
+  let fromPointer = false;
+  let clearTimer = 0;
+
+  const arm = () => {
+    fromPointer = true;
+    window.clearTimeout(clearTimer);
+    clearTimer = window.setTimeout(() => {
+      fromPointer = false;
+    }, 400);
+  };
+
+  el.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (opts.shouldHandle && !opts.shouldHandle(event)) return;
+    arm();
+    if (opts.preventDefault) event.preventDefault();
+    handler(event);
+  });
+
+  el.addEventListener("click", (event) => {
+    if (fromPointer) {
+      fromPointer = false;
+      window.clearTimeout(clearTimer);
+      event.preventDefault();
+      return;
+    }
+    if (opts.shouldHandle && !opts.shouldHandle(event)) return;
+    if (opts.preventDefault) event.preventDefault();
+    handler(event);
+  });
+}
+```
+
+| Option | Khi dùng |
+|--------|----------|
+| `shouldHandle(event)` | Ủy quyền / lọc — **không** arm nếu false |
+| `preventDefault: true` | Link tự xử lý (`#`, OAuth, scheme…) |
+
+| Cử chỉ | Kết quả |
+|--------|---------|
+| Nhấn → nhả trên nút | Handler (pointerup) |
+| Nhấn → rê ra → nhả | Không chạy |
+| Enter / Space / `el.click()` | Nhánh `click` |
+| Chuột phải | Bỏ qua |
+
+## B4. Quy tắc toàn site
+
+- Nút / hit-area / toggle do JS → `bindActivate`, không `click` đơn độc.
+- Link native không JS (vd. Zalo) → để native.
+- Checkbox / `change` / `submit` / `input` / drag-drop → **không** ép pointerup (native + `change`).
+- Overlay `touchmove` preventDefault → loại trừ nút.
+
+## B5. Checklist pointer
+
+1. Copy / load `pointer-activate.js` trước script UI
+2. Đổi mọi `click` kích hoạt UI → `bindActivate`
+3. Không double-fire (slide ±1)
+4. Bàn phím + `el.click()` vẫn chạy
+5. Touch + preventDefault trên cha: thử nút góc ngang
+
+---
+
+# Việc không làm (đã loại)
+
+| Việc | Lý do |
+|------|--------|
+| Trừ safe cả 4 cạnh overlay full-màn | Tím đáy ngang (home indicator). |
+| Overscan phủ cam | Loạn, không ổn định. |
+| JS gán size/position fixed (kể cả visual offset) | Lệch hit; Chrome ≠ Edge. |
+| Chỉ `click` + `touchmove` preventDefault | Chromium nuốt click khi tay rung. |
+| Coi cam = scrollbar / `safe-bottom` ngang + short-edge | Sai. |
+| Kích hoạt chính bằng `pointerdown` | Đóng nhầm khi rê tay. |
+
+---
+
+# Tóm tắt
+
+**Overlay:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
+
+**Nút:** `bindActivate` (`pointerup` + `click` bàn phím). Checkbox/`change` giữ native.

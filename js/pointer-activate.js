@@ -1,7 +1,7 @@
 /**
  * Kích hoạt UI bằng pointerup (touch-safe).
  * click chỉ chạy khi không vừa xử lý pointer (bàn phím Enter/Space / .click()).
- * Xem docs/pointer-activate.md.
+ * Xem docs/site-template.md (Phần B).
  */
 (function (global) {
   function bindActivate(el, handler, options) {
