@@ -4021,7 +4021,7 @@ body.is-activity-open {
   outline-offset: 2px;
 }
 
-/* Đứng: nút sát mép trên/dưới panel (~2 ký tự). */
+/* Đứng: nút sát mép trên/dưới overlay (~2 ký tự). */
 .activity-overlay--portrait .activity-overlay__nav--prev {
   margin: 2ch auto 0;
   align-self: start;
@@ -4040,7 +4040,7 @@ body.is-activity-open {
   transform: translate(-50%, -70%) rotate(-135deg);
 }
 
-/* Ngang: nút sát mép trái/phải panel (~2 ký tự), canh giữa dọc. */
+/* Ngang: nút sát mép trái/phải overlay (~2 ký tự), canh giữa dọc. */
 .activity-overlay--landscape .activity-overlay__nav--prev {
   grid-column: 1;
   grid-row: 1;
