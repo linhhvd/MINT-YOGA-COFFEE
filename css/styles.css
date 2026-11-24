@@ -40,7 +40,7 @@ html.is-admin-session::before {
   inset: 0;
   border: 2px solid #e11d48;
   pointer-events: none;
-  z-index: calc(var(--overlay-shell-z) - 1);
+  z-index: calc(var(--overlay-shell-z) - 2);
   box-sizing: border-box;
 }
 
