@@ -3823,7 +3823,6 @@ body.is-activity-open {
   color: var(--ink);
   border-radius: 0;
   box-shadow: none;
-  display: grid;
   align-self: stretch;
   overflow: hidden;
   /* Cả nền kem: bắt gesture — không xuyên cuộn trang dưới. */
@@ -3831,15 +3830,8 @@ body.is-activity-open {
   overscroll-behavior: none;
 }
 
-/* Đứng: nút trên | stage | nút dưới. Ngang: nút | stage | nút. Counter tuyệt đối dưới badge. */
-.activity-overlay--portrait .activity-overlay__panel {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-columns: 1fr;
-}
-
+/* Stage phủ full panel → cạnh safe=0 sát mép shell/max viewport; nút đè lên. */
 .activity-overlay--landscape .activity-overlay__panel {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: minmax(0, 1fr);
   width: 100%;
 }
 
@@ -3899,7 +3891,9 @@ body.is-activity-open {
 }
 
 .activity-overlay__stage {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -3912,11 +3906,6 @@ body.is-activity-open {
 
 .activity-overlay__stage:active {
   cursor: grabbing;
-}
-
-.activity-overlay--landscape .activity-overlay__stage {
-  grid-column: 2;
-  grid-row: 1;
 }
 
 /* Track full stage; bước 100% — không lộ ảnh lân cận khi đứng yên. */
@@ -3991,7 +3980,7 @@ body.is-activity-open {
   pointer-events: none;
 }
 
-/* Nút: mới hơn = mint đậm; cũ hơn = xám mờ. */
+/* Nút đè lên stage (không chiếm chỗ grid). Mới hơn = mint; cũ hơn = xám. */
 .activity-overlay__nav {
   box-sizing: border-box;
   width: 2.5rem;
@@ -4002,10 +3991,8 @@ body.is-activity-open {
   background: transparent;
   color: var(--teal);
   cursor: pointer;
-  position: relative;
-  flex: none;
-  align-self: center;
-  justify-self: center;
+  position: absolute;
+  z-index: 3;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 
@@ -4044,13 +4031,15 @@ body.is-activity-open {
 
 /* Đứng: nút sát mép trên/dưới panel (~2 ký tự). */
 .activity-overlay--portrait .activity-overlay__nav--prev {
-  margin: 2ch auto 0;
-  align-self: start;
+  top: 2ch;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .activity-overlay--portrait .activity-overlay__nav--next {
-  margin: 0 auto 2ch;
-  align-self: end;
+  bottom: 2ch;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .activity-overlay--portrait .activity-overlay__nav--prev::before {
@@ -4063,17 +4052,15 @@ body.is-activity-open {
 
 /* Ngang: nút sát mép trái/phải panel (~2 ký tự), canh giữa dọc. */
 .activity-overlay--landscape .activity-overlay__nav--prev {
-  grid-column: 1;
-  grid-row: 1;
-  margin: 0 0 0 2ch;
-  align-self: center;
+  left: 2ch;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .activity-overlay--landscape .activity-overlay__nav--next {
-  grid-column: 3;
-  grid-row: 1;
-  margin: 0 2ch 0 0;
-  align-self: center;
+  right: 2ch;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .activity-overlay--landscape .activity-overlay__nav--prev::before {
