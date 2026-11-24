@@ -2500,17 +2500,20 @@ function stepActivitySlide(dir) {
   showActivitySlide(state.index + dir);
 }
 
-/** iOS: overflow:hidden trên body vẫn xuyên — fixed + nhớ scrollY. */
+/** iOS: overflow:hidden trên body vẫn xuyên — fixed + nhớ scrollY.
+ * Overlay gắn dưới html (không trong body) để inset:0 bám viewport, không lệch theo body top âm. */
 function lockActivityBodyScroll() {
   const state = activityState;
   const y = window.scrollY || 0;
   if (state) state.returnScroll = y;
   document.body.style.top = `-${y}px`;
+  document.documentElement.classList.add("is-activity-open");
   document.body.classList.add("is-activity-open");
 }
 
 function unlockActivityBodyScroll() {
   const y = (activityState && activityState.returnScroll) || 0;
+  document.documentElement.classList.remove("is-activity-open");
   document.body.classList.remove("is-activity-open");
   document.body.style.top = "";
   window.scrollTo(0, y);
@@ -2623,7 +2626,8 @@ function ensureActivityOverlay() {
       <p class="activity-overlay__counter" aria-live="polite"></p>
     </div>
   `;
-  document.body.append(overlay);
+  /* Ngoài body: khi body position:fixed + top âm, fixed con trong body bị lệch → lộ --bg đáy. */
+  document.documentElement.append(overlay);
 
   const onKey = (event) => {
     if (event.key === "Escape") closeActivityOverlay();
@@ -2695,6 +2699,7 @@ function openActivityOverlay(year, position = "start") {
     state.overlay.addEventListener("touchmove", onActivityOverlayTouchMove, { passive: false });
     document.addEventListener("keydown", state.onKey);
   } else {
+    document.documentElement.classList.add("is-activity-open");
     document.body.classList.add("is-activity-open");
   }
   placeActivityOverlay();
