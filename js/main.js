@@ -2391,6 +2391,93 @@ function clearActivityOverlayInlineBox(el) {
   ].forEach((prop) => el.style.removeProperty(prop));
 }
 
+/** TEMP DEBUG: khung hit X (lime) + chấm chạm (hồng) + HUD — xóa sau khi chốt. */
+const ACTIVITY_CLOSE_HIT_DEBUG = true;
+
+function ensureActivityCloseHitDebug(overlay) {
+  if (!ACTIVITY_CLOSE_HIT_DEBUG || !overlay) return null;
+  let layer = overlay.querySelector("[data-close-hit-debug]");
+  if (layer) return layer;
+  layer = document.createElement("div");
+  layer.className = "activity-close-hit-debug";
+  layer.setAttribute("data-close-hit-debug", "1");
+  layer.setAttribute("aria-hidden", "true");
+  layer.innerHTML = `
+    <div class="activity-close-hit-debug__rect" data-close-hit-rect></div>
+    <div class="activity-close-hit-debug__dot" data-close-hit-dot hidden></div>
+    <pre class="activity-close-hit-debug__hud" data-close-hit-hud></pre>
+  `;
+  overlay.append(layer);
+  return layer;
+}
+
+function syncActivityCloseHitRect() {
+  if (!ACTIVITY_CLOSE_HIT_DEBUG) return;
+  const state = activityState;
+  if (!state || !state.overlay || state.overlay.hidden) return;
+  const closeBtn = state.overlay.querySelector("[data-activity-close]");
+  const rectEl = state.overlay.querySelector("[data-close-hit-rect]");
+  if (!closeBtn || !rectEl) return;
+  const r = closeBtn.getBoundingClientRect();
+  const host = state.overlay.getBoundingClientRect();
+  rectEl.style.left = `${r.left - host.left}px`;
+  rectEl.style.top = `${r.top - host.top}px`;
+  rectEl.style.width = `${r.width}px`;
+  rectEl.style.height = `${r.height}px`;
+}
+
+function reportActivityCloseHitDebug(event) {
+  if (!ACTIVITY_CLOSE_HIT_DEBUG) return;
+  const state = activityState;
+  if (!state || !state.overlay || state.overlay.hidden) return;
+  ensureActivityCloseHitDebug(state.overlay);
+  syncActivityCloseHitRect();
+  const closeBtn = state.overlay.querySelector("[data-activity-close]");
+  const dot = state.overlay.querySelector("[data-close-hit-dot]");
+  const hud = state.overlay.querySelector("[data-close-hit-hud]");
+  if (!closeBtn || !dot || !hud) return;
+
+  const x = event.clientX;
+  const y = event.clientY;
+  const host = state.overlay.getBoundingClientRect();
+  dot.hidden = false;
+  dot.style.left = `${x - host.left}px`;
+  dot.style.top = `${y - host.top}px`;
+
+  const r = closeBtn.getBoundingClientRect();
+  const inside =
+    x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  const under = document.elementFromPoint(x, y);
+  const underLabel = under
+    ? `${under.tagName.toLowerCase()}${under.className ? "." + String(under.className).trim().split(/\s+/).slice(0, 3).join(".") : ""}`
+    : "(null)";
+  const safe = measureSafeInsets();
+  const vv = window.visualViewport;
+  const lines = [
+    `tap ${x.toFixed(1)},${y.toFixed(1)}`,
+    `hitRect ${r.left.toFixed(1)},${r.top.toFixed(1)} ${r.width.toFixed(1)}×${r.height.toFixed(1)}`,
+    `insideHit ${inside ? "YES" : "NO"}`,
+    `elementFromPoint ${underLabel}`,
+    `isClose ${Boolean(under && under.closest && under.closest("[data-activity-close]"))}`,
+    `safe L${safe.left.toFixed(1)} R${safe.right.toFixed(1)} T${safe.top.toFixed(1)} B${safe.bottom.toFixed(1)}`,
+    `vv ${vv ? `${vv.width.toFixed(1)}×${vv.height.toFixed(1)} @${(vv.offsetLeft || 0).toFixed(1)},${(vv.offsetTop || 0).toFixed(1)}` : "n/a"}`,
+    `orient ${isPortraitWindow() ? "portrait" : "landscape"}`,
+    `type ${event.pointerType || event.type}`,
+  ];
+  hud.textContent = lines.join("\n");
+  try {
+    console.info("[close-hit-debug]", lines.join(" | "));
+  } catch (error) {
+    /* ignore */
+  }
+}
+
+function onActivityCloseHitDebugPointer(event) {
+  if (!ACTIVITY_CLOSE_HIT_DEBUG) return;
+  if (event.isPrimary === false) return;
+  reportActivityCloseHitDebug(event);
+}
+
 function placeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
@@ -2407,6 +2494,10 @@ function placeActivityOverlay() {
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
   layoutActivityTrack(false);
+  if (ACTIVITY_CLOSE_HIT_DEBUG) {
+    ensureActivityCloseHitDebug(state.overlay);
+    syncActivityCloseHitRect();
+  }
 }
 
 function pauseActivityOverlayVideos() {
@@ -2838,6 +2929,11 @@ function ensureActivityOverlay() {
   overlay.querySelector(".activity-overlay__nav--next").addEventListener("click", () => {
     stepActivitySlide(1);
   });
+  if (ACTIVITY_CLOSE_HIT_DEBUG) {
+    ensureActivityCloseHitDebug(overlay);
+    overlay.addEventListener("pointerdown", onActivityCloseHitDebugPointer, true);
+    overlay.addEventListener("pointerup", onActivityCloseHitDebugPointer, true);
+  }
 
   const stage = overlay.querySelector(".activity-overlay__stage");
   const track = overlay.querySelector(".activity-overlay__track");

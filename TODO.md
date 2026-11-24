@@ -8,8 +8,9 @@
 - [x] Gap cam Edge/Chrome ngoài rawViewport: không đo chính xác được → bỏ qua, không vá (overscan rủi ro lệch)
 - [x] Overlay ảnh: bỏ DEBUG màu (về --paper / --bg-deep / nút trong suốt)
 - [x] Overlay ảnh: bỏ JS px size → CSS inset:0 + pad safe cạnh ngắn (hit/vẽ chung)
-- [ ] Overlay ảnh: xác nhận X ngang Chrome/Edge sau CSS-fixed
+- [ ] Overlay ảnh: DEBUG hit X (chấm + khung) trên Edge/Chrome ngang + notch — gửi screenshot
 - [x] Phân tích: Chrome≠Edge lệch khác nhau → không hiệu chỉnh tọa độ từng engine
+- [x] Overlay ảnh: CSS inset:0 (#246); Safari OK; Edge/Chrome ngang + notch vẫn lỗi
 - [x] Overlay ảnh: sửa vuốt xuyên thấu (panel + khóa body; chưa đụng size ảnh)
 - [x] Admin gallery: overlay full-page + chọn xóa nhiều + busy/poll (không F5 giữa chừng)
 - [x] Admin: Login/Logout (L hoa) + nút Quản lý ảnh đỏ/trắng (#215)
