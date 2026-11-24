@@ -6,7 +6,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
-- **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker đổi token. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) Nút **Quản lý ảnh** (đỏ) → overlay my-safe gallery: timeline năm, tick + **Xóa đã chọn**, **Thêm ảnh**; busy WebP→commit→poll Pages; **X** → F5 `#activity-rail`. (2) Nút **Quản lý thông báo** (đỏ, mục Thông báo) → overlay my-safe: list tin (mới→cũ) tick + **Xóa đã chọn**, **Thêm tin** / sửa form (`title`, `date`, `expires?`, `color?` G|P|O, `body` Markdown) → commit `data/thông báo.json` → poll Pages đến khi JSON đổi; **X** → F5 `#thong-bao`. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
+- **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker đổi token. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) Nút **Quản lý ảnh** (đỏ) → overlay my-safe gallery: timeline năm, tick + **Xóa đã chọn**, **Thêm ảnh**; busy WebP→commit→poll Pages; **X** → F5 `#activity-rail`. (2) Nút **Quản lý thông báo** (đỏ, mục Thông báo) → overlay my-safe: list tin (mới→cũ) tick + **Sửa** (nút từng hàng hoặc chân khi chọn 1) + **Xóa đã chọn**, **Thêm tin**; form thêm/sửa (`title`, `date`, `expires?`, `color?` G|P|O, `body` Markdown) → commit `data/thông báo.json` → poll Pages đến khi JSON đổi; **X** → F5 `#thong-bao`. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
 
 ## Chạy / xem
 

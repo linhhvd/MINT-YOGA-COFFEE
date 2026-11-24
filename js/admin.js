@@ -90,7 +90,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -102,7 +102,7 @@
       el.disabled = busy;
     });
     if (!busy) hideBusyModal();
-    updateNewsDeleteBtn();
+    updateNewsListActions();
   }
 
   /** Origin site trên Pages (project site). */
@@ -343,7 +343,7 @@
       }
     }
     updateDeleteSelectedBtn();
-    updateNewsDeleteBtn();
+    updateNewsListActions();
   }
 
   function updateDeleteSelectedBtn() {
@@ -1229,15 +1229,42 @@
     }
   }
 
-  function updateNewsDeleteBtn() {
-    const btn = document.querySelector("[data-news-admin-delete]");
-    if (!btn) return;
+  function updateNewsListActions() {
+    const editing = newsEditIndex !== null;
     const n = newsSelected.size;
-    const empty = n === 0;
-    btn.hidden = newsEditIndex !== null;
-    btn.textContent = `Xóa đã chọn (${n})`;
-    btn.disabled = busy || empty;
-    btn.classList.toggle("is-empty", empty);
+    const deleteBtn = document.querySelector("[data-news-admin-delete]");
+    if (deleteBtn) {
+      const empty = n === 0;
+      deleteBtn.hidden = editing;
+      deleteBtn.textContent = `Xóa đã chọn (${n})`;
+      deleteBtn.disabled = busy || empty;
+      deleteBtn.classList.toggle("is-empty", empty);
+    }
+    const editSelectedBtn = document.querySelector("[data-news-admin-edit-selected]");
+    if (editSelectedBtn) {
+      const one = n === 1;
+      editSelectedBtn.hidden = editing;
+      editSelectedBtn.disabled = busy || !one;
+      editSelectedBtn.classList.toggle("is-empty", !one);
+    }
+    document.querySelectorAll("[data-news-admin-edit]").forEach((el) => {
+      el.disabled = busy;
+    });
+  }
+
+  function setNewsOverlayTitle(text) {
+    const titleEl = document.querySelector(
+      "[data-news-admin-overlay] .activity-admin-overlay__title"
+    );
+    if (titleEl) titleEl.textContent = text;
+  }
+
+  function editSelectedNews() {
+    if (busy || newsSelected.size !== 1) return;
+    const id = [...newsSelected][0];
+    const index = newsItems.findIndex((item) => item && item.id === id);
+    if (index < 0) return;
+    openNewsEditor(index);
   }
 
   function todayDmY() {
@@ -1327,12 +1354,13 @@
     const editing = newsEditIndex !== null;
     if (listFoot) listFoot.hidden = editing;
     if (formFoot) formFoot.hidden = !editing;
-    updateNewsDeleteBtn();
+    updateNewsListActions();
   }
 
   function renderNewsList() {
     const body = document.querySelector("[data-news-admin-body]");
     if (!body) return;
+    setNewsOverlayTitle("Quản lý thông báo");
     body.replaceChildren();
     if (!newsItems.length) {
       const empty = document.createElement("p");
@@ -1356,10 +1384,9 @@
         if (check.checked) newsSelected.add(item.id);
         else newsSelected.delete(item.id);
         row.classList.toggle("is-selected", check.checked);
-        updateNewsDeleteBtn();
+        updateNewsListActions();
       });
-      const main = document.createElement("button");
-      main.type = "button";
+      const main = document.createElement("div");
       main.className = "news-admin-row__main";
       const title = document.createElement("span");
       title.className = "news-admin-row__title";
@@ -1373,9 +1400,16 @@
       else if (item.expires) bits.push("Popup thông báo");
       meta.textContent = bits.join(" · ");
       main.append(title, meta);
-      bindActivate(main, () => openNewsEditor(index));
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "activity-admin__btn news-admin-row__edit";
+      editBtn.textContent = "Sửa";
+      editBtn.setAttribute("data-news-admin-edit", item.id);
+      editBtn.setAttribute("aria-label", `Sửa ${item.title}`);
+      editBtn.disabled = busy;
+      bindActivate(editBtn, () => openNewsEditor(index));
       row.classList.toggle("is-selected", check.checked);
-      row.append(check, main);
+      row.append(check, main, editBtn);
       list.append(row);
     });
     body.append(list);
@@ -1384,17 +1418,22 @@
 
   function openNewsEditor(index) {
     if (busy) return;
+    if (index !== -1 && (!newsItems[index] || index < 0)) return;
     newsEditIndex = index;
+    newsSelected = new Set();
+    setStatus("");
     const body = document.querySelector("[data-news-admin-body]");
     if (!body) return;
     const isNew = index === -1;
     const item = isNew
       ? { id: "", title: "", date: todayDmY(), body: "", expires: "", color: "" }
       : { ...newsItems[index] };
+    setNewsOverlayTitle(isNew ? "Thêm thông báo" : "Sửa thông báo");
     body.replaceChildren();
     const form = document.createElement("form");
     form.className = "news-admin-form";
     form.setAttribute("data-news-admin-form", "1");
+    form.setAttribute("data-news-admin-mode", isNew ? "add" : "edit");
     form.innerHTML = `
       <label class="news-admin-form__field">
         <span>Tiêu đề</span>
@@ -1516,16 +1555,21 @@
     if (!session || !session.canWrite || busy) return;
     const item = readNewsForm();
     if (!item) return;
-    if (newsEditIndex === -1) newsItems.unshift(item);
-    else if (newsEditIndex >= 0) newsItems[newsEditIndex] = item;
+    const wasNew = newsEditIndex === -1;
+    const editIndex = newsEditIndex;
+    if (wasNew) newsItems.unshift(item);
+    else if (editIndex >= 0) newsItems[editIndex] = item;
+    else return;
     newsEditIndex = null;
     newsSelected = new Set();
     const ok = await persistNewsItems(
       session.accessToken,
-      `Admin: cập nhật thông báo «${item.title}»`
+      wasNew
+        ? `Admin: thêm thông báo «${item.title}»`
+        : `Admin: sửa thông báo «${item.title}»`
     );
     if (ok) {
-      setStatus(`Đã lưu «${item.title}».`);
+      setStatus(wasNew ? `Đã thêm «${item.title}».` : `Đã sửa «${item.title}».`);
       renderNewsList();
     } else {
       await loadNewsItems(session.accessToken).catch(() => {});
@@ -1594,11 +1638,13 @@
   function bindNewsOverlay() {
     const closeBtn = document.querySelector("[data-news-admin-close]");
     const addBtn = document.querySelector("[data-news-admin-add]");
+    const editSelectedBtn = document.querySelector("[data-news-admin-edit-selected]");
     const deleteBtn = document.querySelector("[data-news-admin-delete]");
     const saveBtn = document.querySelector("[data-news-admin-save]");
     const cancelBtn = document.querySelector("[data-news-admin-cancel]");
     if (closeBtn) bindActivate(closeBtn, () => closeNewsManageToMain());
     if (addBtn) bindActivate(addBtn, () => addNewsItem());
+    if (editSelectedBtn) bindActivate(editSelectedBtn, () => editSelectedNews());
     if (deleteBtn) bindActivate(deleteBtn, () => deleteSelectedNews());
     if (saveBtn) bindActivate(saveBtn, () => saveNewsEditor());
     if (cancelBtn) bindActivate(cancelBtn, () => cancelNewsEditor());
@@ -1650,6 +1696,7 @@
         <div class="activity-admin-overlay__body" data-news-admin-body></div>
         <div class="activity-admin-overlay__foot" data-news-admin-foot-list>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-add>Thêm tin</button>
+          <button type="button" class="activity-admin__btn is-empty" data-news-admin-edit-selected disabled>Sửa</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-news-admin-delete disabled>Xóa đã chọn (0)</button>
         </div>
         <div class="activity-admin-overlay__foot" data-news-admin-foot-form hidden>
