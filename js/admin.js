@@ -41,6 +41,7 @@
     const detailEl = document.querySelector("[data-admin-busy-detail]");
     if (!modal) return;
     modal.hidden = false;
+    placeAdminShell();
     if (title) title.textContent = "Đang xử lý…";
     if (detailEl) detailEl.textContent = detail || "";
     if (stepsEl) {
@@ -730,12 +731,21 @@
     updateDeleteSelectedBtn();
   }
 
+  function placeAdminShell() {
+    if (typeof window.applyFullBleedShell !== "function") return;
+    const overlay = document.querySelector("[data-admin-overlay]");
+    if (overlay && !overlay.hidden) window.applyFullBleedShell(overlay);
+    const busyEl = document.querySelector("[data-admin-busy]");
+    if (busyEl && !busyEl.hidden) window.applyFullBleedShell(busyEl);
+  }
+
   async function openManage() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     manageOpen = true;
     selected = new Set();
     updateChrome(session);
+    placeAdminShell();
     setStatus("Quản lý ảnh: thêm / chọn để xóa.");
     try {
       await renderGallery(session.accessToken);
@@ -1114,6 +1124,8 @@
     beginLogin,
     logout,
   };
+
+  window.addEventListener("viewport-refresh", placeAdminShell);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initBar);

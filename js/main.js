@@ -250,6 +250,56 @@ function viewportHeight() {
   return values.length ? Math.min(...values) : 0;
 }
 
+/**
+ * Hộp full-bleed cho overlay ảnh / gallery: hợp layout + visualViewport
+ * (cạnh dài bám theo cái lớn hơn; cạnh ngắn vẫn pad safe-area bằng CSS).
+ */
+function fullBleedShellBox() {
+  const layoutW = Math.max(
+    window.innerWidth || 0,
+    document.documentElement.clientWidth || 0
+  );
+  const layoutH = Math.max(
+    window.innerHeight || 0,
+    document.documentElement.clientHeight || 0
+  );
+  let left = 0;
+  let top = 0;
+  let right = layoutW;
+  let bottom = layoutH;
+  const vv = window.visualViewport;
+  if (vv && Number.isFinite(vv.width) && Number.isFinite(vv.height)) {
+    const vLeft = vv.offsetLeft || 0;
+    const vTop = vv.offsetTop || 0;
+    left = Math.min(left, vLeft);
+    top = Math.min(top, vTop);
+    right = Math.max(right, vLeft + vv.width);
+    bottom = Math.max(bottom, vTop + vv.height);
+  }
+  return {
+    left: Math.floor(left),
+    top: Math.floor(top),
+    width: Math.max(0, Math.ceil(right - left)),
+    height: Math.max(0, Math.ceil(bottom - top)),
+  };
+}
+
+function applyFullBleedShell(el) {
+  if (!el) return null;
+  const box = fullBleedShellBox();
+  el.style.top = `${box.top}px`;
+  el.style.left = `${box.left}px`;
+  el.style.right = "auto";
+  el.style.bottom = "auto";
+  el.style.width = `${box.width}px`;
+  el.style.height = `${box.height}px`;
+  el.style.maxHeight = "none";
+  el.style.minHeight = "0";
+  return box;
+}
+
+window.applyFullBleedShell = applyFullBleedShell;
+
 function visibleViewportBottom() {
   const vv = window.visualViewport;
   if (vv && Number.isFinite(vv.height)) {
@@ -2210,17 +2260,12 @@ const ACTIVITY_SLIDE_STEP = 1;
 function placeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  // Full viewport — che cả header/menu (giống admin gallery); bỏ khung dưới header.
+  // Full-bleed max(layout, visual); safe cạnh ngắn = CSS --overlay-shell-pad.
   const el = state.overlay;
-  el.style.top = "";
-  el.style.right = "";
-  el.style.bottom = "";
-  el.style.left = "";
-  el.style.height = "";
-  el.style.maxHeight = "";
   el.style.removeProperty("--essay-overlay-top");
   el.style.removeProperty("--essay-overlay-height");
   el.style.removeProperty("--essay-overlay-bottom");
+  applyFullBleedShell(el);
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
   layoutActivityTrack(false);
