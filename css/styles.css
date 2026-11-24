@@ -298,6 +298,14 @@ h3 {
   color: var(--ink);
 }
 
+/* Rộng: hàng chữ — không scrim / nút X. */
+@media (min-width: 1024px) {
+  .site-nav__close,
+  .site-nav-scrim {
+    display: none !important;
+  }
+}
+
 .hero {
   position: relative;
   min-height: 100vh;
@@ -2022,19 +2030,47 @@ body.is-event-open {
     display: inline-flex;
   }
 
+  .site-nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 14;
+    background: rgba(16, 28, 26, 0.28);
+  }
+
+  .site-nav-scrim[hidden] {
+    display: none !important;
+  }
+
   .site-nav {
     display: none;
-    position: absolute;
+    position: fixed;
     left: 0;
     right: 0;
-    top: var(--header);
+    /* Luôn sát dưới header cố định (đỉnh viewport) — không trôi theo scroll. */
+    top: calc(var(--header) + var(--safe-top));
+    z-index: 15;
     background: rgba(243, 239, 230, 0.98);
     border-bottom: 1px solid var(--line);
-    padding: 0.4rem 1.2rem 1rem;
+    padding: 0.55rem 1.2rem 1rem;
+    box-sizing: border-box;
   }
 
   .site-nav.is-open {
     display: block;
+  }
+
+  .site-nav:not(.is-open) .site-nav__close {
+    display: none;
+  }
+
+  .site-nav.is-open .site-nav__close {
+    display: block;
+    top: 0.45rem;
+    right: 0.55rem;
+  }
+
+  html.is-nav-open {
+    overflow: hidden;
   }
 
   .site-nav ul {
@@ -2112,7 +2148,23 @@ body.is-event-open {
   .site-header.is-compact .site-nav,
   .site-header.is-scrolled .site-nav,
   .site-header.is-slogan-docked .site-nav {
-    top: 100%;
+    top: calc(3.226rem + var(--safe-top));
+  }
+
+  /* Hẹp ≤390: menu 2 cột — trái Về chúng tôi / Lịch / Thông báo; phải còn lại. */
+  @media (max-width: 390px) {
+    .site-nav.is-open {
+      padding-right: 3rem; /* chừa nút X */
+    }
+
+    .site-nav.is-open ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(3, auto);
+      grid-auto-flow: column;
+      column-gap: 1rem;
+      row-gap: 0.15rem;
+    }
   }
 
   .day {

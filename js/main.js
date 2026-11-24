@@ -41,8 +41,13 @@ document.querySelectorAll('[data-contact="messenger"]').forEach((el) => {
 });
 
 if (toggle && nav) {
+  const scrim = document.querySelector("[data-nav-scrim]");
+  const navClose = nav.querySelector("[data-nav-close]");
+
   const setMenu = (open) => {
     nav.classList.toggle("is-open", open);
+    document.documentElement.classList.toggle("is-nav-open", open);
+    if (scrim) scrim.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
   };
@@ -50,6 +55,13 @@ if (toggle && nav) {
   bindActivate(toggle, () => {
     setMenu(!nav.classList.contains("is-open"));
   });
+
+  if (navClose) {
+    bindActivate(navClose, () => setMenu(false));
+  }
+  if (scrim) {
+    bindActivate(scrim, () => setMenu(false));
+  }
 
   nav.querySelectorAll("a").forEach((link) => {
     bindActivate(link, () => setMenu(false));
@@ -225,7 +237,7 @@ if (header) {
     header,
     (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (event.target.closest(".site-nav a, .nav-toggle")) return;
+      if (event.target.closest(".site-nav a, .nav-toggle, [data-nav-close], [data-nav-scrim]")) return;
       event.preventDefault();
       if (history.pushState) history.pushState(null, "", "#home");
       else window.location.hash = "#home";
@@ -234,7 +246,7 @@ if (header) {
     {
       shouldHandle: (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
-        return !event.target.closest(".site-nav a, .nav-toggle");
+        return !event.target.closest(".site-nav a, .nav-toggle, [data-nav-close], [data-nav-scrim]");
       },
     }
   );
