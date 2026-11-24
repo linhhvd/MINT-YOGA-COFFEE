@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [ ] Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn — check ngang Edge/Safari (tím đáy hết; cam Edge bỏ qua)
+- [x] Overlay ảnh: chẩn đoán tím = trừ safe 4 cạnh (kể cả đáy ngang)
 - [x] Overlay ảnh: phủ đúng my-safe-viewport; gap cam Edge chấp nhận không fix
 - [ ] Overlay ảnh: DEBUG màu — xóa sau khi chốt
 - [x] Overlay ảnh: sửa vuốt xuyên thấu (panel + khóa body; chưa đụng size ảnh)

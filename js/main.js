@@ -299,17 +299,22 @@ function rawViewportBox() {
 }
 
 /**
- * my-safe-viewport = rawViewport − env(safe) bốn cạnh.
- * Overlay phải phủ đúng hộp này (không floor/ceil lệch cạnh).
+ * my-safe-viewport = rawViewport − env(safe) chỉ trên cạnh ngắn
+ * (đứng: T/B; ngang: L/R). Cạnh dài = 0 — không trừ home indicator đáy ngang.
  * Gap cam ngoài rawViewport (Edge…) = ngoài đo được → không vá.
  */
 function mySafeViewportBox() {
   const safe = measureSafeInsets();
   const raw = rawViewportBox();
-  const left = raw.left + safe.left;
-  const top = raw.top + safe.top;
-  const right = raw.right - safe.right;
-  const bottom = raw.bottom - safe.bottom;
+  const portrait = isPortraitWindow();
+  const insetTop = portrait ? safe.top : 0;
+  const insetBottom = portrait ? safe.bottom : 0;
+  const insetLeft = portrait ? 0 : safe.left;
+  const insetRight = portrait ? 0 : safe.right;
+  const left = raw.left + insetLeft;
+  const top = raw.top + insetTop;
+  const right = raw.right - insetRight;
+  const bottom = raw.bottom - insetBottom;
   return {
     left,
     top,
@@ -319,6 +324,7 @@ function mySafeViewportBox() {
     height: Math.max(1, bottom - top),
     safe,
     raw,
+    shortEdge: { top: insetTop, right: insetRight, bottom: insetBottom, left: insetLeft },
   };
 }
 
