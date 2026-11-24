@@ -272,7 +272,7 @@ function measureSafeInsets() {
   return insets;
 }
 
-/** Viewport hợp layout∪visual (trước khi trừ safe). */
+/** Viewport hợp layout∪visual (admin fullbleed / đo bao ngoài). */
 function rawViewportBox() {
   const layoutW = Math.max(
     window.innerWidth || 0,
@@ -299,31 +299,71 @@ function rawViewportBox() {
 }
 
 /**
- * my-safe-viewport = rawViewport − env(safe) chỉ trên cạnh ngắn
- * (đứng: T/B; ngang: L/R). Cạnh dài = 0 — không trừ home indicator đáy ngang.
- * Gap nền ngoài rawViewport (Edge/Chrome) = ngoài đo được → không vá.
+ * Gốc client của position:fixed;left:0;top:0.
+ * Safari: fixed bám visual → thường (0,0).
+ * Edge/Chrome iOS: fixed bám layout → có thể lệch visual → lệch vùng vẽ vs chạm.
+ */
+function fixedLayoutOriginInClientSpace() {
+  const probe = document.createElement("div");
+  probe.setAttribute("data-fixed-origin-probe", "1");
+  probe.style.cssText =
+    "position:fixed;left:0;top:0;width:1px;height:1px;margin:0;padding:0;border:0;" +
+    "visibility:hidden;pointer-events:none;transform:none;";
+  document.documentElement.append(probe);
+  const rect = probe.getBoundingClientRect();
+  probe.remove();
+  return { left: rect.left, top: rect.top };
+}
+
+/** Hộp nhìn thấy/chạm trong tọa độ client (góc visual ≈ 0,0). */
+function visualClientBox() {
+  const vv = window.visualViewport;
+  if (vv && Number.isFinite(vv.width) && vv.width > 0 && Number.isFinite(vv.height) && vv.height > 0) {
+    return { left: 0, top: 0, right: vv.width, bottom: vv.height };
+  }
+  const layoutW = Math.max(
+    window.innerWidth || 0,
+    document.documentElement.clientWidth || 0
+  );
+  const layoutH = Math.max(
+    window.innerHeight || 0,
+    document.documentElement.clientHeight || 0
+  );
+  return { left: 0, top: 0, right: layoutW, bottom: layoutH };
+}
+
+/**
+ * my-safe-viewport = vùng visual client − env(safe) cạnh ngắn,
+ * đổi sang tọa độ style của position:fixed (trừ lệch gốc layout↔client).
+ * Tránh nút vẽ một chỗ / hit chỗ khác trên Edge/Chrome ngang.
  */
 function mySafeViewportBox() {
   const safe = measureSafeInsets();
-  const raw = rawViewportBox();
+  const visual = visualClientBox();
+  const origin = fixedLayoutOriginInClientSpace();
   const portrait = isPortraitWindow();
   const insetTop = portrait ? safe.top : 0;
   const insetBottom = portrait ? safe.bottom : 0;
   const insetLeft = portrait ? 0 : safe.left;
   const insetRight = portrait ? 0 : safe.right;
-  const left = raw.left + insetLeft;
-  const top = raw.top + insetTop;
-  const right = raw.right - insetRight;
-  const bottom = raw.bottom - insetBottom;
+  const clientLeft = visual.left + insetLeft;
+  const clientTop = visual.top + insetTop;
+  const clientRight = visual.right - insetRight;
+  const clientBottom = visual.bottom - insetBottom;
+  const left = clientLeft - origin.left;
+  const top = clientTop - origin.top;
+  const width = Math.max(1, clientRight - clientLeft);
+  const height = Math.max(1, clientBottom - clientTop);
   return {
     left,
     top,
-    right,
-    bottom,
-    width: Math.max(1, right - left),
-    height: Math.max(1, bottom - top),
+    right: left + width,
+    bottom: top + height,
+    width,
+    height,
     safe,
-    raw,
+    visual,
+    origin,
     shortEdge: { top: insetTop, right: insetRight, bottom: insetBottom, left: insetLeft },
   };
 }
@@ -335,6 +375,7 @@ function applyMySafeViewport(el) {
   el.style.inset = "auto";
   el.style.margin = "0";
   el.style.padding = "0";
+  el.style.transform = "none";
   el.style.top = `${box.top}px`;
   el.style.left = `${box.left}px`;
   el.style.right = "auto";
@@ -2334,7 +2375,7 @@ const ACTIVITY_SLIDE_STEP = 1;
 function placeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  // Overlay phủ đúng my-safe-viewport; backdrop = rawViewport (safe cạnh ngắn).
+  // Overlay + backdrop cùng hệ fixed đã hiệu chỉnh (khớp vùng chạm client).
   const el = state.overlay;
   el.style.removeProperty("--essay-overlay-top");
   el.style.removeProperty("--essay-overlay-height");
@@ -2342,13 +2383,14 @@ function placeActivityOverlay() {
   const box = applyMySafeViewport(el);
   if (state.backdrop && box) {
     state.backdrop.hidden = false;
-    const raw = box.raw;
+    const { visual, origin } = box;
     state.backdrop.style.position = "fixed";
     state.backdrop.style.inset = "auto";
-    state.backdrop.style.top = `${raw.top}px`;
-    state.backdrop.style.left = `${raw.left}px`;
-    state.backdrop.style.width = `${Math.max(1, raw.right - raw.left)}px`;
-    state.backdrop.style.height = `${Math.max(1, raw.bottom - raw.top)}px`;
+    state.backdrop.style.transform = "none";
+    state.backdrop.style.top = `${visual.top - origin.top}px`;
+    state.backdrop.style.left = `${visual.left - origin.left}px`;
+    state.backdrop.style.width = `${Math.max(1, visual.right - visual.left)}px`;
+    state.backdrop.style.height = `${Math.max(1, visual.bottom - visual.top)}px`;
   }
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
