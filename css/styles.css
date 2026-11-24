@@ -22,19 +22,9 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  /* Overlay: shell JS = max(layout∪visual); pad safe chỉ cạnh ngắn; panel bám sau safe.
-   * DEBUG: cạnh ngắn luôn ≥ 1.5rem để thấy dải tím dù env safe = 0. */
+  /* my-safe-viewport = viewport − env(safe) 4 cạnh. Admin shell vẫn dùng pad này. */
   --overlay-shell-z: 90000;
-  --overlay-safe-debug-min: 1.5rem;
-  --overlay-shell-pad: max(var(--overlay-safe-debug-min), var(--safe-top)) 0
-    max(var(--overlay-safe-debug-min), var(--safe-bottom)) 0;
-}
-
-@media (orientation: landscape) {
-  :root {
-    --overlay-shell-pad: 0 max(var(--overlay-safe-debug-min), var(--safe-right)) 0
-      max(var(--overlay-safe-debug-min), var(--safe-left));
-  }
+  --overlay-shell-pad: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
 *,
@@ -3782,23 +3772,34 @@ body.is-activity-open {
 }
 
 /*
- * DEBUG lớp màu (xóa sau khi chốt):
- * cam #f59e0b = nền trang (html/body)
- * tím #7c3aed = shell + dải safe (pad)
- * xanh #2563eb = panel
+ * DEBUG màu (my-safe-viewport):
+ * cam #f59e0b = nền trang (lộ ngoài viewport)
+ * tím #7c3aed = backdrop = vùng safe (viewport − overlay)
+ * xanh #2563eb = overlay (= my-safe-viewport, không panel)
  * lục #16a34a = stage
- * hồng #ec4899 = ô nút (nav)
+ * hồng #ec4899 = nút
  */
+.activity-overlay-backdrop {
+  position: fixed;
+  z-index: calc(var(--overlay-shell-z) - 1);
+  background: #7c3aed;
+  pointer-events: none;
+}
+
+.activity-overlay-backdrop[hidden] {
+  display: none !important;
+}
+
 .activity-overlay {
   position: fixed;
-  inset: 0;
   z-index: var(--overlay-shell-z);
-  display: flex;
-  flex-direction: column;
+  display: grid;
   overflow: hidden;
   box-sizing: border-box;
-  padding: var(--overlay-shell-pad);
-  background: #7c3aed;
+  margin: 0;
+  padding: 0;
+  background: #2563eb;
+  color: var(--ink);
   touch-action: none;
   overscroll-behavior: none;
 }
@@ -3807,43 +3808,15 @@ body.is-activity-open {
   display: none !important;
 }
 
-.activity-overlay__scrim {
-  position: absolute;
-  inset: 0;
-  background: transparent;
-  pointer-events: none;
-}
-
-.activity-overlay__panel {
-  position: relative;
-  z-index: 1;
-  box-sizing: border-box;
-  width: 100%;
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
-  margin: 0;
-  background: #2563eb;
-  color: var(--ink);
-  border-radius: 0;
-  box-shadow: none;
-  display: grid;
-  align-self: stretch;
-  overflow: hidden;
-  touch-action: none;
-  overscroll-behavior: none;
-}
-
-/* Nút luôn cạnh ngắn: đứng T/B; ngang L/R. Stage = phần còn lại của panel. */
-.activity-overlay--portrait .activity-overlay__panel {
+/* Nút cạnh ngắn; stage phần còn lại — sát cạnh dài của overlay. */
+.activity-overlay--portrait {
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: 1fr;
 }
 
-.activity-overlay--landscape .activity-overlay__panel {
+.activity-overlay--landscape {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
-  width: 100%;
 }
 
 /* Năm folder — cùng kiểu badge góc trái trên như card. */
@@ -4048,7 +4021,7 @@ body.is-activity-open {
   outline-offset: 2px;
 }
 
-/* Đứng: nút sát mép trên/dưới panel (~2 ký tự). */
+/* Đứng: nút sát mép trên/dưới overlay (~2 ký tự). */
 .activity-overlay--portrait .activity-overlay__nav--prev {
   margin: 2ch auto 0;
   align-self: start;
@@ -4067,7 +4040,7 @@ body.is-activity-open {
   transform: translate(-50%, -70%) rotate(-135deg);
 }
 
-/* Ngang: nút sát mép trái/phải panel (~2 ký tự), canh giữa dọc. */
+/* Ngang: nút sát mép trái/phải overlay (~2 ký tự), canh giữa dọc. */
 .activity-overlay--landscape .activity-overlay__nav--prev {
   grid-column: 1;
   grid-row: 1;

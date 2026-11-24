@@ -250,11 +250,30 @@ function viewportHeight() {
   return values.length ? Math.min(...values) : 0;
 }
 
-/**
- * Hộp ngoài overlay = max(layout ∪ visualViewport), kích thước tường minh (không overscan âm).
- * Cạnh ngắn: CSS --overlay-shell-pad = safe; panel bám sau safe.
- */
-function fullBleedShellBox() {
+/** Đo env(safe-area-inset-*) → px (để tính my-safe-viewport). */
+function measureSafeInsets() {
+  const probe = document.createElement("div");
+  probe.setAttribute("data-safe-probe", "1");
+  probe.style.cssText =
+    "all:unset;position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;" +
+    "padding-top:env(safe-area-inset-top,0px);" +
+    "padding-right:env(safe-area-inset-right,0px);" +
+    "padding-bottom:env(safe-area-inset-bottom,0px);" +
+    "padding-left:env(safe-area-inset-left,0px);";
+  document.documentElement.append(probe);
+  const style = window.getComputedStyle(probe);
+  const insets = {
+    top: parseFloat(style.paddingTop) || 0,
+    right: parseFloat(style.paddingRight) || 0,
+    bottom: parseFloat(style.paddingBottom) || 0,
+    left: parseFloat(style.paddingLeft) || 0,
+  };
+  probe.remove();
+  return insets;
+}
+
+/** Viewport hợp layout∪visual (trước khi trừ safe). */
+function rawViewportBox() {
   const layoutW = Math.max(
     window.innerWidth || 0,
     document.documentElement.clientWidth || 0
@@ -264,23 +283,41 @@ function fullBleedShellBox() {
     document.documentElement.clientHeight || 0
   );
   const vv = window.visualViewport;
-  const vLeft = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
-  const vTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-  const vW = vv && Number.isFinite(vv.width) && vv.width > 0 ? vv.width : layoutW;
-  const vH = vv && Number.isFinite(vv.height) && vv.height > 0 ? vv.height : layoutH;
-  const left = Math.min(0, vLeft);
-  const top = Math.min(0, vTop);
+  let left = 0;
+  let top = 0;
+  let right = layoutW;
+  let bottom = layoutH;
+  if (vv && Number.isFinite(vv.width) && vv.width > 0 && Number.isFinite(vv.height) && vv.height > 0) {
+    const vLeft = vv.offsetLeft || 0;
+    const vTop = vv.offsetTop || 0;
+    left = Math.min(left, vLeft);
+    top = Math.min(top, vTop);
+    right = Math.max(right, vLeft + vv.width);
+    bottom = Math.max(bottom, vTop + vv.height);
+  }
+  return { left, top, right, bottom };
+}
+
+/** my-safe-viewport = viewport − env(safe) bốn cạnh. */
+function mySafeViewportBox() {
+  const safe = measureSafeInsets();
+  const raw = rawViewportBox();
+  const left = raw.left + safe.left;
+  const top = raw.top + safe.top;
+  const right = raw.right - safe.right;
+  const bottom = raw.bottom - safe.bottom;
   return {
     left: Math.floor(left),
     top: Math.floor(top),
-    width: Math.max(1, Math.ceil(Math.max(layoutW, vLeft + vW) - left)),
-    height: Math.max(1, Math.ceil(Math.max(layoutH, vTop + vH) - top)),
+    width: Math.max(1, Math.ceil(right - left)),
+    height: Math.max(1, Math.ceil(bottom - top)),
+    safe,
   };
 }
 
-function applyFullBleedShell(el) {
+function applyMySafeViewport(el) {
   if (!el) return null;
-  const box = fullBleedShellBox();
+  const box = mySafeViewportBox();
   el.style.position = "fixed";
   el.style.top = `${box.top}px`;
   el.style.left = `${box.left}px`;
@@ -300,7 +337,25 @@ function applyFullBleedShell(el) {
   return box;
 }
 
+/** Admin gallery: full viewport box (pad safe bằng CSS). */
+function applyFullBleedShell(el) {
+  if (!el) return null;
+  const raw = rawViewportBox();
+  el.style.position = "fixed";
+  el.style.top = `${Math.floor(raw.top)}px`;
+  el.style.left = `${Math.floor(raw.left)}px`;
+  el.style.right = "auto";
+  el.style.bottom = "auto";
+  el.style.width = `${Math.max(1, Math.ceil(raw.right - raw.left))}px`;
+  el.style.height = `${Math.max(1, Math.ceil(raw.bottom - raw.top))}px`;
+  el.style.maxHeight = "none";
+  el.style.minWidth = "0";
+  el.style.minHeight = "0";
+  return raw;
+}
+
 window.applyFullBleedShell = applyFullBleedShell;
+window.applyMySafeViewport = applyMySafeViewport;
 
 function visibleViewportBottom() {
   const vv = window.visualViewport;
@@ -2262,12 +2317,20 @@ const ACTIVITY_SLIDE_STEP = 1;
 function placeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  // Full-bleed max(layout, visual); safe cạnh ngắn = CSS --overlay-shell-pad.
+  // Overlay = my-safe-viewport; backdrop tím = vùng safe / ngoài overlay trong viewport.
   const el = state.overlay;
   el.style.removeProperty("--essay-overlay-top");
   el.style.removeProperty("--essay-overlay-height");
   el.style.removeProperty("--essay-overlay-bottom");
-  applyFullBleedShell(el);
+  applyMySafeViewport(el);
+  if (state.backdrop) {
+    state.backdrop.hidden = false;
+    const raw = rawViewportBox();
+    state.backdrop.style.top = `${Math.floor(raw.top)}px`;
+    state.backdrop.style.left = `${Math.floor(raw.left)}px`;
+    state.backdrop.style.width = `${Math.max(1, Math.ceil(raw.right - raw.left))}px`;
+    state.backdrop.style.height = `${Math.max(1, Math.ceil(raw.bottom - raw.top))}px`;
+  }
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
   layoutActivityTrack(false);
@@ -2657,24 +2720,29 @@ function bindActivitySwipe(panel) {
 function ensureActivityOverlay() {
   if (activityState && activityState.overlay) return activityState;
 
+  const backdrop = document.createElement("div");
+  backdrop.className = "activity-overlay-backdrop";
+  backdrop.hidden = true;
+  backdrop.setAttribute("aria-hidden", "true");
+
   const overlay = document.createElement("div");
   overlay.className = "activity-overlay";
   overlay.hidden = true;
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", "Ảnh hoạt động");
+  /* Không panel: stage + nút trực tiếp trên overlay (= my-safe-viewport). */
   overlay.innerHTML = `
-    <div class="activity-overlay__scrim" data-activity-close="1"></div>
-    <div class="activity-overlay__panel" role="dialog" aria-modal="true" aria-label="Ảnh hoạt động">
-      <p class="activity-overlay__year" aria-hidden="true"></p>
-      <button class="activity-overlay__close" type="button" aria-label="Đóng ảnh hoạt động" data-activity-close="1"></button>
-      <button class="activity-overlay__nav activity-overlay__nav--prev" type="button" aria-label="Ảnh mới hơn"></button>
-      <div class="activity-overlay__stage">
-        <div class="activity-overlay__track"></div>
-      </div>
-      <button class="activity-overlay__nav activity-overlay__nav--next" type="button" aria-label="Ảnh cũ hơn"></button>
-      <p class="activity-overlay__counter" aria-live="polite"></p>
+    <p class="activity-overlay__year" aria-hidden="true"></p>
+    <button class="activity-overlay__close" type="button" aria-label="Đóng ảnh hoạt động" data-activity-close="1"></button>
+    <button class="activity-overlay__nav activity-overlay__nav--prev" type="button" aria-label="Ảnh mới hơn"></button>
+    <div class="activity-overlay__stage">
+      <div class="activity-overlay__track"></div>
     </div>
+    <button class="activity-overlay__nav activity-overlay__nav--next" type="button" aria-label="Ảnh cũ hơn"></button>
+    <p class="activity-overlay__counter" aria-live="polite"></p>
   `;
-  /* Ngoài body: khi body position:fixed + top âm, fixed con trong body bị lệch → lộ --bg đáy. */
-  document.documentElement.append(overlay);
+  document.documentElement.append(backdrop, overlay);
 
   const onKey = (event) => {
     if (event.key === "Escape") closeActivityOverlay();
@@ -2698,15 +2766,15 @@ function ensureActivityOverlay() {
     stepActivitySlide(1);
   });
 
-  const panel = overlay.querySelector(".activity-overlay__panel");
   const stage = overlay.querySelector(".activity-overlay__stage");
   const track = overlay.querySelector(".activity-overlay__track");
-  bindActivitySwipe(panel);
+  bindActivitySwipe(overlay);
 
   if (!activityState) activityState = {};
   Object.assign(activityState, {
     overlay,
-    panel,
+    backdrop,
+    panel: overlay,
     stage,
     track,
     slideEls: [],
@@ -2764,6 +2832,7 @@ function closeActivityOverlay() {
   state.slideEls = [];
   state.slides = [];
   state.overlay.hidden = true;
+  if (state.backdrop) state.backdrop.hidden = true;
   state.overlay.removeEventListener("touchmove", onActivityOverlayTouchMove);
   document.removeEventListener("keydown", state.onKey);
   unlockActivityBodyScroll();
