@@ -805,7 +805,7 @@
     updateChrome(session);
     lockAdminPageScroll();
     placeAdminShell();
-    setStatus("Quản lý ảnh: thêm / chọn để xóa.");
+    setStatus("");
     try {
       await renderGallery(session.accessToken);
     } catch (error) {
@@ -1092,7 +1092,6 @@
           <button type="button" class="activity-admin__btn activity-admin__btn--danger" data-admin-delete-selected hidden>Xóa đã chọn</button>
           <input type="file" data-admin-file accept="image/*" multiple hidden>
         </div>
-        <p class="activity-admin-overlay__status" data-admin-status hidden></p>
       `;
       /* Cùng popup ảnh: ngoài body → fixed bám viewport (tránh khe --bg). */
       document.documentElement.append(overlay);
