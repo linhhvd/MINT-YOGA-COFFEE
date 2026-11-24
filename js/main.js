@@ -626,8 +626,8 @@ function syncEssayBandHeight(root) {
 }
 
 const NEWS_SECTION = {
-  dir: "data/thông báo",
-  listFile: "_list.csv",
+  /** Một file JSON (mảng mới→cũ). Trường: id, title, date, body; expires?, color? (G|P|O). */
+  file: "data/thông báo.json",
   rootSelector: "#news-root",
   statusId: "thong-bao-status",
   emptyText: "Chưa có thông báo.",
@@ -1056,10 +1056,9 @@ function parseEventColor(raw) {
 }
 
 /**
- * Thông báo `_list.csv`:
- * - Thường: `title;ngày;file.txt`
- * - Popup thông báo (kem): `title;ngày;file.txt;ngày hết hạn`
- * - Popup sự kiện: `title;ngày;file.txt;ngày hết hạn;G|P|O`
+ * Bài viết `_list.csv` (và legacy):
+ * - Thường: `title;ngày;file…`
+ * - Popup (nếu còn dùng CSV): `title;ngày;file;hết hạn` / `…;hết hạn;G|P|O`
  * Title có thể chứa `;`.
  */
 function parseListCsv(text) {
@@ -1429,39 +1428,41 @@ async function loadEssaysFromList(section) {
   }
 }
 
-/** Thông báo: đọc _list.csv (dòng cuối → đầu), fetch body song song. */
+/**
+ * Thông báo: một file JSON (mảng mới→cũ).
+ * { id, title, date: "d/m/y", body, expires?: "d/m/y", color?: "G"|"P"|"O" }
+ */
 async function loadNewsFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
   try {
-    const listName = section.listFile || "_list.csv";
-    const listRes = await fetch(`${encodeURI(`${section.dir}/${listName}`)}?t=${Date.now()}`);
+    const file = section.file || "data/thông báo.json";
+    const listRes = await fetch(`${encodeURI(file)}?t=${Date.now()}`);
     if (!listRes.ok) throw new Error(String(listRes.status));
-    const rows = parseListCsv(await listRes.text());
-    // Dòng cuối trong CSV = mới nhất → nạp ngược lên.
-    const ordered = rows.slice().reverse();
-    const items = await Promise.all(
-      ordered.map(async (row) => {
-        let body = "";
-        let bodyMissing = false;
-        try {
-          const response = await fetch(`${encodeURI(`${section.dir}/${row.name}`)}?t=${Date.now()}`);
-          if (!response.ok) bodyMissing = true;
-          else body = String(await response.text()).replace(/^\uFEFF/, "").trim();
-        } catch (error) {
-          bodyMissing = true;
-        }
+    const raw = await listRes.json();
+    const rows = Array.isArray(raw) ? raw : Array.isArray(raw && raw.items) ? raw.items : [];
+    const items = rows
+      .map((row, index) => {
+        if (!row || typeof row !== "object") return null;
+        const title = String(row.title || "").trim();
+        const body = String(row.body || "")
+          .replace(/^\uFEFF/, "")
+          .trim();
+        const id = String(row.id || title || `tb-${index + 1}`)
+          .trim()
+          .replace(/\s+/g, "-");
+        if (!title && !body) return null;
         return {
-          name: row.name,
-          title: row.title,
-          createdAt: row.createdAt,
-          expiresAt: row.expiresAt || null,
-          eventColor: row.eventColor || null,
+          name: id,
+          title: title || id,
+          createdAt: parseListDate(row.date || row.posted || ""),
+          expiresAt: row.expires ? parseListDate(row.expires) : null,
+          eventColor: parseEventColor(row.color || "") || null,
           body,
-          bodyMissing,
+          bodyMissing: !body,
           images: [],
         };
       })
-    );
+      .filter(Boolean);
     renderTxtSection(section, items);
     scheduleEventOverlays(items);
   } catch (error) {

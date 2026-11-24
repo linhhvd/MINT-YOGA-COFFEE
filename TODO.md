@@ -7,7 +7,8 @@
 - [x] Admin gallery UI: Thêm ảnh; bỏ Chụp; X tròn như overlay ảnh (#252)
 - [x] Quy tắc admin=guest parity (+ hạ z viền đỏ dưới overlay)
 - [x] Menu hẹp: 2 cột; luôn trên cùng; X + tap ngoài đóng (#256)
-- [ ] Login/Logout đỏ mờ + Logout (user); biến --rose / --rose-muted
+- [x] Login/Logout đỏ mờ + Logout (user); biến --rose / --rose-muted (#257)
+- [ ] Thông báo: một file `data/thông báo.json` (giữ UI)
 - [x] Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn — tím đáy ngang hết (#240)
 - [x] Overlay ảnh: chẩn đoán tím = trừ safe 4 cạnh (kể cả đáy ngang)
 - [x] Gap cam Edge/Chrome ngoài rawViewport: không đo chính xác được → bỏ qua, không vá (overscan rủi ro lệch)

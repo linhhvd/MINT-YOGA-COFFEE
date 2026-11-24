@@ -1,6 +1,6 @@
-Hướng dẫn gõ Markdown (file mẫu — không cần đưa vào _list.csv)
+Hướng dẫn gõ Markdown (file mẫu — không cần đưa vào data/thông báo.json)
 
-Title tin lấy từ _list.csv. Cả file .txt này là nội dung body.
+Title / ngày / hết hạn / màu lấy từ data/thông báo.json. Trường body trong JSON là nội dung Markdown.
 
 --- Đậm / nghiêng ---
 **chữ đậm**
