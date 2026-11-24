@@ -6,7 +6,7 @@
 - [x] Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn — tím đáy ngang hết (#240)
 - [x] Overlay ảnh: chẩn đoán tím = trừ safe 4 cạnh (kể cả đáy ngang)
 - [x] Gap cam Edge/Chrome ngoài rawViewport: không đo chính xác được → bỏ qua, không vá (overscan rủi ro lệch)
-- [ ] Overlay ảnh: DEBUG màu — xóa sau khi chốt
+- [x] Overlay ảnh: bỏ DEBUG màu (về --paper / --bg-deep / nút trong suốt)
 - [x] Overlay ảnh: sửa vuốt xuyên thấu (panel + khóa body; chưa đụng size ảnh)
 - [x] Admin gallery: overlay full-page + chọn xóa nhiều + busy/poll (không F5 giữa chừng)
 - [x] Admin: Login/Logout (L hoa) + nút Quản lý ảnh đỏ/trắng (#215)

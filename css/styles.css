@@ -2615,14 +2615,14 @@ body.is-event-open {
   font-style: normal;
 }
 
-/* Overlay mở: khóa scroll. DEBUG: html cam = nền trang (lộ ngoài shell). */
+/* Overlay mở: khóa scroll. */
 html.is-activity-open,
 html.is-admin-overlay-open,
 html.is-admin-busy {
   overflow: hidden !important;
   overflow-x: hidden !important;
   overflow-y: hidden !important;
-  background: #f59e0b;
+  background: var(--bg-deep);
   max-width: 100%;
 }
 
@@ -2632,7 +2632,6 @@ html.is-admin-busy body {
   overflow: hidden !important;
   overflow-x: hidden !important;
   max-width: 100%;
-  background: #f59e0b;
 }
 
 .activity-admin-overlay {
@@ -3768,21 +3767,14 @@ body.is-activity-open {
   right: 0;
   width: 100%;
   max-width: 100%;
-  background: #f59e0b;
+  background: var(--bg-deep);
 }
 
-/*
- * DEBUG màu (my-safe-viewport = raw − safe cạnh ngắn):
- * cam #f59e0b = nền trang ngoài rawViewport (Edge…) — chấp nhận, không vá
- * tím #7c3aed = backdrop = safe cạnh ngắn (notch L/R ngang; T/B đứng)
- * xanh #2563eb = overlay phủ đúng my-safe-viewport
- * lục #16a34a = stage
- * hồng #ec4899 = nút
- */
+/* Backdrop = rawViewport (tô safe cạnh ngắn quanh overlay). */
 .activity-overlay-backdrop {
   position: fixed;
   z-index: calc(var(--overlay-shell-z) - 1);
-  background: #7c3aed;
+  background: var(--bg-deep);
   pointer-events: none;
 }
 
@@ -3790,6 +3782,7 @@ body.is-activity-open {
   display: none !important;
 }
 
+/* Overlay = my-safe-viewport (JS size); không panel. */
 .activity-overlay {
   position: fixed;
   z-index: var(--overlay-shell-z);
@@ -3798,7 +3791,7 @@ body.is-activity-open {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  background: #2563eb;
+  background: var(--paper);
   color: var(--ink);
   touch-action: none;
   overscroll-behavior: none;
@@ -3881,7 +3874,6 @@ body.is-activity-open {
   min-height: 0;
   overflow: hidden;
   padding: 0;
-  background: #16a34a;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -3978,7 +3970,7 @@ body.is-activity-open {
   pointer-events: none;
 }
 
-/* Nút trong grid cạnh ngắn — stage không phủ vùng này. DEBUG: hồng = ô nút. */
+/* Nút trong grid cạnh ngắn — stage không phủ vùng này. */
 .activity-overlay__nav {
   box-sizing: border-box;
   width: 2.5rem;
@@ -3986,8 +3978,8 @@ body.is-activity-open {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #ec4899;
-  color: #fff;
+  background: transparent;
+  color: var(--teal);
   cursor: pointer;
   position: relative;
   z-index: 3;
