@@ -2716,6 +2716,7 @@ body.is-admin-overlay-open {
   flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.45rem;
   padding: 0.55rem 0 0.25rem;
   border-top: 1px solid rgba(20, 56, 51, 0.12);
@@ -2726,16 +2727,6 @@ body.is-admin-overlay-open {
   background: #e11d48;
   border-color: #e11d48;
   color: #fff;
-}
-
-.activity-admin-overlay__status {
-  flex-shrink: 0;
-  margin: 0.25rem 0 0;
-  font-size: 0.8rem;
-}
-
-.activity-admin-overlay__status.is-error {
-  color: #a33;
 }
 
 .activity-admin-overlay__muted {
