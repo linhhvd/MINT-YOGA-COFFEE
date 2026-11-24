@@ -2684,7 +2684,8 @@ body.is-admin-overlay-open {
   justify-content: space-between;
   gap: 0.75rem;
   flex-shrink: 0;
-  padding: 0.35rem 0 0.55rem;
+  /* Chừa chỗ nút X tròn góc phải (cùng activity-overlay__close). */
+  padding: 0.35rem 3rem 0.55rem 0;
   border-bottom: 1px solid rgba(20, 56, 51, 0.12);
 }
 
@@ -3956,6 +3957,11 @@ body.is-activity-open {
 .activity-overlay__close:focus-visible {
   outline: 2px solid #4eb4e0;
   outline-offset: 2px;
+}
+
+.activity-overlay__close:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .activity-overlay__stage {

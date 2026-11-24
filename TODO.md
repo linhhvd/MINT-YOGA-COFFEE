@@ -3,7 +3,8 @@
 ## Đang làm
 
 - [x] Doc template gộp: `docs/site-template.md` (viewport + pointer)
-- [ ] Admin gallery overlay: khớp my-safe + khóa scroll như popup ảnh
+- [x] Admin gallery overlay: khớp my-safe + khóa scroll như popup ảnh
+- [ ] Admin gallery UI: Thêm ảnh; bỏ Chụp; X tròn như overlay ảnh
 - [x] Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn — tím đáy ngang hết (#240)
 - [x] Overlay ảnh: chẩn đoán tím = trừ safe 4 cạnh (kể cả đáy ngang)
 - [x] Gap cam Edge/Chrome ngoài rawViewport: không đo chính xác được → bỏ qua, không vá (overscan rủi ro lệch)
