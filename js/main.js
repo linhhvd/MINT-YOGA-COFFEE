@@ -2490,9 +2490,34 @@ function stepActivitySlide(dir) {
   showActivitySlide(state.index + dir);
 }
 
-/** Quẹt: đứng = dọc; ngang = ngang. Kéo theo tay rồi snap. */
-function bindActivitySwipe(stage) {
-  if (!stage) return;
+/** iOS: overflow:hidden trên body vẫn xuyên — fixed + nhớ scrollY. */
+function lockActivityBodyScroll() {
+  const state = activityState;
+  const y = window.scrollY || 0;
+  if (state) state.returnScroll = y;
+  document.body.style.top = `-${y}px`;
+  document.body.classList.add("is-activity-open");
+}
+
+function unlockActivityBodyScroll() {
+  const y = (activityState && activityState.returnScroll) || 0;
+  document.body.classList.remove("is-activity-open");
+  document.body.style.top = "";
+  window.scrollTo(0, y);
+}
+
+/** Chặn scroll trang khi touch trên overlay (iOS passive). */
+function onActivityOverlayTouchMove(event) {
+  if (event.target.closest("video") && event.target.controls) return;
+  event.preventDefault();
+}
+
+/**
+ * Quẹt trên cả panel (kể cả nền kem): đứng = dọc; ngang = ngang.
+ * Khóa trục theo hướng màn ngay từ pointerdown — tránh đơ / xuyên xuống trang.
+ */
+function bindActivitySwipe(panel) {
+  if (!panel) return;
   const THRESH = 48;
   let startX = 0;
   let startY = 0;
@@ -2502,18 +2527,20 @@ function bindActivitySwipe(stage) {
 
   const onDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.target.closest("[data-activity-close], .activity-overlay__nav")) return;
     if (event.target.closest("video") && event.target.controls) return;
     const state = activityState;
     if (!state) return;
     tracking = true;
-    axis = null;
+    // Khóa trục theo hướng cửa sổ ngay — không đợi 8px rồi sai trục thì chết.
+    axis = isPortraitWindow() ? "y" : "x";
     pointerId = event.pointerId;
     startX = event.clientX;
     startY = event.clientY;
     state.dragOffset = 0;
     if (state.track) state.track.classList.remove("is-animating");
     try {
-      stage.setPointerCapture(event.pointerId);
+      panel.setPointerCapture(event.pointerId);
     } catch (error) {
       /* ignore */
     }
@@ -2522,37 +2549,27 @@ function bindActivitySwipe(stage) {
   const onMove = (event) => {
     if (!tracking || (pointerId != null && event.pointerId !== pointerId)) return;
     const state = activityState;
-    if (!state) return;
+    if (!state || !axis) return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
-    const portrait = isPortraitWindow();
-    if (!axis) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
-      axis = Math.abs(dy) > Math.abs(dx) ? "y" : "x";
-      if (portrait && axis !== "y") return;
-      if (!portrait && axis !== "x") return;
-    }
-    if (portrait && axis !== "y") return;
-    if (!portrait && axis !== "x") return;
-    state.dragOffset = portrait ? dy : dx;
+    if (event.cancelable) event.preventDefault();
+    state.dragOffset = axis === "y" ? dy : dx;
     layoutActivityTrack(false);
   };
 
   const onUp = (event) => {
     if (!tracking || (pointerId != null && event.pointerId !== pointerId)) return;
     tracking = false;
+    const locked = axis;
     pointerId = null;
     axis = null;
     const state = activityState;
     if (!state) return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
-    const portrait = isPortraitWindow();
-    const delta = portrait ? dy : dx;
-    const abs = Math.abs(delta);
-    const cross = portrait ? Math.abs(dx) : Math.abs(dy);
+    const delta = locked === "y" ? dy : dx;
     state.dragOffset = 0;
-    if (abs < THRESH || abs < cross) {
+    if (Math.abs(delta) < THRESH) {
       layoutActivityTrack(true);
       return;
     }
@@ -2571,10 +2588,10 @@ function bindActivitySwipe(stage) {
     }
   };
 
-  stage.addEventListener("pointerdown", onDown);
-  stage.addEventListener("pointermove", onMove);
-  stage.addEventListener("pointerup", onUp);
-  stage.addEventListener("pointercancel", onCancel);
+  panel.addEventListener("pointerdown", onDown);
+  panel.addEventListener("pointermove", onMove, { passive: false });
+  panel.addEventListener("pointerup", onUp);
+  panel.addEventListener("pointercancel", onCancel);
 }
 
 function ensureActivityOverlay() {
@@ -2620,13 +2637,15 @@ function ensureActivityOverlay() {
     stepActivitySlide(1);
   });
 
+  const panel = overlay.querySelector(".activity-overlay__panel");
   const stage = overlay.querySelector(".activity-overlay__stage");
   const track = overlay.querySelector(".activity-overlay__track");
-  bindActivitySwipe(stage);
+  bindActivitySwipe(panel);
 
   if (!activityState) activityState = {};
   Object.assign(activityState, {
     overlay,
+    panel,
     stage,
     track,
     slideEls: [],
@@ -2660,13 +2679,17 @@ function openActivityOverlay(year, position = "start") {
   state.dragOffset = 0;
   renderActivityTrack(slides);
   if (state.yearLabel) state.yearLabel.textContent = year;
-  if (!wasOpen) state.returnScroll = window.scrollY || 0;
   state.overlay.hidden = false;
-  document.body.classList.add("is-activity-open");
+  if (!wasOpen) {
+    lockActivityBodyScroll();
+    state.overlay.addEventListener("touchmove", onActivityOverlayTouchMove, { passive: false });
+    document.addEventListener("keydown", state.onKey);
+  } else {
+    document.body.classList.add("is-activity-open");
+  }
   placeActivityOverlay();
   layoutActivityTrack(false);
   syncActivityActiveMedia();
-  if (!wasOpen) document.addEventListener("keydown", state.onKey);
   const closeBtn = state.overlay.querySelector(".activity-overlay__close");
   if (closeBtn) closeBtn.focus();
 }
@@ -2679,9 +2702,9 @@ function closeActivityOverlay() {
   state.slideEls = [];
   state.slides = [];
   state.overlay.hidden = true;
-  document.body.classList.remove("is-activity-open");
+  state.overlay.removeEventListener("touchmove", onActivityOverlayTouchMove);
   document.removeEventListener("keydown", state.onKey);
-  window.scrollTo(0, state.returnScroll || 0);
+  unlockActivityBodyScroll();
 }
 
 async function initActivityGallery() {

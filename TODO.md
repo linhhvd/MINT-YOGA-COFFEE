@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [ ] Overlay ảnh: sửa vuốt xuyên thấu (panel + khóa body; chưa đụng size ảnh)
 - [x] Admin gallery: overlay full-page + chọn xóa nhiều + busy/poll (không F5 giữa chừng)
 - [x] Admin: Login/Logout (L hoa) + nút Quản lý ảnh đỏ/trắng (#215)
 - [x] Admin: menu login/logout + viền đỏ 2px khi đã login (#212)
