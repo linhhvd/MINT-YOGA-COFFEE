@@ -22,14 +22,18 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  /* Overlay: shell JS = max(layout∪visual); pad safe chỉ cạnh ngắn; panel bám sau safe. */
+  /* Overlay: shell JS = max(layout∪visual); pad safe chỉ cạnh ngắn; panel bám sau safe.
+   * DEBUG: cạnh ngắn luôn ≥ 1.5rem để thấy dải tím dù env safe = 0. */
   --overlay-shell-z: 90000;
-  --overlay-shell-pad: var(--safe-top) 0 var(--safe-bottom) 0;
+  --overlay-safe-debug-min: 1.5rem;
+  --overlay-shell-pad: max(var(--overlay-safe-debug-min), var(--safe-top)) 0
+    max(var(--overlay-safe-debug-min), var(--safe-bottom)) 0;
 }
 
 @media (orientation: landscape) {
   :root {
-    --overlay-shell-pad: 0 var(--safe-right) 0 var(--safe-left);
+    --overlay-shell-pad: 0 max(var(--overlay-safe-debug-min), var(--safe-right)) 0
+      max(var(--overlay-safe-debug-min), var(--safe-left));
   }
 }
 
