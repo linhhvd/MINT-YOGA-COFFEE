@@ -3773,9 +3773,9 @@ body.is-activity-open {
 
 /*
  * DEBUG màu (my-safe-viewport):
- * cam #f59e0b = nền trang (lộ ngoài viewport)
- * tím #7c3aed = backdrop = vùng safe (viewport − overlay)
- * xanh #2563eb = overlay (= my-safe-viewport, không panel)
+ * cam #f59e0b = nền trang ngoài rawViewport (Edge…) — chấp nhận, không vá
+ * tím #7c3aed = backdrop = vùng safe trong viewport (ngoài overlay)
+ * xanh #2563eb = overlay phủ đúng my-safe-viewport
  * lục #16a34a = stage
  * hồng #ec4899 = nút
  */
@@ -3892,9 +3892,18 @@ body.is-activity-open {
   cursor: grabbing;
 }
 
+.activity-overlay--portrait .activity-overlay__stage {
+  grid-column: 1;
+  grid-row: 2;
+  width: 100%;
+  height: 100%;
+}
+
 .activity-overlay--landscape .activity-overlay__stage {
   grid-column: 2;
   grid-row: 1;
+  width: 100%;
+  height: 100%;
 }
 
 /* Track full stage; bước 100% — không lộ ảnh lân cận khi đứng yên. */
