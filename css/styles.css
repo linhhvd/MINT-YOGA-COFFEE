@@ -22,7 +22,7 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  /* my-safe-viewport = viewport − env(safe) 4 cạnh. Admin shell vẫn dùng pad này. */
+  /* Admin shell pad 4 cạnh. Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn (JS). */
   --overlay-shell-z: 90000;
   --overlay-shell-pad: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
@@ -3772,9 +3772,9 @@ body.is-activity-open {
 }
 
 /*
- * DEBUG màu (my-safe-viewport):
+ * DEBUG màu (my-safe-viewport = raw − safe cạnh ngắn):
  * cam #f59e0b = nền trang ngoài rawViewport (Edge…) — chấp nhận, không vá
- * tím #7c3aed = backdrop = vùng safe trong viewport (ngoài overlay)
+ * tím #7c3aed = backdrop = safe cạnh ngắn (notch L/R ngang; T/B đứng)
  * xanh #2563eb = overlay phủ đúng my-safe-viewport
  * lục #16a34a = stage
  * hồng #ec4899 = nút
