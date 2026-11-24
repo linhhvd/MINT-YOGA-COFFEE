@@ -251,9 +251,8 @@ function viewportHeight() {
 }
 
 /**
- * Hộp full-bleed overlay ảnh / gallery.
- * Cạnh dài: phủ max(layout, visual). Cạnh ngắn: bám visual (+ safe-area CSS)
- * — ngang không phóng rộng hơn visual (tránh thanh scroll ngang Edge nằm trong gap).
+ * Hộp ngoài overlay: max(layout ∪ visualViewport) mọi cạnh.
+ * Cạnh ngắn: CSS --overlay-shell-pad = safe; panel kem bám sau khi trừ safe.
  */
 function fullBleedShellBox() {
   const layoutW = Math.max(
@@ -269,28 +268,12 @@ function fullBleedShellBox() {
   const vTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
   const vW = vv && Number.isFinite(vv.width) && vv.width > 0 ? vv.width : layoutW;
   const vH = vv && Number.isFinite(vv.height) && vv.height > 0 ? vv.height : layoutH;
-  const portrait = typeof isPortraitWindow === "function"
-    ? isPortraitWindow()
-    : layoutH >= layoutW;
-
-  if (portrait) {
-    // Cạnh dài = L/R → max ngang; cạnh ngắn = T/B → max dọc.
-    const left = Math.min(0, vLeft);
-    const top = Math.min(0, vTop);
-    return {
-      left: Math.floor(left),
-      top: Math.floor(top),
-      width: Math.max(0, Math.ceil(Math.max(layoutW, vLeft + vW) - left)),
-      height: Math.max(0, Math.ceil(Math.max(layoutH, vTop + vH) - top)),
-    };
-  }
-
-  // Ngang: cạnh dài = T/B → max dọc; cạnh ngắn = L/R → đúng visual (không tạo overflow-x).
+  const left = Math.min(0, vLeft);
   const top = Math.min(0, vTop);
   return {
-    left: Math.floor(vLeft),
+    left: Math.floor(left),
     top: Math.floor(top),
-    width: Math.max(0, Math.ceil(vW)),
+    width: Math.max(0, Math.ceil(Math.max(layoutW, vLeft + vW) - left)),
     height: Math.max(0, Math.ceil(Math.max(layoutH, vTop + vH) - top)),
   };
 }
