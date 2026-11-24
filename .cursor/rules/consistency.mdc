@@ -17,3 +17,7 @@ Nếu phát hiện (hoặc nghi) đã có định nghĩa / pattern tương tự:
 
 - Dùng cùng biến CSS / cùng class / cùng helper JS nếu hợp lý.
 - Cập nhật `PROJECT.md` (quyết định) nếu pattern mới trở thành quy luật chung.
+
+## Admin / guest
+
+Xem **`.cursor/rules/admin-guest-parity.mdc`**: mặc định UI/action giống nhau; admin chỉ thêm theo danh sách trong `PROJECT.md`. Chỉnh không nói “chỉ admin” → áp dụng chung.
