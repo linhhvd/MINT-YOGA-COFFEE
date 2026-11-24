@@ -251,8 +251,9 @@ function viewportHeight() {
 }
 
 /**
- * Hộp full-bleed cho overlay ảnh / gallery: hợp layout + visualViewport
- * (cạnh dài bám theo cái lớn hơn; cạnh ngắn vẫn pad safe-area bằng CSS).
+ * Hộp full-bleed overlay ảnh / gallery.
+ * Cạnh dài: phủ max(layout, visual). Cạnh ngắn: bám visual (+ safe-area CSS)
+ * — ngang không phóng rộng hơn visual (tránh thanh scroll ngang Edge nằm trong gap).
  */
 function fullBleedShellBox() {
   const layoutW = Math.max(
@@ -263,24 +264,34 @@ function fullBleedShellBox() {
     window.innerHeight || 0,
     document.documentElement.clientHeight || 0
   );
-  let left = 0;
-  let top = 0;
-  let right = layoutW;
-  let bottom = layoutH;
   const vv = window.visualViewport;
-  if (vv && Number.isFinite(vv.width) && Number.isFinite(vv.height)) {
-    const vLeft = vv.offsetLeft || 0;
-    const vTop = vv.offsetTop || 0;
-    left = Math.min(left, vLeft);
-    top = Math.min(top, vTop);
-    right = Math.max(right, vLeft + vv.width);
-    bottom = Math.max(bottom, vTop + vv.height);
+  const vLeft = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
+  const vTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+  const vW = vv && Number.isFinite(vv.width) && vv.width > 0 ? vv.width : layoutW;
+  const vH = vv && Number.isFinite(vv.height) && vv.height > 0 ? vv.height : layoutH;
+  const portrait = typeof isPortraitWindow === "function"
+    ? isPortraitWindow()
+    : layoutH >= layoutW;
+
+  if (portrait) {
+    // Cạnh dài = L/R → max ngang; cạnh ngắn = T/B → max dọc.
+    const left = Math.min(0, vLeft);
+    const top = Math.min(0, vTop);
+    return {
+      left: Math.floor(left),
+      top: Math.floor(top),
+      width: Math.max(0, Math.ceil(Math.max(layoutW, vLeft + vW) - left)),
+      height: Math.max(0, Math.ceil(Math.max(layoutH, vTop + vH) - top)),
+    };
   }
+
+  // Ngang: cạnh dài = T/B → max dọc; cạnh ngắn = L/R → đúng visual (không tạo overflow-x).
+  const top = Math.min(0, vTop);
   return {
-    left: Math.floor(left),
+    left: Math.floor(vLeft),
     top: Math.floor(top),
-    width: Math.max(0, Math.ceil(right - left)),
-    height: Math.max(0, Math.ceil(bottom - top)),
+    width: Math.max(0, Math.ceil(vW)),
+    height: Math.max(0, Math.ceil(Math.max(layoutH, vTop + vH) - top)),
   };
 }
 
@@ -295,6 +306,12 @@ function applyFullBleedShell(el) {
   el.style.height = `${box.height}px`;
   el.style.maxHeight = "none";
   el.style.minHeight = "0";
+  try {
+    document.documentElement.scrollLeft = 0;
+    document.body.scrollLeft = 0;
+  } catch (error) {
+    /* ignore */
+  }
   return box;
 }
 
