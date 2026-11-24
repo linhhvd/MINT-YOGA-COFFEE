@@ -235,9 +235,11 @@
     const btn = document.querySelector("[data-admin-delete-selected]");
     if (!btn) return;
     const n = selected.size;
-    btn.hidden = n === 0;
-    btn.textContent = n ? `Xóa đã chọn (${n})` : "Xóa đã chọn";
-    btn.disabled = busy || n === 0;
+    const empty = n === 0;
+    btn.hidden = false;
+    btn.textContent = `Xóa đã chọn (${n})`;
+    btn.disabled = busy || empty;
+    btn.classList.toggle("is-empty", empty);
   }
 
   function selKey(year, name) {
@@ -1089,7 +1091,7 @@
         <div class="activity-admin-overlay__body" data-admin-gallery></div>
         <div class="activity-admin-overlay__foot">
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--danger" data-admin-delete-selected hidden>Xóa đã chọn</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa đã chọn (0)</button>
           <input type="file" data-admin-file accept="image/*" multiple hidden>
         </div>
       `;
