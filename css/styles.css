@@ -2751,8 +2751,8 @@ body.is-admin-overlay-open {
   justify-content: space-between;
   gap: 0.75rem;
   flex-shrink: 0;
-  /* Chừa chỗ nút X tròn góc phải (cùng activity-overlay__close). */
-  padding: 0.35rem 3rem 0.55rem 0;
+  /* Lề trái 1 ký tự; phải chừa chỗ nút X tròn. */
+  padding: 0.35rem 3rem 0.55rem 1ch;
   border-bottom: 1px solid rgba(20, 56, 51, 0.12);
 }
 
@@ -2775,7 +2775,8 @@ body.is-admin-overlay-open {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 0.65rem 0 1rem;
+  /* Khoảng hở ~1 ký tự so với lề trái/phải (mọi popup quản lý). */
+  padding: 0.65rem 1ch 1rem;
 }
 
 .activity-admin-overlay__foot {
@@ -2784,7 +2785,7 @@ body.is-admin-overlay-open {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.45rem;
-  padding: 0.55rem 0 0.25rem;
+  padding: 0.55rem 1ch 0.25rem;
   border-top: 1px solid rgba(20, 56, 51, 0.12);
   background: var(--bg-deep);
 }
