@@ -10,6 +10,6 @@ Trước khi chỉnh overlay full viewport, safe-area, hoặc copy pattern sang 
 Tóm tắt cứng:
 
 - `viewport-fit=cover` bắt buộc.
-- Overlay = **my-safe-viewport** = rawViewport (layout ∪ visual) − `env(safe-*)` **chỉ cạnh ngắn** (đứng T/B, ngang L/R).
-- Không trừ safe cạnh dài (tránh tím đáy ngang vì home indicator).
-- Edge/Chrome iOS có thể lộ nền **ngoài** rawViewport (dải cam) — Safari thường không; **không overscan / không đoán px**.
+- Overlay chạm: `position:fixed; inset:0` + **padding** `env(safe)` chỉ cạnh ngắn (đứng T/B, ngang L/R). **Không** gán top/left/width/height bằng JS (Chrome/Edge lệch hit khác nhau).
+- Không trừ safe cạnh dài (home indicator đáy ngang).
+- Edge/Chrome có thể lộ nền ngoài vùng đo — Safari thường không; **không overscan**.

@@ -2372,25 +2372,37 @@ function refreshActivityCards() {
  */
 const ACTIVITY_SLIDE_STEP = 1;
 
+/** Gỡ inline size/position — để CSS inset:0 + pad safe giữ hit/vẽ cùng hệ. */
+function clearActivityOverlayInlineBox(el) {
+  if (!el) return;
+  [
+    "top",
+    "left",
+    "right",
+    "bottom",
+    "inset",
+    "width",
+    "height",
+    "max-width",
+    "max-height",
+    "min-width",
+    "min-height",
+    "transform",
+  ].forEach((prop) => el.style.removeProperty(prop));
+}
+
 function placeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  // Overlay + backdrop cùng hệ fixed đã hiệu chỉnh (khớp vùng chạm client).
   const el = state.overlay;
   el.style.removeProperty("--essay-overlay-top");
   el.style.removeProperty("--essay-overlay-height");
   el.style.removeProperty("--essay-overlay-bottom");
-  const box = applyMySafeViewport(el);
-  if (state.backdrop && box) {
+  // Không applyMySafeViewport bằng px — Chrome/Edge lệch hit khác nhau.
+  clearActivityOverlayInlineBox(el);
+  if (state.backdrop) {
     state.backdrop.hidden = false;
-    const { visual, origin } = box;
-    state.backdrop.style.position = "fixed";
-    state.backdrop.style.inset = "auto";
-    state.backdrop.style.transform = "none";
-    state.backdrop.style.top = `${visual.top - origin.top}px`;
-    state.backdrop.style.left = `${visual.left - origin.left}px`;
-    state.backdrop.style.width = `${Math.max(1, visual.right - visual.left)}px`;
-    state.backdrop.style.height = `${Math.max(1, visual.bottom - visual.top)}px`;
+    clearActivityOverlayInlineBox(state.backdrop);
   }
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
