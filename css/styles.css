@@ -2849,12 +2849,9 @@ body.is-admin-overlay-open {
   min-width: 0;
   margin: 0;
   padding: 0;
-  border: 0;
-  background: transparent;
   text-align: left;
   font: inherit;
   color: inherit;
-  cursor: pointer;
 }
 
 .news-admin-row__title {
@@ -2868,6 +2865,22 @@ body.is-admin-overlay-open {
   margin-top: 0.15rem;
   font-size: 0.8rem;
   color: var(--muted);
+}
+
+.news-admin-row__edit {
+  flex-shrink: 0;
+  align-self: center;
+  padding: 0.3rem 0.65rem;
+}
+
+/* Chân «Sửa»: chưa chọn đúng 1 tin → xám mờ như Xóa trống. */
+.activity-admin-overlay__foot .activity-admin__btn.is-empty:not(.activity-admin__btn--danger),
+.activity-admin-overlay__foot .activity-admin__btn.is-empty:not(.activity-admin__btn--danger):disabled {
+  background: transparent;
+  border-color: rgba(92, 107, 102, 0.22);
+  color: rgba(92, 107, 102, 0.35);
+  opacity: 1;
+  cursor: not-allowed;
 }
 
 .news-admin-form {
