@@ -22,9 +22,16 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  /* Khung ngoài chung: popup ảnh + gallery admin — full viewport, chỉ né safe-area (không pad thêm). */
+  /* Overlay ảnh + gallery: chỉ né safe-area trên cạnh ngắn viewport.
+   * Đứng (cao>rộng): trên/dưới. Ngang: trái/phải. */
   --overlay-shell-z: 90000;
-  --overlay-shell-pad: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  --overlay-shell-pad: var(--safe-top) 0 var(--safe-bottom) 0;
+}
+
+@media (orientation: landscape) {
+  :root {
+    --overlay-shell-pad: 0 var(--safe-right) 0 var(--safe-left);
+  }
 }
 
 *,
