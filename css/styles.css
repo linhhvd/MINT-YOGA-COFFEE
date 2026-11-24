@@ -22,7 +22,7 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
-  /* Admin shell pad 4 cạnh. Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn (JS). */
+  /* Admin shell pad 4 cạnh. Overlay ảnh: pad safe cạnh ngắn bằng CSS (không JS size). */
   --overlay-shell-z: 90000;
   --overlay-shell-pad: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
@@ -3770,9 +3770,17 @@ body.is-activity-open {
   background: var(--bg-deep);
 }
 
-/* Backdrop = rawViewport (tô safe cạnh ngắn quanh overlay). */
+/*
+ * Backdrop + overlay: inset:0 do trình duyệt — hit và vẽ cùng hệ fixed.
+ * Không gán top/left/width/height bằng JS (Chrome/Edge iOS lệch khác nhau).
+ * my-safe = pad safe chỉ cạnh ngắn (class portrait/landscape).
+ */
 .activity-overlay-backdrop {
   position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
   z-index: calc(var(--overlay-shell-z) - 1);
   background: var(--bg-deep);
   pointer-events: none;
@@ -3782,9 +3790,12 @@ body.is-activity-open {
   display: none !important;
 }
 
-/* Overlay = my-safe-viewport (JS size); không panel. */
 .activity-overlay {
   position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
   z-index: var(--overlay-shell-z);
   display: grid;
   overflow: hidden;
@@ -3801,13 +3812,15 @@ body.is-activity-open {
   display: none !important;
 }
 
-/* Nút cạnh ngắn; stage phần còn lại — sát cạnh dài của overlay. */
+/* Nút cạnh ngắn; stage phần còn lại — sát cạnh dài. Pad = safe cạnh ngắn. */
 .activity-overlay--portrait {
+  padding: var(--safe-top) 0 var(--safe-bottom) 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: 1fr;
 }
 
 .activity-overlay--landscape {
+  padding: 0 var(--safe-right) 0 var(--safe-left);
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
 }

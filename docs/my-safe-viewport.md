@@ -2,7 +2,7 @@
 
 Tài liệu chốt từ thực nghiệm overlay ảnh trên Mint Yoga & Coffee (iPhone, màn đứng + ngang). Dùng làm **template** khi làm site khác cần lớp phủ full màn, né notch, và hiểu dải “lộ nền” trên Edge/Chrome.
 
-Tham chiếu code hiện tại: `js/main.js` (`rawViewportBox`, `measureSafeInsets`, `mySafeViewportBox`, `applyMySafeViewport`), `index.html` (`viewport-fit=cover`).
+Tham chiếu code hiện tại: overlay ảnh = CSS `inset:0` + pad safe cạnh ngắn (class portrait/landscape); `js/main.js` chỉ đổi class / clear inline; `index.html` (`viewport-fit=cover`).
 
 ---
 
@@ -102,41 +102,55 @@ Hướng cửa sổ (so `visualViewport` hoặc `innerWidth`/`innerHeight`):
 
 ---
 
-## 4. Công thức my-safe-viewport (chốt)
+## 4. Công thức my-safe-viewport (chốt) + cách áp dụng
 
 ```
-my-safe-viewport = vùng visual (client) − safe(cạnh ngắn thôi)
-cạnh dài: inset = 0
+my-safe-viewport ≈ fixed full viewport − padding env(safe) chỉ cạnh ngắn
+cạnh dài: padding = 0
 ```
 
-**Hit vs vẽ (Edge/Chrome iOS):** `position:fixed` có thể bám **layout** trong khi ngón tay/`clientX` bám **visual** → nút nhìn một chỗ, vùng nhận tap chỗ khác (nhất là ngang). Cách xử lý: đo gốc `fixed;left:0;top:0` bằng `getBoundingClientRect()`, đặt overlay/backdrop trong tọa độ fixed sao cho khớp hộp visual client (0,0)→(vv.width, vv.height), rồi trừ safe cạnh ngắn. Safari thường gốc ≈ (0,0) sẵn — không lệch.
+### Đứng / ngang
 
-### Đứng
+| Hướng | Padding |
+|-------|---------|
+| **Đứng** | `padding-top/bottom: env(safe-*)`; trái/phải = 0 |
+| **Ngang** | `padding-left/right: env(safe-*)`; trên/dưới = 0 |
 
-- Trừ `safe.top`, `safe.bottom`
-- **Không** trừ `safe.left`, `safe.right`
+### Áp overlay — cách **chung** (bắt buộc cho UI chạm)
 
-### Ngang
-
-- Trừ `safe.left`, `safe.right` (notch hai bên)
-- **Không** trừ `safe.top`, `safe.bottom`  
-  → không tạo “dải trống” đáy vì home indicator khi ngang
-
-### Áp overlay
-
+```css
+.overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  box-sizing: border-box;
+  /* đứng */
+  padding: var(--safe-top) 0 var(--safe-bottom) 0;
+}
+.overlay.is-landscape {
+  padding: 0 var(--safe-right) 0 var(--safe-left);
+}
 ```
-position: fixed
-top/left = mySafe.top / mySafe.left
-width/height = mySafe.width / mySafe.height
-padding/margin/inset thừa = 0
-```
 
-Gán đúng số từ cùng một phép tính cạnh (tránh `floor(left) + ceil(width)` lệch mép). Resize / `visualViewport` resize·scroll → tính lại.
+- **Không** gán `top` / `left` / `width` / `height` bằng JS px.
+- Lý do: trên iOS, Safari / Chrome / Edge xử lý `position:fixed` vs visualViewport **khác nhau**. Đổi tọa độ trong JS (kể cả “hiệu chỉnh” bằng probe) dễ khớp một trình duyệt và **lệch trình duyệt kia** — đúng bệnh nút X (vẽ một chỗ, hit chỗ khác; Chrome ≠ Edge).
+- Để trình duyệt tự bố trí `fixed; inset:0`: **vẽ và hit cùng một hệ** trong từng engine → cách duy nhất ổn định chung.
+- Gap nền ngoài vùng đo (Edge/Chrome) vẫn có thể còn — chấp nhận (§6).
+
+### Việc đã thử và bỏ (đừng làm lại)
+
+| Cách | Kết quả |
+|------|---------|
+| JS `top/left/width/height` từ layout ∪ visual | Lệch hit |
+| Hiệu chỉnh gốc `fixed(0,0)` → visual client | Vẫn lệch; Chrome và Edge lệch **khác độ** |
+| Nền nút xám mờ | Không hết lệch hệ tọa độ |
 
 ### Bên trong overlay
 
 - Grid/flex: nút trên cạnh ngắn; stage `minmax(0,1fr)` phần còn lại.
-- Stage sát cạnh dài của overlay (không chừa safe cạnh dài lần nữa).
+- Stage sát cạnh dài của **content box** (sau pad safe).
 
 ---
 
@@ -199,15 +213,13 @@ Bệnh từng gặp: trừ safe **4 cạnh** → tím đáy ngang (home indicato
 ## 7. Checklist khi dựng site mới
 
 1. `viewport-fit=cover` trên meta viewport.
-2. Viết `rawViewportBox()` = layout ∪ visual (như §3.3).
-3. Đo `env(safe-*)` bằng probe (như §3.4).
-4. `mySafeViewportBox()` chỉ trừ cạnh ngắn theo đứng/ngang (§4).
-5. Overlay `fixed` phủ **đúng** hộp đó; gắn dưới `documentElement` nếu body bị `top` âm khi khóa scroll.
-6. Nút cạnh ngắn; stage cạnh dài / phần còn lại.
-7. `resize` + `visualViewport` `resize`/`scroll` → `place` lại.
-8. Test: Safari đứng/ngang; Edge đứng/ngang; Chrome đứng/ngang.
-9. Kỳ vọng: Safari sạch trong vùng đo; Edge/Chrome có thể còn dải nền ngoài viewport → **bỏ qua**.
-10. Đừng overscan / đệm px đoán để “nuốt” cam.
+2. Overlay tương tác: `position:fixed; inset:0; height:100dvh` + **padding** `env(safe)` cạnh ngắn (§4) — **không** JS px size.
+3. Gắn overlay dưới `documentElement` nếu body `position:fixed` + `top` âm khi khóa scroll.
+4. Nút cạnh ngắn; stage cạnh dài / phần còn lại.
+5. Đổi class đứng/ngang khi xoay (để đổi pad); không cần gán lại tọa độ.
+6. Test: Safari / Edge / Chrome × đứng / ngang — nút góc (X) chạm một lần.
+7. Edge/Chrome có thể còn dải nền ngoài viewport → **bỏ qua**.
+8. Đừng overscan; đừng “hiệu chỉnh” fixed bằng probe/`visualViewport` offset cho UI chạm.
 
 ---
 
@@ -217,69 +229,46 @@ Bệnh từng gặp: trừ safe **4 cạnh** → tím đáy ngang (home indicato
 |------|--------|
 | Trừ safe cả 4 cạnh cho overlay full-màn | Tím đáy ngang (home indicator), không phải notch. |
 | Overscan đáy/phải phủ cam | Loạn, không ổn định. |
+| JS gán `top/left/width/height` (kể cả hiệu chỉnh visual) | Lệch hit/vẽ; Chrome ≠ Edge. |
 | Coi cam = thanh scrollbar | Sai — đã bác bằng check màu. |
-| Coi cam = `safe-bottom` khi ngang + short-edge | Sai — short-edge không trừ đáy; cam vẫn ngoài rawViewport. |
+| Coi cam = `safe-bottom` khi ngang + short-edge | Sai — short-edge không trừ đáy; cam vẫn ngoài vùng đo. |
 | `max(1.5rem, env(...))` bắt buộc khi debug | Chỉ để **nhìn** dải tím; production dùng `env` thật. |
 
 ---
 
-## 9. Pseudo-code gọn (copy sang project khác)
+## 9. Mẫu CSS + JS tối thiểu (copy sang project khác)
+
+```css
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  box-sizing: border-box;
+  margin: 0;
+}
+.overlay--portrait { padding: var(--safe-top) 0 var(--safe-bottom) 0; }
+.overlay--landscape { padding: 0 var(--safe-right) 0 var(--safe-left); }
+```
 
 ```js
-function rawViewportBox() {
-  const layoutW = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
-  const layoutH = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
-  const vv = window.visualViewport;
-  let left = 0, top = 0, right = layoutW, bottom = layoutH;
-  if (vv && vv.width > 0 && vv.height > 0) {
-    left = Math.min(left, vv.offsetLeft || 0);
-    top = Math.min(top, vv.offsetTop || 0);
-    right = Math.max(right, (vv.offsetLeft || 0) + vv.width);
-    bottom = Math.max(bottom, (vv.offsetTop || 0) + vv.height);
-  }
-  return { left, top, right, bottom };
-}
-
-function measureSafeInsets() { /* probe env(safe-area-inset-*) → px */ }
-
 function isPortrait() {
   const vv = window.visualViewport;
   const w = vv?.width ?? window.innerWidth;
   const h = vv?.height ?? window.innerHeight;
   return h > w;
 }
-
-function mySafeViewportBox() {
-  const raw = rawViewportBox();
-  const safe = measureSafeInsets();
-  const portrait = isPortrait();
-  const t = portrait ? safe.top : 0;
-  const b = portrait ? safe.bottom : 0;
-  const l = portrait ? 0 : safe.left;
-  const r = portrait ? 0 : safe.right;
-  const left = raw.left + l;
-  const top = raw.top + t;
-  const right = raw.right - r;
-  const bottom = raw.bottom - b;
-  return {
-    left, top, right, bottom,
-    width: Math.max(1, right - left),
-    height: Math.max(1, bottom - top),
-    raw, safe,
-  };
-}
-
-function applyMySafeViewport(el) {
-  const box = mySafeViewportBox();
-  el.style.position = "fixed";
-  el.style.inset = "auto";
-  el.style.margin = "0";
-  el.style.padding = "0";
-  el.style.top = `${box.top}px`;
-  el.style.left = `${box.left}px`;
-  el.style.width = `${box.width}px`;
-  el.style.height = `${box.height}px`;
-  return box;
+function placeOverlay(el) {
+  // Chỉ đổi class — không gán top/left/width/height.
+  el.classList.toggle("overlay--portrait", isPortrait());
+  el.classList.toggle("overlay--landscape", !isPortrait());
 }
 ```
 
@@ -287,4 +276,4 @@ function applyMySafeViewport(el) {
 
 ## 10. Tóm tắt một câu
 
-**Overlay = đúng my-safe-viewport (rawViewport trừ safe cạnh ngắn); Safari thường kín trong vùng đo; Edge/Chrome có thể lộ nền ngoài vùng đo — không có công thức an toàn để nuốt dải đó, chấp nhận và không overscan.**
+**Overlay chạm được = `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); đừng quy đổi tọa độ fixed bằng JS. Safari thường kín; Edge/Chrome có thể lộ nền ngoài vùng đo — chấp nhận, không overscan.**
