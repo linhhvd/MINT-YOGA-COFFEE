@@ -2526,7 +2526,8 @@ body.is-event-open {
   margin: 0;
   flex: 1 1 auto;
   min-width: 8rem;
-  color: var(--ink);
+  /* Cùng tông nút Quản lý (#e11d48), đỏ mờ. */
+  color: rgba(225, 29, 72, 0.55);
   font-weight: 600;
 }
 
@@ -2766,7 +2767,8 @@ body.is-admin-overlay-open {
 .activity-admin-overlay__who {
   margin: 0.15rem 0 0;
   font-size: 0.85rem;
-  color: var(--muted);
+  /* Cùng tông nút Quản lý (#e11d48), đỏ mờ. */
+  color: rgba(225, 29, 72, 0.55);
 }
 
 .activity-admin-overlay__body {
