@@ -3793,7 +3793,8 @@ body.is-activity-open {
   overflow: hidden;
   box-sizing: border-box;
   padding: var(--overlay-shell-pad);
-  background: var(--bg-deep);
+  /* Tạm check: dải safe (pad shell) tím; panel vẫn xanh. */
+  background: #7c3aed;
   touch-action: none;
   overscroll-behavior: none;
 }
