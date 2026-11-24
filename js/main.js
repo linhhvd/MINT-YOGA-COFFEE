@@ -2210,7 +2210,17 @@ const ACTIVITY_SLIDE_STEP = 1;
 function placeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  applyOverlayFrame(state.overlay, { essayVars: true });
+  // Full viewport — che cả header/menu (giống admin gallery); bỏ khung dưới header.
+  const el = state.overlay;
+  el.style.top = "";
+  el.style.right = "";
+  el.style.bottom = "";
+  el.style.left = "";
+  el.style.height = "";
+  el.style.maxHeight = "";
+  el.style.removeProperty("--essay-overlay-top");
+  el.style.removeProperty("--essay-overlay-height");
+  el.style.removeProperty("--essay-overlay-bottom");
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
   layoutActivityTrack(false);
