@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [ ] Overlay ảnh: my-safe-viewport + DEBUG màu — check Edge/Safari (gap đáy Edge có thể còn)
+- [x] Overlay ảnh: phủ đúng my-safe-viewport; gap cam Edge chấp nhận không fix
+- [ ] Overlay ảnh: DEBUG màu — xóa sau khi chốt
 - [x] Overlay ảnh: sửa vuốt xuyên thấu (panel + khóa body; chưa đụng size ảnh)
 - [x] Admin gallery: overlay full-page + chọn xóa nhiều + busy/poll (không F5 giữa chừng)
 - [x] Admin: Login/Logout (L hoa) + nút Quản lý ảnh đỏ/trắng (#215)

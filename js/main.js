@@ -298,7 +298,11 @@ function rawViewportBox() {
   return { left, top, right, bottom };
 }
 
-/** my-safe-viewport = viewport − env(safe) bốn cạnh. */
+/**
+ * my-safe-viewport = rawViewport − env(safe) bốn cạnh.
+ * Overlay phải phủ đúng hộp này (không floor/ceil lệch cạnh).
+ * Gap cam ngoài rawViewport (Edge…) = ngoài đo được → không vá.
+ */
 function mySafeViewportBox() {
   const safe = measureSafeInsets();
   const raw = rawViewportBox();
@@ -307,11 +311,14 @@ function mySafeViewportBox() {
   const right = raw.right - safe.right;
   const bottom = raw.bottom - safe.bottom;
   return {
-    left: Math.floor(left),
-    top: Math.floor(top),
-    width: Math.max(1, Math.ceil(right - left)),
-    height: Math.max(1, Math.ceil(bottom - top)),
+    left,
+    top,
+    right,
+    bottom,
+    width: Math.max(1, right - left),
+    height: Math.max(1, bottom - top),
     safe,
+    raw,
   };
 }
 
@@ -319,12 +326,16 @@ function applyMySafeViewport(el) {
   if (!el) return null;
   const box = mySafeViewportBox();
   el.style.position = "fixed";
+  el.style.inset = "auto";
+  el.style.margin = "0";
+  el.style.padding = "0";
   el.style.top = `${box.top}px`;
   el.style.left = `${box.left}px`;
   el.style.right = "auto";
   el.style.bottom = "auto";
   el.style.width = `${box.width}px`;
   el.style.height = `${box.height}px`;
+  el.style.maxWidth = "none";
   el.style.maxHeight = "none";
   el.style.minWidth = "0";
   el.style.minHeight = "0";
@@ -2317,19 +2328,21 @@ const ACTIVITY_SLIDE_STEP = 1;
 function placeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  // Overlay = my-safe-viewport; backdrop tím = vùng safe / ngoài overlay trong viewport.
+  // Overlay phủ đúng my-safe-viewport; backdrop = rawViewport (tím = safe lộ quanh).
   const el = state.overlay;
   el.style.removeProperty("--essay-overlay-top");
   el.style.removeProperty("--essay-overlay-height");
   el.style.removeProperty("--essay-overlay-bottom");
-  applyMySafeViewport(el);
-  if (state.backdrop) {
+  const box = applyMySafeViewport(el);
+  if (state.backdrop && box) {
     state.backdrop.hidden = false;
-    const raw = rawViewportBox();
-    state.backdrop.style.top = `${Math.floor(raw.top)}px`;
-    state.backdrop.style.left = `${Math.floor(raw.left)}px`;
-    state.backdrop.style.width = `${Math.max(1, Math.ceil(raw.right - raw.left))}px`;
-    state.backdrop.style.height = `${Math.max(1, Math.ceil(raw.bottom - raw.top))}px`;
+    const raw = box.raw;
+    state.backdrop.style.position = "fixed";
+    state.backdrop.style.inset = "auto";
+    state.backdrop.style.top = `${raw.top}px`;
+    state.backdrop.style.left = `${raw.left}px`;
+    state.backdrop.style.width = `${Math.max(1, raw.right - raw.left)}px`;
+    state.backdrop.style.height = `${Math.max(1, raw.bottom - raw.top)}px`;
   }
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
