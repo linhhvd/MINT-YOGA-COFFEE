@@ -3745,15 +3745,14 @@ body.is-activity-open {
   width: 100%;
 }
 
+/* Full viewport — che cả header trắng + menu (mọi màn), giống admin gallery. */
 .activity-overlay {
   position: fixed;
-  top: var(--essay-overlay-top, 3.226rem);
-  right: 0;
-  left: 0;
-  bottom: auto;
-  height: var(--essay-overlay-height, calc(100dvh - var(--essay-overlay-top, 3.226rem)));
-  max-height: var(--essay-overlay-height, calc(100dvh - var(--essay-overlay-top, 3.226rem)));
-  z-index: 9;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  z-index: 90000;
   display: flex;
   flex-direction: column;
   overflow: hidden;
