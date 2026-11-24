@@ -251,8 +251,9 @@ function viewportHeight() {
 }
 
 /**
- * Hộp ngoài overlay: max(layout ∪ visualViewport) mọi cạnh.
- * Cạnh ngắn: CSS --overlay-shell-pad = safe; panel kem bám sau khi trừ safe.
+ * Hộp ngoài overlay: max(layout ∪ visualViewport).
+ * Cạnh ngắn: CSS safe pad; panel bám sau safe.
+ * Edge: đôi khi còn dải ngoài cả hai số viewport → overscan kéo bottom/right.
  */
 function fullBleedShellBox() {
   const layoutW = Math.max(
@@ -278,17 +279,27 @@ function fullBleedShellBox() {
   };
 }
 
+function overlayOverscanPx() {
+  const screenH = window.screen && Number.isFinite(window.screen.height) ? window.screen.height : 0;
+  const outer = Number.isFinite(window.outerHeight) ? window.outerHeight : 0;
+  const inner = Number.isFinite(window.innerHeight) ? window.innerHeight : 0;
+  return Math.max(80, Math.ceil(screenH * 0.1), Math.ceil(Math.max(0, outer - inner) + 48));
+}
+
 function applyFullBleedShell(el) {
   if (!el) return null;
   const box = fullBleedShellBox();
+  const overscan = overlayOverscanPx();
+  /* Neo top/left theo box; right/bottom = 0 rồi kéo âm — phủ dải Edge ngoài viewport báo cáo. */
   el.style.top = `${box.top}px`;
   el.style.left = `${box.left}px`;
-  el.style.right = "auto";
-  el.style.bottom = "auto";
-  el.style.width = `${box.width}px`;
-  el.style.height = `${box.height}px`;
+  el.style.right = `-${overscan}px`;
+  el.style.bottom = `-${overscan}px`;
+  el.style.width = "auto";
+  el.style.height = "auto";
   el.style.maxHeight = "none";
-  el.style.minHeight = "0";
+  el.style.minWidth = `${box.width}px`;
+  el.style.minHeight = `${box.height}px`;
   try {
     document.documentElement.scrollLeft = 0;
     document.body.scrollLeft = 0;

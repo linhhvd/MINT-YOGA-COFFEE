@@ -3793,8 +3793,7 @@ body.is-activity-open {
   overflow: hidden;
   box-sizing: border-box;
   padding: var(--overlay-shell-pad);
-  /* Tạm check: dải safe (pad shell) tím; panel vẫn xanh. */
-  background: #7c3aed;
+  background: var(--bg-deep);
   touch-action: none;
   overscroll-behavior: none;
 }
@@ -3819,8 +3818,7 @@ body.is-activity-open {
   min-height: 0;
   max-height: none;
   margin: 0;
-  /* Tạm check gap: panel xanh — gap/safe vẫn kem (--bg-deep) thì không phải panel. */
-  background: #2563eb;
+  background: var(--paper);
   color: var(--ink);
   border-radius: 0;
   box-shadow: none;
