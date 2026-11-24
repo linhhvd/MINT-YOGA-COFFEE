@@ -2621,14 +2621,14 @@ body.is-event-open {
   font-style: normal;
 }
 
-/* Overlay mở: tô html cùng shell; khóa overflow-x (Edge: thanh scroll ngang = gap đáy). */
+/* Overlay mở: khóa scroll. DEBUG: html cam = nền trang (lộ ngoài shell). */
 html.is-activity-open,
 html.is-admin-overlay-open,
 html.is-admin-busy {
   overflow: hidden !important;
   overflow-x: hidden !important;
   overflow-y: hidden !important;
-  background: var(--bg-deep);
+  background: #f59e0b;
   max-width: 100%;
 }
 
@@ -2638,6 +2638,7 @@ html.is-admin-busy body {
   overflow: hidden !important;
   overflow-x: hidden !important;
   max-width: 100%;
+  background: #f59e0b;
 }
 
 .activity-admin-overlay {
@@ -3773,27 +3774,27 @@ body.is-activity-open {
   right: 0;
   width: 100%;
   max-width: 100%;
-  background: var(--bg-deep);
+  background: #f59e0b;
 }
 
-/* Cùng quy luật khung với .activity-admin-overlay (fullbleed + pad safe-area).
- * Node gắn dưới html — không bị body fixed làm containing block. */
+/*
+ * DEBUG lớp màu (xóa sau khi chốt):
+ * cam #f59e0b = nền trang (html/body)
+ * tím #7c3aed = shell + dải safe (pad)
+ * xanh #2563eb = panel
+ * lục #16a34a = stage
+ * hồng #ec4899 = ô nút (nav)
+ */
 .activity-overlay {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
-  max-height: none;
-  min-height: 100%;
-  min-height: 100dvh;
   z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
   padding: var(--overlay-shell-pad);
-  background: var(--bg-deep);
+  background: #7c3aed;
   touch-action: none;
   overscroll-behavior: none;
 }
@@ -3805,8 +3806,8 @@ body.is-activity-open {
 .activity-overlay__scrim {
   position: absolute;
   inset: 0;
-  /* Shell đã fullbleed; scrim giữ để đóng bằng tap nền nếu lộ — panel phủ hết. */
   background: transparent;
+  pointer-events: none;
 }
 
 .activity-overlay__panel {
@@ -3818,14 +3819,13 @@ body.is-activity-open {
   min-height: 0;
   max-height: none;
   margin: 0;
-  background: var(--paper);
+  background: #2563eb;
   color: var(--ink);
   border-radius: 0;
   box-shadow: none;
   display: grid;
   align-self: stretch;
   overflow: hidden;
-  /* Cả nền kem: bắt gesture — không xuyên cuộn trang dưới. */
   touch-action: none;
   overscroll-behavior: none;
 }
@@ -3904,6 +3904,7 @@ body.is-activity-open {
   min-height: 0;
   overflow: hidden;
   padding: 0;
+  background: #16a34a;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -3991,7 +3992,7 @@ body.is-activity-open {
   pointer-events: none;
 }
 
-/* Nút trong grid cạnh ngắn — stage không phủ vùng này. Mới hơn = mint; cũ hơn = xám. */
+/* Nút trong grid cạnh ngắn — stage không phủ vùng này. DEBUG: hồng = ô nút. */
 .activity-overlay__nav {
   box-sizing: border-box;
   width: 2.5rem;
@@ -3999,8 +4000,8 @@ body.is-activity-open {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: var(--teal);
+  background: #ec4899;
+  color: #fff;
   cursor: pointer;
   position: relative;
   z-index: 3;
