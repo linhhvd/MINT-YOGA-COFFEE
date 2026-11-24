@@ -1,0 +1,19 @@
+# Đồng bộ toàn trang / toàn app
+
+Khi chỉnh UI hoặc hành vi: **ưu tiên đồng bộ** với phần tương tự đã có trên trang (cùng kiểu overlay, nút close, pad/safe-area, band, card, chữ “xem thêm…”, scroll, busy modal, v.v.). Không invent pattern mới nếu đã có cái gần giống.
+
+## Trước khi code — bắt buộc hỏi user
+
+Nếu phát hiện (hoặc nghi) đã có định nghĩa / pattern tương tự:
+
+1. **Dừng** — chưa sửa.
+2. **Nêu ngắn** cái đang làm vs cái tương tự đã thấy (file/selector hoặc chỗ dùng).
+3. **Hỏi** có áp dụng chung / reuse / biến chung / để riêng không.
+4. Chỉ làm sau khi user chốt.
+
+Áp dụng cả khi task chỉ nói một chỗ: vẫn kiểm tra chỗ song song trước, rồi hỏi nếu có thể đồng bộ.
+
+## Khi đã chốt đồng bộ
+
+- Dùng cùng biến CSS / cùng class / cùng helper JS nếu hợp lý.
+- Cập nhật `PROJECT.md` (quyết định) nếu pattern mới trở thành quy luật chung.
