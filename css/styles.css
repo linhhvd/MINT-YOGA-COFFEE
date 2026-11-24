@@ -1200,8 +1200,8 @@ body.is-essay-open {
   top: 0.85rem;
   right: 0.85rem;
   z-index: 2;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.4rem;
+  height: 2.4rem;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -3401,8 +3401,8 @@ html.is-admin-busy {
   z-index: 3;
   top: 0.7rem;
   right: 0.7rem;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.4rem;
+  height: 2.4rem;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -3833,10 +3833,10 @@ body.is-activity-open {
   z-index: 2;
   width: 2.4rem;
   height: 2.4rem;
-  border: 0;
+  border: 1px solid rgba(92, 107, 102, 0.55);
   border-radius: 999px;
-  background: rgba(20, 56, 51, 0.88);
-  color: #f6f1e6;
+  background: transparent;
+  color: rgba(92, 107, 102, 0.85);
   cursor: pointer;
 }
 
