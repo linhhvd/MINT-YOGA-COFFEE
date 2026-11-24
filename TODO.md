@@ -5,7 +5,7 @@
 - [x] Doc template: `docs/my-safe-viewport.md` (Safari vs Edge/Chrome, cam, cạnh ngắn)
 - [x] Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn — tím đáy ngang hết (#240)
 - [x] Overlay ảnh: chẩn đoán tím = trừ safe 4 cạnh (kể cả đáy ngang)
-- [x] Gap cam Edge/Chrome ngoài rawViewport: bỏ qua, không vá
+- [x] Gap cam Edge/Chrome ngoài rawViewport: không đo chính xác được → bỏ qua, không vá (overscan rủi ro lệch)
 - [ ] Overlay ảnh: DEBUG màu — xóa sau khi chốt
 - [x] Overlay ảnh: sửa vuốt xuyên thấu (panel + khóa body; chưa đụng size ảnh)
 - [x] Admin gallery: overlay full-page + chọn xóa nhiều + busy/poll (không F5 giữa chừng)
