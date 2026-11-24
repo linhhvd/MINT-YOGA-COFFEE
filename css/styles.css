@@ -23,7 +23,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   /* Overlay ảnh + gallery: safe-area chỉ cạnh ngắn (đứng T/B, ngang L/R).
-   * Cạnh dài: JS applyFullBleedShell = max(layout, visualViewport). */
+   * Cạnh dài: JS max(layout, visual); ngang bề ngang bám visual (tránh scroll-x Edge). */
   --overlay-shell-z: 90000;
   --overlay-shell-pad: var(--safe-top) 0 var(--safe-bottom) 0;
 }
@@ -2622,12 +2622,23 @@ body.is-event-open {
   font-style: normal;
 }
 
-/* Overlay mở: tô html cùng shell — nếu còn khe không lộ --bg trang. */
+/* Overlay mở: tô html cùng shell; khóa overflow-x (Edge: thanh scroll ngang = gap đáy). */
 html.is-activity-open,
 html.is-admin-overlay-open,
 html.is-admin-busy {
-  overflow: hidden;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
   background: var(--bg-deep);
+  max-width: 100%;
+}
+
+html.is-activity-open body,
+html.is-admin-overlay-open body,
+html.is-admin-busy body {
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  max-width: 100%;
 }
 
 .activity-admin-overlay {
@@ -3756,11 +3767,13 @@ html.is-admin-busy {
 
 /* iOS: fixed + top âm (JS) — overflow:hidden một mình vẫn xuyên cuộn trang. */
 body.is-activity-open {
-  overflow: hidden;
+  overflow: hidden !important;
+  overflow-x: hidden !important;
   position: fixed;
   left: 0;
   right: 0;
   width: 100%;
+  max-width: 100%;
   background: var(--bg-deep);
 }
 
