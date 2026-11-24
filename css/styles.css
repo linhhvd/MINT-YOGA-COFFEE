@@ -3869,8 +3869,8 @@ body.is-activity-open {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  /* Chừa badge + số trang góc trái; stage nằm giữa 2 nút. */
-  padding: 2.75rem 0.35rem 0.35rem;
+  /* Pad đều — ô ảnh canh giữa 2 nút (đứng lẫn ngang). Badge/số trang đè lên. */
+  padding: 0.35rem;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -3884,18 +3884,18 @@ body.is-activity-open {
 .activity-overlay--landscape .activity-overlay__stage {
   grid-column: 2;
   grid-row: 1;
-  padding: 2.75rem 0.25rem 0.25rem;
+  padding: 0.25rem;
 }
 
-/* Track full ô; bước 100% — không lộ ảnh lân cận khi đứng yên. */
+/* Track full ô pad đều; bước 100% — không lộ ảnh lân cận khi đứng yên. */
 .activity-overlay__track {
   position: absolute;
-  inset: 2.75rem 0.35rem 0.35rem;
+  inset: 0.35rem;
   z-index: 0;
 }
 
 .activity-overlay--landscape .activity-overlay__track {
-  inset: 2.75rem 0.25rem 0.25rem;
+  inset: 0.25rem;
 }
 
 .activity-overlay__slide {
