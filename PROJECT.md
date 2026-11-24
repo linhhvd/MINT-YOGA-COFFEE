@@ -6,7 +6,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
-- **Admin gallery:** Pages + ảnh trong repo; admin = GitHub OAuth (owner) + Worker đổi token. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. Nút **Quản lý ảnh** (đỏ/trắng) mở **overlay my-safe** (CSS inset:0 + pad safe cạnh ngắn; khóa scroll như overlay ảnh): timeline năm mới→cũ, thanh năm sticky mờ + badge, lưới thumb 2/3/4, tick chọn + **Xóa đã chọn**, **Thư viện/File** + **Chụp ảnh** (capture app Camera; năm EXIF/hôm nay VN). Busy: modal progress (chuẩn bị→WebP→commit→chờ Pages→xong); poll Pages xong mới free. **Đóng** → F5 về `#activity-rail`. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
+- **Admin gallery:** Pages + ảnh trong repo; admin = GitHub OAuth (owner) + Worker đổi token. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. Nút **Quản lý ảnh** (đỏ/trắng) mở **overlay my-safe** (CSS inset:0 + pad safe cạnh ngắn; khóa scroll như overlay ảnh): timeline năm mới→cũ, thanh năm sticky mờ + badge, lưới thumb 2/3/4, tick chọn + **Xóa đã chọn**, **Thêm ảnh** (`input type=file` — iOS hiện Thư viện / Chụp / File). Busy: modal progress (chuẩn bị→WebP→commit→chờ Pages→xong); poll Pages xong mới free. Nút **X** tròn (như overlay ảnh) → F5 về `#activity-rail`. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
 
 ## Chạy / xem
 

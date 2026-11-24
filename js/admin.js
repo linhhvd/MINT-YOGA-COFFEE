@@ -72,10 +72,10 @@
     if (overlay) overlay.setAttribute("aria-busy", busy ? "true" : "false");
     const closeBtn = document.querySelector("[data-admin-close]");
     if (closeBtn) closeBtn.disabled = busy;
-    document.querySelectorAll("[data-admin-file], [data-admin-camera]").forEach((el) => {
+    document.querySelectorAll("[data-admin-file]").forEach((el) => {
       el.disabled = busy;
     });
-    document.querySelectorAll("[data-admin-camera-btn], [data-admin-library-btn], [data-admin-delete-selected]").forEach((el) => {
+    document.querySelectorAll("[data-admin-library-btn], [data-admin-delete-selected]").forEach((el) => {
       el.disabled = busy;
     });
     document.querySelectorAll("[data-admin-thumb] input[type=checkbox]").forEach((el) => {
@@ -1036,8 +1036,6 @@
 
   function bindOverlay() {
     const input = document.querySelector("[data-admin-file]");
-    const cameraInput = document.querySelector("[data-admin-camera]");
-    const cameraBtn = document.querySelector("[data-admin-camera-btn]");
     const libraryBtn = document.querySelector("[data-admin-library-btn]");
     const deleteBtn = document.querySelector("[data-admin-delete-selected]");
     const closeBtn = document.querySelector("[data-admin-close]");
@@ -1050,19 +1048,6 @@
         if (busy) return;
         if (input.files && input.files.length) uploadFiles(input.files);
         input.value = "";
-      });
-    }
-    if (cameraInput) {
-      cameraInput.addEventListener("change", () => {
-        if (busy) return;
-        if (cameraInput.files && cameraInput.files.length) uploadFiles(cameraInput.files);
-        cameraInput.value = "";
-      });
-    }
-    if (cameraBtn) {
-      bindActivate(cameraBtn, () => {
-        if (busy || !cameraInput || cameraInput.disabled) return;
-        cameraInput.click();
       });
     }
     if (libraryBtn) {
@@ -1094,20 +1079,18 @@
       overlay.setAttribute("aria-modal", "true");
       overlay.setAttribute("aria-label", "Quản lý ảnh");
       overlay.innerHTML = `
+        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý ảnh" data-admin-close></button>
         <div class="activity-admin-overlay__chrome">
           <div class="activity-admin-overlay__titles">
             <h2 class="activity-admin-overlay__title">Quản lý ảnh</h2>
             <p class="activity-admin-overlay__who" data-admin-overlay-who></p>
           </div>
-          <button type="button" class="activity-admin__btn" data-admin-close>Đóng</button>
         </div>
         <div class="activity-admin-overlay__body" data-admin-gallery></div>
         <div class="activity-admin-overlay__foot">
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-library-btn>Thư viện / File</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-camera-btn>Chụp ảnh</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--danger" data-admin-delete-selected hidden>Xóa đã chọn</button>
           <input type="file" data-admin-file accept="image/*" multiple hidden>
-          <input type="file" data-admin-camera accept="image/*" capture="environment" hidden>
         </div>
         <p class="activity-admin-overlay__status" data-admin-status hidden></p>
       `;
