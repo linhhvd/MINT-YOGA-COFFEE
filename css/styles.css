@@ -3818,7 +3818,8 @@ body.is-activity-open {
   min-height: 0;
   max-height: none;
   margin: 0;
-  background: var(--paper);
+  /* Tạm check gap: panel xanh — gap/safe vẫn kem (--bg-deep) thì không phải panel. */
+  background: #2563eb;
   color: var(--ink);
   border-radius: 0;
   box-shadow: none;
