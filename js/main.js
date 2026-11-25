@@ -895,33 +895,54 @@ function setIntroNavLabel(kind) {
   }
 }
 
+function paintIntroMissing(root) {
+  if (!root) return;
+  const portrait = root.querySelector(".studio__portrait");
+  root.replaceChildren();
+  if (portrait) root.append(portrait);
+  const p = document.createElement("p");
+  p.className = "missing-file";
+  p.textContent = "<nội dung not found>";
+  root.append(p);
+}
+
 /** Section giới thiệu: `_active.txt` chọn file + nhãn menu. */
 async function loadIntroSection() {
   const root = document.querySelector("[data-letter-root]");
-  let kind = "message";
+  /* Không đọc được `_active.txt` → mặc định Về chúng tôi. */
+  let kind = "about";
   try {
     const activeRes = await fetch(
       `${encodeURI(`${INTRO_DIR}/_active.txt`)}?t=${Date.now()}`
     );
     if (activeRes.ok) kind = normalizeIntroKind(await activeRes.text());
   } catch (error) {
-    /* mặc định message */
+    /* mặc định about */
   }
   setIntroNavLabel(kind);
   if (!root) return;
   try {
     const res = await fetch(`${encodeURI(INTRO_FILES[kind])}?t=${Date.now()}`);
-    if (!res.ok) return;
+    if (!res.ok) {
+      paintIntroMissing(root);
+      return;
+    }
     const raw = String(await res.text())
       .replace(/^\uFEFF/, "")
       .replace(/\r\n/g, "\n")
       .trim();
-    if (!raw) return;
+    if (!raw) {
+      paintIntroMissing(root);
+      return;
+    }
     const paragraphs = raw
       .split(/\n\s*\n/)
       .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
       .filter(Boolean);
-    if (!paragraphs.length) return;
+    if (!paragraphs.length) {
+      paintIntroMissing(root);
+      return;
+    }
     const portrait = root.querySelector(".studio__portrait");
     root.replaceChildren();
     if (portrait) root.append(portrait);
@@ -944,7 +965,7 @@ async function loadIntroSection() {
       root.append(p);
     });
   } catch (error) {
-    /* giữ HTML sẵn có */
+    paintIntroMissing(root);
   }
 }
 

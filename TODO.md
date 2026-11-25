@@ -3,6 +3,7 @@
 ## Đang làm
 
 - [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB+rộng 2 dòng)
+- [x] Intro fallback: `_active` lỗi → Về chúng tôi; thiếu txt → `<nội dung not found>`
 
 - [x] Admin: Quản lý giới thiệu (nút + overlay sửa thư / về chúng tôi)
 
