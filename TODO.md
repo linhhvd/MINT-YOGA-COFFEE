@@ -8,6 +8,7 @@
 - [x] Quy tắc admin=guest parity (+ hạ z viền đỏ dưới overlay)
 - [x] Menu hẹp: 2 cột; luôn trên cùng; X + tap ngoài đóng (#256)
 - [x] Menu: hẹp+TB mở = 2 cột; rộng = 1 hàng chữ (sửa lại sau #267)
+- [x] Nguyên tắc: đóng popup → về đúng section; admin reload dùng scrollPageToSection
 - [x] Login/Logout đỏ mờ + Logout (user); biến --rose / --rose-muted (#257)
 - [x] Thông báo: một file `data/thông báo.json` (giữ UI) (#260)
 - [x] Admin: Quản lý thông báo (nút + overlay CRUD JSON) (#261)
