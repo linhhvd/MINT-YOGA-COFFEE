@@ -2933,8 +2933,8 @@ body.is-admin-overlay-open {
 }
 
 .news-admin-row input[type="checkbox"] {
-  width: 2rem;
-  height: 2rem;
+  width: 1.5rem;
+  height: 1.5rem;
   margin: 0.2rem 0 0;
   flex-shrink: 0;
   accent-color: var(--teal);
