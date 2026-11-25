@@ -487,7 +487,7 @@
     const n = selected.size;
     const empty = n === 0;
     btn.hidden = false;
-    btn.textContent = `Xóa đã chọn (${n})`;
+    btn.textContent = `Xóa chọn (${n})`;
     btn.disabled = busy || empty;
     btn.classList.toggle("is-empty", empty);
   }
@@ -1641,12 +1641,14 @@
     const list = document.createElement("div");
     list.className = "news-admin-list";
     newsItems.forEach((item) => {
-      const row = document.createElement("article");
+      /* label = tap cả hàng giống chọn ảnh. */
+      const row = document.createElement("label");
       row.className = "news-admin-row";
       row.setAttribute("data-news-admin-row", item.id);
       const check = document.createElement("input");
       check.type = "checkbox";
       check.checked = newsSelected.has(item.id);
+      check.disabled = busy;
       check.setAttribute("aria-label", `Chọn ${item.title}`);
       check.addEventListener("change", () => {
         if (check.checked) newsSelected.add(item.id);
@@ -1654,7 +1656,7 @@
         row.classList.toggle("is-selected", check.checked);
         updateNewsListActions();
       });
-      const main = document.createElement("div");
+      const main = document.createElement("span");
       main.className = "news-admin-row__main";
       const title = document.createElement("span");
       title.className = "news-admin-row__title";
@@ -2371,7 +2373,7 @@
         <div class="activity-admin-overlay__body" data-admin-gallery></div>
         <div class="activity-admin-overlay__foot">
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa đã chọn (0)</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa chọn (0)</button>
           <input type="file" data-admin-file accept="image/*" multiple hidden>
         </div>
       `;
