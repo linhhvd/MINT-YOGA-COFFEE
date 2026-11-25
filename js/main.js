@@ -201,6 +201,9 @@ function scrollPageToSection(id, behavior = "smooth") {
   el.scrollIntoView({ behavior, block: "start" });
 }
 
+/** Admin / overlay khác gọi sau khi đóng → cuộn đúng section. */
+window.scrollPageToSection = scrollPageToSection;
+
 bindActivate(
   document,
   (event) => {

@@ -35,6 +35,7 @@ Mở http://127.0.0.1:5500/
 ## Quyết định
 
 - **Đồng bộ toàn trang:** UI/hành vi tương tự → dùng cùng quy luật (pad, overlay, nút, band, scroll…). Agent **hỏi user trước** khi làm nếu phát hiện pattern đã có / có thể reuse (xem `.cursor/rules/consistency.mdc`).
+- **Đóng popup → đúng chỗ:** mở popup/overlay của phần nào thì thoát (X / Hủy đóng hẳn) quay về **section đó** trên trang. Admin (F5): ảnh → `#activity-rail`; thông báo → `#thong-bao`; lịch → `#lich-hoc`. Guest overlay: khôi phục scroll lúc mở (vẫn trong phần đó). Cuộn section dùng `scrollPageToSection`.
 - **Admin = guest (parity):** UI/action giống nhau trừ danh sách “admin có thêm”. Hiện: (1) viền trang đỏ 2px; (2) **Quản lý ảnh**; (3) **Quản lý thông báo**; (4) **Quản lý lịch học**. User chỉnh **không** nói “chỉ admin” → áp dụng chung. Viền đỏ **không** đè overlay/nút chung (z dưới `--overlay-shell-z`). Rule: `.cursor/rules/admin-guest-parity.mdc`.
 - **Màu CSS:** biến trong `:root` — `--rose` (đỏ đậm: viền admin, nút nguy hiểm/Quản lý ảnh), `--rose-muted` (đỏ mờ: Login/Logout, chữ lỗi), `--rose-soft` (nền đỏ nhạt nếu cần). Teal/clay/ink giữ `--teal` / `--clay` / `--ink`. Login → `Login`; đã login → `Logout (user)`.
 - Không bịa bài viết. Chỉ đưa chữ đã đọc được trên site cũ. Ba bài dạng ảnh (Drishti, lời tri ân, liên kết cơ thể) chưa đưa lên trang.

@@ -1079,12 +1079,14 @@
       return;
     }
     if (!target) return;
+    /* Nguyên tắc: đóng popup phần nào → về đúng section đó (cùng scrollPageToSection). */
     requestAnimationFrame(() => {
+      if (typeof window.scrollPageToSection === "function") {
+        window.scrollPageToSection(target, "auto");
+        return;
+      }
       const el = document.getElementById(target);
       if (el) el.scrollIntoView({ block: "start" });
-      else if (location.hash === `#${target}`) {
-        /* hash đã có */
-      }
     });
   }
 
