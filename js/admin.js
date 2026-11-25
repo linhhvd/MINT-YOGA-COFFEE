@@ -1822,8 +1822,18 @@
     return s;
   }
 
-  function isScheduleClassCells(cells) {
-    return cells.some((cell) => /^off$/i.test(cell) || /\bms\./i.test(cell));
+  /** Cùng quy luật trang public (`isScheduleClassRow` trong main.js). */
+  function isScheduleClassCells(label, cells) {
+    const name = String(label || "").trim();
+    if (/^lớp\s*(sáng|chiều|tối)$/i.test(name)) return false;
+    if (/^(sáng|chiều|tối)$/i.test(name)) return true;
+    return (cells || []).some(
+      (cell) =>
+        /^off$/i.test(cell) ||
+        /^nghỉ$/i.test(cell) ||
+        /\bms\./i.test(cell) ||
+        /thủy\s*tiên/i.test(cell)
+    );
   }
 
   function emptyScheduleData() {
@@ -1865,7 +1875,7 @@
       const label = String(line[0] || "").trim();
       if (!label) return;
       const cells = headers.map((_, index) => String(line[index + 1] || "").trim());
-      if (isScheduleClassCells(cells)) {
+      if (isScheduleClassCells(label, cells)) {
         classes.push({ label: normalizeScheduleClassLabel(label), cells });
         return;
       }

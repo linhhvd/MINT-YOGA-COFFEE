@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Fix lịch trống sau admin lưu: nhận diện hàng ca khi ô = Nghỉ / cô…
+
 - [x] Busy progress admin: 4 bước + dots; bỏ dòng chú thích
 
 - [x] Doc template gộp: `docs/site-template.md` (viewport + pointer)
