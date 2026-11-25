@@ -59,6 +59,8 @@
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
   let busyDotCount = 1;
+  /** Đếm ngược giây trên bước «Hoàn thành» (0 = không hiện). */
+  let busyDoneRemainSec = 0;
   /** @type {ReturnType<typeof setInterval>|null} */
   let busyDotTimer = null;
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
@@ -89,14 +91,23 @@
     while (stepsEl.children.length > activeBusySteps.length) {
       stepsEl.lastElementChild.remove();
     }
+    const doneIdx = busyDoneStep();
     activeBusySteps.forEach((label, i) => {
       let li = stepsEl.children[i];
       if (!li) {
         li = document.createElement("li");
         stepsEl.append(li);
       }
-      const dots = i === busyStepIndex ? ".".repeat(busyDotCount) : "";
-      li.textContent = `${label}${dots}`;
+      let suffix = "";
+      if (i === busyStepIndex) {
+        if (i === doneIdx) {
+          /* Hoàn thành: (3s) đếm ngược — không dùng ... */
+          suffix = busyDoneRemainSec > 0 ? ` (${busyDoneRemainSec}s)` : "";
+        } else {
+          suffix = ".".repeat(busyDotCount);
+        }
+      }
+      li.textContent = `${label}${suffix}`;
       if (i < busyStepIndex) li.className = "is-done";
       else if (i === busyStepIndex) li.className = "is-active";
       else li.className = "";
@@ -115,11 +126,15 @@
     if (next !== busyStepIndex) {
       busyStepIndex = next;
       busyDotCount = 1;
+      busyDoneRemainSec = 0;
       stopBusyDots();
-      busyDotTimer = setInterval(() => {
-        busyDotCount = (busyDotCount % 3) + 1;
-        paintBusySteps();
-      }, 450);
+      /* Dots chỉ các bước trước Hoàn thành; bước cuối dùng đếm ngược riêng. */
+      if (next !== busyDoneStep()) {
+        busyDotTimer = setInterval(() => {
+          busyDotCount = (busyDotCount % 3) + 1;
+          paintBusySteps();
+        }, 450);
+      }
     }
     paintBusySteps();
   }
@@ -128,6 +143,7 @@
     stopBusyDots();
     busyStepIndex = -1;
     busyDotCount = 1;
+    busyDoneRemainSec = 0;
     const modal = document.querySelector("[data-admin-busy]");
     if (modal) modal.hidden = true;
   }
@@ -1089,21 +1105,37 @@
     newsSelected = new Set();
     newsEditIndex = null;
     scheduleData = null;
-    unlockAdminPageScroll();
+    /* Không unlock/scroll trước unload — tránh lệch restoration về chỗ mở overlay. */
     try {
       sessionStorage.setItem(AFTER_RELOAD_KEY, sectionId);
     } catch (error) {
       /* ignore */
+    }
+    if ("scrollRestoration" in history) {
+      try {
+        history.scrollRestoration = "manual";
+      } catch (error) {
+        /* ignore */
+      }
     }
     const base = `${location.pathname}${location.search}`;
     window.location.replace(`${base}#${sectionId}`);
     window.location.reload();
   }
 
-  /** Sau «Hoàn thành»: giữ 3s → đóng popup + F5 + cuộn đúng section. */
+  /** Sau «Hoàn thành»: hiện (3s)→(2s)→(1s) rồi F5 + cuộn đúng section. */
   async function finishBusyAndReload(sectionId) {
-    setBusyProgress(busyDoneStep());
-    await sleep(BUSY_DONE_HOLD_MS);
+    stopBusyDots();
+    busyStepIndex = busyDoneStep();
+    let remain = Math.max(1, Math.round(BUSY_DONE_HOLD_MS / 1000));
+    busyDoneRemainSec = remain;
+    paintBusySteps();
+    while (remain > 0) {
+      await sleep(1000);
+      remain -= 1;
+      busyDoneRemainSec = remain;
+      paintBusySteps();
+    }
     reloadAdminToSection(sectionId);
   }
 
@@ -1118,6 +1150,16 @@
     reloadAdminToSection("thong-bao");
   }
 
+  function scrollToAdminReturnTarget(target) {
+    if (!target) return;
+    if (typeof window.scrollPageToSection === "function") {
+      window.scrollPageToSection(target, "auto");
+      return;
+    }
+    const el = document.getElementById(target);
+    if (el) el.scrollIntoView({ block: "start" });
+  }
+
   function maybeScrollAfterReload() {
     let target = "";
     try {
@@ -1127,15 +1169,22 @@
       return;
     }
     if (!target) return;
-    /* Nguyên tắc: đóng popup phần nào → về đúng section đó (cùng scrollPageToSection). */
-    requestAnimationFrame(() => {
-      if (typeof window.scrollPageToSection === "function") {
-        window.scrollPageToSection(target, "auto");
-        return;
+    if ("scrollRestoration" in history) {
+      try {
+        history.scrollRestoration = "manual";
+      } catch (error) {
+        /* ignore */
       }
-      const el = document.getElementById(target);
-      if (el) el.scrollIntoView({ block: "start" });
-    });
+    }
+    /*
+     * Rail ảnh hoạt động load async → «Về chúng tôi» nở sau. Cuộn 1 lần sớm
+     * khiến viewport bị đẩy vào card ảnh; cuộn lại sau vài mốc layout.
+     */
+    const go = () => scrollToAdminReturnTarget(target);
+    go();
+    requestAnimationFrame(go);
+    window.addEventListener("load", go, { once: true });
+    [100, 300, 600, 1200, 2000].forEach((ms) => setTimeout(go, ms));
   }
 
   async function uploadFiles(fileList) {
