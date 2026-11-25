@@ -745,6 +745,11 @@ function isScheduleClassRow(cells) {
   return cells.some((cell) => /^off$/i.test(cell) || /\bms\./i.test(cell));
 }
 
+/** Ca cũ «Tối» → «Chiều» (đồng bộ với Lớp chiều). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:03, GMT+7. */
+function scheduleClassLabel(label) {
+  return /^tối$/i.test(String(label || "").trim()) ? "Chiều" : label;
+}
+
 function scheduleNoteLines(label, cells) {
   const parts = [label, ...cells].filter(Boolean);
   const lines = [];
@@ -773,7 +778,7 @@ function renderSchedule(rows) {
       noteLines.push(...scheduleNoteLines(label, cells));
       return;
     }
-    bodyRows.push({ label, cells });
+    bodyRows.push({ label: scheduleClassLabel(label), cells });
   });
 
   const head = document.createElement("thead");

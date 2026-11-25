@@ -45,6 +45,8 @@
   let newsEditIndex = null;
   /** @type {{headers:string[], classes:Array<{label:string, cells:string[]}>, notes:Array<{label:string, value:string}>}|null} */
   let scheduleData = null;
+  /** Snapshot giá trị form lúc tải/lưu — Lưu chỉ bật khi khác (dirty). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
+  let scheduleBaseline = "";
   let activeBusySteps = BUSY_STEPS;
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
   let gitWriteTail = Promise.resolve();
@@ -110,7 +112,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-reload], [data-schedule-admin-add-class], [data-schedule-admin-add-note], [data-schedule-admin-del-class], [data-schedule-admin-del-note]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -128,6 +130,7 @@
       });
     if (!busy) hideBusyModal();
     updateNewsListActions();
+    updateScheduleSaveState();
   }
 
   /** Origin site trên Pages (project site). */
@@ -994,6 +997,7 @@
   function softCloseScheduleOverlay() {
     scheduleManageOpen = false;
     scheduleData = null;
+    scheduleBaseline = "";
     const overlay = document.querySelector("[data-schedule-admin-overlay]");
     if (overlay) overlay.hidden = true;
   }
@@ -1789,7 +1793,7 @@
           cells: SCHEDULE_DEFAULT_HEADERS.map(() => SCHEDULE_DEFAULT_TEACHER),
         },
         {
-          label: "Tối",
+          label: "Chiều",
           cells: SCHEDULE_DEFAULT_HEADERS.map((_, i) =>
             i === 2 || i === 4 || i === 5 ? "off" : SCHEDULE_DEFAULT_TEACHER
           ),
@@ -1800,6 +1804,11 @@
         { label: "Lớp chiều", value: "17g45 đến 18g45" },
       ],
     };
+  }
+
+  /** Ca cũ «Tối» → «Chiều» (đồng bộ với Lớp chiều). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:03, GMT+7. */
+  function normalizeScheduleClassLabel(label) {
+    return /^tối$/i.test(String(label || "").trim()) ? "Chiều" : label;
   }
 
   function parseScheduleData(rows) {
@@ -1815,7 +1824,7 @@
       if (!label) return;
       const cells = headers.map((_, index) => String(line[index + 1] || "").trim());
       if (isScheduleClassCells(cells)) {
-        classes.push({ label, cells });
+        classes.push({ label: normalizeScheduleClassLabel(label), cells });
         return;
       }
       const parts = [label, ...cells].filter(Boolean);
@@ -1850,46 +1859,69 @@
     return `${lines.join("\n")}\n`;
   }
 
+  /** Nhãn ghi chú giờ học mà admin được sửa (format lịch cố định). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
+  const SCHEDULE_TIME_NOTES = [
+    { key: "morning", label: "Lớp sáng", match: /^lớp\s*sáng$/i, placeholder: "7g15 đến 8g15" },
+    { key: "evening", label: "Lớp chiều", match: /^lớp\s*chiều$/i, placeholder: "17g45 đến 18g45" },
+  ];
+
+  /** Bảo đảm có đủ note Lớp sáng / Lớp chiều (data cũ thiếu → thêm, giữ thứ tự cũ). */
+  function ensureScheduleTimeNotes(data) {
+    SCHEDULE_TIME_NOTES.forEach((spec) => {
+      const found = data.notes.some((note) => spec.match.test(String(note.label || "").trim()));
+      if (!found) data.notes.push({ label: spec.label, value: "" });
+    });
+    return data;
+  }
+
+  function scheduleTimeNoteIndex(notes, spec) {
+    return notes.findIndex((note) => spec.match.test(String(note.label || "").trim()));
+  }
+
+  /** Format cố định: chỉ đọc ô ngày (theo ca) + giờ Lớp sáng / Lớp chiều; giữ nguyên cột, ca, ghi chú khác. Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
   function readScheduleFormIntoData() {
     const form = document.querySelector("[data-schedule-admin-form]");
     if (!form || !scheduleData) return null;
-    const headerInputs = [...form.querySelectorAll("[data-schedule-header]")];
-    const headers = headerInputs.map((el) => String(el.value || "").trim()).filter(Boolean);
-    if (!headers.length) {
-      setStatus("Cần ít nhất một cột ngày.", true);
-      if (headerInputs[0]) headerInputs[0].focus();
-      return null;
-    }
-    const classRows = [...form.querySelectorAll("[data-schedule-class-row]")];
-    if (!classRows.length) {
-      setStatus("Cần ít nhất một ca (Sáng/Tối…).", true);
-      return null;
-    }
-    const classes = [];
-    for (const row of classRows) {
-      const labelEl = row.querySelector("[data-schedule-class-label]");
-      const label = String((labelEl && labelEl.value) || "").trim();
-      if (!label) {
-        setStatus("Mỗi ca cần tên (vd. Sáng, Tối).", true);
-        if (labelEl) labelEl.focus();
-        return null;
-      }
-      const cells = headers.map((_, i) => {
-        const input = row.querySelector(`[data-schedule-class-cell="${i}"]`);
-        return String((input && input.value) || "").trim() || "off";
-      });
-      classes.push({ label, cells });
-    }
-    const notes = [];
-    form.querySelectorAll("[data-schedule-note-row]").forEach((row) => {
-      const labelEl = row.querySelector("[data-schedule-note-label]");
-      const valueEl = row.querySelector("[data-schedule-note-value]");
-      const label = String((labelEl && labelEl.value) || "").trim();
-      const value = String((valueEl && valueEl.value) || "").trim();
-      if (!label && !value) return;
-      notes.push({ label: label || "Ghi chú", value });
+    const { headers } = scheduleData;
+    const classes = scheduleData.classes.map((row, rowIndex) => ({
+      label: row.label,
+      cells: headers.map((_, i) => {
+        const input = form.querySelector(
+          `[data-schedule-cell-row="${rowIndex}"][data-schedule-cell-col="${i}"]`
+        );
+        if (!input) return row.cells[i] || "off";
+        return String(input.value || "").trim() || "off";
+      }),
+    }));
+    const notes = scheduleData.notes.map((note) => ({ ...note }));
+    SCHEDULE_TIME_NOTES.forEach((spec) => {
+      const input = form.querySelector(`[data-schedule-time="${spec.key}"]`);
+      const index = scheduleTimeNoteIndex(notes, spec);
+      if (!input || index < 0) return;
+      notes[index].value = String(input.value || "").trim();
     });
-    return { headers, classes, notes };
+    return { headers: [...headers], classes, notes };
+  }
+
+  /** Giá trị form hiện tại (để so dirty). */
+  function scheduleFormSnapshot() {
+    const form = document.querySelector("[data-schedule-admin-form]");
+    if (!form) return "";
+    return JSON.stringify(
+      [...form.querySelectorAll("[data-schedule-cell-row], [data-schedule-time]")].map((el) =>
+        String(el.value || "").trim()
+      )
+    );
+  }
+
+
+  function updateScheduleSaveState() {
+    const saveBtn = document.querySelector("[data-schedule-admin-save]");
+    if (!saveBtn) return;
+    const form = document.querySelector("[data-schedule-admin-form]");
+    const dirty = Boolean(form && scheduleData && scheduleFormSnapshot() !== scheduleBaseline);
+    saveBtn.disabled = busy || !dirty;
+    saveBtn.classList.toggle("is-empty", !dirty);
   }
 
   async function loadScheduleData(token) {
@@ -1898,7 +1930,7 @@
       scheduleData = emptyScheduleData();
       return;
     }
-    scheduleData = parseScheduleData(adminParseCsv(decodeContent(file)));
+    scheduleData = ensureScheduleTimeNotes(parseScheduleData(adminParseCsv(decodeContent(file))));
   }
 
   function renderScheduleEditor() {
@@ -1913,179 +1945,72 @@
       event.preventDefault();
       saveScheduleEditor();
     });
+    form.addEventListener("input", () => updateScheduleSaveState());
 
-    const headBlock = document.createElement("div");
-    headBlock.className = "schedule-admin-block";
-    headBlock.innerHTML = `<h3 class="schedule-admin-block__title">Cột ngày</h3>`;
-    const headRow = document.createElement("div");
-    headRow.className = "schedule-admin-headers";
-    headers.forEach((header, i) => {
-      const label = document.createElement("label");
-      label.className = "news-admin-form__field";
-      label.innerHTML = `<span>Cột ${i + 1}</span>`;
-      const input = document.createElement("input");
-      input.type = "text";
-      input.setAttribute("data-schedule-header", String(i));
-      input.value = header;
-      input.autocomplete = "off";
-      input.maxLength = 40;
-      label.append(input);
-      headRow.append(label);
-    });
-    headBlock.append(headRow);
-    form.append(headBlock);
-
-    const classBlock = document.createElement("div");
-    classBlock.className = "schedule-admin-block";
-    const classHead = document.createElement("div");
-    classHead.className = "schedule-admin-block__bar";
-    classHead.innerHTML = `<h3 class="schedule-admin-block__title">Ca học</h3>`;
-    const addClassBtn = document.createElement("button");
-    addClassBtn.type = "button";
-    addClassBtn.className = "activity-admin__btn";
-    addClassBtn.setAttribute("data-schedule-admin-add-class", "1");
-    addClassBtn.textContent = "Thêm ca";
-    addClassBtn.disabled = busy;
-    bindActivate(addClassBtn, () => {
-      if (busy || !scheduleData) return;
-      const next = readScheduleFormIntoData();
-      if (next) scheduleData = next;
-      scheduleData.classes.push({
-        label: "Ca mới",
-        cells: scheduleData.headers.map(() => SCHEDULE_DEFAULT_TEACHER),
-      });
-      renderScheduleEditor();
-    });
-    classHead.append(addClassBtn);
-    classBlock.append(classHead);
-
-    const classList = document.createElement("div");
-    classList.className = "schedule-admin-classes";
-    classes.forEach((row, rowIndex) => {
-      const article = document.createElement("article");
-      article.className = "schedule-admin-class";
-      article.setAttribute("data-schedule-class-row", String(rowIndex));
-      const top = document.createElement("div");
-      top.className = "schedule-admin-class__top";
-      const labelField = document.createElement("label");
-      labelField.className = "news-admin-form__field";
-      labelField.innerHTML = "<span>Tên ca</span>";
-      const labelInput = document.createElement("input");
-      labelInput.type = "text";
-      labelInput.setAttribute("data-schedule-class-label", "1");
-      labelInput.value = row.label;
-      labelInput.autocomplete = "off";
-      labelInput.maxLength = 40;
-      labelField.append(labelInput);
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "activity-admin__btn activity-admin__btn--danger";
-      delBtn.setAttribute("data-schedule-admin-del-class", String(rowIndex));
-      delBtn.textContent = "Xóa ca";
-      delBtn.disabled = busy || classes.length <= 1;
-      bindActivate(delBtn, () => {
-        if (busy || !scheduleData || scheduleData.classes.length <= 1) return;
-        const next = readScheduleFormIntoData();
-        if (next) scheduleData = next;
-        scheduleData.classes.splice(rowIndex, 1);
-        renderScheduleEditor();
-      });
-      top.append(labelField, delBtn);
-      article.append(top);
-      const grid = document.createElement("div");
-      grid.className = "schedule-admin-class__grid";
-      headers.forEach((header, i) => {
+    const dayBlock = document.createElement("div");
+    dayBlock.className = "schedule-admin-block";
+    dayBlock.innerHTML = `<h3 class="schedule-admin-block__title">Các ngày trong tuần</h3>`;
+    const dayGrid = document.createElement("div");
+    dayGrid.className = "schedule-admin-days";
+    headers.forEach((header, col) => {
+      const day = document.createElement("div");
+      day.className = "schedule-admin-day";
+      const title = document.createElement("p");
+      title.className = "schedule-admin-day__title";
+      title.textContent = header || `Cột ${col + 1}`;
+      day.append(title);
+      classes.forEach((row, rowIndex) => {
         const field = document.createElement("label");
-        field.className = "news-admin-form__field";
+        field.className = "news-admin-form__field schedule-admin-day__field";
         const span = document.createElement("span");
-        span.textContent = header || `Cột ${i + 1}`;
+        span.textContent = row.label;
         const input = document.createElement("input");
         input.type = "text";
-        input.setAttribute("data-schedule-class-cell", String(i));
-        input.value = row.cells[i] || "off";
+        input.setAttribute("data-schedule-cell-row", String(rowIndex));
+        input.setAttribute("data-schedule-cell-col", String(col));
+        input.value = row.cells[col] || "off";
         input.autocomplete = "off";
         input.maxLength = 60;
+        input.disabled = busy;
         input.setAttribute("list", "schedule-admin-cell-list");
         field.append(span, input);
-        grid.append(field);
+        day.append(field);
       });
-      article.append(grid);
-      classList.append(article);
+      dayGrid.append(day);
     });
-    classBlock.append(classList);
-    form.append(classBlock);
+    dayBlock.append(dayGrid);
+    form.append(dayBlock);
 
-    const noteBlock = document.createElement("div");
-    noteBlock.className = "schedule-admin-block";
-    const noteHead = document.createElement("div");
-    noteHead.className = "schedule-admin-block__bar";
-    noteHead.innerHTML = `<h3 class="schedule-admin-block__title">Ghi chú (giờ học…)</h3>`;
-    const addNoteBtn = document.createElement("button");
-    addNoteBtn.type = "button";
-    addNoteBtn.className = "activity-admin__btn";
-    addNoteBtn.setAttribute("data-schedule-admin-add-note", "1");
-    addNoteBtn.textContent = "Thêm ghi chú";
-    addNoteBtn.disabled = busy;
-    bindActivate(addNoteBtn, () => {
-      if (busy || !scheduleData) return;
-      const next = readScheduleFormIntoData();
-      if (next) scheduleData = next;
-      scheduleData.notes.push({ label: "Ghi chú", value: "" });
-      renderScheduleEditor();
+    const timeBlock = document.createElement("div");
+    timeBlock.className = "schedule-admin-block";
+    timeBlock.innerHTML = `<h3 class="schedule-admin-block__title">Giờ học</h3>`;
+    const timeGrid = document.createElement("div");
+    timeGrid.className = "schedule-admin-times";
+    SCHEDULE_TIME_NOTES.forEach((spec) => {
+      const index = scheduleTimeNoteIndex(notes, spec);
+      const note = index >= 0 ? notes[index] : { label: spec.label, value: "" };
+      const field = document.createElement("label");
+      field.className = "news-admin-form__field";
+      const span = document.createElement("span");
+      span.textContent = note.label || spec.label;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.setAttribute("data-schedule-time", spec.key);
+      input.value = note.value || "";
+      input.autocomplete = "off";
+      input.maxLength = 120;
+      input.placeholder = spec.placeholder;
+      input.disabled = busy;
+      field.append(span, input);
+      timeGrid.append(field);
     });
-    noteHead.append(addNoteBtn);
-    noteBlock.append(noteHead);
-
-    const noteList = document.createElement("div");
-    noteList.className = "schedule-admin-notes";
-    notes.forEach((note, noteIndex) => {
-      const row = document.createElement("div");
-      row.className = "schedule-admin-note";
-      row.setAttribute("data-schedule-note-row", String(noteIndex));
-      const labelField = document.createElement("label");
-      labelField.className = "news-admin-form__field";
-      labelField.innerHTML = "<span>Nhãn</span>";
-      const labelInput = document.createElement("input");
-      labelInput.type = "text";
-      labelInput.setAttribute("data-schedule-note-label", "1");
-      labelInput.value = note.label;
-      labelInput.autocomplete = "off";
-      labelInput.maxLength = 60;
-      labelField.append(labelInput);
-      const valueField = document.createElement("label");
-      valueField.className = "news-admin-form__field";
-      valueField.innerHTML = "<span>Nội dung</span>";
-      const valueInput = document.createElement("input");
-      valueInput.type = "text";
-      valueInput.setAttribute("data-schedule-note-value", "1");
-      valueInput.value = note.value;
-      valueInput.autocomplete = "off";
-      valueInput.maxLength = 120;
-      valueInput.placeholder = "7g15 đến 8g15";
-      valueField.append(valueInput);
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "activity-admin__btn activity-admin__btn--danger";
-      delBtn.setAttribute("data-schedule-admin-del-note", String(noteIndex));
-      delBtn.textContent = "Xóa";
-      delBtn.disabled = busy;
-      bindActivate(delBtn, () => {
-        if (busy || !scheduleData) return;
-        const next = readScheduleFormIntoData();
-        if (next) scheduleData = next;
-        scheduleData.notes.splice(noteIndex, 1);
-        renderScheduleEditor();
-      });
-      row.append(labelField, valueField, delBtn);
-      noteList.append(row);
-    });
-    noteBlock.append(noteList);
-    form.append(noteBlock);
+    timeBlock.append(timeGrid);
+    form.append(timeBlock);
 
     const hint = document.createElement("p");
     hint.className = "news-admin-form__hint";
     hint.textContent =
-      "Ô ngày: Ms.Thủy Tiên hoặc off (hiện «Nghỉ»). Không ghi Yoga 1 / Yoga 2. Lưu → commit CSV → chờ Pages.";
+      "Ô ngày: Ms.Thủy Tiên hoặc off (hiện «Nghỉ»). Giờ: dạng 7g15 đến 8g15. Lưu → commit CSV → chờ Pages.";
     form.append(hint);
 
     const datalist = document.createElement("datalist");
@@ -2098,6 +2023,8 @@
     form.append(datalist);
 
     body.append(form);
+    scheduleBaseline = scheduleFormSnapshot();
+    updateScheduleSaveState();
   }
 
   async function persistScheduleData(token, message) {
@@ -2142,6 +2069,7 @@
   async function saveScheduleEditor() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
+    if (scheduleFormSnapshot() === scheduleBaseline) return;
     const next = readScheduleFormIntoData();
     if (!next) return;
     scheduleData = next;
@@ -2152,23 +2080,6 @@
     } else {
       await loadScheduleData(session.accessToken).catch(() => {});
       renderScheduleEditor();
-    }
-  }
-
-  async function reloadScheduleEditor() {
-    const session = readSession();
-    if (!session || !session.canWrite || busy) return;
-    setStatus("");
-    const body = document.querySelector("[data-schedule-admin-body]");
-    if (body) {
-      body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải lịch học…</p>`;
-    }
-    try {
-      await loadScheduleData(session.accessToken);
-      renderScheduleEditor();
-      setStatus("Đã tải lại từ repo.");
-    } catch (error) {
-      setStatus(error.message || "Không tải được lịch học.", true);
     }
   }
 
@@ -2220,10 +2131,11 @@
   function bindScheduleOverlay() {
     const closeBtn = document.querySelector("[data-schedule-admin-close]");
     const saveBtn = document.querySelector("[data-schedule-admin-save]");
-    const reloadBtn = document.querySelector("[data-schedule-admin-reload]");
+    const cancelBtn = document.querySelector("[data-schedule-admin-cancel]");
     if (closeBtn) bindActivate(closeBtn, () => closeScheduleManageToMain());
     if (saveBtn) bindActivate(saveBtn, () => saveScheduleEditor());
-    if (reloadBtn) bindActivate(reloadBtn, () => reloadScheduleEditor());
+    /* Hủy = đóng popup, bỏ thay đổi chưa lưu (cùng đường với nút X). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
+    if (cancelBtn) bindActivate(cancelBtn, () => closeScheduleManageToMain());
   }
 
   function ensureShell() {
@@ -2300,8 +2212,8 @@
         </div>
         <div class="activity-admin-overlay__body" data-schedule-admin-body></div>
         <div class="activity-admin-overlay__foot" data-schedule-admin-foot>
-          <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-schedule-admin-reload>Tải lại</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-schedule-admin-save>Lưu</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-schedule-admin-cancel>Hủy</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--primary is-empty" data-schedule-admin-save disabled>Lưu</button>
         </div>
       `;
       document.documentElement.append(overlay);

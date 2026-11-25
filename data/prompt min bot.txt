@@ -26,7 +26,7 @@
 4. Lịch học: theo bảng dưới đây
 Lớp|Thứ hai|Thứ ba|Thứ tư|Thứ năm|Thứ sáu|Thứ bảy & CN
 Sáng|cô Thủy Tiên|cô Thủy Tiên|off|cô Thủy Tiên|cô Thủy Tiên|off
-Tối|cô Thủy Tiên|cô Thủy Tiên|off|cô Thủy Tiên|off|off
+Chiều|cô Thủy Tiên|cô Thủy Tiên|off|cô Thủy Tiên|off|off
 Lớp sáng:7g15 đến 8g15
 Lớp chiều:17g45 đến 18g45		
 
