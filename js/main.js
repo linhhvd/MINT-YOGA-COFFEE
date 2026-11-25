@@ -1357,10 +1357,6 @@ function openEventOverlays(items) {
   refreshViewportUi();
   window.requestAnimationFrame(() => {
     reindexEventCascade();
-    const topClose = state.stack.querySelector(
-      ".event-overlay__panel:last-child .event-overlay__close"
-    );
-    if (topClose) topClose.focus();
   });
 }
 

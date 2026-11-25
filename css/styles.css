@@ -1713,9 +1713,9 @@ body.is-event-open {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
 
+.event-overlay__close:focus,
 .event-overlay__close:focus-visible {
-  outline: 2px solid var(--event-accent, #f0c27a);
-  outline-offset: 2px;
+  outline: none;
 }
 
 .event-overlay__kicker {
