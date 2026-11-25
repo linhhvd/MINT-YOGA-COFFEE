@@ -3165,6 +3165,11 @@ body.is-admin-overlay-open {
   color: var(--teal);
 }
 
+.activity-admin-busy__tick {
+  color: var(--teal);
+  font-weight: 700;
+}
+
 .activity-admin-busy__steps li.is-active {
   color: var(--ink);
   font-weight: 600;
