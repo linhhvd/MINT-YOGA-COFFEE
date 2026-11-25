@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Busy Hoàn thành: đếm ngược (3s); F5 cuộn lại section (chống rail nở)
+
 - [x] Busy admin xong: chờ 3s → đóng popup + F5 + cuộn đúng section
 
 - [x] Fix lịch trống sau admin lưu: nhận diện hàng ca khi ô = Nghỉ / cô…
