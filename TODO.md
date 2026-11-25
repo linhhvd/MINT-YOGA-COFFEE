@@ -19,6 +19,7 @@
 - [x] Lịch học: đổi ca «Tối» → «Chiều» (CSV + `prompt min bot.txt`; data cũ «Tối» tự map) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7; commit `f1d2d2d` 11:03)_
 - [x] Push `coder/schedule-popup-simplify` + mở PR vào `main` (cần `gh auth login` trên box hoặc `git am` patch rồi push) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_ — đã push + mở PR _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:28, GMT+7)_
 - [ ] Test thật trên Pages: popup lịch (hẹp/TB/rộng), Lưu → commit → trang hiện giá trị mới _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
+- [x] Popup Quản lý lịch: ô ngày rộng cố định như hẹp; TB/rộng auto-fill thêm cột (không 1/2/3 cố định)
 - [ ] Chưa test: trang public đọc CSV cũ còn «Tối» hiện «Chiều» (`scheduleClassLabel` trong `js/main.js` — cùng regex với admin đã test) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
 - [x] Mint Bot: chuyển Apps Script → Cloudflare Worker `/bot` (cùng Worker OAuth)
 - [ ] Máy bạn: `wrangler secret put GEMINI_API_KEY_1/2` + `wrangler deploy` Worker; tắt Apps Script cũ khi bot ổn
