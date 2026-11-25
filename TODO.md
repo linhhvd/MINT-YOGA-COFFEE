@@ -14,7 +14,7 @@
 - [x] Admin: Quản lý lịch học + chuyển CSV vào `data/lịch học/`
 - [x] Admin lịch học: format cố định — chỉ sửa ô từng ngày (Sáng/Chiều) + giờ Lớp sáng/Lớp chiều; Lưu khi dirty; Hủy/X bỏ thay đổi không hỏi (branch `coder/schedule-popup-simplify`, chưa push — box chưa login GitHub; patch `/workspace/cod1-schedule-popup.patch` trên box Grok Bot) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7; commit `00b4afc` 10:57)_
 - [x] Lịch học: đổi ca «Tối» → «Chiều» (CSV + `prompt min bot.txt`; data cũ «Tối» tự map) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7; commit `f1d2d2d` 11:03)_
-- [ ] Push `coder/schedule-popup-simplify` + mở PR vào `main` (cần `gh auth login` trên box hoặc `git am` patch rồi push) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
+- [x] Push `coder/schedule-popup-simplify` + mở PR vào `main` (cần `gh auth login` trên box hoặc `git am` patch rồi push) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_ — đã push + mở PR _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:28, GMT+7)_
 - [ ] Test thật trên Pages: popup lịch (hẹp/TB/rộng), Lưu → commit → trang hiện giá trị mới _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
 - [ ] Chưa test: trang public đọc CSV cũ còn «Tối» hiện «Chiều» (`scheduleClassLabel` trong `js/main.js` — cùng regex với admin đã test) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
 - [x] Mint Bot: chuyển Apps Script → Cloudflare Worker `/bot` (cùng Worker OAuth)
