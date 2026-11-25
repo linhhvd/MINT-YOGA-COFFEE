@@ -7,7 +7,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
 - **Backend mỏng:** một Cloudflare Worker `mint-oauth-exchange` — `POST /exchange` (OAuth admin) + `GET /bot` (Mint Bot → Gemini; secret `GEMINI_API_KEY_1/2`). Không dùng Google Apps Script nữa (`bot/Code.gs` chỉ tham chiếu).
-- **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker `/exchange`. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) **Quản lý ảnh**; (2) **Quản lý thông báo**; (3) **Quản lý lịch học**. Chi tiết overlay như trước. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
+- **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker `/exchange`. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) **Quản lý ảnh**; (2) **Quản lý thông báo**; (3) **Quản lý lịch học** (format lịch cố định: chỉ sửa ô từng ngày theo ca + giờ Lớp sáng / Lớp chiều; **Lưu** chỉ bật khi có thay đổi, **Hủy** đóng bỏ thay đổi). Chi tiết overlay như trước. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
 
 ## Chạy / xem
 
