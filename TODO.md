@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Admin thông báo: nhãn Popup; bỏ ô Không popup; ẩn hết hạn khi chưa chọn màu
+
 - [x] Popup tin: lần đầu session; form màu+Không thời hạn; tick trong swatch
 
 - [x] Admin thông báo: Sửa cam nhạt; bỏ Sửa card; form màu/ngày hết hạn
