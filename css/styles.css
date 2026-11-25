@@ -2634,20 +2634,24 @@ body.is-event-open {
   white-space: nowrap;
 }
 
-/* Ghi đè `.news-admin-form__field input { width:100% }` — tránh ô checkbox phình/dính. */
-.letter-admin-form__kinds .letter-admin-form__kind input[type="checkbox"] {
+/*
+ * Ghi đè mạnh `.news-admin-form__field input { width:100%; padding; border… }`
+ * (rule đó đứng sau trong file — cần specificity + !important kích thước).
+ */
+.news-admin-form.letter-admin-form .letter-admin-form__kinds .letter-admin-form__kind input[type="checkbox"] {
   box-sizing: border-box;
-  width: 1.5rem;
-  height: 1.5rem;
-  max-width: 1.5rem;
+  width: 1.5rem !important;
+  height: 1.5rem !important;
+  max-width: 1.5rem !important;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 0 !important;
+  border: 0 !important;
   border-radius: 0.25rem;
-  background: transparent;
+  background: transparent !important;
   accent-color: var(--teal);
   flex-shrink: 0;
   appearance: auto;
+  -webkit-appearance: checkbox;
 }
 
 /* Hẹp ≤390: 1 cột, hai hàng. (390.98 bắt subpixel DevTools; 391+ = TB vẫn hàng.) */

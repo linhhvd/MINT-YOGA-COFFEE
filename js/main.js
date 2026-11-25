@@ -867,7 +867,6 @@ async function loadSchedule() {
 loadSchedule();
 loadNewsFromList(NEWS_SECTION);
 loadEssaysFromList(ESSAY_SECTION);
-loadIntroSection();
 
 const INTRO_DIR = "data/giới thiệu";
 const INTRO_FILES = {
@@ -906,6 +905,14 @@ function paintIntroMissing(root) {
   root.append(p);
 }
 
+function introPublicUrl(path) {
+  return String(path || "")
+    .split("/")
+    .filter(Boolean)
+    .map((p) => encodeURIComponent(p))
+    .join("/");
+}
+
 /** Section giới thiệu: `_active.txt` chọn file + nhãn menu. */
 async function loadIntroSection() {
   const root = document.querySelector("[data-letter-root]");
@@ -913,7 +920,7 @@ async function loadIntroSection() {
   let kind = "about";
   try {
     const activeRes = await fetch(
-      `${encodeURI(`${INTRO_DIR}/_active.txt`)}?t=${Date.now()}`
+      `${introPublicUrl(`${INTRO_DIR}/_active.txt`)}?t=${Date.now()}`
     );
     if (activeRes.ok) kind = normalizeIntroKind(await activeRes.text());
   } catch (error) {
@@ -922,7 +929,9 @@ async function loadIntroSection() {
   setIntroNavLabel(kind);
   if (!root) return;
   try {
-    const res = await fetch(`${encodeURI(INTRO_FILES[kind])}?t=${Date.now()}`);
+    const res = await fetch(
+      `${introPublicUrl(INTRO_FILES[kind])}?t=${Date.now()}`
+    );
     if (!res.ok) {
       paintIntroMissing(root);
       return;
@@ -968,6 +977,8 @@ async function loadIntroSection() {
     paintIntroMissing(root);
   }
 }
+
+loadIntroSection();
 
 function parseTxtCard(text) {
   const normalized = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
