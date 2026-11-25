@@ -1,6 +1,6 @@
 (() => {
   const ACTIVITY_DIR = "data/ảnh hoạt động";
-  const NEWS_JSON_PATH = "data/thông báo.json";
+  const NEWS_JSON_PATH = "data/thông báo/thông báo.json";
   const LETTER_DIR = "data/giới thiệu";
   const LETTER_FILES = {
     intro: `${LETTER_DIR}/giới thiệu.txt`,

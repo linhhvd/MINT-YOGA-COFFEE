@@ -1,6 +1,6 @@
-Hướng dẫn gõ Markdown (file mẫu — không cần đưa vào data/thông báo.json)
+Hướng dẫn gõ Markdown (file mẫu — không cần đưa vào data/thông báo/thông báo.json)
 
-Title / ngày / hết hạn / màu lấy từ data/thông báo.json. Trường body trong JSON là nội dung Markdown.
+Title / ngày / hết hạn / màu lấy từ data/thông báo/thông báo.json. Trường body trong JSON là nội dung Markdown.
 
 --- Đậm / nghiêng ---
 **chữ đậm**
