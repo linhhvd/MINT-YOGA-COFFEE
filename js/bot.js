@@ -20,6 +20,12 @@ function foldText(value) {
     .replace(/đ/g, "d");
 }
 
+/** Luôn đưa đáy ô chat vào tầm nhìn (câu hỏi / … đang suy nghĩ / trả lời). */
+function scrollBotLogToEnd() {
+  if (!botLog) return;
+  botLog.scrollTop = botLog.scrollHeight;
+}
+
 function addMessage(text, role) {
   if (!botLog) return;
   const item = document.createElement("p");
@@ -38,7 +44,8 @@ function addMessage(text, role) {
   });
   botLog.append(item);
   const firstOnly = botLog.children.length === 1 && botLog.scrollHeight > botLog.clientHeight;
-  botLog.scrollTop = firstOnly ? 0 : botLog.scrollHeight;
+  if (firstOnly) botLog.scrollTop = 0;
+  else scrollBotLogToEnd();
 }
 
 async function loadTextFile(path) {
