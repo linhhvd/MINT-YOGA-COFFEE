@@ -2956,12 +2956,12 @@ body.is-admin-overlay-open {
 
 /*
  * Format lịch cố định: mỗi ngày 1 thẻ (ô theo ca), giờ Lớp sáng / Lớp chiều.
- * Cột ngày bề rộng cố định ≈ nội dung hẹp (390px − pad body 1ch×2); trừ 0.15rem
- * để 2 cột + gap vừa từ ~768px. auto-fill: TB/rộng tăng số cột theo ngang
- * (không media-query cố định 1/2/3; không kéo giãn ô khi thừa chỗ).
+ * Cột ngày bề rộng cố định ≈ nội dung hẹp (390px − pad body 1ch×2) − 5ch;
+ * trừ thêm 0.15rem để 2 cột + gap vừa từ ~768px. auto-fill: TB/rộng tăng số
+ * cột theo ngang (không media-query cố định 1/2/3; không kéo giãn ô khi thừa chỗ).
  */
 .schedule-admin-days {
-  --schedule-day-col: calc(390px - 2ch - 0.15rem);
+  --schedule-day-col: calc(390px - 7ch - 0.15rem);
   display: grid;
   grid-template-columns: repeat(auto-fill, min(100%, var(--schedule-day-col)));
   gap: 0.75rem;
