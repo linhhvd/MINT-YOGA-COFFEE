@@ -1,6 +1,7 @@
 (() => {
   const ACTIVITY_DIR = "data/ảnh hoạt động";
   const NEWS_JSON_PATH = "data/thông báo.json";
+  const LETTER_JSON_PATH = "data/thông điệp.json";
   const SCHEDULE_CSV_PATH = "data/lịch học/lịch học.csv";
   const SCHEDULE_DEFAULT_HEADERS = [
     "Thứ hai",
@@ -37,11 +38,26 @@
   ];
   const NEWS_BUSY_STEPS = BUSY_STEPS;
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
+  const LETTER_BUSY_STEPS = BUSY_STEPS;
+
+  const DEFAULT_LETTER = {
+    hello: "Chào bạn,",
+    paragraphs: [
+      "Mint được cô Thủy Tiên tạo dựng vào cuối năm 2020, từ mong muốn giản dị: mang Yoga đến gần hơn với mọi người, giúp mỗi người chăm sóc sức khỏe và tìm lại sự cân bằng trong cuộc sống.",
+      "Trải qua những gián đoạn và khó khăn do đại dịch COVID-19, Mint vẫn được cô quyết tâm gìn giữ và tiếp tục hành trình lan tỏa những giá trị tốt đẹp của Yoga.",
+      "Ở Mint, Yoga không cầu kỳ, không hoa mỹ, mà giản dị và hiệu quả. Cô luôn lắng nghe, tìm hiểu thể trạng từng học viên để đưa ra bài tập phù hợp nhất với mỗi người.",
+      "Chậm mà chắc, nhẹ mà sâu. Kiên trì từng ngày, bạn sẽ cảm nhận những thay đổi tích cực từ bên trong chính mình.",
+      "Chúc bạn thêm sức khỏe, mãi tươi trẻ cùng Mint Yoga & Coffee.",
+    ],
+    regards: "Thân mến,",
+    sign: "Cô Thủy Tiên",
+  };
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   let manageOpen = false;
   let newsManageOpen = false;
   let scheduleManageOpen = false;
+  let letterManageOpen = false;
   let busy = false;
   /** @type {Set<string>} keys `${year}/${name}` */
   let selected = new Set();
@@ -57,6 +73,9 @@
   let scheduleData = null;
   /** Snapshot giá trị form lúc tải/lưu — Lưu chỉ bật khi khác (dirty). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
   let scheduleBaseline = "";
+  /** @type {{hello:string, paragraphs:string[], regards:string, sign:string}|null} */
+  let letterData = null;
+  let letterBaseline = "";
   let activeBusySteps = BUSY_STEPS;
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
@@ -169,9 +188,11 @@
     if (newsOverlay) newsOverlay.setAttribute("aria-busy", busy ? "true" : "false");
     const scheduleOverlay = document.querySelector("[data-schedule-admin-overlay]");
     if (scheduleOverlay) scheduleOverlay.setAttribute("aria-busy", busy ? "true" : "false");
+    const letterOverlay = document.querySelector("[data-letter-admin-overlay]");
+    if (letterOverlay) letterOverlay.setAttribute("aria-busy", busy ? "true" : "false");
     document
       .querySelectorAll(
-        "[data-admin-close], [data-news-admin-close], [data-schedule-admin-close]"
+        "[data-admin-close], [data-news-admin-close], [data-schedule-admin-close], [data-letter-admin-close]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -181,7 +202,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-letter-admin-save], [data-letter-admin-cancel]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -197,9 +218,15 @@
       .forEach((el) => {
         el.disabled = busy;
       });
+    document
+      .querySelectorAll("[data-letter-admin-form] input, [data-letter-admin-form] textarea")
+      .forEach((el) => {
+        el.disabled = busy;
+      });
     if (!busy) hideBusyModal();
     updateNewsListActions();
     updateScheduleSaveState();
+    updateLetterSaveState();
   }
 
   /** Origin site trên Pages (project site). */
@@ -368,7 +395,7 @@
   }
 
   function anyAdminOverlayOpen() {
-    return manageOpen || newsManageOpen || scheduleManageOpen;
+    return manageOpen || newsManageOpen || scheduleManageOpen || letterManageOpen;
   }
 
   function updateChrome(session) {
@@ -450,6 +477,27 @@
         }
       }
     }
+    const letterBar = document.querySelector("[data-letter-admin-bar]");
+    if (letterBar) {
+      letterBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
+      const letterBtn = letterBar.querySelector("[data-letter-admin-manage]");
+      const letterWho = letterBar.querySelector("[data-letter-admin-who]");
+      if (letterBtn) {
+        letterBtn.hidden = !canWrite || anyAdminOverlayOpen();
+        letterBtn.disabled = !canWrite || busy;
+      }
+      if (letterWho) {
+        if (loggedIn && !anyAdminOverlayOpen()) {
+          letterWho.hidden = false;
+          letterWho.textContent = canWrite
+            ? `Admin · ${session.login || "GitHub"}`
+            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+        } else {
+          letterWho.hidden = true;
+          letterWho.textContent = "";
+        }
+      }
+    }
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
       overlay.hidden = !(canWrite && manageOpen);
@@ -474,6 +522,17 @@
       );
       if (scheduleOverlayWho) {
         scheduleOverlayWho.textContent =
+          session && session.login ? `Admin · ${session.login}` : "";
+      }
+    }
+    const letterOverlay = document.querySelector("[data-letter-admin-overlay]");
+    if (letterOverlay) {
+      letterOverlay.hidden = !(canWrite && letterManageOpen);
+      const letterOverlayWho = letterOverlay.querySelector(
+        "[data-letter-admin-overlay-who]"
+      );
+      if (letterOverlayWho) {
+        letterOverlayWho.textContent =
           session && session.login ? `Admin · ${session.login}` : "";
       }
     }
@@ -1037,6 +1096,12 @@
       scheduleOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
       scheduleOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
     }
+    const letterOverlay = document.querySelector("[data-letter-admin-overlay]");
+    if (letterOverlay && !letterOverlay.hidden) {
+      clearAdminShellInline(letterOverlay);
+      letterOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
+      letterOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+    }
     const busyEl = document.querySelector("[data-admin-busy]");
     if (busyEl && !busyEl.hidden) {
       clearAdminShellInline(busyEl);
@@ -1068,6 +1133,14 @@
     if (overlay) overlay.hidden = true;
   }
 
+  function softCloseLetterOverlay() {
+    letterManageOpen = false;
+    letterData = null;
+    letterBaseline = "";
+    const overlay = document.querySelector("[data-letter-admin-overlay]");
+    if (overlay) overlay.hidden = true;
+  }
+
   function lockAdminPageScroll() {
     if (adminScrollLocked) return;
     adminReturnScroll = window.scrollY || 0;
@@ -1090,6 +1163,7 @@
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     softCloseNewsOverlay();
     softCloseScheduleOverlay();
+    softCloseLetterOverlay();
     manageOpen = true;
     selected = new Set();
     activeBusySteps = BUSY_STEPS;
@@ -1112,10 +1186,13 @@
     manageOpen = false;
     newsManageOpen = false;
     scheduleManageOpen = false;
+    letterManageOpen = false;
     selected = new Set();
     newsSelected = new Set();
     newsEditIndex = null;
     scheduleData = null;
+    letterData = null;
+    letterBaseline = "";
     /* Không unlock/scroll trước unload — tránh lệch restoration về chỗ mở overlay. */
     try {
       sessionStorage.setItem(AFTER_RELOAD_KEY, sectionId);
@@ -1927,6 +2004,7 @@
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     softClosePhotosOverlay();
     softCloseScheduleOverlay();
+    softCloseLetterOverlay();
     newsManageOpen = true;
     newsSelected = new Set();
     newsEditIndex = null;
@@ -2314,6 +2392,7 @@
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     softClosePhotosOverlay();
     softCloseNewsOverlay();
+    softCloseLetterOverlay();
     scheduleManageOpen = true;
     scheduleData = null;
     activeBusySteps = SCHEDULE_BUSY_STEPS;
@@ -2351,6 +2430,233 @@
     if (saveBtn) bindActivate(saveBtn, () => saveScheduleEditor());
     /* Hủy = đóng popup, bỏ thay đổi chưa lưu (cùng đường với nút X). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
     if (cancelBtn) bindActivate(cancelBtn, () => closeScheduleManageToMain());
+  }
+
+  function letterPublicUrl() {
+    return pathPublicUrl(LETTER_JSON_PATH);
+  }
+
+  function normalizeLetterData(raw) {
+    const src = raw && typeof raw === "object" ? raw : {};
+    const paragraphs = Array.isArray(src.paragraphs)
+      ? src.paragraphs.map((p) => String(p || "").trim()).filter(Boolean)
+      : [];
+    return {
+      hello: String(src.hello || "").trim() || DEFAULT_LETTER.hello,
+      paragraphs: paragraphs.length ? paragraphs : [...DEFAULT_LETTER.paragraphs],
+      regards: String(src.regards || "").trim() || DEFAULT_LETTER.regards,
+      sign: String(src.sign || "").trim() || DEFAULT_LETTER.sign,
+    };
+  }
+
+  function letterFormSnapshot() {
+    const form = document.querySelector("[data-letter-admin-form]");
+    if (!form) return "";
+    return JSON.stringify({
+      hello: String(form.hello.value || "").trim(),
+      body: String(form.body.value || "").replace(/\r\n/g, "\n").trim(),
+      regards: String(form.regards.value || "").trim(),
+      sign: String(form.sign.value || "").trim(),
+    });
+  }
+
+  function updateLetterSaveState() {
+    const saveBtn = document.querySelector("[data-letter-admin-save]");
+    if (!saveBtn) return;
+    const form = document.querySelector("[data-letter-admin-form]");
+    const dirty = Boolean(form && letterData && letterFormSnapshot() !== letterBaseline);
+    saveBtn.disabled = busy || !dirty;
+    saveBtn.classList.toggle("is-empty", !dirty);
+  }
+
+  function readLetterForm() {
+    const form = document.querySelector("[data-letter-admin-form]");
+    if (!form) return null;
+    const hello = String(form.hello.value || "").trim();
+    const bodyRaw = String(form.body.value || "").replace(/\r\n/g, "\n").trim();
+    const regards = String(form.regards.value || "").trim();
+    const sign = String(form.sign.value || "").trim();
+    const paragraphs = bodyRaw
+      .split(/\n\s*\n/)
+      .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
+      .filter(Boolean);
+    if (!hello) {
+      setStatus("Cần lời chào.", true);
+      form.hello.focus();
+      return null;
+    }
+    if (!paragraphs.length) {
+      setStatus("Cần nội dung thư (cách đoạn bằng dòng trống).", true);
+      form.body.focus();
+      return null;
+    }
+    if (!regards) {
+      setStatus("Cần dòng kết thư.", true);
+      form.regards.focus();
+      return null;
+    }
+    if (!sign) {
+      setStatus("Cần chữ ký.", true);
+      form.sign.focus();
+      return null;
+    }
+    return { hello, paragraphs, regards, sign };
+  }
+
+  async function loadLetterData(token) {
+    const file = await getFileIfExists(token, LETTER_JSON_PATH);
+    if (!file) {
+      letterData = normalizeLetterData(DEFAULT_LETTER);
+      return;
+    }
+    try {
+      letterData = normalizeLetterData(JSON.parse(decodeContent(file)));
+    } catch (error) {
+      throw new Error("Không đọc được thông điệp.json");
+    }
+  }
+
+  function renderLetterEditor() {
+    const body = document.querySelector("[data-letter-admin-body]");
+    if (!body || !letterData) return;
+    body.replaceChildren();
+    const form = document.createElement("form");
+    form.className = "news-admin-form";
+    form.setAttribute("data-letter-admin-form", "1");
+    form.innerHTML = `
+      <label class="news-admin-form__field">
+        <span>Lời chào</span>
+        <input type="text" name="hello" required maxlength="120" autocomplete="off">
+      </label>
+      <label class="news-admin-form__field">
+        <span>Nội dung (mỗi đoạn cách bằng dòng trống)</span>
+        <textarea name="body" rows="14" maxlength="20000" spellcheck="true"></textarea>
+      </label>
+      <label class="news-admin-form__field">
+        <span>Kết thư</span>
+        <input type="text" name="regards" required maxlength="120" autocomplete="off">
+      </label>
+      <label class="news-admin-form__field">
+        <span>Chữ ký</span>
+        <input type="text" name="sign" required maxlength="120" autocomplete="off">
+      </label>
+    `;
+    form.hello.value = letterData.hello || "";
+    form.body.value = (letterData.paragraphs || []).join("\n\n");
+    form.regards.value = letterData.regards || "";
+    form.sign.value = letterData.sign || "";
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveLetterEditor();
+    });
+    form.addEventListener("input", () => updateLetterSaveState());
+    body.append(form);
+    letterBaseline = letterFormSnapshot();
+    updateLetterSaveState();
+  }
+
+  async function persistLetterData(token, message) {
+    activeBusySteps = LETTER_BUSY_STEPS;
+    setBusy(true);
+    setBusyProgress(0, "Chuẩn bị…");
+    let prevText = "";
+    try {
+      const prevRes = await fetch(`${letterPublicUrl()}?t=${Date.now()}`, {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (prevRes.ok) prevText = await prevRes.text();
+    } catch (error) {
+      /* local / chưa có */
+    }
+    try {
+      const jsonText = `${JSON.stringify(letterData, null, 2)}\n`;
+      setBusyProgress(1);
+      setStatus("Đang commit thông điệp…");
+      await commitFiles(
+        token,
+        [{ path: LETTER_JSON_PATH, contentBase64: utf8ToBase64(jsonText) }],
+        message
+      );
+      const pagesOk = await waitPagesTextChanged(prevText, "Đã commit.");
+      if (!pagesOk) {
+        setBusy(false);
+        return false;
+      }
+      await finishBusyAndReload("gioi-thieu");
+      return true;
+    } catch (error) {
+      const msg = String((error && error.message) || "Lưu thất bại.");
+      setStatus(
+        /fast.?forward/i.test(msg)
+          ? "GitHub bận cập nhật nhánh — thử lại lần nữa."
+          : msg,
+        true
+      );
+      setBusy(false);
+      return false;
+    }
+  }
+
+  async function saveLetterEditor() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (letterFormSnapshot() === letterBaseline) return;
+    const next = readLetterForm();
+    if (!next) return;
+    letterData = next;
+    const ok = await persistLetterData(session.accessToken, "Admin: cập nhật thông điệp");
+    if (ok) {
+      setStatus("Đã lưu thông điệp.");
+      renderLetterEditor();
+    } else {
+      await loadLetterData(session.accessToken).catch(() => {});
+      renderLetterEditor();
+    }
+  }
+
+  async function openLetterManage() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    softClosePhotosOverlay();
+    softCloseNewsOverlay();
+    softCloseScheduleOverlay();
+    letterManageOpen = true;
+    activeBusySteps = LETTER_BUSY_STEPS;
+    updateChrome(session);
+    lockAdminPageScroll();
+    placeAdminShell();
+    setStatus("");
+    const body = document.querySelector("[data-letter-admin-body]");
+    if (body) {
+      body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải thông điệp…</p>`;
+    }
+    try {
+      await loadLetterData(session.accessToken);
+      renderLetterEditor();
+    } catch (error) {
+      if (body) {
+        body.innerHTML = `<p class="activity-admin-overlay__muted is-error">${
+          error.message || "Không tải được thông điệp."
+        }</p>`;
+      }
+      setStatus(error.message || "Không mở được quản lý thông điệp.", true);
+    }
+  }
+
+  function closeLetterManageToMain() {
+    if (busy) return;
+    reloadAdminToSection("gioi-thieu");
+  }
+
+  function bindLetterOverlay() {
+    const closeBtn = document.querySelector("[data-letter-admin-close]");
+    const saveBtn = document.querySelector("[data-letter-admin-save]");
+    const cancelBtn = document.querySelector("[data-letter-admin-cancel]");
+    if (closeBtn) bindActivate(closeBtn, () => closeLetterManageToMain());
+    if (saveBtn) bindActivate(saveBtn, () => saveLetterEditor());
+    if (cancelBtn) bindActivate(cancelBtn, () => closeLetterManageToMain());
   }
 
   function ensureShell() {
@@ -2433,6 +2739,30 @@
       `;
       document.documentElement.append(overlay);
     }
+    if (!document.querySelector("[data-letter-admin-overlay]")) {
+      const overlay = document.createElement("div");
+      overlay.className = "activity-admin-overlay letter-admin-overlay";
+      overlay.hidden = true;
+      overlay.setAttribute("data-letter-admin-overlay", "1");
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", "Quản lý thông điệp");
+      overlay.innerHTML = `
+        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý thông điệp" data-letter-admin-close></button>
+        <div class="activity-admin-overlay__chrome">
+          <div class="activity-admin-overlay__titles">
+            <h2 class="activity-admin-overlay__title">Quản lý thông điệp</h2>
+            <p class="activity-admin-overlay__who" data-letter-admin-overlay-who></p>
+          </div>
+        </div>
+        <div class="activity-admin-overlay__body" data-letter-admin-body></div>
+        <div class="activity-admin-overlay__foot" data-letter-admin-foot>
+          <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-letter-admin-cancel>Hủy</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--primary is-empty" data-letter-admin-save disabled>Lưu</button>
+        </div>
+      `;
+      document.documentElement.append(overlay);
+    }
     if (!document.querySelector("[data-admin-busy]")) {
       const busyEl = document.createElement("div");
       busyEl.className = "activity-admin-busy";
@@ -2500,6 +2830,23 @@
       );
     }
 
+    const letterMount = document.querySelector("#letter-admin");
+    if (letterMount) {
+      letterMount.innerHTML = `
+      <div class="activity-admin letter-admin" data-letter-admin-bar data-state="guest">
+        <p class="activity-admin__who" data-letter-admin-who hidden></p>
+        <div class="activity-admin__actions">
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-letter-admin-manage hidden>Quản lý thông điệp</button>
+        </div>
+        <p class="activity-admin__status" data-admin-status hidden></p>
+      </div>
+    `;
+      bindActivate(
+        letterMount.querySelector("[data-letter-admin-manage]"),
+        openLetterManage
+      );
+    }
+
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
       bindActivate(
         el,
@@ -2515,6 +2862,7 @@
     bindOverlay();
     bindNewsOverlay();
     bindScheduleOverlay();
+    bindLetterOverlay();
 
     let session = readSession();
     if (session) {

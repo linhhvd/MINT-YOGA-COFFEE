@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Admin: Quản lý thông điệp (nút + overlay sửa thư cô → `data/thông điệp.json`)
+
 - [x] Popup tin load trang: tối đa 3 còn hạn mới nhất
 
 - [x] Thông báo: còn hạn giữ màu (kể cả tin cũ); hết hạn = màu gốc mờ + chữ xám; bỏ xám tin 4+
