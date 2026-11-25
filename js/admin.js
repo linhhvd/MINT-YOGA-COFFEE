@@ -1822,8 +1822,11 @@
     return s;
   }
 
-  function isScheduleClassCells(cells) {
-    return cells.some((cell) => /^off$/i.test(cell) || /\bms\./i.test(cell));
+  /** Cùng quy luật trang: hàng ca theo nhãn cố định; giá trị ô tự do. */
+  function isScheduleClassCells(label) {
+    const name = String(label || "").trim();
+    if (/^lớp\s*(sáng|chiều|tối)$/i.test(name)) return false;
+    return /^(sáng|chiều|tối)$/i.test(name);
   }
 
   function emptyScheduleData() {
@@ -1865,7 +1868,7 @@
       const label = String(line[0] || "").trim();
       if (!label) return;
       const cells = headers.map((_, index) => String(line[index + 1] || "").trim());
-      if (isScheduleClassCells(cells)) {
+      if (isScheduleClassCells(label)) {
         classes.push({ label: normalizeScheduleClassLabel(label), cells });
         return;
       }

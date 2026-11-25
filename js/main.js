@@ -744,8 +744,14 @@ function applyToday(cell, days) {
   if (badge) badge.hidden = false;
 }
 
-function isScheduleClassRow(cells) {
-  return cells.some((cell) => /^off$/i.test(cell) || /\bms\./i.test(cell));
+/**
+ * Format lịch cố định: hàng ca = nhãn Sáng/Chiều/Tối; ghi chú giờ = Lớp sáng/chiều.
+ * Giá trị ô tự do — không đoán theo nội dung ô (off/Ms./Nghỉ/…).
+ */
+function isScheduleClassRow(label) {
+  const name = String(label || "").trim();
+  if (/^lớp\s*(sáng|chiều|tối)$/i.test(name)) return false;
+  return /^(sáng|chiều|tối)$/i.test(name);
 }
 
 /** Ca cũ «Tối» → «Chiều» (đồng bộ với Lớp chiều). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:03, GMT+7. */
@@ -777,7 +783,7 @@ function renderSchedule(rows) {
     const label = (line[0] || "").trim();
     const cells = headers.map((_, index) => (line[index + 1] || "").trim());
     if (!label) return;
-    if (!isScheduleClassRow(cells)) {
+    if (!isScheduleClassRow(label)) {
       noteLines.push(...scheduleNoteLines(label, cells));
       return;
     }
