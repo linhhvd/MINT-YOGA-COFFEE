@@ -11,7 +11,7 @@ alwaysApply: true
 
 1. Viền trang đỏ **2px** (`html.is-admin-session`)
 2. Nút **Quản lý ảnh** → mở popup gallery admin
-3. Nút **Quản lý thông báo** → mở popup CRUD `data/thông báo.json`
+3. Nút **Quản lý thông báo** → mở popup CRUD `data/thông báo/thông báo.json`
 4. Nút **Quản lý lịch học** → mở popup sửa `data/lịch học/lịch học.csv` (format cố định: chỉ ô ngày theo ca + giờ Lớp sáng/Lớp chiều; chi tiết `PROJECT.md`) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
 5. Nút **Quản lý thông điệp** → popup sửa `data/giới thiệu/giới thiệu.txt` + `thông điệp.txt` (section Về chúng tôi; bar ngoài ô thư)
 

@@ -37,7 +37,8 @@
 - [x] Menu: hẹp+TB mở = 2 cột; rộng = 1 hàng chữ (sửa lại sau #267)
 - [x] Nguyên tắc: đóng popup → về đúng section; admin reload dùng scrollPageToSection
 - [x] Login/Logout đỏ mờ + Logout (user); biến --rose / --rose-muted (#257)
-- [x] Thông báo: một file `data/thông báo.json` (giữ UI) (#260)
+- [x] Thông báo: một file `data/thông báo/thông báo.json` (giữ UI) (#260)
+- [x] Chuyển `thông báo.json` vào thư mục `data/thông báo/`
 - [x] Admin: Quản lý thông báo (nút + overlay CRUD JSON) (#261)
 - [x] Admin thông báo: nút Sửa (hàng + chân khi chọn 1) + form sửa
 - [x] Admin: Quản lý lịch học + chuyển CSV vào `data/lịch học/`

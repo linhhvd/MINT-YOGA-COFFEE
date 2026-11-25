@@ -630,7 +630,7 @@ function syncEssayBandHeight(root) {
 
 const NEWS_SECTION = {
   /** JSON `{ nextId, items }` hoặc mảng cũ. Mỗi tin: id, title, date, expires, body; color? (G|P|O = sự kiện; không = kem). */
-  file: "data/thông báo.json",
+  file: "data/thông báo/thông báo.json",
   rootSelector: "#news-root",
   statusId: "thong-bao-status",
   emptyText: "Chưa có thông báo.",
@@ -1520,7 +1520,7 @@ async function loadEssaysFromList(section) {
 async function loadNewsFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
   try {
-    const file = section.file || "data/thông báo.json";
+    const file = section.file || "data/thông báo/thông báo.json";
     const listRes = await fetch(`${encodeURI(file)}?t=${Date.now()}`);
     if (!listRes.ok) throw new Error(String(listRes.status));
     const raw = await listRes.json();
