@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Busy admin xong: chờ 3s → đóng popup + F5 + cuộn đúng section
+
 - [x] Fix lịch trống sau admin lưu: nhận diện hàng ca khi ô = Nghỉ / cô…
 - [x] Lịch: nhận diện hàng ca theo nhãn cố định; ô giá trị tự do
 
