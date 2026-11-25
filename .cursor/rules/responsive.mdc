@@ -11,7 +11,7 @@ UI có **ba** case theo bề ngang viewport. Mốc: **iPhone thường** (dọc)
 - **Trung bình**: **391px–1023px**
 - **Rộng**: ≥ **1024px**
 
-**Header / footer:** logo, slogan, kích thước giống nhau trên cả 3 case. Menu khác: hẹp + trung bình = nút Menu; rộng = hàng chữ. Header trong suốt đầu trang và slogan dock giữ như hiện tại.
+**Header / footer:** logo, slogan, kích thước giống nhau trên cả 3 case. Menu khác: hẹp + trung bình = nút Menu (hẹp mở = 2 cột; TB mở = 1 cột); rộng = hàng chữ **2 cột** như hẹp (không nút Menu). Header trong suốt đầu trang và slogan dock giữ như hiện tại.
 
 Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh UI mà **không nói rõ** hẹp / trung bình / rộng, phải **hỏi lại** trước khi sửa.
 
