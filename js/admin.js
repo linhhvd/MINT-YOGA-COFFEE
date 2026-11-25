@@ -1949,7 +1949,7 @@
 
     const dayBlock = document.createElement("div");
     dayBlock.className = "schedule-admin-block";
-    dayBlock.innerHTML = `<h3 class="schedule-admin-block__title">Các ngày trong tuần</h3>`;
+    dayBlock.innerHTML = `<h3 class="schedule-admin-block__title">Lịch học và giáo viên</h3>`;
     const dayGrid = document.createElement("div");
     dayGrid.className = "schedule-admin-days";
     headers.forEach((header, col) => {
