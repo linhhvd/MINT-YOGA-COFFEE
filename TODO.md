@@ -119,6 +119,7 @@
 - [x] iPhone contact v3 (#127): CSS bg + footer tel — đã OK trên github.io
 - [x] iPhone: #126 bỏ JS location.href (merged)
 - [x] Markdown: `0 sample.txt` hướng dẫn ở bài viết + thông báo
+- [x] Chuyển `sample markdown.txt` từ `data/thông báo/` ra `data/`
 - [x] Markdown màu ngắn: {xanh}…{/xanh} (do|cam|tim|mo)
 - [x] Liên lạc hẹp: nút/gap/bot cùng cỡ TB+rộng
 - [x] Liên lạc: band thu thống nhất mọi màn (cao TB, nút 2 mép, bot giữa dọc)
