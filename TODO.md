@@ -12,7 +12,8 @@
 - [x] Admin: Quản lý thông báo (nút + overlay CRUD JSON) (#261)
 - [x] Admin thông báo: nút Sửa (hàng + chân khi chọn 1) + form sửa
 - [x] Admin: Quản lý lịch học + chuyển CSV vào `data/lịch học/`
-- [ ] Dán `bot/Code.gs` mới (URL lịch trong folder) + Deploy web app
+- [x] Mint Bot: chuyển Apps Script → Cloudflare Worker `/bot` (cùng Worker OAuth)
+- [ ] Máy bạn: `wrangler secret put GEMINI_API_KEY_1/2` + `wrangler deploy` Worker; tắt Apps Script cũ khi bot ổn
 - [ ] Admin overlay: pad ngang 1ch (trái/phải)
 - [x] Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn — tím đáy ngang hết (#240)
 - [x] Overlay ảnh: chẩn đoán tím = trừ safe 4 cạnh (kể cả đáy ngang)
@@ -139,12 +140,12 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 - [ ] Đặt **Callback URL** OAuth App = `https://linhhvd.github.io/MINT-YOGA-COFFEE/admin-oauth.html`
 - [x] Deploy Worker Cloudflare `mint-oauth-exchange` + biến/secret
 - [x] Điền `exchangeUrl` → `https://mint-oauth-exchange.linh-hvd.workers.dev/exchange`
+- [ ] `wrangler secret put GEMINI_API_KEY_1` + `GEMINI_API_KEY_2` rồi `wrangler deploy` (bật `/bot`)
 - [ ] Đồng ý giới hạn: chỉ ảnh (webp pipeline), chưa video upload qua admin
 
 ## Chưa quyết
 
-- Lịch đọc `data/lịch học/lịch học.csv`. Mint bot đọc `data/prompt min bot.txt` và CSV lịch. mintyogacoffee.com vẫn là Google Sites cho đến khi đổi DNS GoDaddy.
-- Mint bot đã đọc thêm cột Đối tượng học viên. Cần dán `bot/Code.gs` mới và Deploy lại. Thêm câu hỏi ở dưới dòng 12, không chèn lên trên.
+- Lịch đọc `data/lịch học/lịch học.csv`. Mint bot (Worker) đọc prompt + CSV từ Pages. mintyogacoffee.com vẫn là Google Sites cho đến khi đổi DNS GoDaddy.
 - Admin OAuth: callback exact URL + có cần allowlist username ngoài quyền repo không.
 
 ## Không đụng
