@@ -1,12 +1,15 @@
 /**
- * Đổi GitHub OAuth authorization code → access_token.
- * Client secret chỉ nằm trên Worker (wrangler secret), không vào Pages.
+ * Mint backend (Cloudflare Worker):
+ * - POST /exchange — GitHub OAuth code → access_token (admin)
+ * - GET  /bot      — Mint Bot → Gemini (key chỉ trên Worker)
  *
- * POST /exchange  JSON { code, redirect_uri }
- * OPTIONS /exchange — CORS preflight
+ * Secrets (wrangler secret put):
+ *   GITHUB_CLIENT_SECRET, GEMINI_API_KEY_1, GEMINI_API_KEY_2
  */
 
-function corsHeaders(origin, allowedRaw) {
+import { handleBotRequest } from "./bot.js";
+
+function corsHeaders(origin, allowedRaw, methods) {
   const allowed = String(allowedRaw || "")
     .split(",")
     .map((s) => s.trim())
@@ -15,7 +18,7 @@ function corsHeaders(origin, allowedRaw) {
     origin &&
     allowed.some((item) => origin === item || origin.startsWith(`${item}/`));
   const headers = {
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": methods || "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     Vary: "Origin",
   };
@@ -37,17 +40,52 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
-    const { ok: originOk, headers: cors } = corsHeaders(origin, env.ALLOWED_ORIGINS);
+    const path = url.pathname.replace(/\/$/, "") || "/";
 
-    if (request.method === "OPTIONS" && url.pathname === "/exchange") {
+    /* —— Mint Bot —— */
+    if (path === "/bot") {
+      const { ok: originOk, headers: cors } = corsHeaders(
+        origin,
+        env.ALLOWED_ORIGINS,
+        "GET, OPTIONS"
+      );
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: originOk ? 204 : 403, headers: cors });
+      }
+      if (request.method !== "GET") {
+        return json({ error: "method_not_allowed" }, 405, cors);
+      }
+      /* Không Origin (curl) vẫn trả lời; trình duyệt phải trong ALLOWED_ORIGINS. */
+      if (origin && !originOk) {
+        return json({ error: "origin_not_allowed" }, 403, cors);
+      }
+      const payload = await handleBotRequest(request, env);
+      return json(payload, 200, origin ? cors : undefined);
+    }
+
+    /* —— GitHub OAuth exchange —— */
+    const { ok: originOk, headers: cors } = corsHeaders(
+      origin,
+      env.ALLOWED_ORIGINS,
+      "POST, OPTIONS"
+    );
+
+    if (request.method === "OPTIONS" && path === "/exchange") {
       return new Response(null, { status: originOk ? 204 : 403, headers: cors });
     }
 
-    if (request.method === "GET" && url.pathname === "/") {
-      return json({ ok: true, service: "mint-github-oauth-exchange" }, 200);
+    if (request.method === "GET" && path === "/") {
+      return json(
+        {
+          ok: true,
+          service: "mint-oauth-exchange",
+          routes: ["/exchange", "/bot"],
+        },
+        200
+      );
     }
 
-    if (request.method !== "POST" || url.pathname !== "/exchange") {
+    if (request.method !== "POST" || path !== "/exchange") {
       return json({ error: "not_found" }, 404, cors);
     }
 

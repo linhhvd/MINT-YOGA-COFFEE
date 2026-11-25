@@ -6,7 +6,8 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
-- **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker đổi token. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) Nút **Quản lý ảnh** (đỏ) → overlay my-safe gallery: timeline năm, tick + **Xóa đã chọn**, **Thêm ảnh**; busy WebP→commit→poll Pages; **X** → F5 `#activity-rail`. (2) Nút **Quản lý thông báo** (đỏ, mục Thông báo) → overlay my-safe: list tin (mới→cũ) tick + **Sửa** (nút từng hàng hoặc chân khi chọn 1) + **Xóa đã chọn**, **Thêm tin**; form thêm/sửa (`title`, `date`, `expires?`, `color?` G|P|O, `body` Markdown) → commit `data/thông báo.json` → poll Pages đến khi JSON đổi; **X** → F5 `#thong-bao`. (3) Nút **Quản lý lịch học** (đỏ, mục Lịch) → overlay my-safe: sửa cột ngày / ca (Sáng·Tối…) / ghi chú giờ → commit `data/lịch học/lịch học.csv` → poll Pages; **X** → F5 `#lich-hoc`. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
+- **Backend mỏng:** một Cloudflare Worker `mint-oauth-exchange` — `POST /exchange` (OAuth admin) + `GET /bot` (Mint Bot → Gemini; secret `GEMINI_API_KEY_1/2`). Không dùng Google Apps Script nữa (`bot/Code.gs` chỉ tham chiếu).
+- **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker `/exchange`. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) **Quản lý ảnh**; (2) **Quản lý thông báo**; (3) **Quản lý lịch học**. Chi tiết overlay như trước. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
 
 ## Chạy / xem
 
@@ -22,10 +23,11 @@ Mở http://127.0.0.1:5500/
 - `index.html` — toàn bộ nội dung
 - `css/styles.css` — giao diện
 - `js/main.js` — menu, lịch đọc từ `data/lịch học/lịch học.csv`
-- `js/bot.js` — Mint bot. Lịch lấy từ `data/lịch học/lịch học.csv`. Prompt Gemini lấy từ `data/prompt min bot.txt` qua Apps Script.
+- `js/bot.js` — Mint bot UI; gọi Worker `GET /bot`. Lịch client đọc `data/lịch học/lịch học.csv`.
 - `data/lịch học/lịch học.csv` — bảng lịch học trên trang và cho Mint bot (admin sửa qua overlay)
-- `data/prompt min bot.txt` — prompt và thông tin phòng tập gửi cho Gemini
-- `bot/Code.gs` — Apps Script gọi `gemini-3.1-flash-lite`, đọc hai file trên từ GitHub Pages. Mỗi câu hỏi kèm BÂY GIỜ (giờ VN từ `now=` client hoặc server `Asia/Ho_Chi_Minh`). Hai khóa `GEMINI_API_KEY_1` và `GEMINI_API_KEY_2` xoay tua trong Script properties, không đưa vào repo. Sửa `Code.gs` → phải dán lại và Deploy web app.
+- `data/prompt min bot.txt` — prompt và thông tin phòng tập (Worker đọc từ Pages khi trả lời)
+- `workers/github-oauth-exchange/` — Worker: `/exchange` + `/bot` (`gemini-3.1-flash-lite`, BÂY GIỜ VN, xoay 2 key secret). README deploy + `wrangler secret`.
+- `bot/Code.gs` — DEPRECATED (tham chiếu); không deploy Apps Script.
 - `img/logo-white.png` — logo trắng trên header khi đầu trang. `img/logo-teal.png` — logo `#0D9488` khi header cuộn/thu gọn và ở footer. `img/logo-mint.png` giữ trong repo.
 - `img/mint-bot.png` — robot xanh lá mint, lá có cuống ở trên đầu, lắc sau mỗi lần chớp mắt, nền trong suốt, nút giữa mục liên lạc
 - `img/favicon.png` — icon tab
