@@ -1,59 +1,71 @@
-[
-  {
-    "id": "uu-dai-thang-12",
-    "title": "Ưu đãi tháng 12",
-    "date": "20/11/2026",
-    "body": "Ưu đãi đăng ký tháng 12 — giữ chỗ sớm để nhận quà nhỏ từ Mint. Chi tiết hỏi cô Thủy Tiên.",
-    "popup": true,
-    "color": "G",
-    "expires": "26/11/2026"
-  },
-  {
-    "id": "open-day-cuoi-nam",
-    "title": "Open day cuối năm",
-    "date": "20/11/2026",
-    "body": "Tham quan phòng tập, trò chuyện với cô Thủy Tiên, và nhận ưu đãi đăng ký tháng 12. Mang bạn bè cùng đến nhé."
-  },
-  {
-    "id": "workshop-hoi-tho",
-    "title": "Workshop hơi thở",
-    "date": "20/11/2026",
-    "body": "Chủ đề: Hơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn."
-  },
-  {
-    "id": "lop-thu-yin-yoga",
-    "title": "Lớp thử Yin Yoga",
-    "date": "20/11/2026",
-    "body": "Thứ Bảy tuần này mở lớp thử Yin Yoga miễn phí cho học viên mới. Đăng ký trước với cô Thủy Tiên hoặc qua Zalo phòng tập."
-  },
-  {
-    "id": "chao-thang-moi",
-    "title": "Chào tháng mới",
-    "date": "20/11/2026",
-    "body": "Mint gửi lời chào tháng mới — lịch học giữ nguyên. Ai cần đổi ca vui lòng báo trước một ngày."
-  },
-  {
-    "id": "thong-bao-8",
-    "title": "Thông báo 8",
-    "date": "18/11/2025",
-    "body": "**Aaaaa**\naaaaa\naaaaa\naaaaa\n**Baaaaa**\naaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nsfdfdfdfdf\ndfdfdfdf\ndfdfdsfdsf\ndfdfdfdfdfdfdsf\ndfdfdfdsfd\ndfdfdf"
-  },
-  {
-    "id": "thong-bao-7",
-    "title": "Thông báo 7",
-    "date": "10/11/2025",
-    "body": "aaaaa\naaaaa\naaaaa\naaaaa\naaaaa\naaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  },
-  {
-    "id": "hot-new",
-    "title": "Hot new",
-    "date": "1/11/2025",
-    "body": "loa loa loa\nloa loa loa"
-  },
-  {
-    "id": "nghi-noel-tet",
-    "title": "Nghỉ Noel, Tết Dương lịch và Tết Âm lịch",
-    "date": "20/12/2024",
-    "body": "Nghỉ từ thứ Ba 24/12/2024 đến hết thứ Tư 01/01/2025. Học lại thứ Năm 02/01/2025.\nTết Âm lịch: nghỉ từ thứ Năm 23/01/2025 đến hết thứ Tư 05/02/2025. Học lại thứ Năm 06/02/2025."
-  }
-]
+{
+  "nextId": 1,
+  "items": [
+    {
+      "id": "uu-dai-thang-12",
+      "title": "Ưu đãi tháng 12",
+      "date": "20/11/2026",
+      "expires": "26/12/2026",
+      "body": "Ưu đãi đăng ký tháng 12 — giữ chỗ sớm để nhận quà nhỏ từ Mint. Chi tiết hỏi cô Thủy Tiên.",
+      "color": "G"
+    },
+    {
+      "id": "open-day-cuoi-nam",
+      "title": "Open day cuối năm",
+      "date": "20/11/2026",
+      "expires": "31/12/2026",
+      "body": "Tham quan phòng tập, trò chuyện với cô Thủy Tiên, và nhận ưu đãi đăng ký tháng 12. Mang bạn bè cùng đến nhé.",
+      "color": "O"
+    },
+    {
+      "id": "workshop-hoi-tho",
+      "title": "Workshop hơi thở",
+      "date": "20/11/2026",
+      "expires": "30/11/2026",
+      "body": "Chủ đề: Hơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn.\nHơi thở & thư giãn. Mang thảm và chai nước. Số chỗ có hạn."
+    },
+    {
+      "id": "lop-thu-yin-yoga",
+      "title": "Lớp thử Yin Yoga",
+      "date": "20/11/2026",
+      "expires": "28/11/2026",
+      "body": "Thứ Bảy tuần này mở lớp thử Yin Yoga miễn phí cho học viên mới. Đăng ký trước với cô Thủy Tiên hoặc qua Zalo phòng tập.",
+      "color": "P"
+    },
+    {
+      "id": "chao-thang-moi",
+      "title": "Chào tháng mới",
+      "date": "20/11/2026",
+      "expires": "5/12/2026",
+      "body": "Mint gửi lời chào tháng mới — lịch học giữ nguyên. Ai cần đổi ca vui lòng báo trước một ngày."
+    },
+    {
+      "id": "thong-bao-8",
+      "title": "Thông báo 8",
+      "date": "18/11/2025",
+      "expires": "30/11/2025",
+      "body": "**Aaaaa**\naaaaa\naaaaa\naaaaa\n**Baaaaa**\naaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nsfdfdfdfdf\ndfdfdfdf\ndfdfdsfdsf\ndfdfdfdfdfdfdsf\ndfdfdfdsfd\ndfdfdf"
+    },
+    {
+      "id": "thong-bao-7",
+      "title": "Thông báo 7",
+      "date": "10/11/2025",
+      "expires": "20/11/2025",
+      "body": "aaaaa\naaaaa\naaaaa\naaaaa\naaaaa\naaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "hot-new",
+      "title": "Hot new",
+      "date": "1/11/2025",
+      "expires": "15/11/2025",
+      "body": "loa loa loa\nloa loa loa"
+    },
+    {
+      "id": "nghi-noel-tet",
+      "title": "Nghỉ Noel, Tết Dương lịch và Tết Âm lịch",
+      "date": "20/12/2024",
+      "expires": "6/2/2025",
+      "body": "Nghỉ từ thứ Ba 24/12/2024 đến hết thứ Tư 01/01/2025. Học lại thứ Năm 02/01/2025.\nTết Âm lịch: nghỉ từ thứ Năm 23/01/2025 đến hết thứ Tư 05/02/2025. Học lại thứ Năm 06/02/2025."
+    }
+  ]
+}

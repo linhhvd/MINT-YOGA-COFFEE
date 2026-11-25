@@ -47,8 +47,10 @@
   let selected = new Set();
   /** @type {Set<string>} id thông báo */
   let newsSelected = new Set();
-  /** @type {Array<object>} bản làm việc của thông báo.json */
+  /** @type {Array<object>} bản làm việc của thông báo.json (items) */
   let newsItems = [];
+  /** id số kế tiếp khi thêm tin — tăng mãi, không tái dùng. */
+  let newsNextId = 1;
   /** null = list; số = sửa item; -1 = thêm mới */
   let newsEditIndex = null;
   /** @type {{headers:string[], classes:Array<{label:string, cells:string[]}>, notes:Array<{label:string, value:string}>}|null} */
@@ -1535,118 +1537,72 @@
     return `${Number(get("day"))}/${Number(get("month"))}/${get("year")}`;
   }
 
-  function slugifyNewsId(title) {
-    const base = String(title || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d")
-      .replace(/Đ/g, "d")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 48);
-    return base || `tb-${Date.now()}`;
+  /** Giá trị so sánh ngày d/m/y → số YYYYMMDD; null nếu sai. */
+  function newsDateValue(text) {
+    const m = String(text || "")
+      .trim()
+      .match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!m) return null;
+    const day = Number(m[1]);
+    const month = Number(m[2]);
+    const year = Number(m[3]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const dt = new Date(year, month - 1, day);
+    if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+      return null;
+    }
+    return year * 10000 + month * 100 + day;
   }
 
-  function uniqueNewsId(title, excludeIndex) {
-    let id = slugifyNewsId(title);
-    const used = new Set(
-      newsItems
-        .map((item, i) => (i === excludeIndex ? null : item && item.id))
-        .filter(Boolean)
-    );
-    if (!used.has(id)) return id;
-    let n = 2;
-    while (used.has(`${id}-${n}`)) n += 1;
-    return `${id}-${n}`;
+  function allocateNewsId() {
+    const id = String(newsNextId);
+    newsNextId += 1;
+    return id;
+  }
+
+  function nextIdFromItems(items, hint) {
+    let max = 0;
+    (items || []).forEach((item) => {
+      const n = Number(item && item.id);
+      if (Number.isFinite(n) && Number.isInteger(n) && n > max) max = n;
+    });
+    const fromHint = Number(hint);
+    if (Number.isFinite(fromHint) && Number.isInteger(fromHint) && fromHint > max + 1) {
+      return fromHint;
+    }
+    return max + 1;
   }
 
   function normalizeNewsItem(raw) {
     if (!raw || typeof raw !== "object") return null;
     const title = String(raw.title || "").trim();
     const body = String(raw.body || "").trim();
-    const id = String(raw.id || title || "").trim() || slugifyNewsId(title || "tin");
-    if (!title && !body) return null;
+    const id = String(raw.id || "").trim();
+    if (!id || (!title && !body)) return null;
     const item = {
       id,
       title: title || id,
       date: String(raw.date || raw.posted || "").trim() || todayDmY(),
+      expires: String(raw.expires || "").trim(),
       body,
     };
-    const expires = String(raw.expires || "").trim();
-    if (expires) item.expires = expires;
     const color = String(raw.color || "").trim().toUpperCase();
     if (color === "G" || color === "P" || color === "O") item.color = color;
-    /* popup:true, hoặc có màu/hết hạn (data cũ). */
-    if (raw.popup === true || item.color || item.expires) item.popup = true;
     return item;
-  }
-
-  function colorLabel(color) {
-    if (color === "G") return "Sự kiện · xanh";
-    if (color === "P") return "Sự kiện · tím";
-    if (color === "O") return "Sự kiện · cam";
-    return "";
-  }
-
-  function isNoExpiryLabel(text) {
-    return /^không\s*thời\s*hạn$/i.test(String(text || "").trim());
-  }
-
-  /** null = không popup; "" = kem; G|P|O = sự kiện. */
-  function newsPopupColorValue(item) {
-    if (!item || !item.popup) return null;
-    if (item.color === "G" || item.color === "P" || item.color === "O") return item.color;
-    return "";
-  }
-
-  function syncNewsExpiresVisibility(form) {
-    if (!form) return;
-    const wrap = form.querySelector("[data-news-expires-field]");
-    const checked = form.querySelector('input[name="color"]:checked');
-    const isPopup = Boolean(checked);
-    if (wrap) wrap.hidden = !isPopup;
-    if (!form.expires) return;
-    form.expires.disabled = !isPopup || busy;
-    if (!isPopup) {
-      form.expires.value = "";
-    } else {
-      form.expires.placeholder = "Không thời hạn";
-      if (!String(form.expires.value || "").trim()) {
-        form.expires.value = "Không thời hạn";
-      }
-    }
-  }
-
-  /** Bấm lại ô đang chọn → bỏ chọn (= không popup). */
-  function bindNewsColorToggle(form) {
-    form.querySelectorAll('input[name="color"]').forEach((input) => {
-      input.addEventListener("click", (event) => {
-        if (input.dataset.wasChecked === "1") {
-          event.preventDefault();
-          input.checked = false;
-          input.dataset.wasChecked = "0";
-          syncNewsExpiresVisibility(form);
-          return;
-        }
-        form.querySelectorAll('input[name="color"]').forEach((el) => {
-          el.dataset.wasChecked = el === input ? "1" : "0";
-        });
-        syncNewsExpiresVisibility(form);
-      });
-    });
   }
 
   async function loadNewsItems(token) {
     const file = await getFileIfExists(token, NEWS_JSON_PATH);
     if (!file) {
       newsItems = [];
+      newsNextId = 1;
       return;
     }
     try {
       const raw = JSON.parse(decodeContent(file));
       const rows = Array.isArray(raw) ? raw : Array.isArray(raw && raw.items) ? raw.items : [];
       newsItems = rows.map(normalizeNewsItem).filter(Boolean);
+      newsNextId = nextIdFromItems(newsItems, raw && !Array.isArray(raw) ? raw.nextId : null);
     } catch (error) {
       throw new Error("Không đọc được thông báo.json");
     }
@@ -1676,7 +1632,7 @@
     }
     const list = document.createElement("div");
     list.className = "news-admin-list";
-    newsItems.forEach((item, index) => {
+    newsItems.forEach((item) => {
       const row = document.createElement("article");
       row.className = "news-admin-row";
       row.setAttribute("data-news-admin-row", item.id);
@@ -1695,18 +1651,23 @@
       const title = document.createElement("span");
       title.className = "news-admin-row__title";
       title.textContent = item.title;
-      const meta = document.createElement("span");
-      meta.className = "news-admin-row__meta";
-      const bits = [`Ngày đăng ${item.date}`];
-      if (item.popup) {
-        if (item.expires) bits.push(`Hết ${item.expires}`);
-        else bits.push("Không thời hạn");
-        const cLabel = colorLabel(item.color);
-        if (cLabel) bits.push(cLabel);
-        else bits.push("Popup thông báo");
+      const dates = document.createElement("span");
+      dates.className = "news-admin-row__meta";
+      const expiresText = item.expires || "—";
+      dates.textContent = `${item.date} – ${expiresText}`;
+      const kind = document.createElement("span");
+      kind.className = "news-admin-row__kind";
+      const color = String(item.color || "").toUpperCase();
+      if (color === "G" || color === "P" || color === "O") {
+        kind.append(document.createTextNode("Sự kiện"));
+        const swatch = document.createElement("span");
+        swatch.className = `news-admin-row__swatch news-admin-row__swatch--${color.toLowerCase()}`;
+        swatch.setAttribute("aria-hidden", "true");
+        kind.append(swatch);
+      } else {
+        kind.textContent = "Thông báo thường";
       }
-      meta.textContent = bits.join(" · ");
-      main.append(title, meta);
+      main.append(title, dates, kind);
       row.classList.toggle("is-selected", check.checked);
       row.append(check, main);
       list.append(row);
@@ -1725,7 +1686,7 @@
     if (!body) return;
     const isNew = index === -1;
     const item = isNew
-      ? { id: "", title: "", date: todayDmY(), body: "", expires: "", color: "" }
+      ? { id: "", title: "", date: todayDmY(), expires: "", body: "", color: "" }
       : { ...newsItems[index] };
     setNewsOverlayTitle(isNew ? "Thêm thông báo" : "Sửa thông báo");
     body.replaceChildren();
@@ -1733,7 +1694,8 @@
     form.className = "news-admin-form";
     form.setAttribute("data-news-admin-form", "1");
     form.setAttribute("data-news-admin-mode", isNew ? "add" : "edit");
-    const colorVal = newsPopupColorValue(item);
+    const colorVal =
+      item.color === "G" || item.color === "P" || item.color === "O" ? item.color : "";
     const creamOn = colorVal === "";
     const gOn = colorVal === "G";
     const pOn = colorVal === "P";
@@ -1747,35 +1709,43 @@
         <span>Ngày đăng (d/m/y)</span>
         <input type="text" name="date" required inputmode="numeric" placeholder="20/11/2026" autocomplete="off">
       </label>
+      <label class="news-admin-form__field">
+        <span>Ngày hết hạn (d/m/y)</span>
+        <input type="text" name="expires" required inputmode="numeric" placeholder="26/11/2026" autocomplete="off">
+      </label>
       <fieldset class="news-admin-form__field news-admin-form__colors">
-        <legend>Popup</legend>
-        <div class="news-admin-form__color-row" role="radiogroup" aria-label="Popup">
-          <label class="news-admin-form__swatch-label" title="Kem (popup thông báo)">
-            <input type="radio" name="color" value="" ${creamOn ? "checked" : ""}>
-            <span class="news-admin-form__swatch news-admin-form__swatch--cream" aria-hidden="true"></span>
-            <span class="sr-only">Kem</span>
-          </label>
-          <label class="news-admin-form__swatch-label" title="Xanh mint">
-            <input type="radio" name="color" value="G" ${gOn ? "checked" : ""}>
-            <span class="news-admin-form__swatch news-admin-form__swatch--g" aria-hidden="true"></span>
-            <span class="sr-only">Xanh</span>
-          </label>
-          <label class="news-admin-form__swatch-label" title="Tím">
-            <input type="radio" name="color" value="P" ${pOn ? "checked" : ""}>
-            <span class="news-admin-form__swatch news-admin-form__swatch--p" aria-hidden="true"></span>
-            <span class="sr-only">Tím</span>
-          </label>
-          <label class="news-admin-form__swatch-label" title="Cam">
-            <input type="radio" name="color" value="O" ${oOn ? "checked" : ""}>
-            <span class="news-admin-form__swatch news-admin-form__swatch--o" aria-hidden="true"></span>
-            <span class="sr-only">Cam</span>
-          </label>
+        <legend>Loại thông báo</legend>
+        <div class="news-admin-form__color-block">
+          <p class="news-admin-form__color-caption">Thông báo thường</p>
+          <div class="news-admin-form__color-row" role="radiogroup" aria-label="Thông báo thường">
+            <label class="news-admin-form__swatch-label" title="Kem">
+              <input type="radio" name="color" value="" ${creamOn ? "checked" : ""}>
+              <span class="news-admin-form__swatch news-admin-form__swatch--cream" aria-hidden="true"></span>
+              <span class="sr-only">Kem</span>
+            </label>
+          </div>
+        </div>
+        <div class="news-admin-form__color-block">
+          <p class="news-admin-form__color-caption">Sự kiện</p>
+          <div class="news-admin-form__color-row" role="radiogroup" aria-label="Sự kiện">
+            <label class="news-admin-form__swatch-label" title="Xanh mint">
+              <input type="radio" name="color" value="G" ${gOn ? "checked" : ""}>
+              <span class="news-admin-form__swatch news-admin-form__swatch--g" aria-hidden="true"></span>
+              <span class="sr-only">Xanh</span>
+            </label>
+            <label class="news-admin-form__swatch-label" title="Tím">
+              <input type="radio" name="color" value="P" ${pOn ? "checked" : ""}>
+              <span class="news-admin-form__swatch news-admin-form__swatch--p" aria-hidden="true"></span>
+              <span class="sr-only">Tím</span>
+            </label>
+            <label class="news-admin-form__swatch-label" title="Cam">
+              <input type="radio" name="color" value="O" ${oOn ? "checked" : ""}>
+              <span class="news-admin-form__swatch news-admin-form__swatch--o" aria-hidden="true"></span>
+              <span class="sr-only">Cam</span>
+            </label>
+          </div>
         </div>
       </fieldset>
-      <label class="news-admin-form__field" data-news-expires-field>
-        <span>Ngày hết hạn (chỉ cho popup)</span>
-        <input type="text" name="expires" inputmode="text" placeholder="Không thời hạn" autocomplete="off">
-      </label>
       <label class="news-admin-form__field">
         <span>Nội dung (Markdown)</span>
         <textarea name="body" rows="12" maxlength="20000" spellcheck="true"></textarea>
@@ -1783,22 +1753,13 @@
     `;
     form.title.value = item.title || "";
     form.date.value = item.date || todayDmY();
-    form.expires.value =
-      colorVal === null ? "" : item.expires ? item.expires : "Không thời hạn";
+    form.expires.value = item.expires || "";
     form.body.value = item.body || "";
-    form.querySelectorAll('input[name="color"]').forEach((el) => {
-      el.dataset.wasChecked = el.checked ? "1" : "0";
-    });
-    bindNewsColorToggle(form);
-    form.addEventListener("change", (event) => {
-      if (event.target && event.target.name === "color") syncNewsExpiresVisibility(form);
-    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       saveNewsEditor();
     });
     body.append(form);
-    syncNewsExpiresVisibility(form);
     newsFootMode();
     form.title.focus();
   }
@@ -1822,32 +1783,33 @@
       form.date.focus();
       return null;
     }
-    const exclude = newsEditIndex === -1 ? null : newsEditIndex;
+    const expires = parseNewsDmY(expiresRaw);
+    if (!expires) {
+      setStatus("Ngày hết hạn sai định dạng (d/m/yyyy).", true);
+      form.expires.focus();
+      return null;
+    }
+    const dateVal = newsDateValue(date);
+    const expiresVal = newsDateValue(expires);
+    if (dateVal == null || expiresVal == null || expiresVal <= dateVal) {
+      setStatus("Ngày hết hạn phải sau ngày đăng.", true);
+      form.expires.focus();
+      return null;
+    }
+    if (!colorEl) {
+      setStatus("Chọn loại thông báo (kem hoặc màu sự kiện).", true);
+      return null;
+    }
     const prevId =
       newsEditIndex !== null && newsEditIndex >= 0 && newsItems[newsEditIndex]
         ? newsItems[newsEditIndex].id
         : "";
-    const id =
-      newsEditIndex === -1 || !prevId ? uniqueNewsId(title, exclude) : prevId;
-    const item = { id, title, date, body };
-    if (!colorEl) return item;
-
-    item.popup = true;
+    const id = newsEditIndex === -1 || !prevId ? allocateNewsId() : prevId;
+    const item = { id, title, date, expires, body };
     const color = String(colorEl.value || "")
       .trim()
       .toUpperCase();
     if (color === "G" || color === "P" || color === "O") item.color = color;
-
-    if (expiresRaw && !isNoExpiryLabel(expiresRaw)) {
-      const expires = parseNewsDmY(expiresRaw);
-      if (!expires) {
-        setStatus("Ngày hết hạn sai định dạng (d/m/yyyy) hoặc «Không thời hạn».", true);
-        form.expires.focus();
-        return null;
-      }
-      item.expires = expires;
-    }
-    /* trống / Không thời hạn → không ghi expires */
     return item;
   }
 
@@ -1866,7 +1828,8 @@
       /* local / chưa có */
     }
     try {
-      const jsonText = `${JSON.stringify(newsItems, null, 2)}\n`;
+      const payload = { nextId: newsNextId, items: newsItems };
+      const jsonText = `${JSON.stringify(payload, null, 2)}\n`;
       setBusyProgress(1);
       setStatus("Đang commit thông báo…");
       await commitFiles(token, [{ path: NEWS_JSON_PATH, contentBase64: utf8ToBase64(jsonText) }], message);
