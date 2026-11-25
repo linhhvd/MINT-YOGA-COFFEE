@@ -1793,7 +1793,7 @@
           cells: SCHEDULE_DEFAULT_HEADERS.map(() => SCHEDULE_DEFAULT_TEACHER),
         },
         {
-          label: "Tối",
+          label: "Chiều",
           cells: SCHEDULE_DEFAULT_HEADERS.map((_, i) =>
             i === 2 || i === 4 || i === 5 ? "off" : SCHEDULE_DEFAULT_TEACHER
           ),
@@ -1804,6 +1804,11 @@
         { label: "Lớp chiều", value: "17g45 đến 18g45" },
       ],
     };
+  }
+
+  /** Ca cũ «Tối» → «Chiều» (đồng bộ với Lớp chiều). */
+  function normalizeScheduleClassLabel(label) {
+    return /^tối$/i.test(String(label || "").trim()) ? "Chiều" : label;
   }
 
   function parseScheduleData(rows) {
@@ -1819,7 +1824,7 @@
       if (!label) return;
       const cells = headers.map((_, index) => String(line[index + 1] || "").trim());
       if (isScheduleClassCells(cells)) {
-        classes.push({ label, cells });
+        classes.push({ label: normalizeScheduleClassLabel(label), cells });
         return;
       }
       const parts = [label, ...cells].filter(Boolean);
