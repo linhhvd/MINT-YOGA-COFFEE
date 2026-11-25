@@ -12,6 +12,11 @@
 - [x] Admin: Quản lý thông báo (nút + overlay CRUD JSON) (#261)
 - [x] Admin thông báo: nút Sửa (hàng + chân khi chọn 1) + form sửa
 - [x] Admin: Quản lý lịch học + chuyển CSV vào `data/lịch học/`
+- [x] Admin lịch học: format cố định — chỉ sửa ô từng ngày (Sáng/Chiều) + giờ Lớp sáng/Lớp chiều; Lưu khi dirty; Hủy/X bỏ thay đổi không hỏi (branch `coder/schedule-popup-simplify`, chưa push — box chưa login GitHub; patch `/workspace/cod1-schedule-popup.patch` trên box Grok Bot)
+- [x] Lịch học: đổi ca «Tối» → «Chiều» (CSV + `prompt min bot.txt`; data cũ «Tối» tự map)
+- [ ] Push `coder/schedule-popup-simplify` + mở PR vào `main` (cần `gh auth login` trên box hoặc `git am` patch rồi push)
+- [ ] Test thật trên Pages: popup lịch (hẹp/TB/rộng), Lưu → commit → trang hiện giá trị mới
+- [ ] Chưa test: trang public đọc CSV cũ còn «Tối» hiện «Chiều» (`scheduleClassLabel` trong `js/main.js` — cùng regex với admin đã test)
 - [x] Mint Bot: chuyển Apps Script → Cloudflare Worker `/bot` (cùng Worker OAuth)
 - [ ] Máy bạn: `wrangler secret put GEMINI_API_KEY_1/2` + `wrangler deploy` Worker; tắt Apps Script cũ khi bot ổn
 - [ ] Admin overlay: pad ngang 1ch (trái/phải)
