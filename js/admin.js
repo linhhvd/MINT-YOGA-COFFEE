@@ -323,9 +323,34 @@
     return pathPublicUrl(SCHEDULE_CSV_PATH);
   }
 
+  async function fetchPagesText(url) {
+    try {
+      const res = await fetch(`${url}?t=${Date.now()}`, {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (res.ok) return await res.text();
+    } catch (error) {
+      /* thử lại sau */
+    }
+    return null;
+  }
+
   /** File text luôn 200 — chờ nội dung Pages đổi so với trước commit. */
   async function waitPagesTextChanged(prevText, label, urlOpt) {
-    const url = urlOpt || newsPublicUrl();
+    return waitPagesAnyTextChanged(
+      [{ url: urlOpt || newsPublicUrl(), prev: prevText }],
+      label
+    );
+  }
+
+  /**
+   * Chờ Pages cập nhật: thành công khi **một** trong các URL đổi so với prev.
+   * (Giới thiệu ghi 3 file — chỉ poll `_active` sẽ kẹt nếu active không đổi.)
+   */
+  async function waitPagesAnyTextChanged(snapshots, label) {
+    const list = Array.isArray(snapshots) ? snapshots.filter((s) => s && s.url) : [];
+    if (!list.length) return false;
     const start = Date.now();
     let n = 0;
     const pagesStep = busyPagesStep();
@@ -336,18 +361,13 @@
       const sec = Math.round((Date.now() - start) / 1000);
       setBusyProgress(pagesStep, `${label || ""} Đang chờ Pages… (${sec}s, lần ${n})`.trim());
       setStatus(`${label || ""} Đang chờ Pages… (${sec}s)`.trim());
-      try {
-        const res = await fetch(`${url}?t=${Date.now()}`, { method: "GET", cache: "no-store" });
-        if (res.ok) {
-          const text = await res.text();
-          if (text !== prevText) {
-            setBusyProgress(doneStep);
-            setStatus(`${label || ""} Pages đã cập nhật.`.trim());
-            return true;
-          }
+      for (const snap of list) {
+        const text = await fetchPagesText(snap.url);
+        if (text !== null && text !== snap.prev) {
+          setBusyProgress(doneStep);
+          setStatus(`${label || ""} Pages đã cập nhật.`.trim());
+          return true;
         }
-      } catch (error) {
-        /* thử lại */
       }
       await sleep(PAGES_POLL_MS);
     }
@@ -2587,17 +2607,12 @@
     activeBusySteps = LETTER_BUSY_STEPS;
     setBusy(true);
     setBusyProgress(0, "Chuẩn bị…");
-    const pollUrl = letterActivePublicUrl();
-    let prevText = "";
-    try {
-      const prevRes = await fetch(`${pollUrl}?t=${Date.now()}`, {
-        method: "GET",
-        cache: "no-store",
-      });
-      if (prevRes.ok) prevText = await prevRes.text();
-    } catch (error) {
-      /* local / chưa có */
-    }
+    const aboutUrl = letterPublicUrl("about");
+    const messageUrl = letterPublicUrl("message");
+    const activeUrl = letterActivePublicUrl();
+    const prevAbout = (await fetchPagesText(aboutUrl)) || "";
+    const prevMessage = (await fetchPagesText(messageUrl)) || "";
+    const prevActive = (await fetchPagesText(activeUrl)) || "";
     try {
       const files = [
         {
@@ -2620,7 +2635,15 @@
         files,
         `Admin: giới thiệu — active ${letterLabelForKind(activeKind)}`
       );
-      const pagesOk = await waitPagesTextChanged(prevText, "Đã commit.", pollUrl);
+      /* Poll cả 3 — active có thể không đổi nếu chỉ sửa nội dung. */
+      const pagesOk = await waitPagesAnyTextChanged(
+        [
+          { url: aboutUrl, prev: prevAbout },
+          { url: messageUrl, prev: prevMessage },
+          { url: activeUrl, prev: prevActive },
+        ],
+        "Đã commit."
+      );
       if (!pagesOk) {
         setBusy(false);
         return false;
