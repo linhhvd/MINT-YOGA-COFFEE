@@ -1,6 +1,16 @@
 (() => {
   const ACTIVITY_DIR = "data/ảnh hoạt động";
   const NEWS_JSON_PATH = "data/thông báo.json";
+  const SCHEDULE_CSV_PATH = "data/lịch học/lịch học.csv";
+  const SCHEDULE_DEFAULT_HEADERS = [
+    "Thứ hai",
+    "Thứ ba",
+    "Thứ tư",
+    "Thứ năm",
+    "Thứ sáu",
+    "Thứ bảy & CN",
+  ];
+  const SCHEDULE_DEFAULT_TEACHER = "Ms.Thủy Tiên";
   const MAX_EDGE = 1800;
   const WEBP_QUALITY = 0.82;
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
@@ -18,10 +28,12 @@
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
   const BUSY_STEPS = ["Chuẩn bị", "Xử lý ảnh", "Commit GitHub", "Chờ Pages", "Xong"];
   const NEWS_BUSY_STEPS = ["Chuẩn bị", "Commit GitHub", "Chờ Pages", "Xong"];
+  const SCHEDULE_BUSY_STEPS = NEWS_BUSY_STEPS;
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   let manageOpen = false;
   let newsManageOpen = false;
+  let scheduleManageOpen = false;
   let busy = false;
   /** @type {Set<string>} keys `${year}/${name}` */
   let selected = new Set();
@@ -31,6 +43,8 @@
   let newsItems = [];
   /** null = list; số = sửa item; -1 = thêm mới */
   let newsEditIndex = null;
+  /** @type {{headers:string[], classes:Array<{label:string, cells:string[]}>, notes:Array<{label:string, value:string}>}|null} */
+  let scheduleData = null;
   let activeBusySteps = BUSY_STEPS;
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
   let gitWriteTail = Promise.resolve();
@@ -82,15 +96,21 @@
     if (overlay) overlay.setAttribute("aria-busy", busy ? "true" : "false");
     const newsOverlay = document.querySelector("[data-news-admin-overlay]");
     if (newsOverlay) newsOverlay.setAttribute("aria-busy", busy ? "true" : "false");
-    document.querySelectorAll("[data-admin-close], [data-news-admin-close]").forEach((el) => {
-      el.disabled = busy;
-    });
+    const scheduleOverlay = document.querySelector("[data-schedule-admin-overlay]");
+    if (scheduleOverlay) scheduleOverlay.setAttribute("aria-busy", busy ? "true" : "false");
+    document
+      .querySelectorAll(
+        "[data-admin-close], [data-news-admin-close], [data-schedule-admin-close]"
+      )
+      .forEach((el) => {
+        el.disabled = busy;
+      });
     document.querySelectorAll("[data-admin-file]").forEach((el) => {
       el.disabled = busy;
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-reload], [data-schedule-admin-add-class], [data-schedule-admin-add-note], [data-schedule-admin-del-class], [data-schedule-admin-del-note]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -101,6 +121,11 @@
     document.querySelectorAll("[data-news-admin-row] input[type=checkbox]").forEach((el) => {
       el.disabled = busy;
     });
+    document
+      .querySelectorAll("[data-schedule-admin-form] input, [data-schedule-admin-form] select")
+      .forEach((el) => {
+        el.disabled = busy;
+      });
     if (!busy) hideBusyModal();
     updateNewsListActions();
   }
@@ -187,17 +212,26 @@
     return false;
   }
 
-  function newsPublicUrl() {
-    const rel = NEWS_JSON_PATH.split("/")
+  function pathPublicUrl(path) {
+    const rel = String(path || "")
+      .split("/")
       .filter(Boolean)
       .map((p) => encodeURIComponent(p))
       .join("/");
     return `${pagesBaseUrl()}/${rel}`;
   }
 
-  /** JSON luôn 200 — chờ nội dung Pages đổi so với trước commit. */
-  async function waitPagesTextChanged(prevText, label) {
-    const url = newsPublicUrl();
+  function newsPublicUrl() {
+    return pathPublicUrl(NEWS_JSON_PATH);
+  }
+
+  function schedulePublicUrl() {
+    return pathPublicUrl(SCHEDULE_CSV_PATH);
+  }
+
+  /** File text luôn 200 — chờ nội dung Pages đổi so với trước commit. */
+  async function waitPagesTextChanged(prevText, label, urlOpt) {
+    const url = urlOpt || newsPublicUrl();
     const start = Date.now();
     let n = 0;
     const pagesStep = busyPagesStep();
@@ -265,7 +299,7 @@
   }
 
   function anyAdminOverlayOpen() {
-    return manageOpen || newsManageOpen;
+    return manageOpen || newsManageOpen || scheduleManageOpen;
   }
 
   function updateChrome(session) {
@@ -326,6 +360,27 @@
         }
       }
     }
+    const scheduleBar = document.querySelector("[data-schedule-admin-bar]");
+    if (scheduleBar) {
+      scheduleBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
+      const scheduleBtn = scheduleBar.querySelector("[data-schedule-admin-manage]");
+      const scheduleWho = scheduleBar.querySelector("[data-schedule-admin-who]");
+      if (scheduleBtn) {
+        scheduleBtn.hidden = !canWrite || anyAdminOverlayOpen();
+        scheduleBtn.disabled = !canWrite || busy;
+      }
+      if (scheduleWho) {
+        if (loggedIn && !anyAdminOverlayOpen()) {
+          scheduleWho.hidden = false;
+          scheduleWho.textContent = canWrite
+            ? `Admin · ${session.login || "GitHub"}`
+            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+        } else {
+          scheduleWho.hidden = true;
+          scheduleWho.textContent = "";
+        }
+      }
+    }
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
       overlay.hidden = !(canWrite && manageOpen);
@@ -340,6 +395,17 @@
       const newsOverlayWho = newsOverlay.querySelector("[data-news-admin-overlay-who]");
       if (newsOverlayWho) {
         newsOverlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
+      }
+    }
+    const scheduleOverlay = document.querySelector("[data-schedule-admin-overlay]");
+    if (scheduleOverlay) {
+      scheduleOverlay.hidden = !(canWrite && scheduleManageOpen);
+      const scheduleOverlayWho = scheduleOverlay.querySelector(
+        "[data-schedule-admin-overlay-who]"
+      );
+      if (scheduleOverlayWho) {
+        scheduleOverlayWho.textContent =
+          session && session.login ? `Admin · ${session.login}` : "";
       }
     }
     updateDeleteSelectedBtn();
@@ -896,6 +962,12 @@
       newsOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
       newsOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
     }
+    const scheduleOverlay = document.querySelector("[data-schedule-admin-overlay]");
+    if (scheduleOverlay && !scheduleOverlay.hidden) {
+      clearAdminShellInline(scheduleOverlay);
+      scheduleOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
+      scheduleOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+    }
     const busyEl = document.querySelector("[data-admin-busy]");
     if (busyEl && !busyEl.hidden) {
       clearAdminShellInline(busyEl);
@@ -916,6 +988,13 @@
     newsSelected = new Set();
     newsEditIndex = null;
     const overlay = document.querySelector("[data-news-admin-overlay]");
+    if (overlay) overlay.hidden = true;
+  }
+
+  function softCloseScheduleOverlay() {
+    scheduleManageOpen = false;
+    scheduleData = null;
+    const overlay = document.querySelector("[data-schedule-admin-overlay]");
     if (overlay) overlay.hidden = true;
   }
 
@@ -940,6 +1019,7 @@
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     softCloseNewsOverlay();
+    softCloseScheduleOverlay();
     manageOpen = true;
     selected = new Set();
     activeBusySteps = BUSY_STEPS;
@@ -1612,6 +1692,7 @@
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     softClosePhotosOverlay();
+    softCloseScheduleOverlay();
     newsManageOpen = true;
     newsSelected = new Set();
     newsEditIndex = null;
@@ -1648,6 +1729,501 @@
     if (deleteBtn) bindActivate(deleteBtn, () => deleteSelectedNews());
     if (saveBtn) bindActivate(saveBtn, () => saveNewsEditor());
     if (cancelBtn) bindActivate(cancelBtn, () => cancelNewsEditor());
+  }
+
+  function adminParseCsv(text) {
+    const rows = [];
+    let row = [];
+    let cell = "";
+    let quoted = false;
+    for (let i = 0; i < text.length; i += 1) {
+      const char = text[i];
+      if (quoted) {
+        if (char === '"') {
+          if (text[i + 1] === '"') {
+            cell += '"';
+            i += 1;
+          } else {
+            quoted = false;
+          }
+        } else {
+          cell += char;
+        }
+      } else if (char === '"') {
+        quoted = true;
+      } else if (char === ",") {
+        row.push(cell);
+        cell = "";
+      } else if (char === "\n") {
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = "";
+      } else if (char !== "\r") {
+        cell += char;
+      }
+    }
+    if (cell.length || row.length) {
+      row.push(cell);
+      rows.push(row);
+    }
+    return rows.filter((line) => line.some((value) => String(value || "").trim()));
+  }
+
+  function csvEscapeCell(value) {
+    const s = String(value ?? "");
+    if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+    return s;
+  }
+
+  function isScheduleClassCells(cells) {
+    return cells.some((cell) => /^off$/i.test(cell) || /\bms\./i.test(cell));
+  }
+
+  function emptyScheduleData() {
+    return {
+      headers: [...SCHEDULE_DEFAULT_HEADERS],
+      classes: [
+        {
+          label: "Sáng",
+          cells: SCHEDULE_DEFAULT_HEADERS.map(() => SCHEDULE_DEFAULT_TEACHER),
+        },
+        {
+          label: "Tối",
+          cells: SCHEDULE_DEFAULT_HEADERS.map((_, i) =>
+            i === 2 || i === 4 || i === 5 ? "off" : SCHEDULE_DEFAULT_TEACHER
+          ),
+        },
+      ],
+      notes: [
+        { label: "Lớp sáng", value: "7g15 đến 8g15" },
+        { label: "Lớp chiều", value: "17g45 đến 18g45" },
+      ],
+    };
+  }
+
+  function parseScheduleData(rows) {
+    if (!rows || !rows.length) return emptyScheduleData();
+    const headers = rows[0].slice(1).map((cell) => String(cell || "").trim());
+    while (headers.length < SCHEDULE_DEFAULT_HEADERS.length) {
+      headers.push(SCHEDULE_DEFAULT_HEADERS[headers.length] || `Cột ${headers.length + 1}`);
+    }
+    const classes = [];
+    const notes = [];
+    rows.slice(1).forEach((line) => {
+      const label = String(line[0] || "").trim();
+      if (!label) return;
+      const cells = headers.map((_, index) => String(line[index + 1] || "").trim());
+      if (isScheduleClassCells(cells)) {
+        classes.push({ label, cells });
+        return;
+      }
+      const parts = [label, ...cells].filter(Boolean);
+      for (let i = 0; i < parts.length; i += 2) {
+        notes.push({ label: parts[i], value: parts[i + 1] || "" });
+      }
+    });
+    if (!classes.length && !notes.length) return emptyScheduleData();
+    return { headers, classes, notes };
+  }
+
+  function serializeScheduleData(data) {
+    const headers = (data.headers || []).map((h) => String(h || "").trim()).filter(Boolean);
+    const cols = headers.length ? headers : [...SCHEDULE_DEFAULT_HEADERS];
+    const lines = [];
+    lines.push(["Lớp", ...cols].map(csvEscapeCell).join(","));
+    (data.classes || []).forEach((row) => {
+      const label = String(row.label || "").trim() || "Ca";
+      const cells = cols.map((_, i) => {
+        const raw = String((row.cells && row.cells[i]) || "").trim();
+        return raw || "off";
+      });
+      lines.push([label, ...cells].map(csvEscapeCell).join(","));
+    });
+    (data.notes || []).forEach((note) => {
+      const label = String(note.label || "").trim();
+      const value = String(note.value || "").trim();
+      if (!label && !value) return;
+      const rest = Array(Math.max(0, cols.length - 1)).fill("");
+      lines.push([label || "Ghi chú", value, ...rest].map(csvEscapeCell).join(","));
+    });
+    return `${lines.join("\n")}\n`;
+  }
+
+  function readScheduleFormIntoData() {
+    const form = document.querySelector("[data-schedule-admin-form]");
+    if (!form || !scheduleData) return null;
+    const headerInputs = [...form.querySelectorAll("[data-schedule-header]")];
+    const headers = headerInputs.map((el) => String(el.value || "").trim()).filter(Boolean);
+    if (!headers.length) {
+      setStatus("Cần ít nhất một cột ngày.", true);
+      if (headerInputs[0]) headerInputs[0].focus();
+      return null;
+    }
+    const classRows = [...form.querySelectorAll("[data-schedule-class-row]")];
+    if (!classRows.length) {
+      setStatus("Cần ít nhất một ca (Sáng/Tối…).", true);
+      return null;
+    }
+    const classes = [];
+    for (const row of classRows) {
+      const labelEl = row.querySelector("[data-schedule-class-label]");
+      const label = String((labelEl && labelEl.value) || "").trim();
+      if (!label) {
+        setStatus("Mỗi ca cần tên (vd. Sáng, Tối).", true);
+        if (labelEl) labelEl.focus();
+        return null;
+      }
+      const cells = headers.map((_, i) => {
+        const input = row.querySelector(`[data-schedule-class-cell="${i}"]`);
+        return String((input && input.value) || "").trim() || "off";
+      });
+      classes.push({ label, cells });
+    }
+    const notes = [];
+    form.querySelectorAll("[data-schedule-note-row]").forEach((row) => {
+      const labelEl = row.querySelector("[data-schedule-note-label]");
+      const valueEl = row.querySelector("[data-schedule-note-value]");
+      const label = String((labelEl && labelEl.value) || "").trim();
+      const value = String((valueEl && valueEl.value) || "").trim();
+      if (!label && !value) return;
+      notes.push({ label: label || "Ghi chú", value });
+    });
+    return { headers, classes, notes };
+  }
+
+  async function loadScheduleData(token) {
+    const file = await getFileIfExists(token, SCHEDULE_CSV_PATH);
+    if (!file) {
+      scheduleData = emptyScheduleData();
+      return;
+    }
+    scheduleData = parseScheduleData(adminParseCsv(decodeContent(file)));
+  }
+
+  function renderScheduleEditor() {
+    const body = document.querySelector("[data-schedule-admin-body]");
+    if (!body || !scheduleData) return;
+    const { headers, classes, notes } = scheduleData;
+    body.replaceChildren();
+    const form = document.createElement("form");
+    form.className = "schedule-admin-form";
+    form.setAttribute("data-schedule-admin-form", "1");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveScheduleEditor();
+    });
+
+    const headBlock = document.createElement("div");
+    headBlock.className = "schedule-admin-block";
+    headBlock.innerHTML = `<h3 class="schedule-admin-block__title">Cột ngày</h3>`;
+    const headRow = document.createElement("div");
+    headRow.className = "schedule-admin-headers";
+    headers.forEach((header, i) => {
+      const label = document.createElement("label");
+      label.className = "news-admin-form__field";
+      label.innerHTML = `<span>Cột ${i + 1}</span>`;
+      const input = document.createElement("input");
+      input.type = "text";
+      input.setAttribute("data-schedule-header", String(i));
+      input.value = header;
+      input.autocomplete = "off";
+      input.maxLength = 40;
+      label.append(input);
+      headRow.append(label);
+    });
+    headBlock.append(headRow);
+    form.append(headBlock);
+
+    const classBlock = document.createElement("div");
+    classBlock.className = "schedule-admin-block";
+    const classHead = document.createElement("div");
+    classHead.className = "schedule-admin-block__bar";
+    classHead.innerHTML = `<h3 class="schedule-admin-block__title">Ca học</h3>`;
+    const addClassBtn = document.createElement("button");
+    addClassBtn.type = "button";
+    addClassBtn.className = "activity-admin__btn";
+    addClassBtn.setAttribute("data-schedule-admin-add-class", "1");
+    addClassBtn.textContent = "Thêm ca";
+    addClassBtn.disabled = busy;
+    bindActivate(addClassBtn, () => {
+      if (busy || !scheduleData) return;
+      const next = readScheduleFormIntoData();
+      if (next) scheduleData = next;
+      scheduleData.classes.push({
+        label: "Ca mới",
+        cells: scheduleData.headers.map(() => SCHEDULE_DEFAULT_TEACHER),
+      });
+      renderScheduleEditor();
+    });
+    classHead.append(addClassBtn);
+    classBlock.append(classHead);
+
+    const classList = document.createElement("div");
+    classList.className = "schedule-admin-classes";
+    classes.forEach((row, rowIndex) => {
+      const article = document.createElement("article");
+      article.className = "schedule-admin-class";
+      article.setAttribute("data-schedule-class-row", String(rowIndex));
+      const top = document.createElement("div");
+      top.className = "schedule-admin-class__top";
+      const labelField = document.createElement("label");
+      labelField.className = "news-admin-form__field";
+      labelField.innerHTML = "<span>Tên ca</span>";
+      const labelInput = document.createElement("input");
+      labelInput.type = "text";
+      labelInput.setAttribute("data-schedule-class-label", "1");
+      labelInput.value = row.label;
+      labelInput.autocomplete = "off";
+      labelInput.maxLength = 40;
+      labelField.append(labelInput);
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "activity-admin__btn activity-admin__btn--danger";
+      delBtn.setAttribute("data-schedule-admin-del-class", String(rowIndex));
+      delBtn.textContent = "Xóa ca";
+      delBtn.disabled = busy || classes.length <= 1;
+      bindActivate(delBtn, () => {
+        if (busy || !scheduleData || scheduleData.classes.length <= 1) return;
+        const next = readScheduleFormIntoData();
+        if (next) scheduleData = next;
+        scheduleData.classes.splice(rowIndex, 1);
+        renderScheduleEditor();
+      });
+      top.append(labelField, delBtn);
+      article.append(top);
+      const grid = document.createElement("div");
+      grid.className = "schedule-admin-class__grid";
+      headers.forEach((header, i) => {
+        const field = document.createElement("label");
+        field.className = "news-admin-form__field";
+        const span = document.createElement("span");
+        span.textContent = header || `Cột ${i + 1}`;
+        const input = document.createElement("input");
+        input.type = "text";
+        input.setAttribute("data-schedule-class-cell", String(i));
+        input.value = row.cells[i] || "off";
+        input.autocomplete = "off";
+        input.maxLength = 60;
+        input.setAttribute("list", "schedule-admin-cell-list");
+        field.append(span, input);
+        grid.append(field);
+      });
+      article.append(grid);
+      classList.append(article);
+    });
+    classBlock.append(classList);
+    form.append(classBlock);
+
+    const noteBlock = document.createElement("div");
+    noteBlock.className = "schedule-admin-block";
+    const noteHead = document.createElement("div");
+    noteHead.className = "schedule-admin-block__bar";
+    noteHead.innerHTML = `<h3 class="schedule-admin-block__title">Ghi chú (giờ học…)</h3>`;
+    const addNoteBtn = document.createElement("button");
+    addNoteBtn.type = "button";
+    addNoteBtn.className = "activity-admin__btn";
+    addNoteBtn.setAttribute("data-schedule-admin-add-note", "1");
+    addNoteBtn.textContent = "Thêm ghi chú";
+    addNoteBtn.disabled = busy;
+    bindActivate(addNoteBtn, () => {
+      if (busy || !scheduleData) return;
+      const next = readScheduleFormIntoData();
+      if (next) scheduleData = next;
+      scheduleData.notes.push({ label: "Ghi chú", value: "" });
+      renderScheduleEditor();
+    });
+    noteHead.append(addNoteBtn);
+    noteBlock.append(noteHead);
+
+    const noteList = document.createElement("div");
+    noteList.className = "schedule-admin-notes";
+    notes.forEach((note, noteIndex) => {
+      const row = document.createElement("div");
+      row.className = "schedule-admin-note";
+      row.setAttribute("data-schedule-note-row", String(noteIndex));
+      const labelField = document.createElement("label");
+      labelField.className = "news-admin-form__field";
+      labelField.innerHTML = "<span>Nhãn</span>";
+      const labelInput = document.createElement("input");
+      labelInput.type = "text";
+      labelInput.setAttribute("data-schedule-note-label", "1");
+      labelInput.value = note.label;
+      labelInput.autocomplete = "off";
+      labelInput.maxLength = 60;
+      labelField.append(labelInput);
+      const valueField = document.createElement("label");
+      valueField.className = "news-admin-form__field";
+      valueField.innerHTML = "<span>Nội dung</span>";
+      const valueInput = document.createElement("input");
+      valueInput.type = "text";
+      valueInput.setAttribute("data-schedule-note-value", "1");
+      valueInput.value = note.value;
+      valueInput.autocomplete = "off";
+      valueInput.maxLength = 120;
+      valueInput.placeholder = "7g15 đến 8g15";
+      valueField.append(valueInput);
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "activity-admin__btn activity-admin__btn--danger";
+      delBtn.setAttribute("data-schedule-admin-del-note", String(noteIndex));
+      delBtn.textContent = "Xóa";
+      delBtn.disabled = busy;
+      bindActivate(delBtn, () => {
+        if (busy || !scheduleData) return;
+        const next = readScheduleFormIntoData();
+        if (next) scheduleData = next;
+        scheduleData.notes.splice(noteIndex, 1);
+        renderScheduleEditor();
+      });
+      row.append(labelField, valueField, delBtn);
+      noteList.append(row);
+    });
+    noteBlock.append(noteList);
+    form.append(noteBlock);
+
+    const hint = document.createElement("p");
+    hint.className = "news-admin-form__hint";
+    hint.textContent =
+      "Ô ngày: Ms.Thủy Tiên hoặc off (hiện «Nghỉ»). Không ghi Yoga 1 / Yoga 2. Lưu → commit CSV → chờ Pages.";
+    form.append(hint);
+
+    const datalist = document.createElement("datalist");
+    datalist.id = "schedule-admin-cell-list";
+    ["Ms.Thủy Tiên", "off"].forEach((opt) => {
+      const option = document.createElement("option");
+      option.value = opt;
+      datalist.append(option);
+    });
+    form.append(datalist);
+
+    body.append(form);
+  }
+
+  async function persistScheduleData(token, message) {
+    activeBusySteps = SCHEDULE_BUSY_STEPS;
+    setBusy(true);
+    setBusyProgress(0, "Chuẩn bị…");
+    let prevText = "";
+    try {
+      const prevRes = await fetch(`${schedulePublicUrl()}?t=${Date.now()}`, {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (prevRes.ok) prevText = await prevRes.text();
+    } catch (error) {
+      /* local / chưa có */
+    }
+    try {
+      const csvText = serializeScheduleData(scheduleData);
+      setBusyProgress(1, "Commit lịch học.csv…");
+      setStatus("Đang commit lịch học…");
+      await commitFiles(
+        token,
+        [{ path: SCHEDULE_CSV_PATH, contentBase64: utf8ToBase64(csvText) }],
+        message
+      );
+      await waitPagesTextChanged(prevText, "Đã commit.", schedulePublicUrl());
+      setBusy(false);
+      return true;
+    } catch (error) {
+      const msg = String((error && error.message) || "Lưu thất bại.");
+      setStatus(
+        /fast.?forward/i.test(msg)
+          ? "GitHub bận cập nhật nhánh — thử lại lần nữa."
+          : msg,
+        true
+      );
+      setBusy(false);
+      return false;
+    }
+  }
+
+  async function saveScheduleEditor() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    const next = readScheduleFormIntoData();
+    if (!next) return;
+    scheduleData = next;
+    const ok = await persistScheduleData(session.accessToken, "Admin: cập nhật lịch học");
+    if (ok) {
+      setStatus("Đã lưu lịch học.");
+      renderScheduleEditor();
+    } else {
+      await loadScheduleData(session.accessToken).catch(() => {});
+      renderScheduleEditor();
+    }
+  }
+
+  async function reloadScheduleEditor() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    setStatus("");
+    const body = document.querySelector("[data-schedule-admin-body]");
+    if (body) {
+      body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải lịch học…</p>`;
+    }
+    try {
+      await loadScheduleData(session.accessToken);
+      renderScheduleEditor();
+      setStatus("Đã tải lại từ repo.");
+    } catch (error) {
+      setStatus(error.message || "Không tải được lịch học.", true);
+    }
+  }
+
+  async function openScheduleManage() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    softClosePhotosOverlay();
+    softCloseNewsOverlay();
+    scheduleManageOpen = true;
+    scheduleData = null;
+    activeBusySteps = SCHEDULE_BUSY_STEPS;
+    updateChrome(session);
+    lockAdminPageScroll();
+    placeAdminShell();
+    setStatus("");
+    const body = document.querySelector("[data-schedule-admin-body]");
+    if (body) {
+      body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải lịch học…</p>`;
+    }
+    try {
+      await loadScheduleData(session.accessToken);
+      renderScheduleEditor();
+    } catch (error) {
+      if (body) {
+        body.innerHTML = `<p class="activity-admin-overlay__muted is-error">Không tải được: ${
+          error.message || "lỗi"
+        }</p>`;
+      }
+      setStatus(error.message || "Không mở được quản lý lịch học.", true);
+    }
+  }
+
+  function closeScheduleManageToMain() {
+    if (busy) return;
+    scheduleManageOpen = false;
+    scheduleData = null;
+    unlockAdminPageScroll();
+    try {
+      sessionStorage.setItem(AFTER_RELOAD_KEY, "lich-hoc");
+    } catch (error) {
+      /* ignore */
+    }
+    const base = `${location.pathname}${location.search}`;
+    window.location.replace(`${base}#lich-hoc`);
+    window.location.reload();
+  }
+
+  function bindScheduleOverlay() {
+    const closeBtn = document.querySelector("[data-schedule-admin-close]");
+    const saveBtn = document.querySelector("[data-schedule-admin-save]");
+    const reloadBtn = document.querySelector("[data-schedule-admin-reload]");
+    if (closeBtn) bindActivate(closeBtn, () => closeScheduleManageToMain());
+    if (saveBtn) bindActivate(saveBtn, () => saveScheduleEditor());
+    if (reloadBtn) bindActivate(reloadBtn, () => reloadScheduleEditor());
   }
 
   function ensureShell() {
@@ -1706,6 +2282,30 @@
       `;
       document.documentElement.append(overlay);
     }
+    if (!document.querySelector("[data-schedule-admin-overlay]")) {
+      const overlay = document.createElement("div");
+      overlay.className = "activity-admin-overlay schedule-admin-overlay";
+      overlay.hidden = true;
+      overlay.setAttribute("data-schedule-admin-overlay", "1");
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", "Quản lý lịch học");
+      overlay.innerHTML = `
+        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý lịch học" data-schedule-admin-close></button>
+        <div class="activity-admin-overlay__chrome">
+          <div class="activity-admin-overlay__titles">
+            <h2 class="activity-admin-overlay__title">Quản lý lịch học</h2>
+            <p class="activity-admin-overlay__who" data-schedule-admin-overlay-who></p>
+          </div>
+        </div>
+        <div class="activity-admin-overlay__body" data-schedule-admin-body></div>
+        <div class="activity-admin-overlay__foot" data-schedule-admin-foot>
+          <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-schedule-admin-reload>Tải lại</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-schedule-admin-save>Lưu</button>
+        </div>
+      `;
+      document.documentElement.append(overlay);
+    }
     if (!document.querySelector("[data-admin-busy]")) {
       const busyEl = document.createElement("div");
       busyEl.className = "activity-admin-busy";
@@ -1757,6 +2357,23 @@
       bindActivate(newsMount.querySelector("[data-news-admin-manage]"), openNewsManage);
     }
 
+    const scheduleMount = document.querySelector("#schedule-admin");
+    if (scheduleMount) {
+      scheduleMount.innerHTML = `
+      <div class="activity-admin schedule-admin" data-schedule-admin-bar data-state="guest">
+        <p class="activity-admin__who" data-schedule-admin-who hidden></p>
+        <div class="activity-admin__actions">
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-schedule-admin-manage hidden>Quản lý lịch học</button>
+        </div>
+        <p class="activity-admin__status" data-admin-status hidden></p>
+      </div>
+    `;
+      bindActivate(
+        scheduleMount.querySelector("[data-schedule-admin-manage]"),
+        openScheduleManage
+      );
+    }
+
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
       bindActivate(
         el,
@@ -1771,6 +2388,7 @@
     });
     bindOverlay();
     bindNewsOverlay();
+    bindScheduleOverlay();
 
     let session = readSession();
     if (session) {

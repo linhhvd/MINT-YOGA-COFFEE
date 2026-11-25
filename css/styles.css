@@ -2939,6 +2939,112 @@ body.is-admin-overlay-open {
   line-height: 1.35;
 }
 
+/* Admin lịch học — form bảng + ghi chú trong overlay my-safe. */
+.schedule-admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  max-width: 52rem;
+}
+
+.schedule-admin-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.schedule-admin-block__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.schedule-admin-block__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.schedule-admin-headers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+@media (max-width: 390px) {
+  .schedule-admin-headers {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 391px) and (max-width: 1023px) {
+  .schedule-admin-headers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.schedule-admin-classes,
+.schedule-admin-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.schedule-admin-class {
+  padding: 0.55rem 0.15rem 0.75rem;
+  border-bottom: 1px solid rgba(20, 56, 51, 0.1);
+}
+
+.schedule-admin-class__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.55rem;
+  margin-bottom: 0.55rem;
+}
+
+.schedule-admin-class__top .news-admin-form__field {
+  flex: 1 1 10rem;
+}
+
+.schedule-admin-class__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+@media (max-width: 390px) {
+  .schedule-admin-class__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 391px) and (max-width: 1023px) {
+  .schedule-admin-class__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.schedule-admin-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 0.55rem;
+  align-items: end;
+}
+
+@media (max-width: 390px) {
+  .schedule-admin-note {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-admin-note .activity-admin__btn {
+    justify-self: start;
+  }
+}
+
 .activity-admin-year {
   margin: 0 0 1.1rem;
 }
