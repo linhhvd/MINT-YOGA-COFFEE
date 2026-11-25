@@ -402,6 +402,9 @@ async function bootBot() {
     pending.setAttribute("aria-label", "Đang trả lời");
     for (let i = 0; i < 3; i += 1) pending.append(document.createElement("span"));
     botLog.append(pending);
+    /* Sau enter: cuộn cuối để lộ dòng … đang suy nghĩ. */
+    scrollBotLogToEnd();
+    requestAnimationFrame(() => scrollBotLogToEnd());
     const answer = await askBot(question);
     pending.remove();
     addMessage(answer, "bot");
