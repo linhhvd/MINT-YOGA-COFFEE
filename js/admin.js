@@ -1707,11 +1707,11 @@
       </label>
       <label class="news-admin-form__field">
         <span>Ngày đăng (d/m/y)</span>
-        <input type="text" name="date" required inputmode="numeric" placeholder="20/11/2026" autocomplete="off">
+        <input type="text" name="date" required inputmode="text" placeholder="20/11/2026" autocomplete="off">
       </label>
       <label class="news-admin-form__field">
         <span>Ngày hết hạn (d/m/y)</span>
-        <input type="text" name="expires" required inputmode="numeric" placeholder="26/11/2026" autocomplete="off">
+        <input type="text" name="expires" required inputmode="text" placeholder="26/11/2026" autocomplete="off">
       </label>
       <fieldset class="news-admin-form__field news-admin-form__colors">
         <legend>Loại thông báo</legend>
