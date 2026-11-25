@@ -2470,9 +2470,12 @@
   }
 
   function letterIsDirty() {
-    const contentDirty = letterFormSnapshot(letterKind) !== letterBaselines[letterKind];
+    const aboutDirty =
+      letterFormSnapshot("about") !== letterBaselines.about;
+    const messageDirty =
+      letterFormSnapshot("message") !== letterBaselines.message;
     const activeDirty = letterKind !== letterActiveBaseline;
-    return contentDirty || activeDirty;
+    return aboutDirty || messageDirty || activeDirty;
   }
 
   function updateLetterSaveState() {
@@ -2574,12 +2577,17 @@
     updateLetterSaveState();
   }
 
-  async function persistLetterData(token, kind, text, contentDirty, activeDirty) {
+  function letterTextOut(kind) {
+    const text = letterFormSnapshot(kind);
+    return text.endsWith("\n") ? text : `${text}\n`;
+  }
+
+  /** Luôn commit cả hai txt + `_active.txt` (checkbox = active). */
+  async function persistLetterData(token, activeKind) {
     activeBusySteps = LETTER_BUSY_STEPS;
     setBusy(true);
     setBusyProgress(0, "Chuẩn bị…");
-    const path = letterPathForKind(kind);
-    const pollUrl = contentDirty ? letterPublicUrl(kind) : letterActivePublicUrl();
+    const pollUrl = letterActivePublicUrl();
     let prevText = "";
     try {
       const prevRes = await fetch(`${pollUrl}?t=${Date.now()}`, {
@@ -2591,23 +2599,26 @@
       /* local / chưa có */
     }
     try {
-      const files = [];
-      if (contentDirty) {
-        const out = text.endsWith("\n") ? text : `${text}\n`;
-        files.push({ path, contentBase64: utf8ToBase64(out) });
-      }
-      if (activeDirty || contentDirty) {
-        files.push({
+      const files = [
+        {
+          path: letterPathForKind("about"),
+          contentBase64: utf8ToBase64(letterTextOut("about")),
+        },
+        {
+          path: letterPathForKind("message"),
+          contentBase64: utf8ToBase64(letterTextOut("message")),
+        },
+        {
           path: LETTER_ACTIVE_PATH,
-          contentBase64: utf8ToBase64(`${kind}\n`),
-        });
-      }
+          contentBase64: utf8ToBase64(`${activeKind}\n`),
+        },
+      ];
       setBusyProgress(1);
-      setStatus(`Đang commit ${letterLabelForKind(kind)}…`);
+      setStatus("Đang commit giới thiệu (cả hai file + active)…");
       await commitFiles(
         token,
         files,
-        `Admin: giới thiệu — ${letterLabelForKind(kind)}`
+        `Admin: giới thiệu — active ${letterLabelForKind(activeKind)}`
       );
       const pagesOk = await waitPagesTextChanged(prevText, "Đã commit.", pollUrl);
       if (!pagesOk) {
@@ -2633,24 +2644,18 @@
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     syncLetterDraftFromForm();
-    const text = letterFormSnapshot(letterKind);
-    const contentDirty = text !== letterBaselines[letterKind];
-    const activeDirty = letterKind !== letterActiveBaseline;
-    if (!contentDirty && !activeDirty) return;
-    if (!String(text || "").trim()) {
-      setStatus(`Nội dung ${letterLabelForKind(letterKind)} trống.`, true);
+    if (!letterIsDirty()) return;
+    const aboutText = letterFormSnapshot("about");
+    const messageText = letterFormSnapshot("message");
+    if (!String(aboutText || "").trim() || !String(messageText || "").trim()) {
+      setStatus("Cả Về chúng tôi và Thông điệp đều cần có nội dung.", true);
       return;
     }
-    const ok = await persistLetterData(
-      session.accessToken,
-      letterKind,
-      text,
-      contentDirty,
-      activeDirty
-    );
+    const ok = await persistLetterData(session.accessToken, letterKind);
     if (ok) {
-      setStatus(`Đã lưu ${letterLabelForKind(letterKind)}.`);
-      letterBaselines[letterKind] = text;
+      setStatus("Đã lưu cả hai file và mục active.");
+      letterBaselines.about = aboutText;
+      letterBaselines.message = messageText;
       letterActiveBaseline = letterKind;
       renderLetterEditor();
     } else {

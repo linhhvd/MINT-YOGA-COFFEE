@@ -6,6 +6,7 @@
 - [x] Intro fallback: `_active` lỗi → Về chúng tôi; thiếu txt → `<nội dung not found>`
 - [x] Admin giới thiệu checkbox: hẹp 1 cột 2 hàng; TB+rộng 1 hàng 2 cột (fix width 100%)
 - [x] Fix loadIntroSection: gọi sau khai báo INTRO_* (tránh TDZ → luôn not found)
+- [x] Admin giới thiệu Lưu: luôn commit cả 2 txt + active; khôi phục thư cô vào `về chúng tôi.txt`
 
 - [x] Admin: Quản lý giới thiệu (nút + overlay sửa thư / về chúng tôi)
 
