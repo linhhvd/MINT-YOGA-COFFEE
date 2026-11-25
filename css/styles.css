@@ -2650,8 +2650,8 @@ body.is-event-open {
   appearance: auto;
 }
 
-/* Hẹp ≤390: 1 cột, hai hàng. */
-@media (max-width: 390px) {
+/* Hẹp ≤390: 1 cột, hai hàng. (390.98 bắt subpixel DevTools; 391+ = TB vẫn hàng.) */
+@media (max-width: 390.98px) {
   .letter-admin-form__kind-row {
     flex-direction: column;
     align-items: flex-start;
