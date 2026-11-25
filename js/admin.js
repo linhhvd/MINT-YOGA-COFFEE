@@ -31,7 +31,7 @@
   /** Cùng 4 bước cho mọi popup admin (ảnh / thông báo / lịch). */
   const BUSY_STEPS = [
     "Chuẩn bị",
-    "Đang đẩy lên Github",
+    "Chuyển yêu cầu lên host",
     "Chờ cập nhật trang",
     "Hoàn thành",
   ];
