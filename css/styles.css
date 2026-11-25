@@ -3246,6 +3246,7 @@ body.is-admin-overlay-open {
   margin: 0 0 1.1rem;
 }
 
+/* Chỉ sticky tag năm — band trong suốt (không nền/viền/blur). */
 .activity-admin-year__band {
   position: sticky;
   top: 0;
@@ -3253,11 +3254,14 @@ body.is-admin-overlay-open {
   display: flex;
   align-items: center;
   margin: 0 0 0.55rem;
-  padding: 0.45rem 0;
-  background: rgba(231, 225, 212, 0.82);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(20, 56, 51, 0.1);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+
+.activity-admin-year__band .activity-admin-year__badge {
+  pointer-events: auto;
 }
 
 .activity-admin-year__badge {
