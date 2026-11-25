@@ -7,7 +7,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
 - **Backend mỏng:** một Cloudflare Worker `mint-oauth-exchange` — `POST /exchange` (OAuth admin) + `GET /bot` (Mint Bot → Gemini; secret `GEMINI_API_KEY_1/2`). Không dùng Google Apps Script nữa (`bot/Code.gs` chỉ tham chiếu).
-- **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker `/exchange`. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) **Quản lý ảnh**; (2) **Quản lý thông báo**; (3) **Quản lý lịch học** (format lịch cố định: chỉ sửa ô từng ngày theo ca + giờ Lớp sáng / Lớp chiều; **Lưu** chỉ bật khi có thay đổi, **Hủy** đóng bỏ thay đổi) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7; commit `00b4afc`)_. Chi tiết overlay như trước. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
+- **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker `/exchange`. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) **Quản lý ảnh**; (2) **Quản lý thông báo**; (3) **Quản lý lịch học** (format lịch cố định: chỉ sửa ô từng ngày theo ca + giờ Lớp sáng / Lớp chiều; **Lưu** chỉ bật khi dirty; **Hủy**/X đóng bỏ thay đổi); (4) **Quản lý thông điệp** (thư cô — `data/thông điệp.json`; form lời chào / nội dung đoạn / kết thư / chữ ký; Lưu dirty). Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
 
 ## Chạy / xem
 
@@ -35,8 +35,8 @@ Mở http://127.0.0.1:5500/
 ## Quyết định
 
 - **Đồng bộ toàn trang:** UI/hành vi tương tự → dùng cùng quy luật (pad, overlay, nút, band, scroll…). Agent **hỏi user trước** khi làm nếu phát hiện pattern đã có / có thể reuse (xem `.cursor/rules/consistency.mdc`).
-- **Đóng popup → đúng chỗ:** mở popup/overlay của phần nào thì thoát (X / Hủy đóng hẳn) quay về **section đó** trên trang. Admin (F5): ảnh → `#activity-rail`; thông báo → `#thong-bao`; lịch → `#lich-hoc`. Guest overlay: khôi phục scroll lúc mở (vẫn trong phần đó). Cuộn section dùng `scrollPageToSection`.
-- **Admin = guest (parity):** UI/action giống nhau trừ danh sách “admin có thêm”. Hiện: (1) viền trang đỏ 2px; (2) **Quản lý ảnh**; (3) **Quản lý thông báo**; (4) **Quản lý lịch học**. User chỉnh **không** nói “chỉ admin” → áp dụng chung. Viền đỏ **không** đè overlay/nút chung (z dưới `--overlay-shell-z`). Rule: `.cursor/rules/admin-guest-parity.mdc`.
+- **Đóng popup → đúng chỗ:** mở popup/overlay của phần nào thì thoát (X / Hủy đóng hẳn) quay về **section đó** trên trang. Admin (F5): ảnh → `#activity-rail`; thông báo → `#thong-bao`; lịch → `#lich-hoc`; thông điệp → `#gioi-thieu`. Guest overlay: khôi phục scroll lúc mở (vẫn trong phần đó). Cuộn section dùng `scrollPageToSection`.
+- **Admin = guest (parity):** UI/action giống nhau trừ danh sách “admin có thêm”. Hiện: (1) viền trang đỏ 2px; (2) **Quản lý ảnh**; (3) **Quản lý thông báo**; (4) **Quản lý lịch học**; (5) **Quản lý thông điệp**. User chỉnh **không** nói “chỉ admin” → áp dụng chung. Viền đỏ **không** đè overlay/nút chung (z dưới `--overlay-shell-z`). Rule: `.cursor/rules/admin-guest-parity.mdc`.
 - **Màu CSS:** biến trong `:root` — `--rose` (đỏ đậm: viền admin, nút nguy hiểm/Quản lý ảnh), `--rose-muted` (đỏ mờ: Login/Logout, chữ lỗi), `--rose-soft` (nền đỏ nhạt nếu cần). Teal/clay/ink giữ `--teal` / `--clay` / `--ink`. Login → `Login`; đã login → `Logout (user)`.
 - Không bịa bài viết. Chỉ đưa chữ đã đọc được trên site cũ. Ba bài dạng ảnh (Drishti, lời tri ân, liên kết cơ thể) chưa đưa lên trang.
 - Body thông báo / bài viết / popup: Markdown GFM + DOMPurify. Đậm `**…**`, nghiêng `*…*`, list `- …`, blockquote `> …`. Màu: `{xanh}…{/xanh}` / `{do}` / `{cam}` / `{tim}` / `{mo}`. Cheatsheet: `data/bài viết/0 sample.txt` và `data/thông báo/0 sample.txt`.
@@ -48,7 +48,7 @@ Mở http://127.0.0.1:5500/
 - **Admin thông báo form:** Tiêu đề → Ngày đăng → Ngày hết hạn → Loại (hàng kem = thường; hàng G/P/O = sự kiện, tick đen) → Nội dung. List 3 dòng: tiêu đề; ngày đăng–hết hạn; «Thông báo thường» hoặc «Sự kiện» + ô màu. Thêm = Sửa.
 - **Popup tin khi mở trang:** 1 lần / session; tin còn hạn; tối đa **3** mới nhất.
 - **Busy progress:** bước 1–3 xong → tick xanh `✓` (hết `...`); «Hoàn thành» đếm `(3s)`. F5: nhớ section trong sessionStorage, **gỡ hash** trước reload (tránh native-scroll `#activity-rail`); sau load JS cuộn đúng đích + ResizeObserver khi rail nở.
-- **Busy xong → tự đóng:** mọi popup admin sau bước «Hoàn thành» giữ 3s rồi F5 đầy đủ (không soft/nửa refresh) + cuộn đúng section: ảnh `#activity-rail`, thông báo `#thong-bao`, lịch `#lich-hoc`.
+- **Busy xong → tự đóng:** mọi popup admin sau bước «Hoàn thành» giữ 3s rồi F5 đầy đủ (không soft/nửa refresh) + cuộn đúng section: ảnh `#activity-rail`, thông báo `#thong-bao`, lịch `#lich-hoc`, thông điệp `#gioi-thieu`.
 - **Busy progress admin:** 4 bước chung — Chuẩn bị / Chuyển yêu cầu lên host / Chờ cập nhật trang / Hoàn thành; mục đang chạy thêm `.`→`..`→`...` lặp; không dòng chú thích dưới.
 - **Popup Quản lý lịch — lưới ngày:** min bề rộng thẻ ngày ≈ hẹp − 5ch (`calc(390px - 7ch - 0.15rem)`); số cột = bao nhiêu min vừa, **tối đa 3** (không 4/5/6); phần thừa chia đều (`1fr`) để fit đủ ngang popup; đổi rộng popup → tính lại. Form không trần `max-width`.
 - **Ca «Tối» → «Chiều»** (đồng bộ với Lớp chiều): đã đổi trong `data/lịch học/lịch học.csv` (giữ CRLF) và bảng lịch trong `data/prompt min bot.txt`. Tương thích data cũ: hàng ca tên `Tối` tự hiển thị `Chiều` — `normalizeScheduleClassLabel` (`js/admin.js`, lần Lưu sau ghi `Chiều`) và `scheduleClassLabel` (`js/main.js`, trang public). Mặc định `emptyScheduleData` cũng dùng `Chiều`. _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7; code commit `f1d2d2d` 11:03)_

@@ -867,6 +867,47 @@ async function loadSchedule() {
 loadSchedule();
 loadNewsFromList(NEWS_SECTION);
 loadEssaysFromList(ESSAY_SECTION);
+loadLetterMessage();
+
+/** Thư cô / thông điệp: `data/thông điệp.json`. */
+async function loadLetterMessage() {
+  const root = document.querySelector("[data-letter-root]");
+  if (!root) return;
+  try {
+    const res = await fetch(`${encodeURI("data/thông điệp.json")}?t=${Date.now()}`);
+    if (!res.ok) return;
+    const raw = await res.json();
+    const hello = String((raw && raw.hello) || "").trim();
+    const paragraphs = Array.isArray(raw && raw.paragraphs)
+      ? raw.paragraphs.map((p) => String(p || "").trim()).filter(Boolean)
+      : [];
+    const regards = String((raw && raw.regards) || "").trim();
+    const sign = String((raw && raw.sign) || "").trim();
+    if (!hello && !paragraphs.length) return;
+    const portrait = root.querySelector(".studio__portrait");
+    root.replaceChildren();
+    if (portrait) root.append(portrait);
+    if (hello) {
+      const helloEl = document.createElement("p");
+      helloEl.className = "studio__hello";
+      const strong = document.createElement("strong");
+      strong.textContent = hello;
+      helloEl.append(strong);
+      root.append(helloEl);
+    }
+    paragraphs.forEach((text) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      root.append(p);
+    });
+    const regardsEl = document.querySelector("[data-letter-regards]");
+    if (regardsEl && regards) regardsEl.textContent = regards;
+    const signEl = document.querySelector("[data-letter-sign]");
+    if (signEl && sign) signEl.textContent = sign;
+  } catch (error) {
+    /* giữ HTML sẵn có */
+  }
+}
 
 function parseTxtCard(text) {
   const normalized = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
