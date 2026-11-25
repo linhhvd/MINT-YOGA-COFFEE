@@ -345,12 +345,15 @@
   }
 
   /**
-   * Chờ Pages cập nhật: thành công khi **một** trong các URL đổi so với prev.
-   * (Giới thiệu ghi 3 file — chỉ poll `_active` sẽ kẹt nếu active không đổi.)
+   * Chờ Pages cập nhật: thành công khi một URL khớp `next` (nếu có)
+   * hoặc khác `prev`. Không có snapshot → coi như xong.
    */
   async function waitPagesAnyTextChanged(snapshots, label) {
     const list = Array.isArray(snapshots) ? snapshots.filter((s) => s && s.url) : [];
-    if (!list.length) return false;
+    if (!list.length) {
+      setBusyProgress(busyDoneStep());
+      return true;
+    }
     const start = Date.now();
     let n = 0;
     const pagesStep = busyPagesStep();
@@ -363,7 +366,10 @@
       setStatus(`${label || ""} Đang chờ Pages… (${sec}s)`.trim());
       for (const snap of list) {
         const text = await fetchPagesText(snap.url);
-        if (text !== null && text !== snap.prev) {
+        if (text === null) continue;
+        const hitNext = snap.next != null && text === snap.next;
+        const hitPrev = text !== snap.prev;
+        if (hitNext || hitPrev) {
           setBusyProgress(doneStep);
           setStatus(`${label || ""} Pages đã cập nhật.`.trim());
           return true;
@@ -2454,12 +2460,19 @@
   }
 
   function normalizeLetterKind(raw) {
+    /* Chỉ dòng đầu — dòng sau có thể là stamp buộc Pages đổi. */
     const t = String(raw || "")
       .replace(/^\uFEFF/, "")
+      .split(/\r?\n/)[0]
       .trim()
       .toLowerCase();
     if (t === "about" || t === "về chúng tôi" || t === "ve chung toi") return "about";
     return "message";
+  }
+
+  /** Luôn đổi bytes `_active.txt` mỗi lần Lưu (tránh poll kẹt khi nội dung giống cũ). */
+  function letterActiveOut(kind) {
+    return `${kind === "about" ? "about" : "message"}\n# ${Date.now()}\n`;
   }
 
   function letterPathForKind(kind) {
@@ -2610,6 +2623,9 @@
     const aboutUrl = letterPublicUrl("about");
     const messageUrl = letterPublicUrl("message");
     const activeUrl = letterActivePublicUrl();
+    const nextAbout = letterTextOut("about");
+    const nextMessage = letterTextOut("message");
+    const nextActive = letterActiveOut(activeKind);
     const prevAbout = (await fetchPagesText(aboutUrl)) || "";
     const prevMessage = (await fetchPagesText(messageUrl)) || "";
     const prevActive = (await fetchPagesText(activeUrl)) || "";
@@ -2617,15 +2633,15 @@
       const files = [
         {
           path: letterPathForKind("about"),
-          contentBase64: utf8ToBase64(letterTextOut("about")),
+          contentBase64: utf8ToBase64(nextAbout),
         },
         {
           path: letterPathForKind("message"),
-          contentBase64: utf8ToBase64(letterTextOut("message")),
+          contentBase64: utf8ToBase64(nextMessage),
         },
         {
           path: LETTER_ACTIVE_PATH,
-          contentBase64: utf8ToBase64(`${activeKind}\n`),
+          contentBase64: utf8ToBase64(nextActive),
         },
       ];
       setBusyProgress(1);
@@ -2635,12 +2651,15 @@
         files,
         `Admin: giới thiệu — active ${letterLabelForKind(activeKind)}`
       );
-      /* Poll cả 3 — active có thể không đổi nếu chỉ sửa nội dung. */
+      /*
+       * Poll file chắc chắn đổi: `_active` luôn có stamp thời gian.
+       * Kèm 2 txt (khớp next) phòng CDN cập nhật active chậm hơn.
+       */
       const pagesOk = await waitPagesAnyTextChanged(
         [
-          { url: aboutUrl, prev: prevAbout },
-          { url: messageUrl, prev: prevMessage },
-          { url: activeUrl, prev: prevActive },
+          { url: activeUrl, prev: prevActive, next: nextActive },
+          { url: aboutUrl, prev: prevAbout, next: nextAbout },
+          { url: messageUrl, prev: prevMessage, next: nextMessage },
         ],
         "Đã commit."
       );

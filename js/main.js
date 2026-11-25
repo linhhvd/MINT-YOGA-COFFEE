@@ -875,8 +875,10 @@ const INTRO_FILES = {
 };
 
 function normalizeIntroKind(raw) {
+  /* Chỉ dòng đầu — dòng `# stamp` sau đó chỉ để buộc Pages đổi. */
   const t = String(raw || "")
     .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)[0]
     .trim()
     .toLowerCase();
   if (t === "about" || t === "về chúng tôi" || t === "ve chung toi") return "about";

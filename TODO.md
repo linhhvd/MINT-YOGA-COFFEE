@@ -8,6 +8,7 @@
 - [x] Fix loadIntroSection: gọi sau khai báo INTRO_* (tránh TDZ → luôn not found)
 - [x] Admin giới thiệu Lưu: luôn commit cả 2 txt + active; khôi phục thư cô vào `về chúng tôi.txt`
 - [x] Fix Pages poll giới thiệu: chờ bất kỳ trong 3 file đổi (tránh kẹt khi `_active` không đổi)
+- [x] Fix poll kẹt lần 2: `_active` luôn stamp thời gian + chờ khớp `next`
 
 - [x] Admin: Quản lý giới thiệu (nút + overlay sửa thư / về chúng tôi)
 
