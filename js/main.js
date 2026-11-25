@@ -629,7 +629,7 @@ function syncEssayBandHeight(root) {
 }
 
 const NEWS_SECTION = {
-  /** Một file JSON (mảng mới→cũ). Trường: id, title, date, body; expires?, color? (G|P|O). */
+  /** JSON `{ nextId, items }` hoặc mảng cũ. Mỗi tin: id, title, date, expires, body; color? (G|P|O = sự kiện; không = kem). */
   file: "data/thông báo.json",
   rootSelector: "#news-root",
   statusId: "thong-bao-status",
@@ -1306,24 +1306,35 @@ function closeEventOverlay() {
   window.scrollTo(0, state.returnScroll || 0);
 }
 
-const EVENT_OVERLAY_MAX = 3;
+const EVENT_OVERLAY_MAX = 5;
 const EVENT_OVERLAY_DELAY_MS = 5000;
 /** Hiện popup 1 lần mỗi lần nhập địa chỉ (mỗi tab/session). */
 const NEWS_POPUP_SEEN_KEY = "mint.news.popups.seen";
 let eventOverlayDelayTimer = 0;
 
-/** Tin có popup: màu / popup:true / hết hạn (data cũ). Còn hạn hoặc không thời hạn. */
+/** Tin còn hạn (có expires và chưa hết) → popup khi nạp lần đầu. */
 function isNewsPopupEligible(item) {
-  if (!item) return false;
-  const hasPopup =
-    item.popup === true || Boolean(item.eventColor) || Boolean(item.expiresAt);
-  if (!hasPopup) return false;
-  if (item.expiresAt) return isEventActive(item.expiresAt);
-  return true;
+  if (!item || !item.expiresAt) return false;
+  return isEventActive(item.expiresAt);
+}
+
+function isNewsExpired(item) {
+  if (!item || !item.expiresAt) return true;
+  return !isEventActive(item.expiresAt);
+}
+
+/** Gắn data-kind / data-color / is-expired lên card thông báo (JSON). */
+function applyNewsCardTone(card, item) {
+  if (!card || !item || !("expiresAt" in item)) return;
+  const color = parseEventColor(item.eventColor);
+  card.dataset.kind = color ? "event" : "notice";
+  if (color) card.dataset.color = color;
+  else delete card.dataset.color;
+  card.classList.toggle("is-expired", isNewsExpired(item));
 }
 
 /**
- * Popup đủ điều kiện → cascade (tối đa 3 mới nhất).
+ * Popup còn hạn → cascade (tối đa 5 mới nhất).
  * Đáy thẳng hàng; cũ hở trên sát header; mới hơn z cao hơn.
  */
 function openEventOverlays(items) {
@@ -1461,8 +1472,8 @@ async function loadEssaysFromList(section) {
 }
 
 /**
- * Thông báo: một file JSON (mảng mới→cũ).
- * { id, title, date, body, popup?, expires?, color?: "G"|"P"|"O" }
+ * Thông báo: JSON `{ nextId, items }` hoặc mảng cũ (mới→cũ).
+ * { id, title, date, expires, body, color?: "G"|"P"|"O" } — không color = kem.
  */
 async function loadNewsFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
@@ -1485,15 +1496,12 @@ async function loadNewsFromList(section) {
         if (!title && !body) return null;
         const eventColor = parseEventColor(row.color || "") || null;
         const expiresAt = row.expires ? parseListDate(row.expires) : null;
-        const popup =
-          row.popup === true || Boolean(eventColor) || Boolean(expiresAt);
         return {
           name: id,
           title: title || id,
           createdAt: parseListDate(row.date || row.posted || ""),
           expiresAt,
           eventColor,
-          popup,
           body,
           bodyMissing: !body,
           images: [],
@@ -2151,6 +2159,7 @@ function renderTxtSection(section, items) {
 
   const leadCard = document.createElement("article");
   leadCard.className = "card card--lead is-open";
+  applyNewsCardTone(leadCard, lead);
   const leadId = txtCardSlug(section.idPrefix, lead.name, 0);
   leadCard.innerHTML = `
     <h3>
@@ -2175,6 +2184,7 @@ function renderTxtSection(section, items) {
     const cardIndex = index + 1;
     const card = document.createElement("article");
     card.className = "card";
+    applyNewsCardTone(card, item);
     if (cardIndex >= TXT_VISIBLE) card.classList.add(section.moreCardClass);
     const id = txtCardSlug(section.idPrefix, item.name, cardIndex);
     card.innerHTML = `
