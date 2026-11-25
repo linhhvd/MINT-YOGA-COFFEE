@@ -26,9 +26,15 @@
   const PAGES_POLL_MS = 4000;
   const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
-  const BUSY_STEPS = ["Chuẩn bị", "Xử lý ảnh", "Commit GitHub", "Chờ Pages", "Xong"];
-  const NEWS_BUSY_STEPS = ["Chuẩn bị", "Commit GitHub", "Chờ Pages", "Xong"];
-  const SCHEDULE_BUSY_STEPS = NEWS_BUSY_STEPS;
+  /** Cùng 4 bước cho mọi popup admin (ảnh / thông báo / lịch). */
+  const BUSY_STEPS = [
+    "Chuẩn bị",
+    "Đang đẩy lên Github",
+    "Chờ cập nhật trang",
+    "Hoàn thành",
+  ];
+  const NEWS_BUSY_STEPS = BUSY_STEPS;
+  const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   let manageOpen = false;
@@ -48,6 +54,11 @@
   /** Snapshot giá trị form lúc tải/lưu — Lưu chỉ bật khi khác (dirty). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
   let scheduleBaseline = "";
   let activeBusySteps = BUSY_STEPS;
+  /** Mục đang chạy trong busy modal (−1 = tắt). */
+  let busyStepIndex = -1;
+  let busyDotCount = 1;
+  /** @type {ReturnType<typeof setInterval>|null} */
+  let busyDotTimer = null;
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
   let gitWriteTail = Promise.resolve();
   /** Khóa scroll trang khi overlay admin mở (giống overlay ảnh). */
@@ -63,29 +74,58 @@
     return run;
   }
 
-  function setBusyProgress(stepIndex, detail) {
+  function stopBusyDots() {
+    if (busyDotTimer) {
+      clearInterval(busyDotTimer);
+      busyDotTimer = null;
+    }
+  }
+
+  function paintBusySteps() {
+    const stepsEl = document.querySelector("[data-admin-busy-steps]");
+    if (!stepsEl) return;
+    while (stepsEl.children.length > activeBusySteps.length) {
+      stepsEl.lastElementChild.remove();
+    }
+    activeBusySteps.forEach((label, i) => {
+      let li = stepsEl.children[i];
+      if (!li) {
+        li = document.createElement("li");
+        stepsEl.append(li);
+      }
+      const dots = i === busyStepIndex ? ".".repeat(busyDotCount) : "";
+      li.textContent = `${label}${dots}`;
+      if (i < busyStepIndex) li.className = "is-done";
+      else if (i === busyStepIndex) li.className = "is-active";
+      else li.className = "";
+    });
+  }
+
+  /** stepIndex 0…3; `detail` bỏ — không còn dòng chú thích dưới. */
+  function setBusyProgress(stepIndex) {
     const modal = document.querySelector("[data-admin-busy]");
     const title = document.querySelector("[data-admin-busy-title]");
-    const stepsEl = document.querySelector("[data-admin-busy-steps]");
-    const detailEl = document.querySelector("[data-admin-busy-detail]");
     if (!modal) return;
     modal.hidden = false;
     placeAdminShell();
     if (title) title.textContent = "Đang xử lý…";
-    if (detailEl) detailEl.textContent = detail || "";
-    if (stepsEl) {
-      stepsEl.replaceChildren();
-      activeBusySteps.forEach((label, i) => {
-        const li = document.createElement("li");
-        li.textContent = label;
-        if (i < stepIndex) li.className = "is-done";
-        else if (i === stepIndex) li.className = "is-active";
-        stepsEl.append(li);
-      });
+    const next = Math.max(0, Math.min(Number(stepIndex) || 0, activeBusySteps.length - 1));
+    if (next !== busyStepIndex) {
+      busyStepIndex = next;
+      busyDotCount = 1;
+      stopBusyDots();
+      busyDotTimer = setInterval(() => {
+        busyDotCount = (busyDotCount % 3) + 1;
+        paintBusySteps();
+      }, 450);
     }
+    paintBusySteps();
   }
 
   function hideBusyModal() {
+    stopBusyDots();
+    busyStepIndex = -1;
+    busyDotCount = 1;
     const modal = document.querySelector("[data-admin-busy]");
     if (modal) modal.hidden = true;
   }
@@ -1128,10 +1168,10 @@
         return yearStates.get(year);
       }
 
-      setBusyProgress(1, `WebP 0/${files.length}`);
+      setBusyProgress(0);
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
-        setBusyProgress(1, `WebP ${i + 1}/${files.length}: ${file.name}`);
+        setBusyProgress(0);
         setStatus(`Ảnh ${i + 1}/${files.length}: ${file.name}…`);
         const taken = await takenDateForFile(file);
         const year = yearFromDate(taken);
@@ -1183,7 +1223,7 @@
       }
 
       activeBusySteps = BUSY_STEPS;
-      setBusyProgress(2, `Commit ${files.length} ảnh…`);
+      setBusyProgress(1);
       setStatus(`Đang commit ${files.length} ảnh lên GitHub…`);
       await commitFiles(
         session.accessToken,
@@ -1198,7 +1238,7 @@
       if (lastYear && lastName) {
         await waitPagesPoll(mediaPublicUrl(lastYear, lastName), true, summary);
       } else {
-        setBusyProgress(4, summary);
+        setBusyProgress(3);
         setStatus(summary);
       }
       await renderGallery(session.accessToken);
@@ -1233,7 +1273,7 @@
     }
     setBusy(true);
     activeBusySteps = BUSY_STEPS;
-    setBusyProgress(0, `Chuẩn bị gỡ ${items.length} ảnh…`);
+    setBusyProgress(0);
     setStatus(`Đang gỡ ${items.length} ảnh…`);
     try {
       const byYear = new Map();
@@ -1244,7 +1284,7 @@
       const changes = [];
       let pollYear = items[0].year;
       let pollName = items[0].name;
-      setBusyProgress(1, "Cập nhật list theo năm…");
+      setBusyProgress(0);
       for (const [year, namesSet] of byYear) {
         const state = await loadYearState(session.accessToken, year);
         const newList = state.names.filter((n) => !namesSet.has(n));
@@ -1263,7 +1303,7 @@
           contentBase64: utf8ToBase64(`${JSON.stringify({ nextId }, null, 2)}\n`),
         });
       }
-      setBusyProgress(2, `Commit gỡ ${items.length} ảnh…`);
+      setBusyProgress(1);
       await commitFiles(
         session.accessToken,
         changes,
@@ -2216,7 +2256,6 @@
         <div class="activity-admin-busy__card">
           <p class="activity-admin-busy__title" data-admin-busy-title>Đang xử lý…</p>
           <ol class="activity-admin-busy__steps" data-admin-busy-steps></ol>
-          <p class="activity-admin-busy__detail" data-admin-busy-detail></p>
         </div>
       `;
       document.documentElement.append(busyEl);

@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Busy progress admin: 4 bước + dots; bỏ dòng chú thích
+
 - [x] Doc template gộp: `docs/site-template.md` (viewport + pointer)
 - [x] Admin gallery overlay: khớp my-safe + khóa scroll như popup ảnh
 - [x] Admin gallery UI: Thêm ảnh; bỏ Chụp; X tròn như overlay ảnh (#252)

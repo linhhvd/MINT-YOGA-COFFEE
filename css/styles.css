@@ -3151,7 +3151,7 @@ body.is-admin-overlay-open {
 }
 
 .activity-admin-busy__steps {
-  margin: 0 0 0.65rem;
+  margin: 0;
   padding: 0 0 0 1.15rem;
   font-size: 0.9rem;
   line-height: 1.45;
@@ -3168,13 +3168,6 @@ body.is-admin-overlay-open {
 .activity-admin-busy__steps li.is-active {
   color: var(--ink);
   font-weight: 600;
-}
-
-.activity-admin-busy__detail {
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--muted);
-  line-height: 1.35;
 }
 
 /* Rail: mọi case xếp dọc + scroll dọc. Cao theo số năm, trần 3 card.
