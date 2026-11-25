@@ -3003,10 +3003,6 @@ body.is-admin-overlay-open {
   line-height: 1;
 }
 
-.news-admin-form__swatch--none {
-  background: rgba(92, 107, 102, 0.12);
-}
-
 .news-admin-form__swatch--cream {
   background: var(--paper);
 }
