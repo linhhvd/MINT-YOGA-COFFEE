@@ -844,11 +844,20 @@ h3 {
   color: #ffe4a8;
 }
 
-.news .card.is-expired,
-.news .card.is-expired[data-kind="event"],
+/* Hết hạn: giữ họ màu gốc nhưng mờ hơn; chữ xám. Còn hạn (kể cả tin cũ) giữ màu bình thường. */
 .news .card.is-expired[data-kind="notice"] {
-  background: rgba(92, 107, 102, 0.1);
-  color: rgba(92, 107, 102, 0.48);
+  background: #ddd8ce;
+  color: rgba(92, 107, 102, 0.5);
+}
+
+.news .card.is-expired[data-kind="event"] {
+  --news-card-ink: rgba(92, 107, 102, 0.55);
+  --news-card-muted: rgba(92, 107, 102, 0.45);
+  color: var(--news-card-ink);
+  background:
+    linear-gradient(rgba(232, 228, 220, 0.58), rgba(232, 228, 220, 0.58)),
+    radial-gradient(ellipse 90% 65% at 20% 10%, rgba(255, 245, 255, 0.2), transparent 48%),
+    linear-gradient(155deg, var(--news-card-hi, #6a3f9e) 0%, var(--news-card-mid, #3d2168) 55%, var(--news-card-lo, #1e0e38) 100%);
 }
 
 .news .card.is-expired .card__posted,
@@ -856,8 +865,13 @@ h3 {
 .news .card.is-expired .card__name,
 .news .card.is-expired .card__body,
 .news .card.is-expired .card__body a,
-.news .card.is-expired .news__md {
-  color: rgba(92, 107, 102, 0.48);
+.news .card.is-expired .news__md,
+.news .card.is-expired .news__md .md-xanh,
+.news .card.is-expired .news__md .md-do,
+.news .card.is-expired .news__md .md-cam,
+.news .card.is-expired .news__md .md-tim,
+.news .card.is-expired .news__md .md-mo {
+  color: rgba(92, 107, 102, 0.5);
 }
 
 .news .card.is-expired .card__mark {
@@ -3676,28 +3690,6 @@ body.is-admin-overlay-open {
 .news:not(.is-expanded) .news__card--more,
 .essays:not(.is-expanded) .essays__card--more {
   display: none;
-}
-
-/* Tin thứ 4+: mọi chữ (title, ngày, body, markdown màu) luôn xám — đóng/mở, mọi màn. */
-.news__card--more,
-.news__card--more .card__toggle,
-.news__card--more .card__name,
-.news__card--more .card__posted,
-.news__card--more .card__posted--new,
-.news__card--more .card__body,
-.news__card--more .card__body a,
-.news__card--more .news__md,
-.news__card--more .news__md .md-xanh,
-.news__card--more .news__md .md-do,
-.news__card--more .news__md .md-cam,
-.news__card--more .news__md .md-tim,
-.news__card--more .news__md .md-mo {
-  color: rgba(92, 107, 102, 0.72);
-}
-
-.news__card--more .card__mark {
-  border-right-color: rgba(92, 107, 102, 0.72);
-  border-bottom-color: rgba(92, 107, 102, 0.72);
 }
 
 .news__more,
