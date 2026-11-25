@@ -2648,8 +2648,8 @@ body.is-event-open {
   appearance: auto;
 }
 
-/* Hẹp: xếp dọc — mỗi mục 1 hàng. */
-@media (max-width: 390px) {
+/* Hẹp (+ biên 390 bị lệch subpixel): xếp dọc — mỗi mục 1 hàng. */
+@media (max-width: 430px) {
   .letter-admin-form__kind-row {
     flex-direction: column;
     flex-wrap: nowrap;
