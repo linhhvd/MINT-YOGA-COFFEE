@@ -70,7 +70,7 @@
   /** @type {{about:string, message:string}} */
   let letterBaselines = { about: "", message: "" };
   /** `about` = về chúng tôi.txt; `message` = thông điệp.txt — cũng là mục menu đang hiện. */
-  let letterKind = "message";
+  let letterKind = "about";
   /** Kind đang publish trên trang (đọc từ `_active.txt`; thiếu → about). */
   let letterActiveBaseline = "about";
   let activeBusySteps = BUSY_STEPS;
