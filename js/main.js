@@ -1306,7 +1306,7 @@ function closeEventOverlay() {
   window.scrollTo(0, state.returnScroll || 0);
 }
 
-const EVENT_OVERLAY_MAX = 5;
+const EVENT_OVERLAY_MAX = 3;
 const EVENT_OVERLAY_DELAY_MS = 5000;
 /** Hiện popup 1 lần mỗi lần nhập địa chỉ (mỗi tab/session). */
 const NEWS_POPUP_SEEN_KEY = "mint.news.popups.seen";
@@ -1334,7 +1334,7 @@ function applyNewsCardTone(card, item) {
 }
 
 /**
- * Popup còn hạn → cascade (tối đa 5 mới nhất).
+ * Popup còn hạn → cascade (tối đa 3 mới nhất).
  * Đáy thẳng hàng; cũ hở trên sát header; mới hơn z cao hơn.
  */
 function openEventOverlays(items) {
