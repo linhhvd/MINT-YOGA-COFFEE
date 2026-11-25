@@ -26,6 +26,8 @@
   const PAGES_POLL_MS = 4000;
   const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
+  /** Giữ bước «Hoàn thành» rồi tự đóng + F5 về đúng section. */
+  const BUSY_DONE_HOLD_MS = 3000;
   /** Cùng 4 bước cho mọi popup admin (ảnh / thông báo / lịch). */
   const BUSY_STEPS = [
     "Chuẩn bị",
@@ -232,15 +234,13 @@
           cache: "no-store",
         });
         if (expectOk && res.ok) {
-          setBusyProgress(doneStep, "Pages đã cập nhật.");
+          setBusyProgress(doneStep);
           setStatus(`${label || ""} Pages đã cập nhật.`.trim());
-          await sleep(300);
           return true;
         }
         if (!expectOk && (res.status === 404 || res.status === 403)) {
-          setBusyProgress(doneStep, "Pages đã gỡ file.");
+          setBusyProgress(doneStep);
           setStatus(`${label || ""} Pages đã gỡ file.`.trim());
-          await sleep(300);
           return true;
         }
       } catch (error) {
@@ -290,9 +290,8 @@
         if (res.ok) {
           const text = await res.text();
           if (text !== prevText) {
-            setBusyProgress(doneStep, "Pages đã cập nhật.");
+            setBusyProgress(doneStep);
             setStatus(`${label || ""} Pages đã cập nhật.`.trim());
-            await sleep(300);
             return true;
           }
         }
@@ -1078,36 +1077,45 @@
     }
   }
 
-  /** Đóng overlay → F5 về phần ảnh hoạt động. */
-  function closeManageToMain() {
-    if (busy) return;
+  /**
+   * Đóng mọi overlay admin + F5 đầy đủ về đúng section
+   * (cần F5 để trang public đọc lại data Pages — không soft/nửa refresh).
+   */
+  function reloadAdminToSection(sectionId) {
     manageOpen = false;
+    newsManageOpen = false;
+    scheduleManageOpen = false;
     selected = new Set();
+    newsSelected = new Set();
+    newsEditIndex = null;
+    scheduleData = null;
     unlockAdminPageScroll();
     try {
-      sessionStorage.setItem(AFTER_RELOAD_KEY, "activity-rail");
+      sessionStorage.setItem(AFTER_RELOAD_KEY, sectionId);
     } catch (error) {
       /* ignore */
     }
     const base = `${location.pathname}${location.search}`;
-    window.location.replace(`${base}#activity-rail`);
+    window.location.replace(`${base}#${sectionId}`);
     window.location.reload();
+  }
+
+  /** Sau «Hoàn thành»: giữ 3s → đóng popup + F5 + cuộn đúng section. */
+  async function finishBusyAndReload(sectionId) {
+    setBusyProgress(busyDoneStep());
+    await sleep(BUSY_DONE_HOLD_MS);
+    reloadAdminToSection(sectionId);
+  }
+
+  /** Đóng overlay → F5 về phần ảnh hoạt động. */
+  function closeManageToMain() {
+    if (busy) return;
+    reloadAdminToSection("activity-rail");
   }
 
   function closeNewsManageToMain() {
     if (busy) return;
-    newsManageOpen = false;
-    newsSelected = new Set();
-    newsEditIndex = null;
-    unlockAdminPageScroll();
-    try {
-      sessionStorage.setItem(AFTER_RELOAD_KEY, "thong-bao");
-    } catch (error) {
-      /* ignore */
-    }
-    const base = `${location.pathname}${location.search}`;
-    window.location.replace(`${base}#thong-bao`);
-    window.location.reload();
+    reloadAdminToSection("thong-bao");
   }
 
   function maybeScrollAfterReload() {
@@ -1235,11 +1243,16 @@
         `Đã commit ${files.length} ảnh` +
         (skipped ? ` (bỏ ${skipped} file không phải ảnh)` : "") +
         ".";
+      let pagesOk = true;
       if (lastYear && lastName) {
-        await waitPagesPoll(mediaPublicUrl(lastYear, lastName), true, summary);
+        pagesOk = await waitPagesPoll(mediaPublicUrl(lastYear, lastName), true, summary);
       } else {
         setBusyProgress(3);
         setStatus(summary);
+      }
+      if (pagesOk) {
+        await finishBusyAndReload("activity-rail");
+        return;
       }
       await renderGallery(session.accessToken);
       setBusy(false);
@@ -1310,8 +1323,16 @@
         `Admin: gỡ ${items.length} ảnh hoạt động`
       );
       const summary = `Đã gỡ ${items.length} ảnh.`;
-      await waitPagesPoll(mediaPublicUrl(pollYear, pollName), false, summary);
+      const pagesOk = await waitPagesPoll(
+        mediaPublicUrl(pollYear, pollName),
+        false,
+        summary
+      );
       selected = new Set();
+      if (pagesOk) {
+        await finishBusyAndReload("activity-rail");
+        return;
+      }
       await renderGallery(session.accessToken);
       setBusy(false);
     } catch (error) {
@@ -1657,11 +1678,15 @@
     }
     try {
       const jsonText = `${JSON.stringify(newsItems, null, 2)}\n`;
-      setBusyProgress(1, "Commit thông báo.json…");
+      setBusyProgress(1);
       setStatus("Đang commit thông báo…");
       await commitFiles(token, [{ path: NEWS_JSON_PATH, contentBase64: utf8ToBase64(jsonText) }], message);
-      await waitPagesTextChanged(prevText, "Đã commit.");
-      setBusy(false);
+      const pagesOk = await waitPagesTextChanged(prevText, "Đã commit.");
+      if (!pagesOk) {
+        setBusy(false);
+        return false;
+      }
+      await finishBusyAndReload("thong-bao");
       return true;
     } catch (error) {
       const msg = String((error && error.message) || "Lưu thất bại.");
@@ -2072,15 +2097,23 @@
     }
     try {
       const csvText = serializeScheduleData(scheduleData);
-      setBusyProgress(1, "Commit lịch học.csv…");
+      setBusyProgress(1);
       setStatus("Đang commit lịch học…");
       await commitFiles(
         token,
         [{ path: SCHEDULE_CSV_PATH, contentBase64: utf8ToBase64(csvText) }],
         message
       );
-      await waitPagesTextChanged(prevText, "Đã commit.", schedulePublicUrl());
-      setBusy(false);
+      const pagesOk = await waitPagesTextChanged(
+        prevText,
+        "Đã commit.",
+        schedulePublicUrl()
+      );
+      if (!pagesOk) {
+        setBusy(false);
+        return false;
+      }
+      await finishBusyAndReload("lich-hoc");
       return true;
     } catch (error) {
       const msg = String((error && error.message) || "Lưu thất bại.");
@@ -2144,17 +2177,7 @@
 
   function closeScheduleManageToMain() {
     if (busy) return;
-    scheduleManageOpen = false;
-    scheduleData = null;
-    unlockAdminPageScroll();
-    try {
-      sessionStorage.setItem(AFTER_RELOAD_KEY, "lich-hoc");
-    } catch (error) {
-      /* ignore */
-    }
-    const base = `${location.pathname}${location.search}`;
-    window.location.replace(`${base}#lich-hoc`);
-    window.location.reload();
+    reloadAdminToSection("lich-hoc");
   }
 
   function bindScheduleOverlay() {
