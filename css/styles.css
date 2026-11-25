@@ -2956,16 +2956,25 @@ body.is-admin-overlay-open {
 
 /*
  * Format lịch cố định: mỗi ngày 1 thẻ (ô theo ca), giờ Lớp sáng / Lớp chiều.
- * Cột ngày bề rộng cố định ≈ nội dung hẹp (390px − pad body 1ch×2) − 5ch;
- * trừ thêm 0.15rem để 2 cột + gap vừa từ ~768px. auto-fill: TB/rộng tăng số
- * cột theo ngang (không media-query cố định 1/2/3; không kéo giãn ô khi thừa chỗ).
+ * Min cột ≈ hẹp − 5ch. Số cột = bao nhiêu min vừa (tối đa 3; không 4/5/6).
+ * Phần thừa bề ngang chia đều → cột giãn 1fr fit đủ popup; resize → tính lại.
  */
 .schedule-admin-days {
   --schedule-day-col: calc(390px - 7ch - 0.15rem);
+  --schedule-day-gap: 0.75rem;
   display: grid;
-  grid-template-columns: repeat(auto-fill, min(100%, var(--schedule-day-col)));
-  gap: 0.75rem;
-  justify-content: start;
+  gap: var(--schedule-day-gap);
+  /* max(..., (100% − 2·gap) / 3) → không bao giờ > 3 cột; 1fr chia phần thừa. */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(
+        100%,
+        max(var(--schedule-day-col), calc((100% - 2 * var(--schedule-day-gap)) / 3))
+      ),
+      1fr
+    )
+  );
 }
 
 .schedule-admin-day {
@@ -2974,7 +2983,7 @@ body.is-admin-overlay-open {
   gap: 0.45rem;
   box-sizing: border-box;
   width: 100%;
-  max-width: var(--schedule-day-col);
+  min-width: 0;
   padding: 0.55rem 0.15rem 0.75rem;
   border-bottom: 1px solid rgba(20, 56, 51, 0.1);
 }
