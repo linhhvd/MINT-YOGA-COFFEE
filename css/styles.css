@@ -2933,8 +2933,11 @@ body.is-admin-overlay-open {
 }
 
 .news-admin-row input[type="checkbox"] {
-  margin: 0.35rem 0 0;
+  width: 2rem;
+  height: 2rem;
+  margin: 0.2rem 0 0;
   flex-shrink: 0;
+  accent-color: var(--teal);
 }
 
 .news-admin-row__main {
