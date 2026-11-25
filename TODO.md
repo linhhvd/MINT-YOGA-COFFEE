@@ -11,6 +11,8 @@
 - [x] Thông báo: một file `data/thông báo.json` (giữ UI) (#260)
 - [x] Admin: Quản lý thông báo (nút + overlay CRUD JSON) (#261)
 - [x] Admin thông báo: nút Sửa (hàng + chân khi chọn 1) + form sửa
+- [x] Admin: Quản lý lịch học + chuyển CSV vào `data/lịch học/`
+- [ ] Dán `bot/Code.gs` mới (URL lịch trong folder) + Deploy web app
 - [ ] Admin overlay: pad ngang 1ch (trái/phải)
 - [x] Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn — tím đáy ngang hết (#240)
 - [x] Overlay ảnh: chẩn đoán tím = trừ safe 4 cạnh (kể cả đáy ngang)
@@ -141,7 +143,7 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 
 ## Chưa quyết
 
-- Lịch đọc `data/lịch học.csv`. Mint bot đọc `data/prompt min bot.txt` và `data/lịch học.csv`. mintyogacoffee.com vẫn là Google Sites cho đến khi đổi DNS GoDaddy.
+- Lịch đọc `data/lịch học/lịch học.csv`. Mint bot đọc `data/prompt min bot.txt` và CSV lịch. mintyogacoffee.com vẫn là Google Sites cho đến khi đổi DNS GoDaddy.
 - Mint bot đã đọc thêm cột Đối tượng học viên. Cần dán `bot/Code.gs` mới và Deploy lại. Thêm câu hỏi ở dưới dòng 12, không chèn lên trên.
 - Admin OAuth: callback exact URL + có cần allowlist username ngoài quyền repo không.
 

@@ -9,12 +9,12 @@
  *
  * Nguồn kiến thức chỉ lấy từ repo GitHub Pages:
  * - data/prompt min bot.txt
- * - data/lịch học.csv
+ * - data/lịch học/lịch học.csv
  */
 const PROMPT_URL =
   "https://linhhvd.github.io/MINT-YOGA-COFFEE/data/prompt%20min%20bot.txt";
 const SCHEDULE_URL =
-  "https://linhhvd.github.io/MINT-YOGA-COFFEE/data/l%E1%BB%8Bch%20h%E1%BB%8Dc.csv";
+  "https://linhhvd.github.io/MINT-YOGA-COFFEE/data/l%E1%BB%8Bch%20h%E1%BB%8Dc/l%E1%BB%8Bch%20h%E1%BB%8Dc.csv";
 const MODEL = "gemini-3.1-flash-lite";
 const FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";

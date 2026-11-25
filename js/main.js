@@ -599,7 +599,7 @@ function bindAccordion(root, restSelector) {
   narrow.addEventListener("change", layout);
 }
 
-const SCHEDULE_FILE = "data/lịch học.csv";
+const SCHEDULE_FILE = "data/lịch học/lịch học.csv";
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
 /** Cột lưới bài viết: hẹp 1 / TB 2 / rộng 3. */
