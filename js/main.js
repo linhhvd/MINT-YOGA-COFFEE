@@ -1308,17 +1308,27 @@ function closeEventOverlay() {
 
 const EVENT_OVERLAY_MAX = 3;
 const EVENT_OVERLAY_DELAY_MS = 5000;
+/** Hiện popup 1 lần mỗi lần nhập địa chỉ (mỗi tab/session). */
+const NEWS_POPUP_SEEN_KEY = "mint.news.popups.seen";
 let eventOverlayDelayTimer = 0;
 
+/** Tin có popup: màu / popup:true / hết hạn (data cũ). Còn hạn hoặc không thời hạn. */
+function isNewsPopupEligible(item) {
+  if (!item) return false;
+  const hasPopup =
+    item.popup === true || Boolean(item.eventColor) || Boolean(item.expiresAt);
+  if (!hasPopup) return false;
+  if (item.expiresAt) return isEventActive(item.expiresAt);
+  return true;
+}
+
 /**
- * Sự kiện còn hạn → popup cascade (tối đa 3 mới nhất).
+ * Popup đủ điều kiện → cascade (tối đa 3 mới nhất).
  * Đáy thẳng hàng; cũ hở trên sát header; mới hơn z cao hơn.
  */
 function openEventOverlays(items) {
   // items đã newest-first từ loadNewsFromList.
-  const newestFirst = (items || []).filter(
-    (item) => item && item.expiresAt && isEventActive(item.expiresAt)
-  );
+  const newestFirst = (items || []).filter(isNewsPopupEligible);
   const limited = newestFirst.slice(0, EVENT_OVERLAY_MAX);
   // Đảo: cũ nhất trong nhóm → đầu cascade (hở sát header).
   const active = limited.slice().reverse();
@@ -1345,11 +1355,19 @@ function openEventOverlays(items) {
 
 function scheduleEventOverlays(items) {
   window.clearTimeout(eventOverlayDelayTimer);
-  const newestFirst = (items || []).filter(
-    (item) => item && item.expiresAt && isEventActive(item.expiresAt)
-  );
+  try {
+    if (sessionStorage.getItem(NEWS_POPUP_SEEN_KEY)) return;
+  } catch (error) {
+    /* private mode — vẫn hiện */
+  }
+  const newestFirst = (items || []).filter(isNewsPopupEligible);
   if (!newestFirst.length) return;
   eventOverlayDelayTimer = window.setTimeout(() => {
+    try {
+      sessionStorage.setItem(NEWS_POPUP_SEEN_KEY, "1");
+    } catch (error) {
+      /* ignore */
+    }
     openEventOverlays(items);
   }, EVENT_OVERLAY_DELAY_MS);
 }
@@ -1444,7 +1462,7 @@ async function loadEssaysFromList(section) {
 
 /**
  * Thông báo: một file JSON (mảng mới→cũ).
- * { id, title, date: "d/m/y", body, expires?: "d/m/y", color?: "G"|"P"|"O" }
+ * { id, title, date, body, popup?, expires?, color?: "G"|"P"|"O" }
  */
 async function loadNewsFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
@@ -1465,12 +1483,17 @@ async function loadNewsFromList(section) {
           .trim()
           .replace(/\s+/g, "-");
         if (!title && !body) return null;
+        const eventColor = parseEventColor(row.color || "") || null;
+        const expiresAt = row.expires ? parseListDate(row.expires) : null;
+        const popup =
+          row.popup === true || Boolean(eventColor) || Boolean(expiresAt);
         return {
           name: id,
           title: title || id,
           createdAt: parseListDate(row.date || row.posted || ""),
-          expiresAt: row.expires ? parseListDate(row.expires) : null,
-          eventColor: parseEventColor(row.color || "") || null,
+          expiresAt,
+          eventColor,
+          popup,
           body,
           bodyMissing: !body,
           images: [],

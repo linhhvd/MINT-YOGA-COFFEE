@@ -2972,7 +2972,9 @@ body.is-admin-overlay-open {
 
 .news-admin-form__swatch {
   box-sizing: border-box;
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 1.85rem;
   height: 1.85rem;
   border-radius: 0.35rem;
@@ -2992,6 +2994,19 @@ body.is-admin-overlay-open {
     inset 0 0 0 1px rgba(255, 255, 255, 0.3);
 }
 
+/* Tick đen trong ô màu đang chọn. */
+.news-admin-form__swatch-label input:checked + .news-admin-form__swatch::after {
+  content: "✓";
+  color: #111;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.news-admin-form__swatch--none {
+  background: rgba(92, 107, 102, 0.12);
+}
+
 .news-admin-form__swatch--cream {
   background: var(--paper);
 }
@@ -3006,6 +3021,12 @@ body.is-admin-overlay-open {
 
 .news-admin-form__swatch--o {
   background: linear-gradient(145deg, #d87838, #b4531a);
+}
+
+.news-admin-form__field input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: rgba(20, 56, 51, 0.06);
 }
 
 /* Admin lịch học — form bảng + ghi chú trong overlay my-safe. */

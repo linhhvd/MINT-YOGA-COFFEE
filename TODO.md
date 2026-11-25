@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Popup tin: lần đầu session; form màu+Không thời hạn; tick trong swatch
+
 - [x] Admin thông báo: Sửa cam nhạt; bỏ Sửa card; form màu/ngày hết hạn
 
 - [x] Busy: tick xanh bước xong; F5 bỏ hash tránh nhảy rail ảnh
