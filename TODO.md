@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Popup tin load trang: tối đa 3 còn hạn mới nhất
+
 - [x] Thông báo: còn hạn giữ màu (kể cả tin cũ); hết hạn = màu gốc mờ + chữ xám; bỏ xám tin 4+
 
 - [x] Thông báo: bắt buộc date+expires; màu kem/G/P/O; popup max 5 còn hạn; card theo màu; hết hạn xám; admin form/list 3 dòng; id tăng không tái dùng
