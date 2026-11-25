@@ -869,41 +869,46 @@ loadNewsFromList(NEWS_SECTION);
 loadEssaysFromList(ESSAY_SECTION);
 loadLetterMessage();
 
-/** Thư cô / thông điệp: `data/thông điệp.json`. */
+/** Thư cô / thông điệp: `data/giới thiệu/thông điệp.txt` (đoạn cách dòng trống). */
 async function loadLetterMessage() {
   const root = document.querySelector("[data-letter-root]");
   if (!root) return;
   try {
-    const res = await fetch(`${encodeURI("data/thông điệp.json")}?t=${Date.now()}`);
+    const res = await fetch(
+      `${encodeURI("data/giới thiệu/thông điệp.txt")}?t=${Date.now()}`
+    );
     if (!res.ok) return;
-    const raw = await res.json();
-    const hello = String((raw && raw.hello) || "").trim();
-    const paragraphs = Array.isArray(raw && raw.paragraphs)
-      ? raw.paragraphs.map((p) => String(p || "").trim()).filter(Boolean)
-      : [];
-    const regards = String((raw && raw.regards) || "").trim();
-    const sign = String((raw && raw.sign) || "").trim();
-    if (!hello && !paragraphs.length) return;
+    const raw = String(await res.text())
+      .replace(/^\uFEFF/, "")
+      .replace(/\r\n/g, "\n")
+      .trim();
+    if (!raw) return;
+    const paragraphs = raw
+      .split(/\n\s*\n/)
+      .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
+      .filter(Boolean);
+    if (!paragraphs.length) return;
     const portrait = root.querySelector(".studio__portrait");
     root.replaceChildren();
     if (portrait) root.append(portrait);
-    if (hello) {
-      const helloEl = document.createElement("p");
-      helloEl.className = "studio__hello";
-      const strong = document.createElement("strong");
-      strong.textContent = hello;
-      helloEl.append(strong);
-      root.append(helloEl);
-    }
-    paragraphs.forEach((text) => {
+    paragraphs.forEach((text, index) => {
       const p = document.createElement("p");
-      p.textContent = text;
+      if (index === 0 && /^chào\b/i.test(text)) {
+        p.className = "studio__hello";
+        const strong = document.createElement("strong");
+        strong.textContent = text;
+        p.append(strong);
+      } else if (/^thân mến/i.test(text)) {
+        p.className = "studio__regards";
+        p.textContent = text;
+      } else if (/^cô\s/i.test(text) && index === paragraphs.length - 1) {
+        p.className = "studio__sign";
+        p.textContent = text;
+      } else {
+        p.textContent = text;
+      }
       root.append(p);
     });
-    const regardsEl = document.querySelector("[data-letter-regards]");
-    if (regardsEl && regards) regardsEl.textContent = regards;
-    const signEl = document.querySelector("[data-letter-sign]");
-    if (signEl && sign) signEl.textContent = sign;
   } catch (error) {
     /* giữ HTML sẵn có */
   }

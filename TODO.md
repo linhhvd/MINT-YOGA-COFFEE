@@ -2,7 +2,9 @@
 
 ## Đang làm
 
-- [x] Admin: Quản lý thông điệp (nút + overlay sửa thư cô → `data/thông điệp.json`)
+- [x] Admin thông điệp: 2 file txt trong `data/giới thiệu/`; bar ngoài ô xanh; popup chọn Giới thiệu/Thông điệp + textarea
+
+- [x] Admin: Quản lý thông điệp (nút + overlay sửa thư cô)
 
 - [x] Popup tin load trang: tối đa 3 còn hạn mới nhất
 
