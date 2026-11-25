@@ -2613,9 +2613,11 @@ body.is-event-open {
   border: 0;
 }
 
+/* TB + rộng (≥391): 1 hàng 2 cột. Hẹp: 1 cột 2 hàng (media dưới). */
 .letter-admin-form__kind-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
+  flex-wrap: nowrap;
   gap: 0.65rem 1.25rem;
   align-items: center;
 }
@@ -2648,11 +2650,10 @@ body.is-event-open {
   appearance: auto;
 }
 
-/* Hẹp (+ biên 390 bị lệch subpixel): xếp dọc — mỗi mục 1 hàng. */
-@media (max-width: 430px) {
+/* Hẹp ≤390: 1 cột, hai hàng. */
+@media (max-width: 390px) {
   .letter-admin-form__kind-row {
     flex-direction: column;
-    flex-wrap: nowrap;
     align-items: flex-start;
     gap: 0.55rem;
   }
