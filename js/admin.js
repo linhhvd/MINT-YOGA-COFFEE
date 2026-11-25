@@ -1972,7 +1972,6 @@
         input.autocomplete = "off";
         input.maxLength = 60;
         input.disabled = busy;
-        input.setAttribute("list", "schedule-admin-cell-list");
         field.append(span, input);
         day.append(field);
       });
@@ -2006,21 +2005,6 @@
     });
     timeBlock.append(timeGrid);
     form.append(timeBlock);
-
-    const hint = document.createElement("p");
-    hint.className = "news-admin-form__hint";
-    hint.textContent =
-      "Ô ngày: Ms.Thủy Tiên hoặc off (hiện «Nghỉ»). Giờ: dạng 7g15 đến 8g15. Lưu → commit CSV → chờ Pages.";
-    form.append(hint);
-
-    const datalist = document.createElement("datalist");
-    datalist.id = "schedule-admin-cell-list";
-    ["Ms.Thủy Tiên", "off"].forEach((opt) => {
-      const option = document.createElement("option");
-      option.value = opt;
-      datalist.append(option);
-    });
-    form.append(datalist);
 
     body.append(form);
     scheduleBaseline = scheduleFormSnapshot();
