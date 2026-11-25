@@ -45,7 +45,7 @@
   let newsEditIndex = null;
   /** @type {{headers:string[], classes:Array<{label:string, cells:string[]}>, notes:Array<{label:string, value:string}>}|null} */
   let scheduleData = null;
-  /** Snapshot giá trị form lúc tải/lưu — Lưu chỉ bật khi khác (dirty). */
+  /** Snapshot giá trị form lúc tải/lưu — Lưu chỉ bật khi khác (dirty). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
   let scheduleBaseline = "";
   let activeBusySteps = BUSY_STEPS;
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
@@ -1806,7 +1806,7 @@
     };
   }
 
-  /** Ca cũ «Tối» → «Chiều» (đồng bộ với Lớp chiều). */
+  /** Ca cũ «Tối» → «Chiều» (đồng bộ với Lớp chiều). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:03, GMT+7. */
   function normalizeScheduleClassLabel(label) {
     return /^tối$/i.test(String(label || "").trim()) ? "Chiều" : label;
   }
@@ -1859,7 +1859,7 @@
     return `${lines.join("\n")}\n`;
   }
 
-  /** Nhãn ghi chú giờ học mà admin được sửa (format lịch cố định). */
+  /** Nhãn ghi chú giờ học mà admin được sửa (format lịch cố định). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
   const SCHEDULE_TIME_NOTES = [
     { key: "morning", label: "Lớp sáng", match: /^lớp\s*sáng$/i, placeholder: "7g15 đến 8g15" },
     { key: "evening", label: "Lớp chiều", match: /^lớp\s*chiều$/i, placeholder: "17g45 đến 18g45" },
@@ -1878,7 +1878,7 @@
     return notes.findIndex((note) => spec.match.test(String(note.label || "").trim()));
   }
 
-  /** Format cố định: chỉ đọc ô ngày (theo ca) + giờ Lớp sáng / Lớp chiều; giữ nguyên cột, ca, ghi chú khác. */
+  /** Format cố định: chỉ đọc ô ngày (theo ca) + giờ Lớp sáng / Lớp chiều; giữ nguyên cột, ca, ghi chú khác. Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
   function readScheduleFormIntoData() {
     const form = document.querySelector("[data-schedule-admin-form]");
     if (!form || !scheduleData) return null;
@@ -2134,7 +2134,7 @@
     const cancelBtn = document.querySelector("[data-schedule-admin-cancel]");
     if (closeBtn) bindActivate(closeBtn, () => closeScheduleManageToMain());
     if (saveBtn) bindActivate(saveBtn, () => saveScheduleEditor());
-    /* Hủy = đóng popup, bỏ thay đổi chưa lưu (cùng đường với nút X). */
+    /* Hủy = đóng popup, bỏ thay đổi chưa lưu (cùng đường với nút X). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
     if (cancelBtn) bindActivate(cancelBtn, () => closeScheduleManageToMain());
   }
 

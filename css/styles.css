@@ -2972,7 +2972,7 @@ body.is-admin-overlay-open {
   font-weight: 600;
 }
 
-/* Format lịch cố định: mỗi ngày 1 thẻ (ô theo ca), giờ Lớp sáng / Lớp chiều. */
+/* Format lịch cố định: mỗi ngày 1 thẻ (ô theo ca), giờ Lớp sáng / Lớp chiều. Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
 .schedule-admin-days {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

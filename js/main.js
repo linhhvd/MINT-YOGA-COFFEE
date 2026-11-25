@@ -745,7 +745,7 @@ function isScheduleClassRow(cells) {
   return cells.some((cell) => /^off$/i.test(cell) || /\bms\./i.test(cell));
 }
 
-/** Ca cũ «Tối» → «Chiều» (đồng bộ với Lớp chiều). */
+/** Ca cũ «Tối» → «Chiều» (đồng bộ với Lớp chiều). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:03, GMT+7. */
 function scheduleClassLabel(label) {
   return /^tối$/i.test(String(label || "").trim()) ? "Chiều" : label;
 }
