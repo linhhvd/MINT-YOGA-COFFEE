@@ -745,20 +745,13 @@ function applyToday(cell, days) {
 }
 
 /**
- * Hàng ca (Sáng/Chiều/…) vs ghi chú giờ (Lớp sáng/…).
- * Không chỉ dựa off/Ms. — admin có thể gõ «Nghỉ» / «cô Thủy Tiên».
+ * Format lịch cố định: hàng ca = nhãn Sáng/Chiều/Tối; ghi chú giờ = Lớp sáng/chiều.
+ * Giá trị ô tự do — không đoán theo nội dung ô (off/Ms./Nghỉ/…).
  */
-function isScheduleClassRow(label, cells) {
+function isScheduleClassRow(label) {
   const name = String(label || "").trim();
   if (/^lớp\s*(sáng|chiều|tối)$/i.test(name)) return false;
-  if (/^(sáng|chiều|tối)$/i.test(name)) return true;
-  return (cells || []).some(
-    (cell) =>
-      /^off$/i.test(cell) ||
-      /^nghỉ$/i.test(cell) ||
-      /\bms\./i.test(cell) ||
-      /thủy\s*tiên/i.test(cell)
-  );
+  return /^(sáng|chiều|tối)$/i.test(name);
 }
 
 /** Ca cũ «Tối» → «Chiều» (đồng bộ với Lớp chiều). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:03, GMT+7. */
@@ -790,7 +783,7 @@ function renderSchedule(rows) {
     const label = (line[0] || "").trim();
     const cells = headers.map((_, index) => (line[index + 1] || "").trim());
     if (!label) return;
-    if (!isScheduleClassRow(label, cells)) {
+    if (!isScheduleClassRow(label)) {
       noteLines.push(...scheduleNoteLines(label, cells));
       return;
     }

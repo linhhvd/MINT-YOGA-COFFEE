@@ -76,7 +76,7 @@ function formatSchedule(rows) {
     const label = (line[0] || "").trim();
     const cells = headers.map((_, index) => (line[index + 1] || "").trim());
     if (!label) return;
-    if (!isScheduleClassRow(label, cells)) {
+    if (!isScheduleClassRow(label)) {
       lines.push(...scheduleNoteLines(label, cells));
       return;
     }

@@ -3,6 +3,7 @@
 ## Đang làm
 
 - [x] Fix lịch trống sau admin lưu: nhận diện hàng ca khi ô = Nghỉ / cô…
+- [x] Lịch: nhận diện hàng ca theo nhãn cố định; ô giá trị tự do
 
 - [x] Busy progress admin: 4 bước + dots; bỏ dòng chú thích
 
