@@ -2561,6 +2561,20 @@ body.is-event-open {
   text-underline-offset: 0.15em;
 }
 
+/* Footer «Sửa» thông báo — cam nhạt. */
+.activity-admin__btn--edit {
+  background: #f3d0a8;
+  border-color: #e0b07a;
+  color: #6b3f18;
+}
+
+.activity-admin-overlay__foot .activity-admin__btn--edit.is-empty,
+.activity-admin-overlay__foot .activity-admin__btn--edit.is-empty:disabled {
+  background: transparent;
+  border-color: rgba(92, 107, 102, 0.22);
+  color: rgba(92, 107, 102, 0.35);
+}
+
 .activity-admin__status {
   flex: 1 1 100%;
   margin: 0;
@@ -2860,12 +2874,6 @@ body.is-admin-overlay-open {
   color: var(--muted);
 }
 
-.news-admin-row__edit {
-  flex-shrink: 0;
-  align-self: center;
-  padding: 0.3rem 0.65rem;
-}
-
 /* Chân «Sửa»: chưa chọn đúng 1 tin → xám mờ như Xóa trống. */
 .activity-admin-overlay__foot .activity-admin__btn.is-empty:not(.activity-admin__btn--danger),
 .activity-admin-overlay__foot .activity-admin__btn.is-empty:not(.activity-admin__btn--danger):disabled {
@@ -2924,12 +2932,80 @@ body.is-admin-overlay-open {
   line-height: 1.45;
 }
 
-.news-admin-form__hint {
-  margin: -0.35rem 0 0;
-  font-size: 0.78rem;
-  font-weight: 400;
-  color: var(--muted);
-  line-height: 1.35;
+.news-admin-form__colors {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.news-admin-form__colors legend {
+  padding: 0;
+  margin: 0 0 0.3rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.news-admin-form__color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.news-admin-form__swatch-label {
+  position: relative;
+  display: inline-flex;
+  margin: 0;
+  cursor: pointer;
+}
+
+.news-admin-form__swatch-label input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.news-admin-form__swatch {
+  box-sizing: border-box;
+  display: block;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 0.35rem;
+  border: 2px solid rgba(20, 56, 51, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.news-admin-form__swatch-label input:focus-visible + .news-admin-form__swatch {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.news-admin-form__swatch-label input:checked + .news-admin-form__swatch {
+  border-color: var(--ink);
+  box-shadow:
+    0 0 0 2px rgba(20, 56, 51, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+.news-admin-form__swatch--cream {
+  background: var(--paper);
+}
+
+.news-admin-form__swatch--g {
+  background: linear-gradient(145deg, #2f9a88, #1a6b5e);
+}
+
+.news-admin-form__swatch--p {
+  background: linear-gradient(145deg, #7a4ab8, #4a2a78);
+}
+
+.news-admin-form__swatch--o {
+  background: linear-gradient(145deg, #d87838, #b4531a);
 }
 
 /* Admin lịch học — form bảng + ghi chú trong overlay my-safe. */
