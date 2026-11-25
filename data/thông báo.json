@@ -36,8 +36,9 @@
       "id": "chao-thang-moi",
       "title": "Chào tháng mới",
       "date": "20/11/2026",
-      "expires": "5/12/2026",
-      "body": "Mint gửi lời chào tháng mới — lịch học giữ nguyên. Ai cần đổi ca vui lòng báo trước một ngày."
+      "expires": "24/11/2026",
+      "body": "Mint gửi lời chào tháng mới — lịch học giữ nguyên. Ai cần đổi ca vui lòng báo trước một ngày.",
+      "color": "P"
     },
     {
       "id": "thong-bao-8",
