@@ -2,8 +2,9 @@
   const ACTIVITY_DIR = "data/ảnh hoạt động";
   const NEWS_JSON_PATH = "data/thông báo/thông báo.json";
   const LETTER_DIR = "data/giới thiệu";
+  const LETTER_ACTIVE_PATH = `${LETTER_DIR}/_active.txt`;
   const LETTER_FILES = {
-    intro: `${LETTER_DIR}/giới thiệu.txt`,
+    about: `${LETTER_DIR}/về chúng tôi.txt`,
     message: `${LETTER_DIR}/thông điệp.txt`,
   };
   const SCHEDULE_CSV_PATH = "data/lịch học/lịch học.csv";
@@ -64,12 +65,14 @@
   let scheduleData = null;
   /** Snapshot giá trị form lúc tải/lưu — Lưu chỉ bật khi khác (dirty). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
   let scheduleBaseline = "";
-  /** @type {{intro:string, message:string}} */
-  let letterTexts = { intro: "", message: "" };
-  /** @type {{intro:string, message:string}} */
-  let letterBaselines = { intro: "", message: "" };
-  /** `intro` = giới thiệu.txt; `message` = thông điệp.txt */
+  /** @type {{about:string, message:string}} */
+  let letterTexts = { about: "", message: "" };
+  /** @type {{about:string, message:string}} */
+  let letterBaselines = { about: "", message: "" };
+  /** `about` = về chúng tôi.txt; `message` = thông điệp.txt — cũng là mục menu đang hiện. */
   let letterKind = "message";
+  /** Kind đang publish trên trang (đọc từ `_active.txt`). */
+  let letterActiveBaseline = "message";
   let activeBusySteps = BUSY_STEPS;
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
@@ -1129,9 +1132,10 @@
 
   function softCloseLetterOverlay() {
     letterManageOpen = false;
-    letterTexts = { intro: "", message: "" };
-    letterBaselines = { intro: "", message: "" };
+    letterTexts = { about: "", message: "" };
+    letterBaselines = { about: "", message: "" };
     letterKind = "message";
+    letterActiveBaseline = "message";
     const overlay = document.querySelector("[data-letter-admin-overlay]");
     if (overlay) overlay.hidden = true;
   }
@@ -1186,9 +1190,10 @@
     newsSelected = new Set();
     newsEditIndex = null;
     scheduleData = null;
-    letterTexts = { intro: "", message: "" };
-    letterBaselines = { intro: "", message: "" };
+    letterTexts = { about: "", message: "" };
+    letterBaselines = { about: "", message: "" };
     letterKind = "message";
+    letterActiveBaseline = "message";
     /* Không unlock/scroll trước unload — tránh lệch restoration về chỗ mở overlay. */
     try {
       sessionStorage.setItem(AFTER_RELOAD_KEY, sectionId);
@@ -2428,16 +2433,29 @@
     if (cancelBtn) bindActivate(cancelBtn, () => closeScheduleManageToMain());
   }
 
+  function normalizeLetterKind(raw) {
+    const t = String(raw || "")
+      .replace(/^\uFEFF/, "")
+      .trim()
+      .toLowerCase();
+    if (t === "about" || t === "về chúng tôi" || t === "ve chung toi") return "about";
+    return "message";
+  }
+
   function letterPathForKind(kind) {
-    return LETTER_FILES[kind === "intro" ? "intro" : "message"];
+    return LETTER_FILES[kind === "about" ? "about" : "message"];
   }
 
   function letterLabelForKind(kind) {
-    return kind === "intro" ? "giới thiệu" : "thông điệp";
+    return kind === "about" ? "Về chúng tôi" : "Thông điệp";
   }
 
   function letterPublicUrl(kind) {
     return pathPublicUrl(letterPathForKind(kind || letterKind));
+  }
+
+  function letterActivePublicUrl() {
+    return pathPublicUrl(LETTER_ACTIVE_PATH);
   }
 
   function syncLetterDraftFromForm() {
@@ -2451,6 +2469,12 @@
     return String(letterTexts[k] || "").replace(/\r\n/g, "\n");
   }
 
+  function letterIsDirty() {
+    const contentDirty = letterFormSnapshot(letterKind) !== letterBaselines[letterKind];
+    const activeDirty = letterKind !== letterActiveBaseline;
+    return contentDirty || activeDirty;
+  }
+
   function updateLetterSaveState() {
     const saveBtn = document.querySelector("[data-letter-admin-save]");
     if (!saveBtn) return;
@@ -2458,7 +2482,7 @@
     if (form && form.body) {
       letterTexts[letterKind] = String(form.body.value || "").replace(/\r\n/g, "\n");
     }
-    const dirty = letterFormSnapshot(letterKind) !== letterBaselines[letterKind];
+    const dirty = letterIsDirty();
     saveBtn.disabled = busy || !dirty;
     saveBtn.classList.toggle("is-empty", !dirty);
   }
@@ -2476,9 +2500,19 @@
     letterBaselines[kind] = text;
   }
 
+  async function loadLetterActive(token) {
+    const file = await getFileIfExists(token, LETTER_ACTIVE_PATH);
+    if (!file) {
+      letterActiveBaseline = "message";
+      return;
+    }
+    letterActiveBaseline = normalizeLetterKind(decodeContent(file));
+  }
+
   async function loadLetterData(token) {
-    await loadLetterKindText(token, "intro");
+    await loadLetterKindText(token, "about");
     await loadLetterKindText(token, "message");
+    await loadLetterActive(token);
   }
 
   function renderLetterEditor() {
@@ -2488,17 +2522,17 @@
     const form = document.createElement("form");
     form.className = "news-admin-form letter-admin-form";
     form.setAttribute("data-letter-admin-form", "1");
-    const introOn = letterKind === "intro";
+    const aboutOn = letterKind === "about";
     form.innerHTML = `
       <fieldset class="news-admin-form__field letter-admin-form__kinds">
-        <legend class="sr-only">Chọn file</legend>
+        <legend class="sr-only">Chọn nội dung menu</legend>
         <div class="letter-admin-form__kind-row" role="group" aria-label="Loại nội dung">
           <label class="letter-admin-form__kind">
-            <input type="checkbox" name="letter-kind" value="intro" ${introOn ? "checked" : ""}>
-            <span>Giới thiệu</span>
+            <input type="checkbox" name="letter-kind" value="about" ${aboutOn ? "checked" : ""}>
+            <span>Về chúng tôi</span>
           </label>
           <label class="letter-admin-form__kind">
-            <input type="checkbox" name="letter-kind" value="message" ${introOn ? "" : "checked"}>
+            <input type="checkbox" name="letter-kind" value="message" ${aboutOn ? "" : "checked"}>
             <span>Thông điệp</span>
           </label>
         </div>
@@ -2525,7 +2559,7 @@
         kindInputs.forEach((other) => {
           if (other !== input) other.checked = false;
         });
-        letterKind = input.value === "intro" ? "intro" : "message";
+        letterKind = input.value === "about" ? "about" : "message";
         form.body.value = letterTexts[letterKind] || "";
         updateLetterSaveState();
         setStatus("");
@@ -2540,14 +2574,15 @@
     updateLetterSaveState();
   }
 
-  async function persistLetterData(token, kind, text, message) {
+  async function persistLetterData(token, kind, text, contentDirty, activeDirty) {
     activeBusySteps = LETTER_BUSY_STEPS;
     setBusy(true);
     setBusyProgress(0, "Chuẩn bị…");
     const path = letterPathForKind(kind);
+    const pollUrl = contentDirty ? letterPublicUrl(kind) : letterActivePublicUrl();
     let prevText = "";
     try {
-      const prevRes = await fetch(`${letterPublicUrl(kind)}?t=${Date.now()}`, {
+      const prevRes = await fetch(`${pollUrl}?t=${Date.now()}`, {
         method: "GET",
         cache: "no-store",
       });
@@ -2556,19 +2591,25 @@
       /* local / chưa có */
     }
     try {
-      const out = text.endsWith("\n") ? text : `${text}\n`;
+      const files = [];
+      if (contentDirty) {
+        const out = text.endsWith("\n") ? text : `${text}\n`;
+        files.push({ path, contentBase64: utf8ToBase64(out) });
+      }
+      if (activeDirty || contentDirty) {
+        files.push({
+          path: LETTER_ACTIVE_PATH,
+          contentBase64: utf8ToBase64(`${kind}\n`),
+        });
+      }
       setBusyProgress(1);
       setStatus(`Đang commit ${letterLabelForKind(kind)}…`);
       await commitFiles(
         token,
-        [{ path, contentBase64: utf8ToBase64(out) }],
-        message
+        files,
+        `Admin: giới thiệu — ${letterLabelForKind(kind)}`
       );
-      const pagesOk = await waitPagesTextChanged(
-        prevText,
-        "Đã commit.",
-        letterPublicUrl(kind)
-      );
+      const pagesOk = await waitPagesTextChanged(prevText, "Đã commit.", pollUrl);
       if (!pagesOk) {
         setBusy(false);
         return false;
@@ -2593,7 +2634,9 @@
     if (!session || !session.canWrite || busy) return;
     syncLetterDraftFromForm();
     const text = letterFormSnapshot(letterKind);
-    if (text === letterBaselines[letterKind]) return;
+    const contentDirty = text !== letterBaselines[letterKind];
+    const activeDirty = letterKind !== letterActiveBaseline;
+    if (!contentDirty && !activeDirty) return;
     if (!String(text || "").trim()) {
       setStatus(`Nội dung ${letterLabelForKind(letterKind)} trống.`, true);
       return;
@@ -2602,14 +2645,17 @@
       session.accessToken,
       letterKind,
       text,
-      `Admin: cập nhật ${letterLabelForKind(letterKind)}`
+      contentDirty,
+      activeDirty
     );
     if (ok) {
       setStatus(`Đã lưu ${letterLabelForKind(letterKind)}.`);
       letterBaselines[letterKind] = text;
+      letterActiveBaseline = letterKind;
       renderLetterEditor();
     } else {
       await loadLetterData(session.accessToken).catch(() => {});
+      letterKind = letterActiveBaseline;
       renderLetterEditor();
     }
   }
@@ -2622,7 +2668,6 @@
     softCloseNewsOverlay();
     softCloseScheduleOverlay();
     letterManageOpen = true;
-    letterKind = "message";
     activeBusySteps = LETTER_BUSY_STEPS;
     updateChrome(session);
     lockAdminPageScroll();
@@ -2634,6 +2679,7 @@
     }
     try {
       await loadLetterData(session.accessToken);
+      letterKind = letterActiveBaseline;
       renderLetterEditor();
     } catch (error) {
       if (body) {
@@ -2641,7 +2687,7 @@
           error.message || "Không tải được."
         }</p>`;
       }
-      setStatus(error.message || "Không mở được quản lý thông điệp.", true);
+      setStatus(error.message || "Không mở được quản lý giới thiệu.", true);
     }
   }
 
@@ -2746,12 +2792,12 @@
       overlay.setAttribute("data-letter-admin-overlay", "1");
       overlay.setAttribute("role", "dialog");
       overlay.setAttribute("aria-modal", "true");
-      overlay.setAttribute("aria-label", "Quản lý thông điệp");
+      overlay.setAttribute("aria-label", "Quản lý giới thiệu");
       overlay.innerHTML = `
-        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý thông điệp" data-letter-admin-close></button>
+        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý giới thiệu" data-letter-admin-close></button>
         <div class="activity-admin-overlay__chrome">
           <div class="activity-admin-overlay__titles">
-            <h2 class="activity-admin-overlay__title">Quản lý thông điệp</h2>
+            <h2 class="activity-admin-overlay__title">Quản lý giới thiệu</h2>
             <p class="activity-admin-overlay__who" data-letter-admin-overlay-who></p>
           </div>
         </div>
@@ -2836,7 +2882,7 @@
       <div class="activity-admin letter-admin" data-letter-admin-bar data-state="guest">
         <p class="activity-admin__who" data-letter-admin-who hidden></p>
         <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-letter-admin-manage hidden>Quản lý thông điệp</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-letter-admin-manage hidden>Quản lý giới thiệu</button>
         </div>
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
