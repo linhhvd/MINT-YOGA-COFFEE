@@ -487,7 +487,7 @@
     const n = selected.size;
     const empty = n === 0;
     btn.hidden = false;
-    btn.textContent = `Xóa đã chọn (${n})`;
+    btn.textContent = `Xóa chọn (${n})`;
     btn.disabled = busy || empty;
     btn.classList.toggle("is-empty", empty);
   }
@@ -2373,7 +2373,7 @@
         <div class="activity-admin-overlay__body" data-admin-gallery></div>
         <div class="activity-admin-overlay__foot">
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa đã chọn (0)</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa chọn (0)</button>
           <input type="file" data-admin-file accept="image/*" multiple hidden>
         </div>
       `;
