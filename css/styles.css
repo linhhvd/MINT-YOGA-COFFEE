@@ -295,6 +295,18 @@ h3 {
   text-decoration: none;
   font-size: 0.92rem;
   color: var(--muted);
+  line-height: 1.25;
+}
+
+/* Menu intro: hẹp 1 dòng; TB + rộng 2 dòng. */
+.site-nav__break {
+  display: none;
+}
+
+@media (min-width: 391px) {
+  .site-nav__break {
+    display: inline;
+  }
 }
 
 .site-nav a:hover,

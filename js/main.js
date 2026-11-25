@@ -867,16 +867,50 @@ async function loadSchedule() {
 loadSchedule();
 loadNewsFromList(NEWS_SECTION);
 loadEssaysFromList(ESSAY_SECTION);
-loadLetterMessage();
+loadIntroSection();
 
-/** Thư cô / thông điệp: `data/giới thiệu/thông điệp.txt` (đoạn cách dòng trống). */
-async function loadLetterMessage() {
+const INTRO_DIR = "data/giới thiệu";
+const INTRO_FILES = {
+  about: `${INTRO_DIR}/về chúng tôi.txt`,
+  message: `${INTRO_DIR}/thông điệp.txt`,
+};
+
+function normalizeIntroKind(raw) {
+  const t = String(raw || "")
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .toLowerCase();
+  if (t === "about" || t === "về chúng tôi" || t === "ve chung toi") return "about";
+  return "message";
+}
+
+/** Menu: hẹp 1 dòng; TB+rộng 2 dòng (`site-nav__break`). */
+function setIntroNavLabel(kind) {
+  const link = document.querySelector("[data-intro-nav]");
+  if (!link) return;
+  if (kind === "about") {
+    link.innerHTML = 'Về chúng <br class="site-nav__break">tôi';
+  } else {
+    link.innerHTML = 'Thông <br class="site-nav__break">điệp';
+  }
+}
+
+/** Section giới thiệu: `_active.txt` chọn file + nhãn menu. */
+async function loadIntroSection() {
   const root = document.querySelector("[data-letter-root]");
+  let kind = "message";
+  try {
+    const activeRes = await fetch(
+      `${encodeURI(`${INTRO_DIR}/_active.txt`)}?t=${Date.now()}`
+    );
+    if (activeRes.ok) kind = normalizeIntroKind(await activeRes.text());
+  } catch (error) {
+    /* mặc định message */
+  }
+  setIntroNavLabel(kind);
   if (!root) return;
   try {
-    const res = await fetch(
-      `${encodeURI("data/giới thiệu/thông điệp.txt")}?t=${Date.now()}`
-    );
+    const res = await fetch(`${encodeURI(INTRO_FILES[kind])}?t=${Date.now()}`);
     if (!res.ok) return;
     const raw = String(await res.text())
       .replace(/^\uFEFF/, "")

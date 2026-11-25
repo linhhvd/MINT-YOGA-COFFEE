@@ -2,9 +2,9 @@
 
 ## Đang làm
 
-- [x] Admin thông điệp: 2 file txt trong `data/giới thiệu/`; bar ngoài ô xanh; popup chọn Giới thiệu/Thông điệp + textarea
+- [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB+rộng 2 dòng)
 
-- [x] Admin: Quản lý thông điệp (nút + overlay sửa thư cô)
+- [x] Admin: Quản lý giới thiệu (nút + overlay sửa thư / về chúng tôi)
 
 - [x] Popup tin load trang: tối đa 3 còn hạn mới nhất
 
