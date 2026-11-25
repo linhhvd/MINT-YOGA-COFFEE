@@ -34,7 +34,7 @@
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
   /** Giữ bước «Hoàn thành» rồi tự đóng + F5 về đúng section. */
   const BUSY_DONE_HOLD_MS = 3000;
-  /** Cùng 4 bước cho mọi popup admin (ảnh / thông báo / lịch). */
+  /** Cùng 4 bước mọi admin Lưu/upload: ảnh · thông báo · lịch · giới thiệu. */
   const BUSY_STEPS = [
     "Chuẩn bị",
     "Chuyển yêu cầu lên host",
@@ -345,11 +345,16 @@
   }
 
   /**
-   * Chờ Pages cập nhật: thành công khi một URL khớp `next` (nếu có)
-   * hoặc khác `prev`. Không có snapshot → coi như xong.
+   * Chờ Pages cập nhật.
+   * Chỉ tính file **thật sự đổi** (`next !== prev`; không có `next` → chờ `!== prev`).
+   * Tránh txt không đổi mà `text === next` khớp bản cũ → F5 trước khi `_active` cập nhật.
    */
   async function waitPagesAnyTextChanged(snapshots, label) {
-    const list = Array.isArray(snapshots) ? snapshots.filter((s) => s && s.url) : [];
+    const list = (Array.isArray(snapshots) ? snapshots : []).filter((s) => {
+      if (!s || !s.url) return false;
+      if (s.next != null && s.next === s.prev) return false;
+      return true;
+    });
     if (!list.length) {
       setBusyProgress(busyDoneStep());
       return true;
@@ -367,9 +372,13 @@
       for (const snap of list) {
         const text = await fetchPagesText(snap.url);
         if (text === null) continue;
-        const hitNext = snap.next != null && text === snap.next;
-        const hitPrev = text !== snap.prev;
-        if (hitNext || hitPrev) {
+        if (snap.next != null) {
+          if (text === snap.next) {
+            setBusyProgress(doneStep);
+            setStatus(`${label || ""} Pages đã cập nhật.`.trim());
+            return true;
+          }
+        } else if (text !== snap.prev) {
           setBusyProgress(doneStep);
           setStatus(`${label || ""} Pages đã cập nhật.`.trim());
           return true;
@@ -2620,14 +2629,10 @@
     activeBusySteps = LETTER_BUSY_STEPS;
     setBusy(true);
     setBusyProgress(0, "Chuẩn bị…");
-    const aboutUrl = letterPublicUrl("about");
-    const messageUrl = letterPublicUrl("message");
     const activeUrl = letterActivePublicUrl();
     const nextAbout = letterTextOut("about");
     const nextMessage = letterTextOut("message");
     const nextActive = letterActiveOut(activeKind);
-    const prevAbout = (await fetchPagesText(aboutUrl)) || "";
-    const prevMessage = (await fetchPagesText(messageUrl)) || "";
     const prevActive = (await fetchPagesText(activeUrl)) || "";
     try {
       const files = [
@@ -2651,16 +2656,9 @@
         files,
         `Admin: giới thiệu — active ${letterLabelForKind(activeKind)}`
       );
-      /*
-       * Poll file chắc chắn đổi: `_active` luôn có stamp thời gian.
-       * Kèm 2 txt (khớp next) phòng CDN cập nhật active chậm hơn.
-       */
+      /* Chỉ poll `_active` (stamp luôn đổi) — cùng quy tắc bước 2 như tin/lịch. */
       const pagesOk = await waitPagesAnyTextChanged(
-        [
-          { url: activeUrl, prev: prevActive, next: nextActive },
-          { url: aboutUrl, prev: prevAbout, next: nextAbout },
-          { url: messageUrl, prev: prevMessage, next: nextMessage },
-        ],
+        [{ url: activeUrl, prev: prevActive, next: nextActive }],
         "Đã commit."
       );
       if (!pagesOk) {
