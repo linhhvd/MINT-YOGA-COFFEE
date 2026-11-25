@@ -41,20 +41,6 @@
       "color": "P"
     },
     {
-      "id": "thong-bao-8",
-      "title": "Thông báo 8",
-      "date": "18/11/2025",
-      "expires": "30/11/2025",
-      "body": "**Aaaaa**\naaaaa\naaaaa\naaaaa\n**Baaaaa**\naaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nsfdfdfdfdf\ndfdfdfdf\ndfdfdsfdsf\ndfdfdfdfdfdfdsf\ndfdfdfdsfd\ndfdfdf"
-    },
-    {
-      "id": "thong-bao-7",
-      "title": "Thông báo 7",
-      "date": "10/11/2025",
-      "expires": "20/11/2025",
-      "body": "aaaaa\naaaaa\naaaaa\naaaaa\naaaaa\naaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    },
-    {
       "id": "hot-new",
       "title": "Hot new",
       "date": "1/11/2025",
