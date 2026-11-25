@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Admin thông báo: Sửa cam nhạt; bỏ Sửa card; form màu/ngày hết hạn
+
 - [x] Busy: tick xanh bước xong; F5 bỏ hash tránh nhảy rail ảnh
 
 - [x] Busy Hoàn thành: đếm ngược (3s); F5 cuộn lại section (chống rail nở)
