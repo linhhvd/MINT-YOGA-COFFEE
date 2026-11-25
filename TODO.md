@@ -9,6 +9,7 @@
 - [x] Admin giới thiệu Lưu: luôn commit cả 2 txt + active; khôi phục thư cô vào `về chúng tôi.txt`
 - [x] Fix Pages poll giới thiệu: chờ bất kỳ trong 3 file đổi (tránh kẹt khi `_active` không đổi)
 - [x] Fix poll kẹt lần 2: `_active` luôn stamp thời gian + chờ khớp `next`
+- [x] Audit busy 4 bước chung mọi admin; fix F5 sớm giới thiệu (chỉ poll `_active`) — PR mới vì #307 merge nhầm nhánh
 
 - [x] Admin: Quản lý giới thiệu (nút + overlay sửa thư / về chúng tôi)
 
