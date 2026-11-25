@@ -1478,7 +1478,7 @@
     if (deleteBtn) {
       const empty = n === 0;
       deleteBtn.hidden = editing;
-      deleteBtn.textContent = `Xóa đã chọn (${n})`;
+      deleteBtn.textContent = `Xóa chọn (${n})`;
       deleteBtn.disabled = busy || empty;
       deleteBtn.classList.toggle("is-empty", empty);
     }
@@ -1552,6 +1552,14 @@
       return null;
     }
     return year * 10000 + month * 100 + day;
+  }
+
+  /** Hết hạn = sau ngày expires (ngày hết hạn vẫn còn hạn). */
+  function isNewsItemExpired(item) {
+    const exp = newsDateValue(item && item.expires);
+    const today = newsDateValue(todayDmY());
+    if (exp == null || today == null) return true;
+    return exp < today;
   }
 
   function allocateNewsId() {
@@ -1654,7 +1662,8 @@
       const dates = document.createElement("span");
       dates.className = "news-admin-row__meta";
       const expiresText = item.expires || "—";
-      dates.textContent = `${item.date} – ${expiresText}`;
+      const expiredTag = item.expires && isNewsItemExpired(item) ? " (hết hạn)" : "";
+      dates.textContent = `${item.date} – ${expiresText}${expiredTag}`;
       const kind = document.createElement("span");
       kind.className = "news-admin-row__kind";
       const color = String(item.color || "").toUpperCase();
@@ -2389,7 +2398,7 @@
         <div class="activity-admin-overlay__foot" data-news-admin-foot-list>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-add>Thêm tin</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--edit is-empty" data-news-admin-edit-selected disabled>Sửa</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-news-admin-delete disabled>Xóa đã chọn (0)</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-news-admin-delete disabled>Xóa chọn (0)</button>
         </div>
         <div class="activity-admin-overlay__foot" data-news-admin-foot-form hidden>
           <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-news-admin-cancel>Hủy</button>
