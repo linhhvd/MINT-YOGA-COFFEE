@@ -2922,10 +2922,11 @@ body.is-admin-overlay-open {
 
 .news-admin-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.55rem;
   padding: 0.45rem 0.15rem;
   border-bottom: 1px solid rgba(20, 56, 51, 0.1);
+  cursor: pointer;
 }
 
 .news-admin-row.is-selected {
@@ -2935,7 +2936,7 @@ body.is-admin-overlay-open {
 .news-admin-row input[type="checkbox"] {
   width: 1.5rem;
   height: 1.5rem;
-  margin: 0.2rem 0 0;
+  margin: 0;
   flex-shrink: 0;
   accent-color: var(--teal);
 }
@@ -3309,9 +3310,10 @@ body.is-admin-overlay-open {
   top: 0.35rem;
   left: 0.35rem;
   z-index: 1;
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.5rem;
+  height: 1.5rem;
   margin: 0;
+  accent-color: var(--teal);
 }
 
 .activity-admin-thumb img {
