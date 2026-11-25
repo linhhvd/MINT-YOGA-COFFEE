@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Busy: tick xanh bước xong; F5 bỏ hash tránh nhảy rail ảnh
+
 - [x] Busy Hoàn thành: đếm ngược (3s); F5 cuộn lại section (chống rail nở)
 
 - [x] Busy admin xong: chờ 3s → đóng popup + F5 + cuộn đúng section

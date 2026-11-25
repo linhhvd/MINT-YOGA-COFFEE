@@ -98,19 +98,28 @@
         li = document.createElement("li");
         stepsEl.append(li);
       }
-      let suffix = "";
-      if (i === busyStepIndex) {
+      li.replaceChildren();
+      li.append(document.createTextNode(label));
+      if (i < busyStepIndex) {
+        /* Bước 1–3 xong: tick xanh thay ... */
+        li.className = "is-done";
+        const tick = document.createElement("span");
+        tick.className = "activity-admin-busy__tick";
+        tick.setAttribute("aria-hidden", "true");
+        tick.textContent = "✓";
+        li.append(document.createTextNode(" "), tick);
+      } else if (i === busyStepIndex) {
+        li.className = "is-active";
         if (i === doneIdx) {
-          /* Hoàn thành: (3s) đếm ngược — không dùng ... */
-          suffix = busyDoneRemainSec > 0 ? ` (${busyDoneRemainSec}s)` : "";
+          if (busyDoneRemainSec > 0) {
+            li.append(document.createTextNode(` (${busyDoneRemainSec}s)`));
+          }
         } else {
-          suffix = ".".repeat(busyDotCount);
+          li.append(document.createTextNode(".".repeat(busyDotCount)));
         }
+      } else {
+        li.className = "";
       }
-      li.textContent = `${label}${suffix}`;
-      if (i < busyStepIndex) li.className = "is-done";
-      else if (i === busyStepIndex) li.className = "is-active";
-      else li.className = "";
     });
   }
 
@@ -1118,8 +1127,17 @@
         /* ignore */
       }
     }
-    const base = `${location.pathname}${location.search}`;
-    window.location.replace(`${base}#${sectionId}`);
+    /*
+     * Chỉ dùng sessionStorage để nhớ section — gỡ hash trước F5.
+     * Hash `#activity-rail` (lần đóng Quản lý ảnh) khiến trình duyệt native-scroll
+     * vào rail ảnh dù vừa lưu lịch/thông báo.
+     */
+    const clean = `${location.pathname}${location.search}`;
+    try {
+      history.replaceState(null, "", clean);
+    } catch (error) {
+      /* ignore */
+    }
     window.location.reload();
   }
 
@@ -1176,15 +1194,41 @@
         /* ignore */
       }
     }
+    /* Đồng bộ hash cho URL (sau khi đã F5 không hash) — không để browser cuộn sớm. */
+    try {
+      history.replaceState(null, "", `${location.pathname}${location.search}#${target}`);
+    } catch (error) {
+      /* ignore */
+    }
     /*
-     * Rail ảnh hoạt động load async → «Về chúng tôi» nở sau. Cuộn 1 lần sớm
-     * khiến viewport bị đẩy vào card ảnh; cuộn lại sau vài mốc layout.
+     * Ảnh/rail load âm thầm; ta chỉ giữ đúng section đích.
+     * Rail nở layout → cuộn lại khi rail đổi size + vài mốc thời gian.
      */
     const go = () => scrollToAdminReturnTarget(target);
     go();
     requestAnimationFrame(go);
     window.addEventListener("load", go, { once: true });
-    [100, 300, 600, 1200, 2000].forEach((ms) => setTimeout(go, ms));
+    const rail = document.getElementById("activity-rail");
+    let ro = null;
+    if (rail && typeof ResizeObserver !== "undefined" && target !== "activity-rail") {
+      ro = new ResizeObserver(() => go());
+      ro.observe(rail);
+    }
+    const stopAt = window.setTimeout(() => {
+      if (ro) ro.disconnect();
+      go();
+    }, 3000);
+    [80, 200, 500, 1000, 1800, 2800].forEach((ms) => {
+      window.setTimeout(go, ms);
+    });
+    window.addEventListener(
+      "pagehide",
+      () => {
+        window.clearTimeout(stopAt);
+        if (ro) ro.disconnect();
+      },
+      { once: true }
+    );
   }
 
   async function uploadFiles(fileList) {
