@@ -71,8 +71,8 @@
   let letterBaselines = { about: "", message: "" };
   /** `about` = về chúng tôi.txt; `message` = thông điệp.txt — cũng là mục menu đang hiện. */
   let letterKind = "message";
-  /** Kind đang publish trên trang (đọc từ `_active.txt`). */
-  let letterActiveBaseline = "message";
+  /** Kind đang publish trên trang (đọc từ `_active.txt`; thiếu → about). */
+  let letterActiveBaseline = "about";
   let activeBusySteps = BUSY_STEPS;
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
@@ -1134,8 +1134,8 @@
     letterManageOpen = false;
     letterTexts = { about: "", message: "" };
     letterBaselines = { about: "", message: "" };
-    letterKind = "message";
-    letterActiveBaseline = "message";
+    letterKind = "about";
+    letterActiveBaseline = "about";
     const overlay = document.querySelector("[data-letter-admin-overlay]");
     if (overlay) overlay.hidden = true;
   }
@@ -1192,8 +1192,8 @@
     scheduleData = null;
     letterTexts = { about: "", message: "" };
     letterBaselines = { about: "", message: "" };
-    letterKind = "message";
-    letterActiveBaseline = "message";
+    letterKind = "about";
+    letterActiveBaseline = "about";
     /* Không unlock/scroll trước unload — tránh lệch restoration về chỗ mở overlay. */
     try {
       sessionStorage.setItem(AFTER_RELOAD_KEY, sectionId);
@@ -2503,7 +2503,7 @@
   async function loadLetterActive(token) {
     const file = await getFileIfExists(token, LETTER_ACTIVE_PATH);
     if (!file) {
-      letterActiveBaseline = "message";
+      letterActiveBaseline = "about";
       return;
     }
     letterActiveBaseline = normalizeLetterKind(decodeContent(file));
