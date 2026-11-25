@@ -2937,7 +2937,8 @@ body.is-admin-overlay-open {
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-  max-width: 52rem;
+  /* Không trần bề ngang: TB/rộng xếp thêm cột ngày theo chỗ trống. */
+  max-width: none;
 }
 
 .schedule-admin-block {
@@ -2953,29 +2954,27 @@ body.is-admin-overlay-open {
   font-weight: 600;
 }
 
-/* Format lịch cố định: mỗi ngày 1 thẻ (ô theo ca), giờ Lớp sáng / Lớp chiều. Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
+/*
+ * Format lịch cố định: mỗi ngày 1 thẻ (ô theo ca), giờ Lớp sáng / Lớp chiều.
+ * Cột ngày bề rộng cố định ≈ nội dung hẹp (390px − pad body 1ch×2); trừ 0.15rem
+ * để 2 cột + gap vừa từ ~768px. auto-fill: TB/rộng tăng số cột theo ngang
+ * (không media-query cố định 1/2/3; không kéo giãn ô khi thừa chỗ).
+ */
 .schedule-admin-days {
+  --schedule-day-col: calc(390px - 2ch - 0.15rem);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, min(100%, var(--schedule-day-col)));
   gap: 0.75rem;
-}
-
-@media (max-width: 390px) {
-  .schedule-admin-days {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (min-width: 391px) and (max-width: 1023px) {
-  .schedule-admin-days {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  justify-content: start;
 }
 
 .schedule-admin-day {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--schedule-day-col);
   padding: 0.55rem 0.15rem 0.75rem;
   border-bottom: 1px solid rgba(20, 56, 51, 0.1);
 }
