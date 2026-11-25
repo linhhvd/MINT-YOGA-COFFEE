@@ -1,7 +1,11 @@
 (() => {
   const ACTIVITY_DIR = "data/ảnh hoạt động";
   const NEWS_JSON_PATH = "data/thông báo.json";
-  const LETTER_JSON_PATH = "data/thông điệp.json";
+  const LETTER_DIR = "data/giới thiệu";
+  const LETTER_FILES = {
+    intro: `${LETTER_DIR}/giới thiệu.txt`,
+    message: `${LETTER_DIR}/thông điệp.txt`,
+  };
   const SCHEDULE_CSV_PATH = "data/lịch học/lịch học.csv";
   const SCHEDULE_DEFAULT_HEADERS = [
     "Thứ hai",
@@ -40,19 +44,6 @@
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
   const LETTER_BUSY_STEPS = BUSY_STEPS;
 
-  const DEFAULT_LETTER = {
-    hello: "Chào bạn,",
-    paragraphs: [
-      "Mint được cô Thủy Tiên tạo dựng vào cuối năm 2020, từ mong muốn giản dị: mang Yoga đến gần hơn với mọi người, giúp mỗi người chăm sóc sức khỏe và tìm lại sự cân bằng trong cuộc sống.",
-      "Trải qua những gián đoạn và khó khăn do đại dịch COVID-19, Mint vẫn được cô quyết tâm gìn giữ và tiếp tục hành trình lan tỏa những giá trị tốt đẹp của Yoga.",
-      "Ở Mint, Yoga không cầu kỳ, không hoa mỹ, mà giản dị và hiệu quả. Cô luôn lắng nghe, tìm hiểu thể trạng từng học viên để đưa ra bài tập phù hợp nhất với mỗi người.",
-      "Chậm mà chắc, nhẹ mà sâu. Kiên trì từng ngày, bạn sẽ cảm nhận những thay đổi tích cực từ bên trong chính mình.",
-      "Chúc bạn thêm sức khỏe, mãi tươi trẻ cùng Mint Yoga & Coffee.",
-    ],
-    regards: "Thân mến,",
-    sign: "Cô Thủy Tiên",
-  };
-
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   let manageOpen = false;
   let newsManageOpen = false;
@@ -73,9 +64,12 @@
   let scheduleData = null;
   /** Snapshot giá trị form lúc tải/lưu — Lưu chỉ bật khi khác (dirty). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
   let scheduleBaseline = "";
-  /** @type {{hello:string, paragraphs:string[], regards:string, sign:string}|null} */
-  let letterData = null;
-  let letterBaseline = "";
+  /** @type {{intro:string, message:string}} */
+  let letterTexts = { intro: "", message: "" };
+  /** @type {{intro:string, message:string}} */
+  let letterBaselines = { intro: "", message: "" };
+  /** `intro` = giới thiệu.txt; `message` = thông điệp.txt */
+  let letterKind = "message";
   let activeBusySteps = BUSY_STEPS;
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
@@ -1135,8 +1129,9 @@
 
   function softCloseLetterOverlay() {
     letterManageOpen = false;
-    letterData = null;
-    letterBaseline = "";
+    letterTexts = { intro: "", message: "" };
+    letterBaselines = { intro: "", message: "" };
+    letterKind = "message";
     const overlay = document.querySelector("[data-letter-admin-overlay]");
     if (overlay) overlay.hidden = true;
   }
@@ -1191,8 +1186,9 @@
     newsSelected = new Set();
     newsEditIndex = null;
     scheduleData = null;
-    letterData = null;
-    letterBaseline = "";
+    letterTexts = { intro: "", message: "" };
+    letterBaselines = { intro: "", message: "" };
+    letterKind = "message";
     /* Không unlock/scroll trước unload — tránh lệch restoration về chỗ mở overlay. */
     try {
       sessionStorage.setItem(AFTER_RELOAD_KEY, sectionId);
@@ -2432,136 +2428,126 @@
     if (cancelBtn) bindActivate(cancelBtn, () => closeScheduleManageToMain());
   }
 
-  function letterPublicUrl() {
-    return pathPublicUrl(LETTER_JSON_PATH);
+  function letterPathForKind(kind) {
+    return LETTER_FILES[kind === "intro" ? "intro" : "message"];
   }
 
-  function normalizeLetterData(raw) {
-    const src = raw && typeof raw === "object" ? raw : {};
-    const paragraphs = Array.isArray(src.paragraphs)
-      ? src.paragraphs.map((p) => String(p || "").trim()).filter(Boolean)
-      : [];
-    return {
-      hello: String(src.hello || "").trim() || DEFAULT_LETTER.hello,
-      paragraphs: paragraphs.length ? paragraphs : [...DEFAULT_LETTER.paragraphs],
-      regards: String(src.regards || "").trim() || DEFAULT_LETTER.regards,
-      sign: String(src.sign || "").trim() || DEFAULT_LETTER.sign,
-    };
+  function letterLabelForKind(kind) {
+    return kind === "intro" ? "giới thiệu" : "thông điệp";
   }
 
-  function letterFormSnapshot() {
+  function letterPublicUrl(kind) {
+    return pathPublicUrl(letterPathForKind(kind || letterKind));
+  }
+
+  function syncLetterDraftFromForm() {
     const form = document.querySelector("[data-letter-admin-form]");
-    if (!form) return "";
-    return JSON.stringify({
-      hello: String(form.hello.value || "").trim(),
-      body: String(form.body.value || "").replace(/\r\n/g, "\n").trim(),
-      regards: String(form.regards.value || "").trim(),
-      sign: String(form.sign.value || "").trim(),
-    });
+    if (!form || !form.body) return;
+    letterTexts[letterKind] = String(form.body.value || "").replace(/\r\n/g, "\n");
+  }
+
+  function letterFormSnapshot(kind) {
+    const k = kind || letterKind;
+    return String(letterTexts[k] || "").replace(/\r\n/g, "\n");
   }
 
   function updateLetterSaveState() {
     const saveBtn = document.querySelector("[data-letter-admin-save]");
     if (!saveBtn) return;
     const form = document.querySelector("[data-letter-admin-form]");
-    const dirty = Boolean(form && letterData && letterFormSnapshot() !== letterBaseline);
+    if (form && form.body) {
+      letterTexts[letterKind] = String(form.body.value || "").replace(/\r\n/g, "\n");
+    }
+    const dirty = letterFormSnapshot(letterKind) !== letterBaselines[letterKind];
     saveBtn.disabled = busy || !dirty;
     saveBtn.classList.toggle("is-empty", !dirty);
   }
 
-  function readLetterForm() {
-    const form = document.querySelector("[data-letter-admin-form]");
-    if (!form) return null;
-    const hello = String(form.hello.value || "").trim();
-    const bodyRaw = String(form.body.value || "").replace(/\r\n/g, "\n").trim();
-    const regards = String(form.regards.value || "").trim();
-    const sign = String(form.sign.value || "").trim();
-    const paragraphs = bodyRaw
-      .split(/\n\s*\n/)
-      .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
-      .filter(Boolean);
-    if (!hello) {
-      setStatus("Cần lời chào.", true);
-      form.hello.focus();
-      return null;
+  async function loadLetterKindText(token, kind) {
+    const path = letterPathForKind(kind);
+    const file = await getFileIfExists(token, path);
+    if (!file) {
+      letterTexts[kind] = "";
+      letterBaselines[kind] = "";
+      return;
     }
-    if (!paragraphs.length) {
-      setStatus("Cần nội dung thư (cách đoạn bằng dòng trống).", true);
-      form.body.focus();
-      return null;
-    }
-    if (!regards) {
-      setStatus("Cần dòng kết thư.", true);
-      form.regards.focus();
-      return null;
-    }
-    if (!sign) {
-      setStatus("Cần chữ ký.", true);
-      form.sign.focus();
-      return null;
-    }
-    return { hello, paragraphs, regards, sign };
+    const text = String(decodeContent(file) || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+    letterTexts[kind] = text;
+    letterBaselines[kind] = text;
   }
 
   async function loadLetterData(token) {
-    const file = await getFileIfExists(token, LETTER_JSON_PATH);
-    if (!file) {
-      letterData = normalizeLetterData(DEFAULT_LETTER);
-      return;
-    }
-    try {
-      letterData = normalizeLetterData(JSON.parse(decodeContent(file)));
-    } catch (error) {
-      throw new Error("Không đọc được thông điệp.json");
-    }
+    await loadLetterKindText(token, "intro");
+    await loadLetterKindText(token, "message");
   }
 
   function renderLetterEditor() {
     const body = document.querySelector("[data-letter-admin-body]");
-    if (!body || !letterData) return;
+    if (!body) return;
     body.replaceChildren();
     const form = document.createElement("form");
-    form.className = "news-admin-form";
+    form.className = "news-admin-form letter-admin-form";
     form.setAttribute("data-letter-admin-form", "1");
+    const introOn = letterKind === "intro";
     form.innerHTML = `
-      <label class="news-admin-form__field">
-        <span>Lời chào</span>
-        <input type="text" name="hello" required maxlength="120" autocomplete="off">
-      </label>
-      <label class="news-admin-form__field">
-        <span>Nội dung (mỗi đoạn cách bằng dòng trống)</span>
-        <textarea name="body" rows="14" maxlength="20000" spellcheck="true"></textarea>
-      </label>
-      <label class="news-admin-form__field">
-        <span>Kết thư</span>
-        <input type="text" name="regards" required maxlength="120" autocomplete="off">
-      </label>
-      <label class="news-admin-form__field">
-        <span>Chữ ký</span>
-        <input type="text" name="sign" required maxlength="120" autocomplete="off">
+      <fieldset class="news-admin-form__field letter-admin-form__kinds">
+        <legend class="sr-only">Chọn file</legend>
+        <div class="letter-admin-form__kind-row" role="group" aria-label="Loại nội dung">
+          <label class="letter-admin-form__kind">
+            <input type="checkbox" name="letter-kind" value="intro" ${introOn ? "checked" : ""}>
+            <span>Giới thiệu</span>
+          </label>
+          <label class="letter-admin-form__kind">
+            <input type="checkbox" name="letter-kind" value="message" ${introOn ? "" : "checked"}>
+            <span>Thông điệp</span>
+          </label>
+        </div>
+      </fieldset>
+      <label class="news-admin-form__field letter-admin-form__body">
+        <span class="sr-only">Nội dung file</span>
+        <textarea name="body" rows="18" maxlength="50000" spellcheck="true"></textarea>
       </label>
     `;
-    form.hello.value = letterData.hello || "";
-    form.body.value = (letterData.paragraphs || []).join("\n\n");
-    form.regards.value = letterData.regards || "";
-    form.sign.value = letterData.sign || "";
+    form.body.value = letterTexts[letterKind] || "";
+    const kindInputs = Array.from(form.querySelectorAll('input[name="letter-kind"]'));
+    kindInputs.forEach((input) => {
+      input.addEventListener("change", () => {
+        if (busy) {
+          input.checked = input.value === letterKind;
+          return;
+        }
+        if (!input.checked) {
+          /* Luôn giữ đúng một lựa chọn. */
+          input.checked = true;
+          return;
+        }
+        syncLetterDraftFromForm();
+        kindInputs.forEach((other) => {
+          if (other !== input) other.checked = false;
+        });
+        letterKind = input.value === "intro" ? "intro" : "message";
+        form.body.value = letterTexts[letterKind] || "";
+        updateLetterSaveState();
+        setStatus("");
+      });
+    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       saveLetterEditor();
     });
     form.addEventListener("input", () => updateLetterSaveState());
     body.append(form);
-    letterBaseline = letterFormSnapshot();
     updateLetterSaveState();
   }
 
-  async function persistLetterData(token, message) {
+  async function persistLetterData(token, kind, text, message) {
     activeBusySteps = LETTER_BUSY_STEPS;
     setBusy(true);
     setBusyProgress(0, "Chuẩn bị…");
+    const path = letterPathForKind(kind);
     let prevText = "";
     try {
-      const prevRes = await fetch(`${letterPublicUrl()}?t=${Date.now()}`, {
+      const prevRes = await fetch(`${letterPublicUrl(kind)}?t=${Date.now()}`, {
         method: "GET",
         cache: "no-store",
       });
@@ -2570,15 +2556,19 @@
       /* local / chưa có */
     }
     try {
-      const jsonText = `${JSON.stringify(letterData, null, 2)}\n`;
+      const out = text.endsWith("\n") ? text : `${text}\n`;
       setBusyProgress(1);
-      setStatus("Đang commit thông điệp…");
+      setStatus(`Đang commit ${letterLabelForKind(kind)}…`);
       await commitFiles(
         token,
-        [{ path: LETTER_JSON_PATH, contentBase64: utf8ToBase64(jsonText) }],
+        [{ path, contentBase64: utf8ToBase64(out) }],
         message
       );
-      const pagesOk = await waitPagesTextChanged(prevText, "Đã commit.");
+      const pagesOk = await waitPagesTextChanged(
+        prevText,
+        "Đã commit.",
+        letterPublicUrl(kind)
+      );
       if (!pagesOk) {
         setBusy(false);
         return false;
@@ -2601,13 +2591,22 @@
   async function saveLetterEditor() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
-    if (letterFormSnapshot() === letterBaseline) return;
-    const next = readLetterForm();
-    if (!next) return;
-    letterData = next;
-    const ok = await persistLetterData(session.accessToken, "Admin: cập nhật thông điệp");
+    syncLetterDraftFromForm();
+    const text = letterFormSnapshot(letterKind);
+    if (text === letterBaselines[letterKind]) return;
+    if (!String(text || "").trim()) {
+      setStatus(`Nội dung ${letterLabelForKind(letterKind)} trống.`, true);
+      return;
+    }
+    const ok = await persistLetterData(
+      session.accessToken,
+      letterKind,
+      text,
+      `Admin: cập nhật ${letterLabelForKind(letterKind)}`
+    );
     if (ok) {
-      setStatus("Đã lưu thông điệp.");
+      setStatus(`Đã lưu ${letterLabelForKind(letterKind)}.`);
+      letterBaselines[letterKind] = text;
       renderLetterEditor();
     } else {
       await loadLetterData(session.accessToken).catch(() => {});
@@ -2623,6 +2622,7 @@
     softCloseNewsOverlay();
     softCloseScheduleOverlay();
     letterManageOpen = true;
+    letterKind = "message";
     activeBusySteps = LETTER_BUSY_STEPS;
     updateChrome(session);
     lockAdminPageScroll();
@@ -2630,7 +2630,7 @@
     setStatus("");
     const body = document.querySelector("[data-letter-admin-body]");
     if (body) {
-      body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải thông điệp…</p>`;
+      body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải…</p>`;
     }
     try {
       await loadLetterData(session.accessToken);
@@ -2638,7 +2638,7 @@
     } catch (error) {
       if (body) {
         body.innerHTML = `<p class="activity-admin-overlay__muted is-error">${
-          error.message || "Không tải được thông điệp."
+          error.message || "Không tải được."
         }</p>`;
       }
       setStatus(error.message || "Không mở được quản lý thông điệp.", true);

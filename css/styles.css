@@ -2579,10 +2579,57 @@ body.is-event-open {
     margin: 0 0 1.15rem;
   }
 
-  .studio__panel > .studio__regards {
+  .studio__letter > .studio__regards {
     margin: 0;
     padding-top: 1.6rem;
   }
+}
+
+/* Admin thông điệp: ngoài ô xanh thư, giống lịch/thông báo. */
+.studio > .wrap > #letter-admin {
+  margin: 0 0 0.85rem;
+}
+
+.letter-admin-form {
+  max-width: none;
+  height: 100%;
+}
+
+.letter-admin-form__kinds {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.letter-admin-form__kind-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+  align-items: center;
+}
+
+.letter-admin-form__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.letter-admin-form__kind input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--teal);
+  flex-shrink: 0;
+}
+
+.letter-admin-form__body textarea {
+  min-height: 18rem;
+  font-family: var(--sans);
+  line-height: 1.5;
 }
 
 /* Admin gallery — chỉ hiện công cụ khi đã login GitHub có quyền ghi. */
