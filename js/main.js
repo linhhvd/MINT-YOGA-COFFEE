@@ -1147,6 +1147,14 @@ function assetUrl(dir, name) {
   return `${dir.split("/").map(encodeURIComponent).join("/")}/${encodeURIComponent(name)}`;
 }
 
+/** CF essay: ảnh/video qua Worker R2; không thì file trong `data/`. */
+function essayPublicAssetUrl(section, essayId, name) {
+  if (essayId && window.MintDataApi && typeof window.MintDataApi.mediaEssayUrl === "function") {
+    return window.MintDataApi.mediaEssayUrl(essayId, name);
+  }
+  return assetUrl(section.dir, name);
+}
+
 function appendCardImages(container, dir, imageNames) {
   if (!imageNames || !imageNames.length) return;
   const wrap = document.createElement("div");
@@ -2153,7 +2161,7 @@ function renderEssaySection(section, items) {
         img.classList.add("essay-card__video-thumb");
         window.requestAnimationFrame(() => fitEssayExcerptClamp(excerptEl));
       } else {
-        img.src = `${assetUrl(section.dir, thumbName)}?t=${Date.now()}`;
+        img.src = `${essayPublicAssetUrl(section, item.essayId, thumbName)}?t=${Date.now()}`;
         applyEssayThumbOrient(card, img);
         img.addEventListener(
           "load",
