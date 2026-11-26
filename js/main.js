@@ -1564,24 +1564,25 @@ async function fetchEssayAsset(dir, name, essayId = null) {
 }
 
 function essayItemFromRow(row, assets, essayId = null) {
-  const firstTxt = assets.find((a) => a.kind === "txt");
-  const firstImg = assets.find((a) => a.kind === "img");
-  const firstVideo = assets.find((a) => a.kind === "video");
-  const hasOkImg = Boolean(firstImg && !firstImg.missing);
-  const hasOkVideo = Boolean(firstVideo && !firstVideo.missing);
+  const txtParts = assets.filter((a) => a.kind === "txt");
+  const mediaParts = assets.filter((a) => a.kind === "img" || a.kind === "video");
+  const firstTxt = txtParts.find((a) => !a.missing);
+  const firstImg = assets.find((a) => a.kind === "img" && !a.missing);
+  const firstVideo = assets.find((a) => a.kind === "video" && !a.missing);
+  const hasOkImg = Boolean(firstImg);
+  const hasOkVideo = Boolean(firstVideo);
   return {
     essayId,
     name: row.files[0] || row.title,
     title: row.title,
     createdAt: row.createdAt,
     assets,
-    body: firstTxt && !firstTxt.missing ? firstTxt.body : "",
-    bodyMissing: Boolean(firstTxt && firstTxt.missing) || !firstTxt,
+    body: firstTxt ? firstTxt.body : "",
+    /* not found chỉ khi meta còn khối txt mà không tải được — không khi đã xóa hết txt */
+    bodyMissing: txtParts.length > 0 && !firstTxt,
     images: hasOkImg ? [firstImg.name] : [],
     videoThumb: !hasOkImg && hasOkVideo,
-    firstImgMissing:
-      Boolean(firstImg && firstImg.missing) ||
-      Boolean(!firstImg && firstVideo && firstVideo.missing),
+    firstImgMissing: mediaParts.length > 0 && !hasOkImg && !hasOkVideo,
   };
 }
 

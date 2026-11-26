@@ -199,6 +199,7 @@
       title: item.title,
       date: item.date,
       parts: [...item.parts],
+      baselineParts: [...item.parts],
       texts,
     };
     renderEdit();
@@ -322,6 +323,18 @@
       editDraft.texts[ta.dataset.partName] = ta.value;
     });
     const meta = { title, date, parts: editDraft.parts };
+    const baseline = editDraft.baselineParts || [];
+    const removed = baseline.filter((name) => !editDraft.parts.includes(name));
+    for (const name of removed) {
+      try {
+        await adminApi(
+          `/media/essay/${encodeURIComponent(editingId)}/${encodeURIComponent(name)}`,
+          { method: "DELETE", token: s.accessToken }
+        );
+      } catch (error) {
+        /* 404 = đã mất trên R2 */
+      }
+    }
     const files = [
       {
         path: `essays/${editingId}/_meta.json`,
