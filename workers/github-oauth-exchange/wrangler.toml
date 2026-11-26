@@ -25,7 +25,7 @@ PAGES_BASE = "https://linhhvd.github.io/MINT-YOGA-COFFEE"
 # KV namespace dashboard: mint-yoga-data — THAY id bằng Namespace ID thật trước khi deploy
 [[kv_namespaces]]
 binding = "MINT_DATA"
-id = "REPLACE_WITH_MINT_DATA_NAMESPACE_ID"
+id = "f30415a090b34bba8c61112e0af6171e"
 
 # R2 bucket dashboard: mint-yoga-media
 [[r2_buckets]]

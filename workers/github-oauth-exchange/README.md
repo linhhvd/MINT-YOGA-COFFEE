@@ -21,15 +21,9 @@ Dashboard đã tạo:
 
 1. Cloudflare → **Workers KV** → click **`mint-yoga-data`**
 2. Copy **Namespace ID**
-3. Mở `wrangler.toml`, thay:
+3. `wrangler.toml` đã có Namespace ID `mint-yoga-data` = `f30415a090b34bba8c61112e0af6171e`.
 
-```toml
-id = "REPLACE_WITH_MINT_DATA_NAMESPACE_ID"
-```
-
-bằng id vừa copy.
-
-(Hoặc gắn binding trên Dashboard: Worker `mint-oauth-exchange` → **Settings** → **Bindings** → Add → KV `MINT_DATA` / R2 `MINT_MEDIA` — rồi vẫn nên đồng bộ `wrangler.toml` để deploy sau không mất.)
+(Có thể kiểm tra lại trên Dashboard: Worker → **Settings** → **Bindings** — KV `MINT_DATA` / R2 `MINT_MEDIA`.)
 
 ### Deploy
 
