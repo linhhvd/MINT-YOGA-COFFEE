@@ -260,7 +260,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-letter-admin-save], [data-letter-admin-cancel], [data-essay-admin-save], [data-essay-admin-cancel]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-letter-admin-save], [data-letter-admin-cancel], [data-essay-admin-add], [data-essay-admin-edit-selected], [data-essay-admin-delete], [data-essay-admin-save], [data-essay-admin-cancel]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -269,6 +269,9 @@
       el.disabled = busy;
     });
     document.querySelectorAll("[data-news-admin-row] input[type=checkbox]").forEach((el) => {
+      el.disabled = busy;
+    });
+    document.querySelectorAll("[data-essay-admin-row] input[type=checkbox]").forEach((el) => {
       el.disabled = busy;
     });
     document
@@ -283,6 +286,9 @@
       });
     if (!busy) hideBusyModal();
     updateNewsListActions();
+    if (window.MintEssayAdmin && window.MintEssayAdmin.updateListActions) {
+      window.MintEssayAdmin.updateListActions();
+    }
     updateScheduleSaveState();
     updateLetterSaveState();
   }
@@ -675,6 +681,9 @@
     }
     updateDeleteSelectedBtn();
     updateNewsListActions();
+    if (window.MintEssayAdmin && window.MintEssayAdmin.updateListActions) {
+      window.MintEssayAdmin.updateListActions();
+    }
   }
 
   function updateDeleteSelectedBtn() {
