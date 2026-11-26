@@ -120,12 +120,16 @@ function main() {
     }
   }
 
+  /* R2 key ASCII — CLI Win cắt khoảng trắng trong `Cô Thủy Tiên.jpg`. */
   const portrait = path.join(DATA, "giới thiệu", "Cô Thủy Tiên.jpg");
-  if (fs.existsSync(portrait)) r2PutFile("intro/Cô Thủy Tiên.jpg", portrait);
+  if (fs.existsSync(portrait)) r2PutFile("intro/portrait.jpg", portrait);
 
   console.log("\nXong migrate. Kiểm tra:");
   console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/activity/years");
   console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/news");
+  console.log(
+    "  curl -sI https://mint-oauth-exchange.linh-hvd.workers.dev/api/media/intro/portrait.jpg"
+  );
 }
 
 try {
