@@ -413,12 +413,13 @@
   function buildPartRow(name, index) {
     const row = document.createElement("div");
     row.className = "essay-admin-part";
-    row.draggable = true;
     row.dataset.index = String(index);
     const handle = document.createElement("span");
     handle.className = "essay-admin-part__handle";
     handle.textContent = "⋮⋮";
     handle.setAttribute("aria-hidden", "true");
+    handle.setAttribute("role", "button");
+    handle.setAttribute("aria-label", "Kéo để đổi thứ tự khối");
     const label = document.createElement("span");
     label.className = "essay-admin-part__name";
     label.textContent = name;
@@ -510,49 +511,100 @@
     return rows.length;
   }
 
+  function reorderPartFromDrag(fromIndex, toIndex) {
+    if (fromIndex < 0 || !editDraft) return;
+    let to = toIndex;
+    if (to < 0) to = 0;
+    if (to > editDraft.parts.length) to = editDraft.parts.length;
+    if (to === fromIndex || to === fromIndex + 1) return;
+    syncEditDraftFromForm();
+    let insertAt = to;
+    if (insertAt > fromIndex) insertAt -= 1;
+    const [moved] = editDraft.parts.splice(fromIndex, 1);
+    editDraft.parts.splice(insertAt, 0, moved);
+    renderEdit();
+  }
+
+  function clearPartDragUi(grid) {
+    grid.querySelectorAll(".essay-admin-part.is-dragging").forEach((el) => {
+      el.classList.remove("is-dragging");
+    });
+    grid.classList.remove("is-touch-dragging");
+    hideDropIndicator();
+    dragFrom = -1;
+  }
+
+  /** Kéo khối: pointer từ tay ⋮⋮ (chuột + cảm ứng; không HTML5 drag). */
   function wirePartDrag(grid) {
-    grid.addEventListener("dragstart", (e) => {
-      const row = e.target.closest(".essay-admin-part");
-      if (!row) return;
-      dragFrom = Number(row.dataset.index);
-      row.classList.add("is-dragging");
-      e.dataTransfer.effectAllowed = "move";
-    });
-    grid.addEventListener("dragend", () => {
-      grid.querySelectorAll(".essay-admin-part.is-dragging").forEach((el) => {
-        el.classList.remove("is-dragging");
-      });
-      hideDropIndicator();
-      dragFrom = -1;
-    });
-    grid.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      if (dragFrom < 0) return;
-      showDropIndicator(grid, dropIndexFromPointer(grid, e.clientY));
-    });
-    grid.addEventListener("dragleave", (e) => {
-      if (!grid.contains(e.relatedTarget)) hideDropIndicator();
-    });
-    grid.addEventListener("drop", (e) => {
-      e.preventDefault();
-      if (dragFrom < 0) return;
-      let to = dropInsertAt >= 0 ? dropInsertAt : dropIndexFromPointer(grid, e.clientY);
-      hideDropIndicator();
-      if (to < 0) to = 0;
-      if (to > editDraft.parts.length) to = editDraft.parts.length;
-      if (to === dragFrom || to === dragFrom + 1) {
-        dragFrom = -1;
+    let dragRow = null;
+    let activePointerId = null;
+    const DRAG_SLOP_PX = 6;
+    let dragPending = false;
+    let startY = 0;
+
+    const finishDrag = (clientY) => {
+      if (dragFrom < 0) {
+        clearPartDragUi(grid);
+        dragRow = null;
+        activePointerId = null;
+        dragPending = false;
         return;
       }
-      syncEditDraftFromForm();
-      let insertAt = to;
-      if (insertAt > dragFrom) insertAt -= 1;
-      const [moved] = editDraft.parts.splice(dragFrom, 1);
-      editDraft.parts.splice(insertAt, 0, moved);
-      dragFrom = -1;
-      renderEdit();
+      const to =
+        dropInsertAt >= 0 ? dropInsertAt : dropIndexFromPointer(grid, clientY);
+      const from = dragFrom;
+      clearPartDragUi(grid);
+      dragRow = null;
+      activePointerId = null;
+      dragPending = false;
+      reorderPartFromDrag(from, to);
+    };
+
+    grid.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      const handle = e.target.closest(".essay-admin-part__handle");
+      if (!handle) return;
+      const row = handle.closest(".essay-admin-part");
+      if (!row) return;
+      dragRow = row;
+      activePointerId = e.pointerId;
+      dragFrom = Number(row.dataset.index);
+      dragPending = true;
+      startY = e.clientY;
+      try {
+        handle.setPointerCapture(e.pointerId);
+      } catch (error) {
+        /* ignore */
+      }
     });
+
+    grid.addEventListener("pointermove", (e) => {
+      if (activePointerId == null || e.pointerId !== activePointerId) return;
+      if (dragFrom < 0 && !dragPending) return;
+      if (dragPending) {
+        if (Math.abs(e.clientY - startY) < DRAG_SLOP_PX) return;
+        dragPending = false;
+        if (dragRow) dragRow.classList.add("is-dragging");
+        grid.classList.add("is-touch-dragging");
+      }
+      e.preventDefault();
+      showDropIndicator(grid, dropIndexFromPointer(grid, e.clientY));
+    });
+
+    const onEnd = (e) => {
+      if (activePointerId == null || e.pointerId !== activePointerId) return;
+      if (dragPending) {
+        clearPartDragUi(grid);
+        dragRow = null;
+        activePointerId = null;
+        dragPending = false;
+        return;
+      }
+      finishDrag(e.clientY);
+    };
+
+    grid.addEventListener("pointerup", onEnd);
+    grid.addEventListener("pointercancel", onEnd);
   }
 
   async function saveEdit() {

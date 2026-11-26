@@ -3132,6 +3132,22 @@ body.is-admin-overlay-open {
   cursor: grab;
   color: var(--muted);
   user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.essay-admin-part__handle:active {
+  cursor: grabbing;
+}
+
+.essay-admin-parts.is-touch-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.essay-admin-parts.is-touch-dragging .essay-admin-part__body textarea {
+  pointer-events: none;
 }
 
 .essay-admin-part__name {
