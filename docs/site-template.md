@@ -1,8 +1,8 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) chọn kiến trúc host/data, (A) overlay full-màn / né notch, (B) kích hoạt nút touch.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest.
 
-**Đầu mỗi site mới:** bàn với chủ site và chốt **Phần 0** trước khi scaffold — tránh sửa nửa chừng.
+**Đầu mỗi site mới:** bàn với chủ site và chốt **Phần 0** (và danh sách lệch admin ở Phần C nếu có quản lý) trước khi scaffold.
 
 Code tham chiếu trong repo này:
 
@@ -284,6 +284,22 @@ function bindActivate(el, handler, options) {
 
 ---
 
+# Phần C — Admin / guest parity
+
+**Mặc định:** UI và hành vi **giống nhau** khi đã login admin và khi là guest (cùng overlay, nút X, scroll, size, màu…).
+
+**Admin chỉ được thêm:**
+1. Viền trang đỏ (nhận biết phiên admin), và  
+2. **Các mục quản lý được liệt kê cụ thể riêng** cho từng site (trong `PROJECT.md` / rule parity của repo đó) — template **không** gắn tên nút Quản lý cố định.
+
+Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
+
+**Khi chỉnh UI:** user không nói “chỉ admin” → áp dụng **chung**. Chỉ lệch khi user nói rõ hoặc khi **bổ sung vào danh sách** mục quản lý của site.
+
+**Cấm:** đổi kiểu nút X / overlay / scroll… chỉ vì đang login; chrome admin (vd. viền đỏ) đè lên UI chung.
+
+---
+
 # Việc không làm (đã loại)
 
 | Việc | Lý do |
@@ -300,6 +316,8 @@ function bindActivate(el, handler, options) {
 # Tóm tắt
 
 **Kiến trúc:** nhẹ + ít ghi data → GH code/host/data; nặng hoặc hay Lưu/upload (ảnh/video) → GH code, CF host + data. Bàn Phần 0 từ đầu.
+
+**Admin:** guest ≈ admin; chỉ thêm viền đỏ + các mục quản lý liệt kê riêng từng site.
 
 **Overlay:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
 
