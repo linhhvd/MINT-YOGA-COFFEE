@@ -10,6 +10,8 @@
   let editingId = null;
   let editDraft = null;
   let dragFrom = -1;
+  let dropInsertAt = -1;
+  let dropIndicatorEl = null;
 
   function isBusy() {
     return document.documentElement.classList.contains("is-admin-busy");
@@ -59,6 +61,81 @@
 
   function utf8ToBase64(text) {
     return btoa(unescape(encodeURIComponent(String(text ?? ""))));
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = "";
+    const u8 = new Uint8Array(bytes);
+    for (let i = 0; i < u8.length; i += 1) bin += String.fromCharCode(u8[i]);
+    return btoa(bin);
+  }
+
+  function uniquePartName(stem, ext) {
+    let name = `${stem}${ext}`;
+    let n = 0;
+    while (editDraft.parts.includes(name)) {
+      n += 1;
+      name = `${stem}-${n}${ext}`;
+    }
+    return name;
+  }
+
+  function syncEditDraftFromForm() {
+    const form = document.querySelector(".essay-admin-form");
+    if (!form || !editDraft) return;
+    const titleEl = form.querySelector('[data-essay-field="title"]');
+    const dateEl = form.querySelector('[data-essay-field="date"]');
+    if (titleEl) editDraft.title = titleEl.value;
+    if (dateEl) editDraft.date = dateEl.value;
+    if (!editDraft.texts) editDraft.texts = {};
+    form.querySelectorAll("textarea[data-part-name]").forEach((ta) => {
+      editDraft.texts[ta.dataset.partName] = ta.value;
+    });
+  }
+
+  function insertPartAfter(index, name, { text = "", imageBytes = null, contentType = "" } = {}) {
+    syncEditDraftFromForm();
+    const at = index < 0 ? editDraft.parts.length : Math.min(index + 1, editDraft.parts.length);
+    editDraft.parts.splice(at, 0, name);
+    if (TXT.test(name)) {
+      if (!editDraft.texts) editDraft.texts = {};
+      editDraft.texts[name] = text;
+    }
+    if (imageBytes && IMG.test(name)) {
+      if (!editDraft.pendingImages) editDraft.pendingImages = {};
+      editDraft.pendingImages[name] = {
+        contentBase64: bytesToBase64(imageBytes),
+        contentType: contentType || "application/octet-stream",
+      };
+    }
+    renderEdit();
+  }
+
+  function insertTextAfter(index) {
+    const name = uniquePartName(`${editingId}-van-ban`, ".txt");
+    insertPartAfter(index, name, { text: "" });
+  }
+
+  function pickAndInsertImageAfter(index) {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/jpeg,image/png,image/gif,image/webp";
+    input.addEventListener("change", () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const base = file.name.replace(/\.[^.]+$/, "") || `${editingId}-anh`;
+      const ext = (file.name.match(/\.(jpe?g|png|gif|webp)$/i) || [".jpg"])[0].toLowerCase();
+      const name = uniquePartName(base, ext);
+      const reader = new FileReader();
+      reader.onload = () => {
+        insertPartAfter(index, name, {
+          imageBytes: reader.result,
+          contentType: file.type || "application/octet-stream",
+        });
+      };
+      reader.readAsArrayBuffer(file);
+    });
+    input.click();
   }
 
   function assetKind(name) {
@@ -264,11 +341,13 @@
       parts: [...item.parts],
       baselineParts: [...item.parts],
       texts,
+      pendingImages: {},
     };
     renderEdit();
   }
 
   function renderEdit() {
+    syncEditDraftFromForm();
     essayFootMode();
     setEssayOverlayTitle("Sửa bài viết");
     const body = document.querySelector("[data-essay-admin-body]");
@@ -285,7 +364,6 @@
         <span>Ngày đăng (d/m/y)</span>
         <input type="text" data-essay-field="date" value="">
       </label>
-      <p class="activity-admin-overlay__muted">Kéo thả để đổi thứ tự khối. (Thêm bài / thêm ảnh mới — sau.)</p>
     `;
     form.querySelector('[data-essay-field="title"]').value = editDraft.title;
     form.querySelector('[data-essay-field="date"]').value = editDraft.date;
@@ -296,6 +374,22 @@
       grid.append(buildPartRow(name, index));
     });
     form.append(grid);
+    if (!editDraft.parts.length) {
+      const bar = document.createElement("div");
+      bar.className = "essay-admin-part__toolbar";
+      const addTxt = document.createElement("button");
+      addTxt.type = "button";
+      addTxt.className = "activity-admin__btn activity-admin__btn--ghost";
+      addTxt.textContent = "Chèn text";
+      bindActivate(addTxt, () => insertTextAfter(-1));
+      const addImg = document.createElement("button");
+      addImg.type = "button";
+      addImg.className = "activity-admin__btn activity-admin__btn--ghost";
+      addImg.textContent = "Chèn ảnh";
+      bindActivate(addImg, () => pickAndInsertImageAfter(-1));
+      bar.append(addTxt, addImg);
+      form.append(bar);
+    }
     body.append(form);
     wirePartDrag(grid);
   }
@@ -323,7 +417,10 @@
       body.append(ta);
     } else if (kind === "img") {
       const img = document.createElement("img");
-      img.src = `${mediaUrl(editingId, name)}?t=${Date.now()}`;
+      const pend = editDraft.pendingImages && editDraft.pendingImages[name];
+      img.src = pend
+        ? `data:${pend.contentType};base64,${pend.contentBase64}`
+        : `${mediaUrl(editingId, name)}?t=${Date.now()}`;
       img.alt = "";
       img.loading = "lazy";
       body.append(img);
@@ -335,18 +432,66 @@
     } else {
       body.textContent = name;
     }
+    const actions = document.createElement("div");
+    actions.className = "essay-admin-part__actions";
+    const insTxt = document.createElement("button");
+    insTxt.type = "button";
+    insTxt.className = "activity-admin__btn activity-admin__btn--ghost";
+    insTxt.textContent = "Chèn text";
+    bindActivate(insTxt, () => insertTextAfter(index));
+    const insImg = document.createElement("button");
+    insImg.type = "button";
+    insImg.className = "activity-admin__btn activity-admin__btn--ghost";
+    insImg.textContent = "Chèn ảnh";
+    bindActivate(insImg, () => pickAndInsertImageAfter(index));
     const del = document.createElement("button");
     del.type = "button";
-    del.className = "activity-admin__btn activity-admin__btn--danger essay-admin-part__remove";
+    del.className = "activity-admin__btn activity-admin__btn--danger";
     del.textContent = "Xóa khối";
     bindActivate(del, () => {
-      if (!window.confirm("Xóa khối này khỏi bài? File trên host vẫn giữ đến khi Lưu.")) return;
+      if (!window.confirm("Xóa khối này khỏi bài? (Áp dụng khi Lưu.)")) return;
+      syncEditDraftFromForm();
       editDraft.parts.splice(index, 1);
       delete editDraft.texts[name];
+      if (editDraft.pendingImages) delete editDraft.pendingImages[name];
       renderEdit();
     });
-    row.append(handle, label, body, del);
+    actions.append(insTxt, insImg, del);
+    row.append(handle, label, actions, body);
     return row;
+  }
+
+  function hideDropIndicator() {
+    if (dropIndicatorEl && dropIndicatorEl.parentNode) dropIndicatorEl.remove();
+    dropInsertAt = -1;
+  }
+
+  function showDropIndicator(grid, insertAt) {
+    dropInsertAt = insertAt;
+    if (!dropIndicatorEl) {
+      dropIndicatorEl = document.createElement("div");
+      dropIndicatorEl.className = "essay-admin-drop-indicator";
+      dropIndicatorEl.setAttribute("aria-hidden", "true");
+    }
+    const rows = [...grid.querySelectorAll(".essay-admin-part")];
+    if (dropIndicatorEl.parentNode) dropIndicatorEl.remove();
+    if (insertAt <= 0 || !rows.length) {
+      grid.prepend(dropIndicatorEl);
+    } else if (insertAt >= rows.length) {
+      grid.append(dropIndicatorEl);
+    } else {
+      rows[insertAt].before(dropIndicatorEl);
+    }
+  }
+
+  function dropIndexFromPointer(grid, clientY) {
+    const rows = [...grid.querySelectorAll(".essay-admin-part")];
+    if (!rows.length) return 0;
+    for (let i = 0; i < rows.length; i += 1) {
+      const rect = rows[i].getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) return i;
+    }
+    return rows.length;
   }
 
   function wirePartDrag(grid) {
@@ -354,20 +499,41 @@
       const row = e.target.closest(".essay-admin-part");
       if (!row) return;
       dragFrom = Number(row.dataset.index);
+      row.classList.add("is-dragging");
       e.dataTransfer.effectAllowed = "move";
+    });
+    grid.addEventListener("dragend", () => {
+      grid.querySelectorAll(".essay-admin-part.is-dragging").forEach((el) => {
+        el.classList.remove("is-dragging");
+      });
+      hideDropIndicator();
+      dragFrom = -1;
     });
     grid.addEventListener("dragover", (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = "move";
+      if (dragFrom < 0) return;
+      showDropIndicator(grid, dropIndexFromPointer(grid, e.clientY));
+    });
+    grid.addEventListener("dragleave", (e) => {
+      if (!grid.contains(e.relatedTarget)) hideDropIndicator();
     });
     grid.addEventListener("drop", (e) => {
       e.preventDefault();
-      const row = e.target.closest(".essay-admin-part");
-      if (!row || dragFrom < 0) return;
-      const to = Number(row.dataset.index);
-      if (to === dragFrom) return;
+      if (dragFrom < 0) return;
+      let to = dropInsertAt >= 0 ? dropInsertAt : dropIndexFromPointer(grid, e.clientY);
+      hideDropIndicator();
+      if (to < 0) to = 0;
+      if (to > editDraft.parts.length) to = editDraft.parts.length;
+      if (to === dragFrom || to === dragFrom + 1) {
+        dragFrom = -1;
+        return;
+      }
+      syncEditDraftFromForm();
+      let insertAt = to;
+      if (insertAt > dragFrom) insertAt -= 1;
       const [moved] = editDraft.parts.splice(dragFrom, 1);
-      editDraft.parts.splice(to, 0, moved);
+      editDraft.parts.splice(insertAt, 0, moved);
       dragFrom = -1;
       renderEdit();
     });
@@ -410,6 +576,14 @@
         files.push({
           path: `essays/${editingId}/${name}`,
           contentBase64: utf8ToBase64(`${editDraft.texts[name] || ""}\n`),
+        });
+        return;
+      }
+      const pend = editDraft.pendingImages && editDraft.pendingImages[name];
+      if (pend && IMG.test(name)) {
+        files.push({
+          path: `essays/${editingId}/${name}`,
+          contentBase64: pend.contentBase64,
         });
       }
     });
