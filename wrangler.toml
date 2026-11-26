@@ -1,11 +1,14 @@
 # Host tĩnh: mint-yoga-coffee.linh-hvd.workers.dev
-# Worker API (OAuth/bot/KV/R2): workers/github-oauth-exchange — deploy riêng
+# API Worker riêng: workers/github-oauth-exchange
 name = "mint-yoga-coffee"
 compatibility_date = "2024-11-01"
 
+# Workers Builds chạy lệnh này trước deploy
+[build]
+command = "bash scripts/prepare-cf-assets.sh"
+
 [assets]
-directory = "."
-# none = không cần 404.html (tránh Workers Builds fail)
+directory = ".cf-dist"
 not_found_handling = "none"
 
 [observability]
