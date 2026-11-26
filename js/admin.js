@@ -725,6 +725,22 @@
       .filter((n) => n > 0);
   }
 
+  /** Năm mới → cũ. */
+  function sortYearsNewestFirst(years) {
+    return [...years]
+      .filter((y) => /^\d{4}$/.test(y))
+      .sort((a, b) => Number(b) - Number(a));
+  }
+
+  /** Ảnh id lớn = mới hơn → trên. */
+  function sortNamesNewestFirst(names) {
+    return [...names].sort((a, b) => {
+      const idA = idsFromNames([a])[0] || 0;
+      const idB = idsFromNames([b])[0] || 0;
+      return idB - idA;
+    });
+  }
+
   async function getCfTextForRepoPath(relPath) {
     if (!window.MintDataApi) return null;
     if (relPath === NEWS_JSON_PATH) return window.MintDataApi.news();
@@ -1258,8 +1274,8 @@
         : [];
     }
     const currentY = yearFromDate(vietnamNow());
-    if (!years.includes(currentY)) years.unshift(currentY);
-    return [...new Set(years)];
+    if (!years.includes(currentY)) years.push(currentY);
+    return sortYearsNewestFirst([...new Set(years)]);
   }
 
   async function renderGallery(token) {
@@ -1291,8 +1307,8 @@
         let names = [];
         try {
           const state = await loadYearState(token, year);
-          /* `_list` ghi cũ→mới; lưới admin mới trên / cũ dưới (cùng view trang). */
-          names = [...state.names].reverse();
+          /* Id lớn = mới → trên (khớp view trang). */
+          names = sortNamesNewestFirst(state.names);
         } catch (yearErr) {
           const err = document.createElement("p");
           err.className = "activity-admin-overlay__muted is-error";
@@ -1699,6 +1715,11 @@
           rootChanged = true;
         }
       });
+      const sortedYears = sortYearsNewestFirst(rootYearsList);
+      if (sortedYears.join("\n") !== rootYearsList.join("\n")) {
+        rootYearsList = sortedYears;
+        rootChanged = true;
+      }
       if (rootChanged) {
         changesByPath.set(rootListPath(), {
           path: rootListPath(),
