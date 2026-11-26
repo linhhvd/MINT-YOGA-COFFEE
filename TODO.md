@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [ ] **CF data phase 1:** binding KV `mint-data` + R2 `mint-media` → Worker; `GET /api/health`; user điền Namespace ID + `wrangler deploy` (`docs/cf-data-plan.md`)
+- [ ] CF phase 2+: API đọc/ghi; migrate; admin bỏ commitFiles; bài viết edit; Pages host
 - [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)
 - [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB+rộng 2 dòng)
 - [x] Intro fallback: `_active` lỗi → Về chúng tôi; thiếu txt → `<nội dung not found>`

@@ -44,6 +44,8 @@ Cursor/agent code trên **repo Git** (thường GitHub). Cloudflare **không** c
 3. Nếu chọn CF data: phác Worker API + chỗ auth admin trước khi làm UI quản lý  
 4. Domain / DNS trỏ host đã chọn  
 
+**Mint (đang làm):** code GH + data CF (KV/R2) + host CF Pages — chi tiết `docs/cf-data-plan.md`.  
+
 ---
 
 # Phần A — Vùng màn hình & overlay (my-safe-viewport)
