@@ -1,7 +1,10 @@
 /**
  * Mint Bot — proxy Gemini (key chỉ trên Worker secrets).
  * GET /bot?q=&h=&now=  → { answer }
+ * Knowledge: ưu tiên KV (schedule/csv, bot/prompt); fallback HTTP PAGES_BASE.
  */
+
+import { KV } from "./keys.js";
 
 const MODEL = "gemini-3.1-flash-lite";
 const FALLBACK =
@@ -20,6 +23,18 @@ function promptUrl(env) {
 
 function scheduleUrl(env) {
   return `${pagesBase(env)}/data/${encodeURIComponent("lịch học")}/${encodeURIComponent("lịch học.csv")}`;
+}
+
+async function kvText(env, key) {
+  if (!env.MINT_DATA) return null;
+  try {
+    const value = await env.MINT_DATA.get(key);
+    if (value == null) return null;
+    const text = String(value).trim();
+    return text || null;
+  } catch (error) {
+    return null;
+  }
 }
 
 function readClientNow(raw) {
@@ -113,19 +128,25 @@ function formatScheduleCsv(text) {
     .join("\n");
 }
 
-async function loadRepoKnowledge(env) {
+async function loadTextPreferKv(env, kvKey, httpUrl, cacheKey) {
+  const fromKv = await kvText(env, kvKey);
+  if (fromKv) return fromKv;
   try {
-    const [prompt, scheduleRaw] = await Promise.all([
-      fetchTextCached(promptUrl(env), "mint_prompt"),
-      fetchTextCached(scheduleUrl(env), "mint_schedule"),
-    ]);
-    return {
-      prompt: String(prompt || "").trim(),
-      schedule: formatScheduleCsv(scheduleRaw),
-    };
+    return String((await fetchTextCached(httpUrl, cacheKey)) || "").trim();
   } catch (error) {
-    return { prompt: "", schedule: "" };
+    return "";
   }
+}
+
+async function loadRepoKnowledge(env) {
+  const [prompt, scheduleRaw] = await Promise.all([
+    loadTextPreferKv(env, KV.botPrompt, promptUrl(env), "mint_prompt"),
+    loadTextPreferKv(env, KV.schedule, scheduleUrl(env), "mint_schedule"),
+  ]);
+  return {
+    prompt: String(prompt || "").trim(),
+    schedule: formatScheduleCsv(scheduleRaw),
+  };
 }
 
 async function callGemini(key, prompt) {
