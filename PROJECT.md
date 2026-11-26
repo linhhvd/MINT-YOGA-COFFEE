@@ -6,7 +6,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
-- **Backend mỏng:** Cloudflare Worker `mint-oauth-exchange` — `POST /exchange` (OAuth) + `GET /bot` (Gemini) + **`GET /api/health`** (phase 1 KV/R2). Đang chuyển **data → KV `mint-yoga-data` + R2 `mint-yoga-media`**; code vẫn GH; host sẽ CF Pages. Kế hoạch: `docs/cf-data-plan.md`. Media trong git **giữ** sau migrate.
+- **Backend mỏng:** Worker `mint-oauth-exchange` — OAuth + bot + **`/api/*` đọc KV/R2** (news, schedule, intro, activity, media). Client `js/data-api.js` ưu tiên API, fallback `data/` trên Pages. Migrate: `scripts/migrate-data-to-cf.mjs`. Data CF: KV `mint-yoga-data`, R2 `mint-yoga-media`. Kế hoạch: `docs/cf-data-plan.md`. Media git **giữ**.
 - **Admin:** Pages + file trong repo; GitHub OAuth (owner) + Worker `/exchange`. Menu: **Login** / **Logout**. Đã login → viền đỏ 2px. (1) **Quản lý ảnh**; (2) **Quản lý thông báo**; (3) **Quản lý lịch học**; (4) **Quản lý giới thiệu** — bar ngoài ô thư xanh; popup: checkbox Về chúng tôi / Thông điệp → textarea tương ứng; **Lưu luôn ghi cả hai file txt + `_active.txt`** (checkbox = mục menu/panel đang hiện); Hủy. Ảnh cô trong cùng folder. Cấu hình: `js/admin-config.js`; callback `admin-oauth.html`.
 
 ## Chạy / xem

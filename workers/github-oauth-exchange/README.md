@@ -55,6 +55,23 @@ npx wrangler secret put GEMINI_API_KEY_2
 - **Callback URL:** `https://linhhvd.github.io/MINT-YOGA-COFFEE/admin-oauth.html` (đổi khi sang CF Pages)
 - Client ID trong `[vars]` / `admin-config.js`
 
+## Phase 2 — đọc API + migrate
+
+Sau khi pull `main` (có `src/api.js` routes mới):
+
+```bash
+cd workers/github-oauth-exchange
+npx.cmd wrangler deploy
+```
+
+Đẩy data từ repo lên KV/R2 (root repo):
+
+```bash
+node scripts/migrate-data-to-cf.mjs
+```
+
+Trang public: thử API trước, **404 → fallback file trên Pages** (git vẫn giữ `data/`).
+
 ## Kế hoạch đầy đủ
 
 `docs/cf-data-plan.md`
