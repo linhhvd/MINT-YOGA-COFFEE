@@ -1,0 +1,208 @@
+# TODO
+
+## Đang làm
+
+- [x] **CF data phase 1:** KV/R2 binding + `/api/health` OK
+- [x] **CF phase 2:** API đọc + migrate (KV/R2 có data)
+- [x] **CF phase 4:** admin Lưu → API
+- [x] **CF host:** `mint-yoga-coffee.linh-hvd.workers.dev` + OAuth
+- [ ] Fix view ảnh: Worker HEAD media (R2) — user redeploy Worker
+- [ ] **Quản lý bài viết** — chưa làm (edit/xóa; Thêm sau)
+- [ ] CF tiếp: bot KV; DNS mintyogacoffee.com
+- [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)
+- [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB+rộng 2 dòng)
+- [x] Intro fallback: `_active` lỗi → Về chúng tôi; thiếu txt → `<nội dung not found>`
+- [x] Admin giới thiệu checkbox: hẹp 1 cột 2 hàng; TB+rộng 1 hàng 2 cột (fix width 100%)
+- [x] Fix loadIntroSection: gọi sau khai báo INTRO_* (tránh TDZ → luôn not found)
+- [x] Admin giới thiệu Lưu: luôn commit cả 2 txt + active; khôi phục thư cô vào `về chúng tôi.txt`
+- [x] Fix Pages poll giới thiệu: chờ bất kỳ trong 3 file đổi (tránh kẹt khi `_active` không đổi)
+- [x] Fix poll kẹt lần 2: `_active` luôn stamp thời gian + chờ khớp `next`
+- [x] Audit busy 4 bước chung mọi admin; fix F5 sớm giới thiệu (chỉ poll `_active`) — PR mới vì #307 merge nhầm nhánh
+
+- [x] Admin: Quản lý giới thiệu (nút + overlay sửa thư / về chúng tôi)
+
+- [x] Popup tin load trang: tối đa 3 còn hạn mới nhất
+
+- [x] Thông báo: còn hạn giữ màu (kể cả tin cũ); hết hạn = màu gốc mờ + chữ xám; bỏ xám tin 4+
+
+- [x] Thông báo: bắt buộc date+expires; màu kem/G/P/O; popup max 5 còn hạn; card theo màu; hết hạn xám; admin form/list 3 dòng; id tăng không tái dùng
+
+- [x] Admin thông báo: nhãn Popup; bỏ ô Không popup; ẩn hết hạn khi chưa chọn màu
+
+- [x] Popup tin: lần đầu session; form màu+Không thời hạn; tick trong swatch
+
+- [x] Admin thông báo: Sửa cam nhạt; bỏ Sửa card; form màu/ngày hết hạn
+
+- [x] Busy: tick xanh bước xong; F5 bỏ hash tránh nhảy rail ảnh
+
+- [x] Busy Hoàn thành: đếm ngược (3s); F5 cuộn lại section (chống rail nở)
+
+- [x] Busy admin xong: chờ 3s → đóng popup + F5 + cuộn đúng section
+
+- [x] Fix lịch trống sau admin lưu: nhận diện hàng ca khi ô = Nghỉ / cô…
+- [x] Lịch: nhận diện hàng ca theo nhãn cố định; ô giá trị tự do
+
+- [x] Busy progress admin: 4 bước + dots; bỏ dòng chú thích
+
+- [x] Doc template gộp: `docs/site-template.md` (viewport + pointer)
+- [x] Admin gallery overlay: khớp my-safe + khóa scroll như popup ảnh
+- [x] Admin gallery UI: Thêm ảnh; bỏ Chụp; X tròn như overlay ảnh (#252)
+- [x] Quy tắc admin=guest parity (+ hạ z viền đỏ dưới overlay)
+- [x] Menu hẹp: 2 cột; luôn trên cùng; X + tap ngoài đóng (#256)
+- [x] Menu: hẹp+TB mở = 2 cột; rộng = 1 hàng chữ (sửa lại sau #267)
+- [x] Nguyên tắc: đóng popup → về đúng section; admin reload dùng scrollPageToSection
+- [x] Login/Logout đỏ mờ + Logout (user); biến --rose / --rose-muted (#257)
+- [x] Thông báo: một file `data/thông báo/thông báo.json` (giữ UI) (#260)
+- [x] Chuyển `thông báo.json` vào thư mục `data/thông báo/`
+- [x] Admin: Quản lý thông báo (nút + overlay CRUD JSON) (#261)
+- [x] Admin thông báo: nút Sửa (hàng + chân khi chọn 1) + form sửa
+- [x] Admin: Quản lý lịch học + chuyển CSV vào `data/lịch học/`
+- [x] Admin lịch học: format cố định — chỉ sửa ô từng ngày (Sáng/Chiều) + giờ Lớp sáng/Lớp chiều; Lưu khi dirty; Hủy/X bỏ thay đổi không hỏi (branch `coder/schedule-popup-simplify`, chưa push — box chưa login GitHub; patch `/workspace/cod1-schedule-popup.patch` trên box Grok Bot) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7; commit `00b4afc` 10:57)_
+- [x] Admin lịch: bỏ datalist/dropdown + dòng ghi chú (admin tự gõ)
+- [x] Lịch học: đổi ca «Tối» → «Chiều» (CSV + `prompt min bot.txt`; data cũ «Tối» tự map) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7; commit `f1d2d2d` 11:03)_
+- [x] Push `coder/schedule-popup-simplify` + mở PR vào `main` (cần `gh auth login` trên box hoặc `git am` patch rồi push) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_ — đã push + mở PR _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:28, GMT+7)_
+- [ ] Test thật trên Pages: popup lịch (hẹp/TB/rộng), Lưu → commit → trang hiện giá trị mới _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
+- [x] Popup Quản lý lịch: ô ngày rộng cố định như hẹp; TB/rộng auto-fill thêm cột (không 1/2/3 cố định)
+- [x] Popup lịch: giảm bề rộng ô ngày thêm 5ch (`390px - 7ch - 0.15rem`)
+- [x] Popup lịch: cột ngày max 3 + chia phần thừa fit ngang popup
+- [ ] Chưa test: trang public đọc CSV cũ còn «Tối» hiện «Chiều» (`scheduleClassLabel` trong `js/main.js` — cùng regex với admin đã test) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
+- [x] Mint Bot: chuyển Apps Script → Cloudflare Worker `/bot` (cùng Worker OAuth)
+- [ ] Máy bạn: `wrangler secret put GEMINI_API_KEY_1/2` + `wrangler deploy` Worker; tắt Apps Script cũ khi bot ổn
+- [ ] Admin overlay: pad ngang 1ch (trái/phải)
+- [x] Overlay ảnh: my-safe chỉ trừ safe cạnh ngắn — tím đáy ngang hết (#240)
+- [x] Overlay ảnh: chẩn đoán tím = trừ safe 4 cạnh (kể cả đáy ngang)
+- [x] Gap cam Edge/Chrome ngoài rawViewport: không đo chính xác được → bỏ qua, không vá (overscan rủi ro lệch)
+- [x] Overlay ảnh: bỏ DEBUG màu (về --paper / --bg-deep / nút trong suốt)
+- [x] Overlay ảnh: bỏ JS px size → CSS inset:0 + pad safe cạnh ngắn (hit/vẽ chung)
+- [x] DEBUG hit X: insideHit YES nhưng đóng ngẫu nhiên → click bị touchmove+preventDefault nuốt
+- [x] Overlay ảnh: đóng X bằng pointerup (#248)
+- [x] Toàn site: `bindActivate` (#249); template gộp `docs/site-template.md`
+- [x] Phân tích: Chrome≠Edge lệch khác nhau → không hiệu chỉnh tọa độ từng engine
+- [x] Overlay ảnh: CSS inset:0 (#246); Safari OK; Edge/Chrome ngang + notch vẫn lỗi
+- [x] Overlay ảnh: sửa vuốt xuyên thấu (panel + khóa body; chưa đụng size ảnh)
+- [x] Admin gallery: overlay full-page + chọn xóa nhiều + busy/poll (không F5 giữa chừng)
+- [x] Admin: Login/Logout (L hoa) + nút Quản lý ảnh đỏ/trắng (#215)
+- [x] Admin: menu login/logout + viền đỏ 2px khi đã login (#212)
+- [x] Admin: Chụp ảnh = app Camera mặc định (`input capture`, không getUserMedia)
+- [x] Admin: poll Pages trong busy modal; Đóng overlay → #activity-rail + F5
+- [x] Ảnh hoạt động: reset trống + đánh số 0001.webp (#202)
+- [x] Admin gallery: drop/gỡ ảnh hoạt động (WebP + commit) (#201)
+- [x] Admin gallery phase 1: OAuth + Worker + nút Quản lý (#199–#200)
+- [x] Kế hoạch admin gallery GitHub (#198)
+- [x] Ảnh hoạt động: overlay lazy ±3; webp; bài viết webp+mp4 (#197)
+- [x] Ảnh hoạt động: thumb 15s chỉ viewport + bỏ cache-bust (#196)
+- [x] Popup TB/sự kiện: cascade bước 0.5rem (#195)
+- [x] Popup TB/sự kiện: cascade bước ×1.5 (#194)
+- [x] Overlay: phục hồi trượt như trước logo popup (#193)
+- [x] Video: thumb logo nhỏ hơn + bỏ logo popup (#192)
+- [x] Overlay: sửa nav/slide + logo thumb card ⅔ (#191)
+- [x] Video hoạt động: thumb/poster = logo xám + play (#190)
+- [x] Overlay: ẩn nút duyệt khi hết đầu/cuối (#189)
+- [x] Overlay: bỏ hiện ảnh lân cận (#188)
+- [x] Overlay: peek ⅓ cover, mũi tên xám/mint, center to hơn (#187)
+- [x] Ảnh hoạt động: lỗi list `<>` (folder/empty/file not found) (#186)
+- [x] Overlay ảnh hoạt động: peek ≤⅓ + ô năm chuyển năm (#185)
+- [x] Bài viết: peek band ⅓ → ⅕ card (#184)
+- [x] Thư cô: chữ = body mọi case (#183)
+- [x] Rộng: rail ảnh max = cao thư (đáy ngang nhau) (#182)
+- [x] Thông báo TB+rộng: lead dưới min → text canh giữa dọc (#181)
+- [x] Thông báo tin 4+: chữ xám mọi màn (đóng/mở)
+- [x] Safe-area: Edge ngang né tai thỏ như Safari (viewport-fit=cover)
+- [x] Ảnh hoạt động: rail cao theo số năm, trần 3 card
+- [x] Ảnh hoạt động: rail tối đa 3 card năm
+- [x] Ảnh hoạt động: sửa gap 0→0rem (calc hỏng → mất scroll 2 card)
+- [x] Bài viết card: ảnh ngang 65/35 (đứng giữ 50/50)
+- [x] Bài viết + ảnh hoạt động: hở đứng giữa card = 0 (ngang giữ)
+- [x] Bài viết card: giảm hở đáy còn ½ (pad + phần lẻ dòng)
+- [x] Bài viết card: ảnh/text 50/50, ảnh cover crop
+- [x] Bài viết card: phẳng, viền trên/dưới, không ngăn cột
+- [ ] Bài viết: mẫu ảnh đứng (14) — xóa sau khi check
+- [x] Nút YouTube: giữ tỉ lệ logo + hở mép vòng
+- [x] Ảnh hoạt động TB: 6 thumb/card như rộng
+- [x] Thư cô: chân dung góc phải + wrap chữ (JPG từ HEIC)
+- [x] Thông báo lead: bỏ viền mint mọi màn
+- [x] Thanh scroll con màu mint; thanh trang giữ mặc định
+- [x] Ảnh hoạt động: TB+rộng cuộn dọc như hẹp, bỏ JS scroll-chain
+- [x] Lề hai bên lệch/phình ngang (#136 merged)
+- [x] Ảnh hoạt động scroll-chain JS (#135) — đã gỡ (rail dọc mọi case)
+- [x] Overscroll: ảnh hoạt động nối scroll trang (#134 merged)
+- [x] Về chúng tôi: card theo năm (2023–2026), 2 card + scroll (#133 merged)
+- [x] Về chúng tôi / ảnh hoạt động: mp4 + chỉ `_list.txt` (#131 merged)
+- [x] Mint bot: đưa BÂY GIỜ (VN) vào prompt (#130 merged) — còn dán `bot/Code.gs` mới + Deploy lại web app
+- [x] Messenger iOS: m.me mở Safari — #129 merged (fb-messenger://user-thread/…)
+- [x] Zalo iOS: Open 2 lần / lần 1 sai contact — #128 merged (chỉ https://zalo.me/…)
+- [x] iPhone contact v3 (#127): CSS bg + footer tel — đã OK trên github.io
+- [x] iPhone: #126 bỏ JS location.href (merged)
+- [x] Markdown: `0 sample.txt` hướng dẫn ở bài viết + thông báo
+- [x] Chuyển `sample markdown.txt` từ `data/thông báo/` ra `data/`
+- [x] Markdown màu ngắn: {xanh}…{/xanh} (do|cam|tim|mo)
+- [x] Liên lạc hẹp: nút/gap/bot cùng cỡ TB+rộng
+- [x] Liên lạc: band thu thống nhất mọi màn (cao TB, nút 2 mép, bot giữa dọc)
+- [x] Bài viết: thêm 10 bài mẫu layout (04–13) — có thể xóa sau khi check
+- [x] Về chúng tôi: thư/video/ảnh cao +¼ mọi case
+- [x] Thông báo: đáy section còn ½ như bài viết (viền mint lead đã bỏ)
+- [x] Bấm logo / header trắng → cuộn về đầu trang
+- [x] Cuộn section: sát header trắng; liên lạc → cuối trang
+- [x] Thông báo hẹp thu gọn: cuộn trang tới `#thong-bao`
+- [x] Thông báo hẹp xem cũ: cuộn trang + band tới tin thứ 3
+- [x] Thông báo hẹp: load 3 card / xem cũ +3.5 / thu gọn về load
+- [x] Thông báo hẹp: band theo nội dung, min cửa sổ cũ, max = min+5 card
+- [x] Thông báo hẹp: phục hồi cửa sổ cố định (revert #160)
+- [x] Thông báo: xem cũ / thu gọn đóng card đang mở trước (3 case)
+- [x] Thông báo TB+rộng: lead cao theo nội dung (min 4.5), độc lập số card phải; cửa sổ phải bám lead
+- [x] Thông báo TB+rộng: lead cao theo nội dung (min 3.5), độc lập số card phải; cửa sổ phải bám lead (#157)
+- [x] Thông báo TB+rộng: cửa sổ phải = đúng cao card trái
+- [x] Thông báo: band/xem cũ như bài viết (chữ ngoài, peek ⅓, nhét/lấy)
+- [x] Bài viết: khoảng chữ “Xem cũ…” → đáy section còn ½ (2.25rem)
+- [x] Bài viết: nhét card giữ scroll — lộ ~⅓ card mới
+- [x] Bài viết: band = hàng + ⅓ card (trần 3+⅓); chữ ngoài band; nhấn nhét/lấy card
+- [x] Bài viết: bấm xem cũ → cuộn tới card mới hiện
+- [x] Bài viết: nút đáy band ngoài vùng cuộn — card cũ không đè chữ
+- [x] Bài viết: nới band max 3 hàng + 3 dòng
+- [x] Bài viết `_list.csv` + not-found style (PR)
+- [x] Dựng source trang tĩnh
+- [x] Kiểm tra trên trình duyệt (desktop 1280 và điện thoại)
+- [x] Đẩy GitHub và bật GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/
+- [x] Gỡ custom domain để xem bản GitHub; khách vẫn vào Google Sites
+- [ ] Trỏ mintyogacoffee.com khỏi Google Sites — cần sửa DNS trên GoDaddy, rồi mới gắn lại `CNAME`
+
+## Blocker
+
+- DNS tên miền ở GoDaddy (`ns35/ns36.domaincontrol.com`). `www` đang CNAME tới `ghs.googlehosted.com`. Chưa gắn lại custom domain trên Pages.
+
+## Admin gallery (GitHub) — kế hoạch
+
+Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài khoản GitHub** (đơn giản hơn Google trong case này). Phạm vi phase 1: chỉ **ảnh hoạt động** (photo gallery).
+
+### Quyết định sản phẩm
+- Login GitHub OAuth; chỉ user có quyền ghi repo (owner/collaborator) dùng được UI admin.
+- Drop/chọn ảnh → client: đọc taken date (EXIF; không có → ngày VN hiện tại) → resize cạnh dài ~1600–2000 → WebP → tên `NNN.webp` **nối tiếp, không tái dùng số đã xóa** → folder năm theo taken date → cập nhật `_list.txt` (+ root `_list.txt` nếu năm mới) → commit qua GitHub Contents API.
+- Remove: gỡ khỏi `_list` (+ xóa file trên repo); số slot không dùng lại (theo dõi max id / `_meta` hoặc quét tên đã từng dùng).
+- Khách không login: trang như hiện tại (chỉ đọc).
+
+### Giai đoạn
+1. **Nền tảng auth** — GitHub OAuth App (callback Pages hoặc `github.io`); lưu token session (memory/`sessionStorage`); nút «Quản lý ảnh» chỉ hiện khi login + có quyền `contents:write`.
+2. **Schema list** — chốt quy ước: `_list.txt` chỉ file đang hiện; cấp số = max từng thấy + 1 (file `_next` hoặc quét mọi blob/`removed` log) để không tái dùng slot.
+3. **UI admin** — trên rail/overlay hoặc panel riêng: chọn năm / tự theo ngày chụp; drop zone; danh sách ảnh + nút xóa; trạng thái đang commit / lỗi.
+4. **Pipeline ảnh** — canvas/WASM encode WebP; giới hạn size; (mp4 phase sau — chưa trong drop ảnh).
+5. **Ghi repo** — tạo/sửa file + `_list.txt` (và folder năm mới); message commit rõ; sau commit Pages cập nhật (đợi vài phút hoặc soft-refresh).
+6. **Bảo mật / vận hành** — không PAT trong repo; OAuth client cho public Pages (PKCE nếu SPA); allowlist optional theo GitHub username; báo lỗi quota/file lớn.
+7. **Phase sau (không làm ngay)** — admin bài viết/tin; xử lý mp4; GitHub Action hậu kỳ nếu cần tối ưu thêm.
+
+### Việc chuẩn bị ngoài code (bạn)
+- [x] Tạo GitHub OAuth App (Client ID trong `js/admin-config.js`)
+- [x] Admin = owner repo (`linhhvd`)
+- [ ] Đặt **Callback URL** OAuth App = `https://mint-yoga-coffee.linh-hvd.workers.dev/admin-oauth.html`
+- [x] Deploy Worker Cloudflare `mint-oauth-exchange` + biến/secret
+- [x] Điền `exchangeUrl` → `https://mint-oauth-exchange.linh-hvd.workers.dev/exchange`
+- [ ] `wrangler secret put GEMINI_API_KEY_1` + `GEMINI_API_KEY_2` rồi `wrangler deploy` (bật `/bot`)
+- [ ] Đồng ý giới hạn: chỉ ảnh (webp pipeline), chưa video upload qua admin
+
+## Chưa quyết
+
+- Lịch đọc `data/lịch học/lịch học.csv`. Mint bot (Worker) đọc prompt + CSV từ Pages. mintyogacoffee.com vẫn là Google Sites cho đến khi đổi DNS GoDaddy.
+- Admin OAuth: callback exact URL + có cần allowlist username ngoài quyền repo không.
+
+## Không đụng
+
+- Không bịa lịch học, số điện thoại, hay nội dung bài viết.

@@ -1,0 +1,26 @@
+Hướng dẫn gõ Markdown (file mẫu tại data/ — không cần đưa vào data/thông báo/thông báo.json)
+
+Title / ngày / hết hạn / màu lấy từ data/thông báo/thông báo.json. Trường body trong JSON là nội dung Markdown.
+
+--- Đậm / nghiêng ---
+**chữ đậm**
+*chữ nghiêng*
+***đậm và nghiêng***
+
+--- List ---
+- mục một
+- mục hai
+1. bước một
+2. bước hai
+
+--- Gạch đứng đầu dòng (blockquote) ---
+> Dòng trích / ghi chú có vạch dọc bên trái
+
+--- Màu ---
+{xanh}xanh mint{/xanh}
+{do}đỏ{/do}
+{cam}cam{/cam}
+{tim}tím{/tim}
+{mo}mờ / xám{/mo}
+
+Ví dụ: Ưu đãi {do}giảm 20%{/do}. Liên hệ {xanh}cô Thủy Tiên{/xanh}.
