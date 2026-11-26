@@ -854,9 +854,13 @@ function renderSchedule(rows) {
 async function loadSchedule() {
   const status = document.querySelector("#lich-status");
   try {
-    const response = await fetch(`${encodeURI(SCHEDULE_FILE)}?t=${Date.now()}`);
-    if (!response.ok) throw new Error(String(response.status));
-    renderSchedule(parseCsv(await response.text()));
+    let csv = window.MintDataApi ? await window.MintDataApi.schedule() : null;
+    if (csv == null) {
+      const response = await fetch(`${encodeURI(SCHEDULE_FILE)}?t=${Date.now()}`);
+      if (!response.ok) throw new Error(String(response.status));
+      csv = await response.text();
+    }
+    renderSchedule(parseCsv(csv));
   } catch (error) {
     if (status) {
       status.textContent = "Chưa tải được lịch học.";
@@ -921,24 +925,38 @@ async function loadIntroSection() {
   /* Không đọc được `_active.txt` → mặc định Về chúng tôi. */
   let kind = "about";
   try {
-    const activeRes = await fetch(
-      `${introPublicUrl(`${INTRO_DIR}/_active.txt`)}?t=${Date.now()}`
-    );
-    if (activeRes.ok) kind = normalizeIntroKind(await activeRes.text());
+    let activeText = window.MintDataApi ? await window.MintDataApi.introActive() : null;
+    if (activeText == null) {
+      const activeRes = await fetch(
+        `${introPublicUrl(`${INTRO_DIR}/_active.txt`)}?t=${Date.now()}`
+      );
+      if (activeRes.ok) activeText = await activeRes.text();
+    }
+    if (activeText != null) kind = normalizeIntroKind(activeText);
   } catch (error) {
     /* mặc định about */
   }
   setIntroNavLabel(kind);
   if (!root) return;
   try {
-    const res = await fetch(
-      `${introPublicUrl(INTRO_FILES[kind])}?t=${Date.now()}`
-    );
-    if (!res.ok) {
-      paintIntroMissing(root);
-      return;
+    let bodyText = null;
+    if (window.MintDataApi) {
+      bodyText =
+        kind === "about"
+          ? await window.MintDataApi.introAbout()
+          : await window.MintDataApi.introMessage();
     }
-    const raw = String(await res.text())
+    if (bodyText == null) {
+      const res = await fetch(
+        `${introPublicUrl(INTRO_FILES[kind])}?t=${Date.now()}`
+      );
+      if (!res.ok) {
+        paintIntroMissing(root);
+        return;
+      }
+      bodyText = await res.text();
+    }
+    const raw = String(bodyText)
       .replace(/^\uFEFF/, "")
       .replace(/\r\n/g, "\n")
       .trim();
@@ -1588,10 +1606,23 @@ async function loadEssaysFromList(section) {
 async function loadNewsFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
   try {
-    const file = section.file || "data/thông báo/thông báo.json";
-    const listRes = await fetch(`${encodeURI(file)}?t=${Date.now()}`);
-    if (!listRes.ok) throw new Error(String(listRes.status));
-    const raw = await listRes.json();
+    let raw = null;
+    if (window.MintDataApi) {
+      const apiText = await window.MintDataApi.news();
+      if (apiText != null && apiText !== "") {
+        try {
+          raw = JSON.parse(apiText);
+        } catch (error) {
+          raw = null;
+        }
+      }
+    }
+    if (raw == null) {
+      const file = section.file || "data/thông báo/thông báo.json";
+      const listRes = await fetch(`${encodeURI(file)}?t=${Date.now()}`);
+      if (!listRes.ok) throw new Error(String(listRes.status));
+      raw = await listRes.json();
+    }
     const rows = Array.isArray(raw) ? raw : Array.isArray(raw && raw.items) ? raw.items : [];
     const items = rows
       .map((row, index) => {
@@ -2379,6 +2410,15 @@ const ACTIVITY_DIR = "data/ảnh hoạt động";
 const ACTIVITY_ROTATE_MS = 15000;
 /** Thumb video trên card: logo xám mờ (CSS), không frame video. Popup không dùng logo. */
 const ACTIVITY_VIDEO_THUMB = "img/logo-teal.png";
+/** true khi list năm lấy từ CF API → media cũng qua /api/media/… */
+let activityMediaFromCf = false;
+
+function activityAssetUrl(year, name) {
+  if (activityMediaFromCf && window.MintDataApi) {
+    return window.MintDataApi.mediaActivityUrl(year, name);
+  }
+  return assetUrl(`${ACTIVITY_DIR}/${year}`, name);
+}
 function layoutTier() {
   if (narrowLayout.matches) return "narrow";
   if (wideLayout.matches) return "wide";
@@ -2422,6 +2462,14 @@ function parseActivityListText(text) {
 
 /** Root `_list.txt`: mỗi dòng một folder năm (mới → cũ). */
 async function listActivityYears() {
+  activityMediaFromCf = false;
+  if (window.MintDataApi) {
+    const apiText = await window.MintDataApi.activityYears();
+    if (apiText != null && String(apiText).trim()) {
+      activityMediaFromCf = true;
+      return parseActivityListText(apiText).filter((name) => /^\d{4}$/.test(name));
+    }
+  }
   const response = await fetch(`${encodeURI(`${ACTIVITY_DIR}/_list.txt`)}?t=${Date.now()}`);
   if (!response.ok) throw new Error(String(response.status));
   return parseActivityListText(await response.text()).filter((name) => /^\d{4}$/.test(name));
@@ -2429,6 +2477,11 @@ async function listActivityYears() {
 
 /** Đọc list file năm. throw nếu không có folder / không đọc được list. */
 async function listActivityYearMedia(year) {
+  if (activityMediaFromCf && window.MintDataApi) {
+    const apiText = await window.MintDataApi.activityYearList(year);
+    if (apiText == null) throw new Error("404");
+    return parseActivityListText(apiText).filter((name) => ACTIVITY_MEDIA_EXT.test(name));
+  }
   const response = await fetch(
     `${encodeURI(`${ACTIVITY_DIR}/${year}/_list.txt`)}?t=${Date.now()}`
   );
@@ -2437,7 +2490,7 @@ async function listActivityYearMedia(year) {
 }
 
 async function activityFileExists(year, name) {
-  const url = `${assetUrl(`${ACTIVITY_DIR}/${year}`, name)}?t=${Date.now()}`;
+  const url = `${activityAssetUrl(year, name)}?t=${Date.now()}`;
   try {
     const head = await fetch(url, { method: "HEAD" });
     if (head.ok) return true;
@@ -2495,7 +2548,6 @@ function paintYearCardThumbs(cardEl, entry, items) {
   grid.style.setProperty("--activity-cols", String(cols));
   grid.style.setProperty("--activity-rows", String(rows));
   grid.replaceChildren();
-  const dir = `${ACTIVITY_DIR}/${entry.year}`;
   picks.forEach((item) => {
     const name = typeof item === "string" ? item : item.name;
     const missing = typeof item === "string" ? false : Boolean(item.missing);
@@ -2505,7 +2557,7 @@ function paintYearCardThumbs(cardEl, entry, items) {
     }
     const cell = document.createElement("span");
     cell.className = "activity-card__cell";
-    const src = assetUrl(dir, name);
+    const src = activityAssetUrl(entry.year, name);
     if (isActivityVideo(name)) {
       cell.classList.add("activity-card__cell--video");
       const thumb = document.createElement("img");
@@ -2769,7 +2821,7 @@ function buildActivitySlides(year) {
 }
 
 function activityMediaSrc(year, name) {
-  return `${assetUrl(`${ACTIVITY_DIR}/${year}`, name)}?t=${Date.now()}`;
+  return `${activityAssetUrl(year, name)}?t=${Date.now()}`;
 }
 
 function fillActivityMissingSlide(el, name) {

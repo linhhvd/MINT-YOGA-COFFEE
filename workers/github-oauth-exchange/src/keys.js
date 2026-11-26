@@ -1,0 +1,30 @@
+/** KV key layout (phase 2+). */
+export const KV = {
+  news: "news/json",
+  schedule: "schedule/csv",
+  introActive: "intro/active",
+  introAbout: "intro/about",
+  introMessage: "intro/message",
+  botPrompt: "bot/prompt",
+  activityYears: "activity/years",
+  activityYearList: (year) => `activity/${year}/list`,
+  activityYearMeta: (year) => `activity/${year}/meta`,
+};
+
+/** R2 object keys. */
+export const R2 = {
+  activityFile: (year, name) => `activity/${year}/${name}`,
+  introFile: (name) => `intro/${name}`,
+};
+
+export function contentTypeForName(name) {
+  const n = String(name || "").toLowerCase();
+  if (n.endsWith(".webp")) return "image/webp";
+  if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+  if (n.endsWith(".png")) return "image/png";
+  if (n.endsWith(".gif")) return "image/gif";
+  if (n.endsWith(".mp4")) return "video/mp4";
+  if (n.endsWith(".txt") || n.endsWith(".csv")) return "text/plain; charset=utf-8";
+  if (n.endsWith(".json")) return "application/json; charset=utf-8";
+  return "application/octet-stream";
+}

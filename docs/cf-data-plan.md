@@ -25,9 +25,9 @@ Chốt với chủ site (2026-11-26). Template: `docs/site-template.md` Phần 0
 
 ## Phase
 
-1. **Nền** — binding KV/R2, `GET /api/health`, config client, docs lệnh wrangler *(đợt này)*  
-2. **Đọc** — API public cho tin/lịch/intro/ảnh/list; `main.js` đọc API (flag)  
-3. **Migrate** — script đẩy `data/` → KV/R2  
+1. **Nền** — binding KV/R2, `GET /api/health` — **xong**  
+2. **Đọc** — API GET news/schedule/intro/activity + media proxy; `main.js` ưu tiên API, fallback Pages — **đợt này**  
+3. **Migrate** — `scripts/migrate-data-to-cf.mjs` (user chạy sau deploy) — **đợt này**  
 4. **Ghi admin** — thay `commitFiles` bằng API (từng mục)  
 5. **Bài viết** — schema + edit/xóa (Thêm sau)  
 6. **Bot** — prompt/lịch từ KV  
