@@ -132,8 +132,8 @@
     return ".jpg";
   }
 
-  function onEssayImageInputChange() {
-    const input = document.querySelector("[data-essay-admin-image-file]");
+  function onEssayImageInputChange(event) {
+    const input = (event && event.target) || document.querySelector("[data-essay-admin-image-file]");
     const file = input && input.files && input.files[0];
     if (input) input.value = "";
     if (!file) return;
@@ -151,17 +151,14 @@
       window.alert("Chỉ nhận jpg, png, gif, webp.");
       return;
     }
-    const base =
-      String(file.name || "")
-        .replace(/\.[^.]+$/, "")
-        .trim() || `${editingId}-anh`;
-    const name = uniquePartName(base, extForEssayImage(file));
+    /* Tên khối cố định theo id bài — tránh tên file OS (khoảng trắng/Unicode) làm lệch. */
+    const name = uniquePartName(`${editingId}-anh`, extForEssayImage(file));
     const reader = new FileReader();
     reader.onerror = () => {
       window.alert("Không đọc được file ảnh.");
     };
     reader.onload = () => {
-      if (!reader.result) return;
+      if (!reader.result || !editDraft || !editingId) return;
       appendPart(name, {
         imageBytes: reader.result,
         contentType: file.type || "image/jpeg",
@@ -172,8 +169,12 @@
 
   function pickAndAppendImage() {
     if (isBusy() || !editDraft || editingId === null) return;
-    const input = document.querySelector("[data-essay-admin-image-file]");
-    if (!input) return;
+    const overlay = document.querySelector("[data-essay-admin-overlay]");
+    const input = overlay ? ensureEssayImageInput(overlay) : null;
+    if (!input) {
+      window.alert("Không mở được chọn ảnh — F5 rồi thử lại.");
+      return;
+    }
     input.value = "";
     input.click();
   }
@@ -219,17 +220,25 @@
   }
 
   function ensureEssayImageInput(overlay) {
+    if (!overlay) return null;
     let input = overlay.querySelector("[data-essay-admin-image-file]");
-    if (input) return input;
-    const foot = overlay.querySelector("[data-essay-admin-foot-form]");
-    if (!foot) return null;
-    input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/*";
-    input.hidden = true;
-    input.setAttribute("data-essay-admin-image-file", "");
-    foot.append(input);
-    input.addEventListener("change", onEssayImageInputChange);
+    if (!input) {
+      input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.tabIndex = -1;
+      input.setAttribute("aria-hidden", "true");
+      input.setAttribute("data-essay-admin-image-file", "");
+      /* Không dùng attribute hidden / parent ẩn — iOS hay bỏ change. */
+      input.style.cssText =
+        "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+      overlay.append(input);
+    }
+    /* Input có sẵn trong HTML trước đây return sớm → không gắn change (Thêm ảnh im lặng). */
+    if (input.dataset.boundChange !== "1") {
+      input.dataset.boundChange = "1";
+      input.addEventListener("change", onEssayImageInputChange);
+    }
     return input;
   }
 
@@ -264,8 +273,8 @@
         <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-essay-admin-add-text>Thêm text</button>
         <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-essay-admin-add-img>Thêm ảnh</button>
         <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-save>Lưu</button>
-        <input type="file" data-essay-admin-image-file accept="image/*" hidden>
       </div>
+      <input type="file" data-essay-admin-image-file accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
     `;
     document.documentElement.append(overlay);
     ensureEssayImageInput(overlay);
