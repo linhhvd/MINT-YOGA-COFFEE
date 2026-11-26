@@ -8,7 +8,7 @@ const FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
 
 function pagesBase(env) {
-  return String(env.PAGES_BASE || "https://linhhvd.github.io/MINT-YOGA-COFFEE").replace(
+  return String(env.PAGES_BASE || "https://mint-yoga-coffee.pages.dev").replace(
     /\/$/,
     ""
   );

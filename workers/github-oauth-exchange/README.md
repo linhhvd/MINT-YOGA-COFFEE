@@ -52,7 +52,7 @@ npx wrangler secret put GEMINI_API_KEY_2
 
 ## GitHub OAuth App
 
-- **Callback URL:** `https://linhhvd.github.io/MINT-YOGA-COFFEE/admin-oauth.html` (đổi khi sang CF Pages)
+- **Callback URL:** `https://mint-yoga-coffee.pages.dev/admin-oauth.html` (xem `docs/cf-pages-host.md`)
 - Client ID trong `[vars]` / `admin-config.js`
 
 ## Phase 4 — admin ghi KV/R2

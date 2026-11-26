@@ -62,7 +62,6 @@ Mở http://127.0.0.1:5500/
 
 ## Xuất bản
 
-- Bản mới: https://linhhvd.github.io/MINT-YOGA-COFFEE/ (Pages, nhánh `main`).
-- Đã gỡ custom domain và xóa `CNAME` để `github.io` không chuyển sang Google Sites.
-- `mintyogacoffee.com` vẫn là Google Sites. DNS GoDaddy giữ nguyên cho đến khi chuyển site.
-- Khi chuyển tên miền: thêm lại `CNAME` với `mintyogacoffee.com`, gắn custom domain trên Pages, rồi sửa DNS.
+- **Host chính:** Cloudflare Pages — https://mint-yoga-coffee.pages.dev (nhánh `main`). Hướng dẫn: `docs/cf-pages-host.md`.
+- github.io còn bản cũ (không còn là URL admin/OAuth).
+- `mintyogacoffee.com` vẫn Google Sites. DNS GoDaddy giữ đến khi gắn domain lên CF Pages.
