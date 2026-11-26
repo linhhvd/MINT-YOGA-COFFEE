@@ -2461,25 +2461,44 @@ function parseActivityListText(text) {
     .filter((name) => name && name !== "_list.txt");
 }
 
+/** Năm mới → cũ (số lớn trước). R2/list lệch thứ tự vẫn chuẩn hoá. */
+function sortActivityYearsNewestFirst(years) {
+  return [...years]
+    .filter((name) => /^\d{4}$/.test(name))
+    .sort((a, b) => Number(b) - Number(a));
+}
+
+/** Id trong tên `0001.webp` — lớn = mới hơn (upload tăng dần). */
+function activityMediaId(name) {
+  const m = String(name || "").match(/^(\d{4,})\./);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+function sortActivityMediaNewestFirst(names) {
+  return [...names].sort((a, b) => activityMediaId(b) - activityMediaId(a));
+}
+
 /** Root `_list.txt`: mỗi dòng một folder năm (mới → cũ). */
 async function listActivityYears() {
   activityMediaFromCf = false;
+  let years = [];
   if (window.MintDataApi) {
     const apiText = await window.MintDataApi.activityYears();
     if (apiText != null && String(apiText).trim()) {
       activityMediaFromCf = true;
-      return parseActivityListText(apiText).filter((name) => /^\d{4}$/.test(name));
+      years = parseActivityListText(apiText);
+      return sortActivityYearsNewestFirst(years);
     }
   }
   const response = await fetch(`${encodeURI(`${ACTIVITY_DIR}/_list.txt`)}?t=${Date.now()}`);
   if (!response.ok) throw new Error(String(response.status));
-  return parseActivityListText(await response.text()).filter((name) => /^\d{4}$/.test(name));
+  years = parseActivityListText(await response.text());
+  return sortActivityYearsNewestFirst(years);
 }
 
 /**
  * Đọc list file năm. throw nếu không có folder / không đọc được list.
- * File `_list.txt` ghi cũ→mới (upload append); UI / overlay dùng mới→cũ
- * (khớp admin, nav «mới hơn» / «cũ hơn», thông báo & bài viết).
+ * File có thể lệch thứ tự; UI sort id lớn → nhỏ (mới trên / cũ dưới).
  */
 async function listActivityYearMedia(year) {
   let names;
@@ -2496,7 +2515,7 @@ async function listActivityYearMedia(year) {
       ACTIVITY_MEDIA_EXT.test(name)
     );
   }
-  return names.slice().reverse();
+  return sortActivityMediaNewestFirst(names);
 }
 
 async function activityFileExists(year, name) {
