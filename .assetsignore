@@ -1,14 +1,14 @@
-# Không upload lên host tĩnh (giảm size / tránh nhầm Worker API)
+# Dự phòng nếu assets = "."; chính: scripts/prepare-cf-assets.sh → .cf-dist
+.cf-dist/
 workers/
 .cursor/
 .git/
 .github/
 scripts/
 node_modules/
+docs/
+bot/
 *.md
 TODO.md
 PROJECT.md
-docs/
-bot/
-# Ảnh hoạt động đã trên R2 — khỏi nhét vào host
-data/ảnh hoạt động/
+

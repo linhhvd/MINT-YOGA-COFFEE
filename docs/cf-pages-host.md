@@ -11,7 +11,14 @@ CF UI mới tạo app từ Git → subdomain `*.workers.dev` (không phải `*.p
 
 ## Config host tĩnh
 
-Root `wrangler.toml` + `.assetsignore` → Workers Builds deploy `mint-yoga-coffee`.
+Root `wrangler.toml` chạy `scripts/prepare-cf-assets.sh` → `.cf-dist` rồi deploy `mint-yoga-coffee`.
+
+Deploy tay (nếu Builds đỏ):
+```powershell
+git pull origin main
+npx.cmd wrangler deploy
+```
+(từ **root repo**, đã `wrangler login`)
 
 ## Redeploy Worker API (OAuth + bot + data)
 
