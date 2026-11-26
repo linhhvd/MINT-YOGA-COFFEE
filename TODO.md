@@ -7,6 +7,7 @@
 - [x] **CF phase 4:** admin Lưu → API
 - [x] **CF host:** `mint-yoga-coffee.linh-hvd.workers.dev` + OAuth
 - [ ] Fix upload ảnh: list/meta → R2 (tránh KV lệch) — user redeploy Worker
+- [x] Ảnh hoạt động view: reverse list → mới trên / cũ dưới (khớp admin)
 - [ ] **Quản lý bài viết** — chưa làm (edit/xóa; Thêm sau)
 - [ ] CF tiếp: DNS mintyogacoffee.com
 - [x] Bot knowledge: đọc KV `bot/prompt` + `schedule/csv` (fallback HTTP PAGES_BASE) — cần `wrangler deploy` Worker
