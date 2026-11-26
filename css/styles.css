@@ -2929,6 +2929,46 @@ body.is-admin-overlay-open {
   display: none !important;
 }
 
+/*
+ * Popup tin / giới thiệu / bài viết: layout 1 cột, form full ngang.
+ * Hẹp+TB = full my-safe; rộng ≥1024 → shell ~80% ngang (lịch + gallery giữ full như cũ).
+ */
+@media (min-width: 1024px) {
+  .activity-admin-overlay[data-news-admin-overlay],
+  .activity-admin-overlay[data-letter-admin-overlay],
+  .activity-admin-overlay[data-essay-admin-overlay] {
+    width: 80%;
+    max-width: 80%;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+}
+
+.activity-admin-overlay[data-news-admin-overlay] .news-admin-form,
+.activity-admin-overlay[data-letter-admin-overlay] .letter-admin-form,
+.activity-admin-overlay[data-essay-admin-overlay] .essay-admin-form {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+.activity-admin-overlay[data-news-admin-overlay] .news-admin-form__row {
+  grid-template-columns: 1fr;
+}
+
+.activity-admin-overlay[data-letter-admin-overlay] .letter-admin-form__kind-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.activity-admin-overlay[data-news-admin-overlay] .news-admin-list,
+.activity-admin-overlay[data-essay-admin-overlay] .essay-admin-parts {
+  width: 100%;
+  max-width: none;
+}
+
 .activity-admin-overlay__chrome {
   display: flex;
   align-items: center;
@@ -3213,7 +3253,9 @@ body.is-admin-overlay-open {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  max-width: 40rem;
+  max-width: none;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .news-admin-form__row {
