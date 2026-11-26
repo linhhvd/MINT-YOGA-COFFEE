@@ -95,7 +95,7 @@
 
   function insertPartAfter(index, name, { text = "", imageBytes = null, contentType = "" } = {}) {
     syncEditDraftFromForm();
-    const at = index < 0 ? editDraft.parts.length : Math.min(index + 1, editDraft.parts.length);
+    const at = index < 0 ? 0 : Math.min(index, editDraft.parts.length);
     editDraft.parts.splice(at, 0, name);
     if (TXT.test(name)) {
       if (!editDraft.texts) editDraft.texts = {};
