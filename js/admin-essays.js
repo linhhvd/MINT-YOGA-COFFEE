@@ -93,6 +93,25 @@
     });
   }
 
+  function scrollToEssayPart(name) {
+    if (!name) return;
+    const body = document.querySelector("[data-essay-admin-body]");
+    const row = body && body.querySelector(`.essay-admin-part[data-part-name="${CSS.escape(name)}"]`);
+    if (!row) return;
+    const go = () => {
+      row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      const ta = row.querySelector("textarea[data-part-name]");
+      if (ta) {
+        try {
+          ta.focus({ preventScroll: true });
+        } catch (error) {
+          ta.focus();
+        }
+      }
+    };
+    window.requestAnimationFrame(() => window.requestAnimationFrame(go));
+  }
+
   function appendPart(name, { text = "", imageBytes = null, contentType = "" } = {}) {
     syncEditDraftFromForm();
     editDraft.parts.push(name);
@@ -107,7 +126,7 @@
         contentType: contentType || "application/octet-stream",
       };
     }
-    renderEdit();
+    renderEdit({ scrollToPart: name });
   }
 
   function appendTextBlock() {
@@ -448,7 +467,7 @@
     renderEdit();
   }
 
-  function renderEdit() {
+  function renderEdit(opts) {
     syncEditDraftFromForm();
     essayFootMode();
     setEssayOverlayTitle(editIsNew ? "Thêm bài viết" : "Sửa bài viết");
@@ -477,6 +496,7 @@
     });
     form.append(grid);
     body.append(form);
+    if (opts && opts.scrollToPart) scrollToEssayPart(opts.scrollToPart);
   }
 
   function partIconBtn(className, ariaLabel) {
@@ -492,6 +512,7 @@
     const row = document.createElement("div");
     row.className = "essay-admin-part";
     row.dataset.index = String(index);
+    row.dataset.partName = name;
     const body = document.createElement("div");
     body.className = "essay-admin-part__body";
     const kind = assetKind(name);
