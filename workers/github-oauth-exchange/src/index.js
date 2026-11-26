@@ -2,12 +2,14 @@
  * Mint backend (Cloudflare Worker):
  * - POST /exchange — GitHub OAuth code → access_token (admin)
  * - GET  /bot      — Mint Bot → Gemini (key chỉ trên Worker)
+ * - GET  /api/health — probe KV (MINT_DATA) + R2 (MINT_MEDIA)
  *
  * Secrets (wrangler secret put):
  *   GITHUB_CLIENT_SECRET, GEMINI_API_KEY_1, GEMINI_API_KEY_2
  */
 
 import { handleBotRequest } from "./bot.js";
+import { handleApiRequest } from "./api.js";
 
 function corsHeaders(origin, allowedRaw, methods) {
   const allowed = String(allowedRaw || "")
@@ -19,7 +21,7 @@ function corsHeaders(origin, allowedRaw, methods) {
     allowed.some((item) => origin === item || origin.startsWith(`${item}/`));
   const headers = {
     "Access-Control-Allow-Methods": methods || "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     Vary: "Origin",
   };
   if (ok) headers["Access-Control-Allow-Origin"] = origin;
@@ -42,6 +44,23 @@ export default {
     const origin = request.headers.get("Origin") || "";
     const path = url.pathname.replace(/\/$/, "") || "/";
 
+    /* —— Data API (KV / R2) —— */
+    if (path === "/api" || path.startsWith("/api/")) {
+      const { ok: originOk, headers: cors } = corsHeaders(
+        origin,
+        env.ALLOWED_ORIGINS,
+        "GET, PUT, POST, DELETE, OPTIONS"
+      );
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: originOk ? 204 : 403, headers: cors });
+      }
+      /* Health cho phép không Origin (curl); trình duyệt vẫn check origin nếu có. */
+      if (origin && !originOk && path !== "/api/health" && path !== "/api") {
+        return json({ error: "origin_not_allowed" }, 403, cors);
+      }
+      return handleApiRequest(request, env, origin ? cors : {}, path);
+    }
+
     /* —— Mint Bot —— */
     if (path === "/bot") {
       const { ok: originOk, headers: cors } = corsHeaders(
@@ -55,7 +74,6 @@ export default {
       if (request.method !== "GET") {
         return json({ error: "method_not_allowed" }, 405, cors);
       }
-      /* Không Origin (curl) vẫn trả lời; trình duyệt phải trong ALLOWED_ORIGINS. */
       if (origin && !originOk) {
         return json({ error: "origin_not_allowed" }, 403, cors);
       }
@@ -79,7 +97,7 @@ export default {
         {
           ok: true,
           service: "mint-oauth-exchange",
-          routes: ["/exchange", "/bot"],
+          routes: ["/exchange", "/bot", "/api/health"],
         },
         200
       );
