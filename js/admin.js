@@ -296,8 +296,11 @@
   }
 
   function mediaPublicUrl(year, name) {
-    if (useCfData() && window.MintDataApi) {
-      return window.MintDataApi.mediaActivityUrl(year, name);
+    if (useCfData()) {
+      if (window.MintDataApi && typeof window.MintDataApi.mediaActivityUrl === "function") {
+        return window.MintDataApi.mediaActivityUrl(year, name);
+      }
+      return `${dataApiBase()}/media/activity/${encodeURIComponent(year)}/${encodeURIComponent(name)}`;
     }
     const rel = `${ACTIVITY_DIR}/${year}/${name}`
       .split("/")
@@ -748,7 +751,8 @@
     if (useCfData()) {
       const text = await getCfTextForRepoPath(relPath);
       if (text == null) return null;
-      return { content: utf8ToBase64(text), encoding: "base64" };
+      /* Tránh round-trip base64 (dễ lỗi Unicode) — decodeContent đọc `.text`. */
+      return { content: "", encoding: "utf-8", text: String(text) };
     }
     const { owner, repo } = cfg();
     try {
@@ -765,7 +769,9 @@
   }
 
   function decodeContent(file) {
-    if (!file || !file.content) return "";
+    if (!file) return "";
+    if (typeof file.text === "string") return file.text;
+    if (!file.content) return "";
     try {
       return decodeURIComponent(escape(atob(file.content.replace(/\n/g, ""))));
     } catch (error) {
@@ -962,10 +968,28 @@
   }
 
   async function loadYearState(token, year) {
+    let names = [];
+    let nextId = 1;
+    let listOk = false;
+    if (useCfData() && window.MintDataApi) {
+      const apiText = await window.MintDataApi.activityYearList(year);
+      if (apiText != null) {
+        listOk = true;
+        names = parseListText(apiText).filter(
+          (name) => name && name !== "_list.txt" && name !== "_meta.json"
+        );
+      }
+      const meta = await window.MintDataApi.activityYearMeta(year);
+      if (meta && Number.isFinite(meta.nextId) && meta.nextId >= 1) {
+        nextId = Math.floor(meta.nextId);
+      }
+      const maxExisting = Math.max(0, ...idsFromNames(names));
+      nextId = Math.max(nextId, maxExisting + 1);
+      return { names, nextId, folderExists: listOk || names.length > 0 };
+    }
     const listFile = await getFileIfExists(token, listPath(year));
     const metaFile = await getFileIfExists(token, metaPath(year));
-    const names = listFile ? parseListText(decodeContent(listFile)) : [];
-    let nextId = 1;
+    names = listFile ? parseListText(decodeContent(listFile)) : [];
     if (metaFile) {
       try {
         const meta = JSON.parse(decodeContent(metaFile));
@@ -1193,8 +1217,18 @@
   }
 
   async function listYears(token) {
-    const root = await getFileIfExists(token, rootListPath());
-    const years = root ? parseListText(decodeContent(root)) : [];
+    let years = [];
+    if (useCfData() && window.MintDataApi) {
+      const apiText = await window.MintDataApi.activityYears();
+      if (apiText != null && String(apiText).trim()) {
+        years = parseListText(apiText).filter((y) => /^\d{4}$/.test(y));
+      }
+    } else {
+      const root = await getFileIfExists(token, rootListPath());
+      years = root
+        ? parseListText(decodeContent(root)).filter((y) => /^\d{4}$/.test(y))
+        : [];
+    }
     const currentY = yearFromDate(vietnamNow());
     if (!years.includes(currentY)) years.unshift(currentY);
     return [...new Set(years)];
@@ -1207,8 +1241,12 @@
     selected = new Set();
     updateDeleteSelectedBtn();
     try {
+      if (useCfData() && !window.MintDataApi) {
+        throw new Error("Thiếu MintDataApi — F5 lại trang.");
+      }
       const years = await listYears(token);
       gallery.replaceChildren();
+      let total = 0;
       for (const year of years) {
         const section = document.createElement("section");
         section.className = "activity-admin-year";
@@ -1222,8 +1260,20 @@
         section.append(band);
         const grid = document.createElement("div");
         grid.className = "activity-admin-year__grid";
-        const state = await loadYearState(token, year);
-        const names = [...state.names].reverse();
+        let names = [];
+        try {
+          const state = await loadYearState(token, year);
+          names = [...state.names].reverse();
+        } catch (yearErr) {
+          const err = document.createElement("p");
+          err.className = "activity-admin-overlay__muted is-error";
+          err.textContent = `Lỗi năm ${year}: ${(yearErr && yearErr.message) || yearErr}`;
+          grid.append(err);
+          section.append(grid);
+          gallery.append(section);
+          continue;
+        }
+        total += names.length;
         if (!names.length) {
           const empty = document.createElement("p");
           empty.className = "activity-admin-overlay__muted";
@@ -1259,6 +1309,7 @@
         section.append(grid);
         gallery.append(section);
       }
+      setStatus(`Gallery: ${total} ảnh · ${years.length} năm`);
     } catch (error) {
       gallery.innerHTML = `<p class="activity-admin-overlay__muted is-error">Không tải gallery: ${error.message}</p>`;
     }
