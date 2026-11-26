@@ -5,11 +5,12 @@ alwaysApply: true
 
 # site-template
 
-Nguồn sự thật duy nhất: **`docs/site-template.md`** (Phần 0 kiến trúc GH/CF · vùng màn / my-safe-viewport · `pointerup` / `bindActivate`).
+Nguồn sự thật duy nhất: **`docs/site-template.md`** (Phần 0 kiến trúc · A my-safe-viewport · B `bindActivate` · C admin ≈ guest).
 
 Tóm tắt cứng:
 
-- **Kiến trúc (đầu site):** nhẹ + ít Lưu/upload → code/host/data GitHub; nặng hoặc hay tương tác data / media lớn → code GitHub, host+data Cloudflare (R2 cho ảnh/video). Bàn Phần 0 trong `docs/site-template.md` trước khi scaffold.
+- **Kiến trúc (đầu site):** nhẹ + ít Lưu/upload → code/host/data GitHub; nặng hoặc hay tương tác data / media lớn → code GitHub, host+data Cloudflare (R2 cho ảnh/video). Bàn Phần 0 trước khi scaffold.
+- **Admin / guest:** UI giống nhau; admin chỉ thêm viền đỏ + **các mục quản lý liệt kê cụ thể riêng** từng site (không hard-code tên nút trong template). Chi tiết site này: `.cursor/rules/admin-guest-parity.mdc` + `PROJECT.md`.
 - `viewport-fit=cover`; overlay `fixed; inset:0` + pad `env(safe)` **chỉ cạnh ngắn**; không JS px size.
 - Không trừ safe cạnh dài; cam Edge/Chrome ngoài đo → chấp nhận, không overscan.
 - UI chạm: `bindActivate` (`js/pointer-activate.js`) — `pointerup` chính, `click` bàn phím; không `pointerdown` kích hoạt chính.

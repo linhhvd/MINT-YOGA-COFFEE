@@ -7,7 +7,7 @@ alwaysApply: true
 
 **Mặc định:** UI và hành vi **giống nhau** khi có admin và không có admin (cùng overlay, nút X, scroll, size, màu…).
 
-**Admin chỉ được thêm** những mục trong danh sách dưới đây (cập nhật `PROJECT.md` nếu danh sách đổi):
+**Admin chỉ được thêm:** viền đỏ + **các mục quản lý liệt kê cụ thể riêng** (dưới đây; cập nhật `PROJECT.md` nếu đổi). Template (`docs/site-template.md` Phần C) không gắn tên nút cố định.
 
 1. Viền trang đỏ **2px** (`html.is-admin-session`)
 2. Nút **Quản lý ảnh** → mở popup gallery admin
