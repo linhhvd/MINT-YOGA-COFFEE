@@ -1,0 +1,12 @@
+# Không upload lên host tĩnh (giảm size / tránh nhầm Worker API)
+workers/
+.cursor/
+.git/
+.github/
+scripts/
+node_modules/
+*.md
+TODO.md
+PROJECT.md
+docs/
+bot/
