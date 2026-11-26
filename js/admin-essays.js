@@ -259,7 +259,7 @@
     if (!catalog.length) {
       const p = document.createElement("p");
       p.className = "activity-admin-overlay__muted";
-      p.textContent = "Chưa có bài trên CF.";
+      p.textContent = "Chưa có bài viết.";
       body.append(p);
       essayFootMode();
       return;
