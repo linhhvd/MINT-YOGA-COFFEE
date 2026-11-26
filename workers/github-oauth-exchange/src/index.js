@@ -49,7 +49,7 @@ export default {
       const { ok: originOk, headers: cors } = corsHeaders(
         origin,
         env.ALLOWED_ORIGINS,
-        "GET, PUT, POST, DELETE, OPTIONS"
+        "GET, HEAD, PUT, POST, DELETE, OPTIONS"
       );
       if (request.method === "OPTIONS") {
         return new Response(null, { status: originOk ? 204 : 403, headers: cors });
