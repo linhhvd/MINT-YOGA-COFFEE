@@ -29,6 +29,42 @@
     if (IMAGE_MIME.test(file.type || "")) return true;
     return false;
   }
+
+  function isHeicLike(file) {
+    if (!file) return false;
+    const name = String(file.name || "");
+    const type = String(file.type || "").toLowerCase();
+    return /\.hei[cf]/i.test(name) || type === "image/heic" || type === "image/heif";
+  }
+
+  function adminHostLogin() {
+    return String((cfg().adminGithubLogin || cfg().owner) || "linhhvd").toLowerCase();
+  }
+
+  function adminWhoText(session) {
+    if (!session || !session.login) return "";
+    const login = session.login;
+    if (session.canWrite) return `Admin · ${login}`;
+    if (session.denyReason === "repo") return `Đã vào · ${login} (không có quyền ghi repo)`;
+    if (session.denyReason === "host") {
+      return `Đã vào · ${login} (chỉ ${cfg().owner || "admin"} lưu được lên host)`;
+    }
+    return `Đã vào · ${login} (không có quyền ghi)`;
+  }
+
+  function humanAdminError(error) {
+    const msg = String((error && error.message) || "");
+    const status = error && error.status;
+    if (status === 401 || /api_401/.test(msg)) return "Phiên hết hạn — đăng nhập lại.";
+    if (status === 403 || /api_403/.test(msg)) {
+      if (/not_admin/i.test(msg)) {
+        return `Tài khoản này không được lưu lên host — đăng nhập GitHub ${cfg().owner || "admin"}.`;
+      }
+      return "Không có quyền ghi (403).";
+    }
+    if (/fast.?forward/i.test(msg)) return "GitHub bận cập nhật nhánh — thử lại lần nữa (chọn lại ảnh).";
+    return msg || "Thao tác thất bại.";
+  }
   const PAGES_POLL_MS = 4000;
   const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
@@ -539,9 +575,7 @@
       if (who) {
         if (loggedIn && !anyAdminOverlayOpen()) {
           who.hidden = false;
-          who.textContent = canWrite
-            ? `Admin · ${session.login || "GitHub"}`
-            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+          who.textContent = adminWhoText(session);
         } else {
           who.hidden = true;
           who.textContent = "";
@@ -560,9 +594,7 @@
       if (newsWho) {
         if (loggedIn && !anyAdminOverlayOpen()) {
           newsWho.hidden = false;
-          newsWho.textContent = canWrite
-            ? `Admin · ${session.login || "GitHub"}`
-            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+          newsWho.textContent = adminWhoText(session);
         } else {
           newsWho.hidden = true;
           newsWho.textContent = "";
@@ -581,9 +613,7 @@
       if (scheduleWho) {
         if (loggedIn && !anyAdminOverlayOpen()) {
           scheduleWho.hidden = false;
-          scheduleWho.textContent = canWrite
-            ? `Admin · ${session.login || "GitHub"}`
-            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+          scheduleWho.textContent = adminWhoText(session);
         } else {
           scheduleWho.hidden = true;
           scheduleWho.textContent = "";
@@ -602,9 +632,7 @@
       if (letterWho) {
         if (loggedIn && !anyAdminOverlayOpen()) {
           letterWho.hidden = false;
-          letterWho.textContent = canWrite
-            ? `Admin · ${session.login || "GitHub"}`
-            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+          letterWho.textContent = adminWhoText(session);
         } else {
           letterWho.hidden = true;
           letterWho.textContent = "";
@@ -623,9 +651,7 @@
       if (essayWho) {
         if (loggedIn && !anyAdminOverlayOpen()) {
           essayWho.hidden = false;
-          essayWho.textContent = canWrite
-            ? `Admin · ${session.login || "GitHub"}`
-            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+          essayWho.textContent = adminWhoText(session);
         } else {
           essayWho.hidden = true;
           essayWho.textContent = "";
@@ -1025,10 +1051,10 @@
   }
 
   async function commitFiles(token, files, message) {
-    if (useCfData()) {
-      return commitDataToCf(token, files);
-    }
     return withGitWrite(async () => {
+      if (useCfData()) {
+        return commitDataToCf(token, files);
+      }
       const { owner, repo } = cfg();
       const o = encodeURIComponent(owner);
       const r = encodeURIComponent(repo);
@@ -1294,7 +1320,7 @@
     if (!session || !session.accessToken) return null;
     const { owner, repo } = cfg();
     const user = await githubJson("/user", session.accessToken);
-    let canWrite = false;
+    let canWriteRepo = false;
     try {
       const perm = await githubJson(
         `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/collaborators/${encodeURIComponent(
@@ -1303,15 +1329,22 @@
         session.accessToken
       );
       const level = String(perm.permission || "").toLowerCase();
-      canWrite = level === "admin" || level === "write" || level === "maintain";
+      canWriteRepo = level === "admin" || level === "write" || level === "maintain";
     } catch (error) {
-      canWrite = String(user.login || "").toLowerCase() === String(owner || "").toLowerCase();
+      canWriteRepo = String(user.login || "").toLowerCase() === String(owner || "").toLowerCase();
     }
+    const loginLc = String(user.login || "").toLowerCase();
+    const hostAdmin = !useCfData() || loginLc === adminHostLogin();
+    const canWrite = canWriteRepo && hostAdmin;
+    let denyReason = null;
+    if (!canWriteRepo) denyReason = "repo";
+    else if (!hostAdmin) denyReason = "host";
     const next = {
       accessToken: session.accessToken,
       login: user.login,
       avatar: user.avatar_url || "",
       canWrite,
+      denyReason,
       checkedAt: Date.now(),
     };
     writeSession(next);
@@ -1784,17 +1817,28 @@
 
   async function uploadFiles(fileList) {
     const session = readSession();
-    if (!session || !session.canWrite) return;
+    if (!session || !session.accessToken) {
+      setStatus("Chưa đăng nhập — bấm Login trên menu.", true);
+      return;
+    }
+    if (!session.canWrite) {
+      setStatus(adminWhoText(session), true);
+      return;
+    }
     if (busy) return;
     setBusy(true);
     activeBusySteps = BUSY_STEPS;
     setBusyProgress(0, "Chuẩn bị…");
 
-    const files = [...fileList].filter((f) => isAcceptableImageFile(f));
-    const skipped = [...fileList].length - files.length;
+    const all = [...fileList];
+    const heic = all.filter((f) => isHeicLike(f));
+    const files = all.filter((f) => isAcceptableImageFile(f));
+    const skipped = all.length - files.length;
     if (!files.length) {
       setStatus(
-        "Chỉ nhận jpg/png/gif/webp. Ảnh HEIC từ camera: trong Cài đặt iPhone → Camera → Định dạng → 'Tương thích nhất' (JPEG).",
+        heic.length
+          ? "Ảnh HEIC/HEIF không encode được trên web — iPhone: Cài đặt → Camera → Định dạng → «Tương thích nhất» (JPEG), hoặc chọn ảnh đã chuyển sang JPG."
+          : "Chỉ nhận jpg/png/gif/webp.",
         true
       );
       setBusy(false);
@@ -1932,13 +1976,7 @@
       await renderGallery(session.accessToken);
       setBusy(false);
     } catch (error) {
-      const msg = String((error && error.message) || "Upload thất bại.");
-      setStatus(
-        /fast.?forward/i.test(msg)
-          ? "GitHub bận cập nhật nhánh — thử lại lần nữa (chọn lại ảnh)."
-          : msg,
-        true
-      );
+      setStatus(humanAdminError(error), true);
       setBusy(false);
     }
   }
@@ -3254,6 +3292,7 @@
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa chọn (0)</button>
           <input type="file" data-admin-file accept="image/*" multiple hidden>
+          <p class="activity-admin__status activity-admin-overlay__status" data-admin-status hidden></p>
         </div>
       `;
       /* Cùng popup ảnh: ngoài body → fixed bám viewport (tránh khe --bg). */

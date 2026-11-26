@@ -2,6 +2,8 @@
 window.MINT_ADMIN_CONFIG = {
   clientId: "Ov23liaxvKQHCWoQvVSe",
   owner: "linhhvd",
+  /** Khớp Worker ADMIN_GITHUB_LOGIN — chỉ user này ghi CF khi useGithubData: false. */
+  adminGithubLogin: "linhhvd",
   repo: "MINT-YOGA-COFFEE",
   /** Phải khớp Authorization callback URL trên OAuth App. */
   redirectUri: "https://mint-yoga-coffee.linh-hvd.workers.dev/admin-oauth.html",
