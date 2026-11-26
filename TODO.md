@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)
 - [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB+rộng 2 dòng)
 - [x] Intro fallback: `_active` lỗi → Về chúng tôi; thiếu txt → `<nội dung not found>`
 - [x] Admin giới thiệu checkbox: hẹp 1 cột 2 hàng; TB+rộng 1 hàng 2 cột (fix width 100%)

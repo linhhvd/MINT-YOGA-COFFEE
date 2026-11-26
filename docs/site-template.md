@@ -1,6 +1,8 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác cần overlay full-màn, né notch, và kích hoạt nút touch ổn định.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) chọn kiến trúc host/data, (A) overlay full-màn / né notch, (B) kích hoạt nút touch.
+
+**Đầu mỗi site mới:** bàn với chủ site và chốt **Phần 0** trước khi scaffold — tránh sửa nửa chừng.
 
 Code tham chiếu trong repo này:
 
@@ -10,6 +12,37 @@ Code tham chiếu trong repo này:
 | Đổi class đứng/ngang | `js/main.js` (`placeActivityOverlay`) |
 | `bindActivate` | `js/pointer-activate.js` |
 | Meta viewport | `index.html` (`viewport-fit=cover`) |
+| Worker mẫu (OAuth + bot) | `workers/github-oauth-exchange/` |
+
+---
+
+# Phần 0 — Kiến trúc code / host / data (chọn từ đầu)
+
+Cursor/agent code trên **repo Git** (thường GitHub). Cloudflare **không** có repo Git — CF chỉ host/deploy + kho data/runtime. Nguồn code luôn ở GitHub (hoặc git tương đương).
+
+## 0.1 Quy tắc chọn
+
+| Tình huống | Code | Host | Data (nội dung, media, Lưu/sửa/upload) |
+|------------|------|------|----------------------------------------|
+| Trang **nhẹ**, ít/không tương tác data (ít Lưu/sửa/upload) | GitHub | GitHub Pages | GitHub (file trong repo + commit) — **đủ** |
+| Trang **nặng** hoặc **tương tác data nhiều** (Lưu/sửa/upload, ảnh/video lớn dần) | GitHub | Cloudflare Pages | Cloudflare (KV/D1 cho text/JSON; **R2** cho ảnh/video) |
+
+“Nặng” ở đây = **media/data lớn + hay ghi**, không chỉ nhiều section UI.
+
+## 0.2 Hệ quả cần nhớ khi bàn
+
+- **Data trên GitHub (file + commit):** mỗi Lưu = commit → chờ deploy/CDN → Save chậm; host GH hay CF đều vậy nếu data vẫn là file repo.
+- **Data trên CF (Worker ghi KV/D1/R2):** Lưu không cần commit → thường thấy nhanh; trang public đọc từ CF.
+- **Host CF:** mỗi `push` GitHub → CF **tự** deploy bản public (dev không push tay lần hai lên CF).
+- **Ảnh/video nhiều:** đừng nhét KV; dùng **R2**. Repo GitHub không phải kho media lớn.
+- **Agent sửa data giúp (ngoài admin UI):** data-in-repo → sửa file + commit được; data-only-CF → cần cổng ghi (secret/`wrangler`/API/sync), không còn “mở file trong repo”.
+
+## 0.3 Checklist đầu dự án
+
+1. Ước media (ảnh/video) và tần suất Lưu/sửa/upload  
+2. Chọn hàng trong bảng 0.1 — ghi rõ vào `PROJECT.md` của site đó  
+3. Nếu chọn CF data: phác Worker API + chỗ auth admin trước khi làm UI quản lý  
+4. Domain / DNS trỏ host đã chọn  
 
 ---
 
@@ -265,6 +298,8 @@ function bindActivate(el, handler, options) {
 ---
 
 # Tóm tắt
+
+**Kiến trúc:** nhẹ + ít ghi data → GH code/host/data; nặng hoặc hay Lưu/upload (ảnh/video) → GH code, CF host + data. Bàn Phần 0 từ đầu.
 
 **Overlay:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
 
