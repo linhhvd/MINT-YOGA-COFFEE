@@ -124,12 +124,81 @@ function main() {
   const portrait = path.join(DATA, "giới thiệu", "Cô Thủy Tiên.jpg");
   if (fs.existsSync(portrait)) r2PutFile("intro/portrait.jpg", portrait);
 
+  const essayDir = path.join(DATA, "bài viết");
+  const csvPath = path.join(essayDir, "_list.csv");
+  if (fs.existsSync(csvPath)) {
+    function isEssayAssetName(name) {
+      return /\.(txt|jpe?g|png|gif|webp|mp4)$/i.test(String(name || "").trim());
+    }
+  const lines = read(csvPath)
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const rows = lines
+    .map((line) => {
+      const parts = line.split(";").map((p) => p.trim());
+      if (parts.length < 3) return null;
+      const files = [];
+      while (parts.length && isEssayAssetName(parts[parts.length - 1])) {
+        files.unshift(parts.pop());
+      }
+      if (!files.length || parts.length < 2) return null;
+      const dateRaw = parts.pop();
+      const title = parts.join(";").trim();
+      return { title, date: dateRaw, files };
+    })
+    .filter(Boolean);
+  const n = rows.length;
+  const ids = [];
+  for (let i = 0; i < n; i += 1) {
+    const id = String(i + 1).padStart(3, "0");
+    ids.unshift(id);
+    const row = rows[i];
+    const meta = JSON.stringify({ title: row.title, date: row.date, parts: row.files }, null, 2);
+    const metaTmp = nextTmp(".json");
+    fs.writeFileSync(metaTmp, `${meta}\n`, "utf8");
+    runWrangler([
+      "r2",
+      "object",
+      "put",
+      `${BUCKET}/essays/${id}/_meta.json`,
+      "--file",
+      metaTmp,
+      "--content-type",
+      "application/json",
+      "--remote",
+    ]);
+    for (const name of row.files) {
+      const fp = path.join(essayDir, name);
+      if (fs.existsSync(fp)) r2PutFile(`essays/${id}/${name}`, fp);
+    }
+    console.log(`ESSAY ${id} ← ${row.title}`);
+  }
+  const index = JSON.stringify({ nextId: n + 1, ids }, null, 2);
+  const indexTmp = nextTmp(".json");
+  fs.writeFileSync(indexTmp, `${index}\n`, "utf8");
+  runWrangler([
+    "r2",
+    "object",
+    "put",
+    `${BUCKET}/essays/_index.json`,
+    "--file",
+    indexTmp,
+    "--content-type",
+    "application/json",
+    "--remote",
+  ]);
+  kvPutFile("essays/index", indexTmp);
+  }
+
   console.log("\nXong migrate. Kiểm tra:");
   console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/activity/years");
   console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/news");
   console.log(
     "  curl -sI https://mint-oauth-exchange.linh-hvd.workers.dev/api/media/intro/portrait.jpg"
   );
+  console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/essays/index");
 }
 
 try {

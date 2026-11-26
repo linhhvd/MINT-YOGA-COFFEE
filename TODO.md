@@ -8,7 +8,7 @@
 - [x] **CF host:** `mint-yoga-coffee.linh-hvd.workers.dev` + OAuth
 - [ ] Fix upload ảnh: list/meta → R2 (tránh KV lệch) — user redeploy Worker
 - [x] Ảnh hoạt động: sort năm + id mới→cũ (view + admin; R2 years từng lệch cũ→mới)
-- [ ] **Quản lý bài viết** — chưa làm (edit/xóa; Thêm sau)
+- [x] **Quản lý bài viết** — ánc C + API + admin sửa/xóa (Thêm sau; user migrate + deploy Worker)
 - [ ] CF tiếp: DNS mintyogacoffee.com
 - [x] Bot knowledge: đọc KV `bot/prompt` + `schedule/csv` (fallback HTTP PAGES_BASE) — cần `wrangler deploy` Worker
 - [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)

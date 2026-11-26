@@ -106,6 +106,7 @@
   }
   let manageOpen = false;
   let newsManageOpen = false;
+  let essayManageOpen = false;
   let scheduleManageOpen = false;
   let letterManageOpen = false;
   let busy = false;
@@ -245,9 +246,11 @@
     if (scheduleOverlay) scheduleOverlay.setAttribute("aria-busy", busy ? "true" : "false");
     const letterOverlay = document.querySelector("[data-letter-admin-overlay]");
     if (letterOverlay) letterOverlay.setAttribute("aria-busy", busy ? "true" : "false");
+    const essayOverlay = document.querySelector("[data-essay-admin-overlay]");
+    if (essayOverlay) essayOverlay.setAttribute("aria-busy", busy ? "true" : "false");
     document
       .querySelectorAll(
-        "[data-admin-close], [data-news-admin-close], [data-schedule-admin-close], [data-letter-admin-close]"
+        "[data-admin-close], [data-news-admin-close], [data-schedule-admin-close], [data-letter-admin-close], [data-essay-admin-close]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -257,7 +260,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-letter-admin-save], [data-letter-admin-cancel]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-letter-admin-save], [data-letter-admin-cancel], [data-essay-admin-save], [data-essay-admin-cancel]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -493,7 +496,13 @@
   }
 
   function anyAdminOverlayOpen() {
-    return manageOpen || newsManageOpen || scheduleManageOpen || letterManageOpen;
+    return (
+      manageOpen ||
+      newsManageOpen ||
+      scheduleManageOpen ||
+      letterManageOpen ||
+      essayManageOpen
+    );
   }
 
   function updateChrome(session) {
@@ -596,6 +605,27 @@
         }
       }
     }
+    const essayBar = document.querySelector("[data-essay-admin-bar]");
+    if (essayBar) {
+      essayBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
+      const essayBtn = essayBar.querySelector("[data-essay-admin-manage]");
+      const essayWho = essayBar.querySelector("[data-essay-admin-who]");
+      if (essayBtn) {
+        essayBtn.hidden = !canWrite || anyAdminOverlayOpen();
+        essayBtn.disabled = !canWrite || busy;
+      }
+      if (essayWho) {
+        if (loggedIn && !anyAdminOverlayOpen()) {
+          essayWho.hidden = false;
+          essayWho.textContent = canWrite
+            ? `Admin · ${session.login || "GitHub"}`
+            : `Đã vào · ${session.login || "GitHub"} (không có quyền ghi)`;
+        } else {
+          essayWho.hidden = true;
+          essayWho.textContent = "";
+        }
+      }
+    }
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
       overlay.hidden = !(canWrite && manageOpen);
@@ -631,6 +661,15 @@
       );
       if (letterOverlayWho) {
         letterOverlayWho.textContent =
+          session && session.login ? `Admin · ${session.login}` : "";
+      }
+    }
+    const essayOverlay = document.querySelector("[data-essay-admin-overlay]");
+    if (essayOverlay) {
+      essayOverlay.hidden = !(canWrite && essayManageOpen);
+      const essayOverlayWho = essayOverlay.querySelector("[data-essay-admin-overlay-who]");
+      if (essayOverlayWho) {
+        essayOverlayWho.textContent =
           session && session.login ? `Admin · ${session.login}` : "";
       }
     }
@@ -813,9 +852,20 @@
     return btoa(bin);
   }
 
+  function essayCfRel(p) {
+    const m = String(p || "").match(/^essays\/(\d{3,})\/(.+)$/);
+    return m ? { id: m[1], rest: m[2] } : null;
+  }
+
   function cfWriteKind(file) {
     const p = String((file && file.path) || "");
     if (file && file.delete) return 0;
+    if (p === "essays/_index.json") return 4;
+    const essay = essayCfRel(p);
+    if (essay) {
+      if (essay.rest === "_meta.json") return 3;
+      return 1;
+    }
     const rest = activityRel(p);
     if (rest) {
       const parts = rest.split("/");
@@ -894,6 +944,38 @@
       }
       if (p === rootListPath()) {
         await adminApi("/activity/years", { method: "PUT", token, body: textVal, rawText: true });
+        continue;
+      }
+      if (p === "essays/_index.json") {
+        await adminApi("/essays/index", {
+          method: "PUT",
+          token,
+          body: textVal,
+          rawText: true,
+          contentType: "application/json; charset=utf-8",
+        });
+        continue;
+      }
+      const essay = essayCfRel(p);
+      if (essay) {
+        if (essay.rest === "_meta.json") {
+          await adminApi(`/essays/${encodeURIComponent(essay.id)}/meta`, {
+            method: "PUT",
+            token,
+            body: textVal,
+            rawText: true,
+            contentType: "application/json; charset=utf-8",
+          });
+          continue;
+        }
+        await adminApi(
+          `/media/essay/${encodeURIComponent(essay.id)}/${encodeURIComponent(essay.rest)}`,
+          {
+            method: "PUT",
+            token,
+            body: { contentBase64: raw, contentType: contentTypeForName(essay.rest) },
+          }
+        );
         continue;
       }
       if (rest) {
@@ -1418,6 +1500,12 @@
       letterOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
       letterOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
     }
+    const essayOverlay = document.querySelector("[data-essay-admin-overlay]");
+    if (essayOverlay && !essayOverlay.hidden) {
+      clearAdminShellInline(essayOverlay);
+      essayOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
+      essayOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+    }
     const busyEl = document.querySelector("[data-admin-busy]");
     if (busyEl && !busyEl.hidden) {
       clearAdminShellInline(busyEl);
@@ -1459,6 +1547,12 @@
     if (overlay) overlay.hidden = true;
   }
 
+  function softCloseEssayOverlay() {
+    essayManageOpen = false;
+    const overlay = document.querySelector("[data-essay-admin-overlay]");
+    if (overlay) overlay.hidden = true;
+  }
+
   function lockAdminPageScroll() {
     if (adminScrollLocked) return;
     adminReturnScroll = window.scrollY || 0;
@@ -1482,6 +1576,7 @@
     softCloseNewsOverlay();
     softCloseScheduleOverlay();
     softCloseLetterOverlay();
+    softCloseEssayOverlay();
     manageOpen = true;
     selected = new Set();
     activeBusySteps = BUSY_STEPS;
@@ -1505,6 +1600,7 @@
     newsManageOpen = false;
     scheduleManageOpen = false;
     letterManageOpen = false;
+    essayManageOpen = false;
     selected = new Set();
     newsSelected = new Set();
     newsEditIndex = null;
@@ -1540,6 +1636,31 @@
     window.location.reload();
   }
 
+  /** Lưu essays (meta/parts/index) với thanh busy giống thông báo/lịch. */
+  async function persistEssayFiles(token, files, message) {
+    if (busy) return false;
+    activeBusySteps = BUSY_STEPS;
+    setBusy(true);
+    setBusyProgress(0, "Chuẩn bị…");
+    try {
+      setBusyProgress(1);
+      setStatus(useCfData() ? "Đang lưu bài viết lên host…" : "Đang commit bài viết…");
+      await commitFiles(token, files, message);
+      await finishBusyAndReload("bai-viet");
+      return true;
+    } catch (error) {
+      const msg = String((error && error.message) || "Lưu thất bại.");
+      setStatus(
+        /fast.?forward/i.test(msg)
+          ? "GitHub bận cập nhật nhánh — thử lại lần nữa."
+          : msg,
+        true
+      );
+      setBusy(false);
+      return false;
+    }
+  }
+
   /** Sau «Hoàn thành»: hiện (3s)→(2s)→(1s) rồi F5 + cuộn đúng section. */
   async function finishBusyAndReload(sectionId) {
     stopBusyDots();
@@ -1565,6 +1686,28 @@
   function closeNewsManageToMain() {
     if (busy) return;
     reloadAdminToSection("thong-bao");
+  }
+
+  function closeEssayManageToMain() {
+    if (busy) return;
+    reloadAdminToSection("bai-viet");
+  }
+
+  async function openEssayManage() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    softClosePhotosOverlay();
+    softCloseNewsOverlay();
+    softCloseScheduleOverlay();
+    softCloseLetterOverlay();
+    essayManageOpen = true;
+    activeBusySteps = BUSY_STEPS;
+    updateChrome(session);
+    lockAdminPageScroll();
+    placeAdminShell();
+    setStatus("");
+    window.dispatchEvent(new CustomEvent("mint-essay-admin-open", { detail: session }));
   }
 
   function scrollToAdminReturnTarget(target) {
@@ -2359,6 +2502,7 @@
     softClosePhotosOverlay();
     softCloseScheduleOverlay();
     softCloseLetterOverlay();
+    softCloseEssayOverlay();
     newsManageOpen = true;
     newsSelected = new Set();
     newsEditIndex = null;
@@ -2747,6 +2891,7 @@
     softClosePhotosOverlay();
     softCloseNewsOverlay();
     softCloseLetterOverlay();
+    softCloseEssayOverlay();
     scheduleManageOpen = true;
     scheduleData = null;
     activeBusySteps = SCHEDULE_BUSY_STEPS;
@@ -3039,6 +3184,7 @@
     softClosePhotosOverlay();
     softCloseNewsOverlay();
     softCloseScheduleOverlay();
+    softCloseEssayOverlay();
     letterManageOpen = true;
     activeBusySteps = LETTER_BUSY_STEPS;
     updateChrome(session);
@@ -3282,6 +3428,19 @@
     bindScheduleOverlay();
     bindLetterOverlay();
 
+    const essayMount = document.querySelector("#essay-admin");
+    if (essayMount) {
+      essayMount.innerHTML = `
+      <div class="activity-admin essay-admin" data-essay-admin-bar data-state="guest">
+        <p class="activity-admin__who" data-essay-admin-who hidden></p>
+        <div class="activity-admin__actions">
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-essay-admin-manage hidden>Quản lý bài viết</button>
+        </div>
+      </div>
+    `;
+      bindActivate(essayMount.querySelector("[data-essay-admin-manage]"), openEssayManage);
+    }
+
     let session = readSession();
     if (session) {
       try {
@@ -3303,6 +3462,15 @@
     refreshPermissions,
     beginLogin,
     logout,
+    commitFiles,
+    finishBusyAndReload,
+    persistEssayFiles,
+    closeEssayManageToMain,
+    setEssayManageOpen(open) {
+      essayManageOpen = Boolean(open);
+      updateChrome(readSession());
+    },
+    isEssayManageOpen: () => essayManageOpen,
   };
 
   window.addEventListener("viewport-refresh", placeAdminShell);
