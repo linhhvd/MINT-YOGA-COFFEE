@@ -1,4 +1,4 @@
-/** Admin: Quản lý bài viết (CF essays ánc C — sửa / xóa; Thêm sau). */
+/** Admin: Quản lý bài viết (CF essays — thêm / sửa / xóa). */
 (function () {
   const TXT = /\.txt$/i;
   const IMG = /\.(jpe?g|png|gif|webp)$/i;
@@ -8,6 +8,7 @@
   let catalog = [];
   let essaySelected = new Set();
   let editingId = null;
+  let editIsNew = false;
   let editDraft = null;
   let dragFrom = -1;
   let dropInsertAt = -1;
@@ -309,12 +310,26 @@
 
   function addEssayItem() {
     if (isBusy()) return;
-    window.alert("Thêm bài — đang làm sau.");
+    essaySelected = new Set();
+    const id = String(Number(indexData.nextId) || 1).padStart(3, "0");
+    editingId = id;
+    editIsNew = true;
+    const partName = `${id}-van-ban.txt`;
+    editDraft = {
+      title: "",
+      date: "",
+      parts: [partName],
+      baselineParts: [],
+      texts: { [partName]: "Nội dung bài viết mới" },
+      pendingImages: {},
+    };
+    renderEdit();
   }
 
   function cancelEdit() {
     if (isBusy()) return;
     editingId = null;
+    editIsNew = false;
     editDraft = null;
     renderList();
   }
@@ -323,6 +338,7 @@
     if (isBusy()) return;
     const item = catalog.find((e) => e.id === id);
     if (!item) return;
+    editIsNew = false;
     editingId = id;
     essaySelected = new Set();
     const texts = {};
@@ -349,7 +365,7 @@
   function renderEdit() {
     syncEditDraftFromForm();
     essayFootMode();
-    setEssayOverlayTitle("Sửa bài viết");
+    setEssayOverlayTitle(editIsNew ? "Thêm bài viết" : "Sửa bài viết");
     const body = document.querySelector("[data-essay-admin-body]");
     if (!body || !editDraft) return;
     body.replaceChildren();
@@ -587,14 +603,31 @@
         });
       }
     });
+    if (editIsNew) {
+      const id = editingId;
+      const idNum = parseInt(id, 10);
+      const padded = String(id).padStart(3, "0");
+      if (!indexData.ids.some((x) => String(x).padStart(3, "0") === padded)) {
+        indexData.ids = [padded, ...indexData.ids.map((x) => String(x).padStart(3, "0"))];
+      }
+      if (Number.isFinite(idNum)) {
+        indexData.nextId = Math.max(Number(indexData.nextId) || 1, idNum + 1);
+      }
+      files.unshift({
+        path: "essays/_index.json",
+        contentBase64: utf8ToBase64(`${JSON.stringify(indexData, null, 2)}\n`),
+      });
+    }
+    const wasNew = editIsNew;
     try {
       const ok = await window.MintAdmin.persistEssayFiles(
         s.accessToken,
         files,
-        `Admin: sửa bài ${editingId}`
+        wasNew ? `Admin: thêm bài ${editingId}` : `Admin: sửa bài ${editingId}`
       );
       if (!ok) return;
       editingId = null;
+      editIsNew = false;
       editDraft = null;
     } catch (error) {
       window.alert(error.message || "Không lưu được.");
@@ -640,6 +673,7 @@
       return;
     }
     editingId = null;
+    editIsNew = false;
     editDraft = null;
   }
 
@@ -647,6 +681,9 @@
     const s = (event && event.detail) || session();
     if (!s || !s.canWrite) return;
     ensureOverlay();
+    editingId = null;
+    editIsNew = false;
+    editDraft = null;
     essaySelected = new Set();
     if (window.MintAdmin) window.MintAdmin.setEssayManageOpen(true);
     const overlay = document.querySelector("[data-essay-admin-overlay]");
