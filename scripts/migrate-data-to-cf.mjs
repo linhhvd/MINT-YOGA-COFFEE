@@ -36,11 +36,11 @@ function copyToAsciiTemp(filePath) {
 function runWrangler(args) {
   const isWin = process.platform === "win32";
   const cmd = isWin ? "npx.cmd" : "npx";
-  /* Path đã copy sang temp ASCII (không khoảng trắng) — shell Win OK cho npx.cmd. */
+  /* shell:false — key R2 có khoảng trắng (essays/001/01 Cân bằng….txt); shell Win tách argv. */
   const r = spawnSync(cmd, ["wrangler", ...args], {
     cwd: WORKER,
     encoding: "utf8",
-    shell: isWin,
+    shell: false,
     windowsHide: true,
   });
   if (r.status !== 0) {
