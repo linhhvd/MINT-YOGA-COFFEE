@@ -45,6 +45,11 @@ async function r2Get(env, key) {
   return { missingBinding: false, object: await env.MINT_MEDIA.get(key) };
 }
 
+async function r2Head(env, key) {
+  if (!env.MINT_MEDIA) return { missingBinding: true, object: null };
+  return { missingBinding: false, object: await env.MINT_MEDIA.head(key) };
+}
+
 async function r2PutBase64(env, key, contentBase64, contentType) {
   if (!env.MINT_MEDIA) return { missingBinding: true };
   const bin = Uint8Array.from(atob(String(contentBase64 || "")), (c) => c.charCodeAt(0));
@@ -241,6 +246,20 @@ export async function handleApiRequest(request, env, cors, path) {
     const year = actMedia[1];
     const name = decodeURIComponent(actMedia[2]);
     const key = R2.activityFile(year, name);
+    if (method === "HEAD") {
+      const { missingBinding, object } = await r2Head(env, key);
+      if (missingBinding) return notConfigured(cors);
+      if (!object) return new Response(null, { status: 404, headers: cors });
+      return new Response(null, {
+        status: 200,
+        headers: {
+          ...cors,
+          "Content-Type": object.httpMetadata?.contentType || contentTypeForName(name),
+          "Content-Length": String(object.size || 0),
+          "Cache-Control": "public, max-age=60",
+        },
+      });
+    }
     if (method === "GET") {
       const { missingBinding, object } = await r2Get(env, key);
       if (missingBinding) return notConfigured(cors);
@@ -279,6 +298,20 @@ export async function handleApiRequest(request, env, cors, path) {
   if (introMedia) {
     const name = decodeURIComponent(introMedia[1]);
     const key = R2.introFile(name);
+    if (method === "HEAD") {
+      const { missingBinding, object } = await r2Head(env, key);
+      if (missingBinding) return notConfigured(cors);
+      if (!object) return new Response(null, { status: 404, headers: cors });
+      return new Response(null, {
+        status: 200,
+        headers: {
+          ...cors,
+          "Content-Type": object.httpMetadata?.contentType || contentTypeForName(name),
+          "Content-Length": String(object.size || 0),
+          "Cache-Control": "public, max-age=60",
+        },
+      });
+    }
     if (method === "GET") {
       const { missingBinding, object } = await r2Get(env, key);
       if (missingBinding) return notConfigured(cors);

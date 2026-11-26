@@ -5,8 +5,10 @@
 - [x] **CF data phase 1:** KV/R2 binding + `/api/health` OK
 - [x] **CF phase 2:** API đọc + migrate (KV/R2 có data)
 - [x] **CF phase 4:** admin Lưu → API
-- [ ] **CF Pages host:** user tạo project + đổi OAuth callback (`docs/cf-pages-host.md`)
-- [ ] CF tiếp: bài viết edit; bot KV; DNS mintyogacoffee.com
+- [x] **CF host:** `mint-yoga-coffee.linh-hvd.workers.dev` + OAuth
+- [ ] Fix view ảnh: Worker HEAD media (R2) — user redeploy Worker
+- [ ] **Quản lý bài viết** — chưa làm (edit/xóa; Thêm sau)
+- [ ] CF tiếp: bot KV; DNS mintyogacoffee.com
 - [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)
 - [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB+rộng 2 dòng)
 - [x] Intro fallback: `_active` lỗi → Về chúng tôi; thiếu txt → `<nội dung not found>`

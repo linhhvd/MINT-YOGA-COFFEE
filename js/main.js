@@ -2494,7 +2494,8 @@ async function activityFileExists(year, name) {
   try {
     const head = await fetch(url, { method: "HEAD" });
     if (head.ok) return true;
-    if (head.status !== 405 && head.status !== 501) return false;
+    /* Worker cũ chưa hỗ trợ HEAD media → 404; vẫn thử GET. */
+    if (head.status !== 404 && head.status !== 405 && head.status !== 501) return false;
   } catch (error) {
     /* fall through */
   }
