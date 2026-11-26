@@ -3129,8 +3129,21 @@ body.is-admin-overlay-open {
 }
 
 .essay-admin-part__handle {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: -0.35rem 0.2rem -0.35rem -0.35rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.35rem;
+  background: rgba(20, 56, 51, 0.07);
   cursor: grab;
   color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1;
+  letter-spacing: -0.14em;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
