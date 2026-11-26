@@ -1612,10 +1612,10 @@ async function loadEssaysFromCf(section) {
     const title = String(meta.title || "").trim();
     const createdAt = parseListDate(String(meta.date || ""));
     const files = Array.isArray(meta.parts) ? meta.parts.filter(Boolean) : [];
-    if (!title || !createdAt || !files.length) continue;
-    const assets = await Promise.all(
-      files.map((name) => fetchEssayAsset(section.dir, name, essayId))
-    );
+    if (!title || !createdAt) continue;
+    const assets = files.length
+      ? await Promise.all(files.map((name) => fetchEssayAsset(section.dir, name, essayId)))
+      : [];
     items.push(essayItemFromRow({ title, createdAt, files }, assets, essayId));
   }
   return items;
@@ -1969,6 +1969,7 @@ function fillEssayOverlayContent(item) {
     state.overlay.classList.add(hasImages ? "essay-overlay--sequential" : "essay-overlay--text-only");
     const stream = oneColumn && hasImages ? assets : texts.length ? texts : assets;
     stream.forEach((asset) => appendEssayAssetBlock(state.body, asset));
+    if (!stream.length) state.overlay.classList.add("essay-overlay--text-only");
     return;
   }
 
