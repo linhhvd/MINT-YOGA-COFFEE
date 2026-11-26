@@ -14,7 +14,12 @@ export const KV = {
 /** R2 object keys. */
 export const R2 = {
   activityFile: (year, name) => `activity/${year}/${name}`,
-  introFile: (name) => `intro/${name}`,
+  /** Chân dung: luôn `intro/portrait.jpg` (tránh khoảng trắng trên CLI Win). */
+  introPortrait: "intro/portrait.jpg",
+  introFile: (name) =>
+    name === "Cô Thủy Tiên.jpg" || name === "portrait.jpg"
+      ? "intro/portrait.jpg"
+      : `intro/${name}`,
 };
 
 export function contentTypeForName(name) {
