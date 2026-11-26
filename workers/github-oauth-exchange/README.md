@@ -14,12 +14,12 @@ Một Worker:
 
 Dashboard đã tạo:
 
-- KV namespace tên **`mint-data`** → binding Worker **`MINT_DATA`**
-- R2 bucket tên **`mint-media`** → binding Worker **`MINT_MEDIA`**
+- KV namespace tên **`mint-yoga-data`** → binding Worker **`MINT_DATA`**
+- R2 bucket tên **`mint-yoga-media`** → binding Worker **`MINT_MEDIA`**
 
 ### Điền Namespace ID vào `wrangler.toml`
 
-1. Cloudflare → **Workers KV** → click **`mint-data`**
+1. Cloudflare → **Workers KV** → click **`mint-yoga-data`**
 2. Copy **Namespace ID**
 3. Mở `wrangler.toml`, thay:
 

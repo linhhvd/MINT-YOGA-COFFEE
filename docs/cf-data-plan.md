@@ -8,8 +8,8 @@ Chốt với chủ site (2026-11-26). Template: `docs/site-template.md` Phần 0
 |-----|------|
 | Code | GitHub (Cursor như hiện tại) |
 | Host | Cloudflare Pages (sau khi API ổn) |
-| Data text/list | **Workers KV** (`mint-data`) |
-| Media | **R2** (`mint-media`) |
+| Data text/list | **Workers KV** (`mint-yoga-data`) |
+| Media | **R2** (`mint-yoga-media`) |
 | Bot / OAuth | Giữ Worker `mint-oauth-exchange`, mở rộng `/api/*` |
 | Media trong git `data/` | **Giữ** sau migrate (rollback) |
 | Thêm bài viết | **Sau** (đợt này: nền CF + chuyển quản lý cũ + edit/xóa bài) |
@@ -36,7 +36,7 @@ Chốt với chủ site (2026-11-26). Template: `docs/site-template.md` Phần 0
 
 ## Binding Worker
 
-- KV binding name: `MINT_DATA` → namespace `mint-data`  
-- R2 binding name: `MINT_MEDIA` → bucket `mint-media`  
+- KV binding name: `MINT_DATA` → namespace `mint-yoga-data`  
+- R2 binding name: `MINT_MEDIA` → bucket `mint-yoga-media`  
 
 Chi tiết lệnh: `workers/github-oauth-exchange/README.md`.
