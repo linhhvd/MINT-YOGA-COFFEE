@@ -3051,12 +3051,41 @@ body.is-admin-overlay-open {
 
 .essay-admin-part {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr minmax(0, max-content);
   grid-template-rows: auto auto;
   gap: 0.35rem 0.5rem;
   padding: 0.5rem;
   border: 1px solid rgba(20, 56, 51, 0.12);
   border-radius: 0.25rem;
+}
+
+.essay-admin-part.is-dragging {
+  opacity: 0.55;
+}
+
+.essay-admin-drop-indicator {
+  height: 3px;
+  margin: 0.1rem 0;
+  border-radius: 2px;
+  background: var(--teal);
+  box-shadow: 0 0 0 1px rgba(13, 148, 136, 0.35);
+}
+
+.essay-admin-part__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: flex-end;
+  align-items: flex-start;
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.essay-admin-part__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
 }
 
 .essay-admin-part__handle {
@@ -3087,10 +3116,6 @@ body.is-admin-overlay-open {
   object-fit: cover;
 }
 
-.essay-admin-part__remove {
-  grid-column: 3;
-  grid-row: 1;
-}
 
 /* Admin thông báo — list + form trong overlay my-safe. */
 .news-admin-list {
