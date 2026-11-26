@@ -26,7 +26,7 @@ Mở http://127.0.0.1:5500/
 - `js/bot.js` — Mint bot UI; gọi Worker `GET /bot`. Lịch client đọc `data/lịch học/lịch học.csv`.
 - `data/lịch học/lịch học.csv` — bảng lịch học trên trang và cho Mint bot (admin sửa qua overlay)
 - `data/prompt min bot.txt` — prompt và thông tin phòng tập (Worker đọc từ Pages khi trả lời)
-- `workers/github-oauth-exchange/` — Worker: `/exchange` + `/bot` (`gemini-3.1-flash-lite`, BÂY GIỜ VN, xoay 2 key secret). README deploy + `wrangler secret`.
+- `workers/github-oauth-exchange/` — Worker: `/exchange` + `/bot` (`gemini-3.1-flash-lite`, BÂY GIỜ VN, xoay 2 key secret; knowledge ưu tiên KV `bot/prompt` + `schedule/csv`). README deploy + `wrangler secret`.
 - `bot/Code.gs` — DEPRECATED (tham chiếu); không deploy Apps Script.
 - `img/logo-white.png` — logo trắng trên header khi đầu trang. `img/logo-teal.png` — logo `#0D9488` khi header cuộn/thu gọn và ở footer. `img/logo-mint.png` giữ trong repo.
 - `img/mint-bot.png` — robot xanh lá mint, lá có cuống ở trên đầu, lắc sau mỗi lần chớp mắt, nền trong suốt, nút giữa mục liên lạc
