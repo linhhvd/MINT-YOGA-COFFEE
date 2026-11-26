@@ -2442,7 +2442,7 @@ body.is-event-open {
   .studio {
     /* Video/ảnh +¼; thư không còn khóa bằng cột phải.
        Rail rộng: trần = phần còn lại dưới video đến đáy thư (không trần 3 card).
-       Min thư = video + gap + 1.5 card — cột media bám thư nên rail hiện ≥ 1.5 hàng card. */
+       Min thư = video + gap + 0.5 card — cột media bám thư nên rail hiện ≥ 0.5 hàng card. */
     --studio-video-h: 17.5rem;
     --studio-card-h: 20rem;
     --studio-activity-h: calc(
@@ -2450,7 +2450,7 @@ body.is-event-open {
     );
     --studio-letter-h: auto;
     --studio-letter-min-h: calc(
-      var(--studio-video-h) + var(--studio-media-gap) + 1.5 * var(--studio-card-h)
+      var(--studio-video-h) + var(--studio-media-gap) + 0.5 * var(--studio-card-h)
     );
     --studio-band-h: auto;
   }
@@ -2563,7 +2563,7 @@ body.is-event-open {
 
 /* Rộng: chữ thư = body (1.05rem) như hẹp/TB; cột media cao = thư (đáy ngang);
    rail lấp phần còn lại dưới video, thừa cuộn.
-   min-height thư → rail ≥ 1.5 card (hẹp/TB không đụng). */
+   min-height thư → rail ≥ 0.5 card (hẹp/TB không đụng). */
 @media (min-width: 1024px) {
   .studio__panel {
     gap: 1rem;
