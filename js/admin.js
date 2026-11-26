@@ -80,6 +80,8 @@
   const NEWS_BUSY_STEPS = BUSY_STEPS;
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
   const LETTER_BUSY_STEPS = BUSY_STEPS;
+  /** Nút mở popup admin từng section — chữ giống nhau; aria-label phân biệt. */
+  const ADMIN_MANAGE_BTN = "Admin";
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   /** Mặc định ghi/đọc data qua CF; `useGithubData: true` để rollback git. */
@@ -570,7 +572,7 @@
       if (manageBtn) {
         manageBtn.hidden = !canWrite || anyAdminOverlayOpen();
         manageBtn.disabled = !canWrite || busy;
-        manageBtn.textContent = "Quản lý ảnh";
+        manageBtn.textContent = ADMIN_MANAGE_BTN;
       }
       if (who) {
         if (loggedIn && !anyAdminOverlayOpen()) {
@@ -3403,7 +3405,7 @@
       <div class="activity-admin" data-admin-bar data-state="guest">
         <p class="activity-admin__who" data-admin-who hidden></p>
         <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-admin-manage hidden>Quản lý ảnh</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-admin-manage hidden aria-label="Admin — ảnh hoạt động">Admin</button>
         </div>
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
@@ -3417,7 +3419,7 @@
       <div class="activity-admin news-admin" data-news-admin-bar data-state="guest">
         <p class="activity-admin__who" data-news-admin-who hidden></p>
         <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-news-admin-manage hidden>Quản lý thông báo</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-news-admin-manage hidden aria-label="Admin — thông báo">Admin</button>
         </div>
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
@@ -3431,7 +3433,7 @@
       <div class="activity-admin schedule-admin" data-schedule-admin-bar data-state="guest">
         <p class="activity-admin__who" data-schedule-admin-who hidden></p>
         <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-schedule-admin-manage hidden>Quản lý lịch học</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-schedule-admin-manage hidden aria-label="Admin — lịch học">Admin</button>
         </div>
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
@@ -3448,7 +3450,7 @@
       <div class="activity-admin letter-admin" data-letter-admin-bar data-state="guest">
         <p class="activity-admin__who" data-letter-admin-who hidden></p>
         <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-letter-admin-manage hidden>Quản lý giới thiệu</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-letter-admin-manage hidden aria-label="Admin — giới thiệu">Admin</button>
         </div>
         <p class="activity-admin__status" data-admin-status hidden></p>
       </div>
@@ -3482,7 +3484,7 @@
       <div class="activity-admin essay-admin" data-essay-admin-bar data-state="guest">
         <p class="activity-admin__who" data-essay-admin-who hidden></p>
         <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-essay-admin-manage hidden>Quản lý bài viết</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-essay-admin-manage hidden aria-label="Admin — bài viết">Admin</button>
         </div>
       </div>
     `;
