@@ -797,9 +797,24 @@
     return btoa(bin);
   }
 
-  /** Ghi KV/R2 theo path kiểu repo (thay commit GitHub). */
+  function cfWriteKind(file) {
+    const p = String((file && file.path) || "");
+    if (file && file.delete) return 0;
+    const rest = activityRel(p);
+    if (rest) {
+      const parts = rest.split("/");
+      if (parts.length >= 2 && parts[1] !== "_list.txt" && parts[1] !== "_meta.json") return 1; // media
+      if (parts.length === 2 && parts[1] === "_list.txt") return 2;
+      if (parts.length === 2 && parts[1] === "_meta.json") return 3;
+    }
+    if (p === rootListPath()) return 4;
+    return 5; // news/schedule/intro…
+  }
+
+  /** Ghi R2/KV theo path kiểu repo. Media trước → list/meta sau (tránh list lệch). */
   async function commitDataToCf(token, files) {
-    for (const file of files) {
+    const ordered = [...files].sort((a, b) => cfWriteKind(a) - cfWriteKind(b));
+    for (const file of ordered) {
       const p = String(file.path || "");
       if (file.delete) {
         const rest = activityRel(p);
@@ -814,6 +829,20 @@
         continue;
       }
       const raw = file.contentBase64 || "";
+      const rest = activityRel(p);
+      if (rest) {
+        const parts = rest.split("/");
+        if (parts.length >= 2 && parts[1] !== "_list.txt" && parts[1] !== "_meta.json") {
+          const year = parts[0];
+          const name = parts.slice(1).join("/");
+          await adminApi(`/media/activity/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
+            method: "PUT",
+            token,
+            body: { contentBase64: raw, contentType: contentTypeForName(name) },
+          });
+          continue;
+        }
+      }
       const textVal = base64ToUtf8(raw);
       if (p === NEWS_JSON_PATH) {
         await adminApi("/news", {
@@ -851,7 +880,6 @@
         await adminApi("/activity/years", { method: "PUT", token, body: textVal, rawText: true });
         continue;
       }
-      const rest = activityRel(p);
       if (rest) {
         const parts = rest.split("/");
         if (parts.length === 2 && parts[1] === "_list.txt") {
@@ -873,20 +901,20 @@
           });
           continue;
         }
-        if (parts.length >= 2) {
-          const year = parts[0];
-          const name = parts.slice(1).join("/");
-          await adminApi(`/media/activity/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
-            method: "PUT",
-            token,
-            body: { contentBase64: raw },
-          });
-          continue;
-        }
       }
       throw new Error(`cf_unsupported_path:${p}`);
     }
     return "cf-ok";
+  }
+
+  function contentTypeForName(name) {
+    const n = String(name || "").toLowerCase();
+    if (n.endsWith(".webp")) return "image/webp";
+    if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+    if (n.endsWith(".png")) return "image/png";
+    if (n.endsWith(".gif")) return "image/gif";
+    if (n.endsWith(".mp4")) return "video/mp4";
+    return "application/octet-stream";
   }
 
   async function commitFiles(token, files, message) {
@@ -1697,11 +1725,33 @@
       let pagesOk = true;
       if (lastYear && lastName) {
         pagesOk = await waitPagesPoll(mediaPublicUrl(lastYear, lastName), true, summary);
-      } else {
-        setBusyProgress(3);
-        setStatus(summary);
+      }
+      /* Xác nhận list năm đã chứa tên mới (R2 strong / tránh đọc list cũ). */
+      if (pagesOk && useCfData() && window.MintDataApi) {
+        setBusyProgress(busyPagesStep(), "Đang xác nhận danh sách ảnh…");
+        for (const [year, state] of yearStates) {
+          const expect = new Set(state.names);
+          let okList = false;
+          for (let attempt = 0; attempt < 8; attempt += 1) {
+            const text = await window.MintDataApi.activityYearList(year);
+            const got = new Set(text != null ? parseListText(text) : []);
+            const missing = [...expect].filter((n) => !got.has(n));
+            if (!missing.length) {
+              okList = true;
+              break;
+            }
+            await sleep(250 * (attempt + 1));
+          }
+          if (!okList) {
+            pagesOk = false;
+            setStatus(`Đã ghi ảnh nhưng list năm ${year} chưa khớp — thử F5 hoặc thêm lại.`, true);
+            break;
+          }
+        }
       }
       if (pagesOk) {
+        setBusyProgress(busyDoneStep());
+        setStatus(summary);
         await finishBusyAndReload("activity-rail");
         return;
       }

@@ -59,6 +59,47 @@ async function r2PutBase64(env, key, contentBase64, contentType) {
   return { missingBinding: false };
 }
 
+async function r2PutText(env, key, value, contentType) {
+  if (!env.MINT_MEDIA) return { missingBinding: true };
+  await env.MINT_MEDIA.put(key, String(value ?? ""), {
+    httpMetadata: { contentType: contentType || "text/plain; charset=utf-8" },
+  });
+  return { missingBinding: false };
+}
+
+async function r2GetText(env, key) {
+  const { missingBinding, object } = await r2Get(env, key);
+  if (missingBinding) return { missingBinding: true, value: null };
+  if (!object) return { missingBinding: false, value: null };
+  return { missingBinding: false, value: await object.text() };
+}
+
+/** Đọc list/meta: R2 trước (strong); miss → KV cũ (migrate). */
+async function activityTextGet(env, r2Key, kvKey) {
+  const r2 = await r2GetText(env, r2Key);
+  if (r2.missingBinding) return r2;
+  if (r2.value != null) return r2;
+  const kv = await kvGet(env, kvKey);
+  if (kv.missingBinding) return { missingBinding: false, value: null };
+  if (kv.value != null) {
+    /* Lần đọc đầu: copy KV → R2 để lần sau consistent. */
+    await r2PutText(env, r2Key, kv.value, contentTypeForName(r2Key));
+  }
+  return { missingBinding: false, value: kv.value };
+}
+
+async function activityTextPut(env, r2Key, kvKey, body, contentType) {
+  const r2 = await r2PutText(env, r2Key, body, contentType);
+  if (r2.missingBinding) return r2;
+  /* Dual-write KV (backup); lỗi KV không fail request. */
+  try {
+    await kvPut(env, kvKey, body);
+  } catch (error) {
+    /* ignore */
+  }
+  return { missingBinding: false };
+}
+
 async function r2Delete(env, key) {
   if (!env.MINT_MEDIA) return { missingBinding: true };
   await env.MINT_MEDIA.delete(key);
@@ -192,14 +233,23 @@ export async function handleApiRequest(request, env, cors, path) {
 
   if (path === "/api/activity/years") {
     if (method === "GET") {
-      const { missingBinding, value } = await kvGet(env, KV.activityYears);
+      const { missingBinding, value } = await activityTextGet(
+        env,
+        R2.activityYears,
+        KV.activityYears
+      );
       if (missingBinding) return notConfigured(cors);
       if (value == null) return text("", 404, cors);
       return text(value, 200, cors);
     }
     if (method === "PUT") {
       const body = await readTextBody(request);
-      const { missingBinding } = await kvPut(env, KV.activityYears, body);
+      const { missingBinding } = await activityTextPut(
+        env,
+        R2.activityYears,
+        KV.activityYears,
+        body
+      );
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true }, 200, cors);
     }
@@ -208,16 +258,24 @@ export async function handleApiRequest(request, env, cors, path) {
   const yearList = path.match(/^\/api\/activity\/(\d{4})\/list$/);
   if (yearList) {
     const year = yearList[1];
-    const key = KV.activityYearList(year);
     if (method === "GET") {
-      const { missingBinding, value } = await kvGet(env, key);
+      const { missingBinding, value } = await activityTextGet(
+        env,
+        R2.activityYearList(year),
+        KV.activityYearList(year)
+      );
       if (missingBinding) return notConfigured(cors);
       if (value == null) return text("", 404, cors);
       return text(value, 200, cors);
     }
     if (method === "PUT") {
       const body = await readTextBody(request);
-      const { missingBinding } = await kvPut(env, key, body);
+      const { missingBinding } = await activityTextPut(
+        env,
+        R2.activityYearList(year),
+        KV.activityYearList(year),
+        body
+      );
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true }, 200, cors);
     }
@@ -226,16 +284,25 @@ export async function handleApiRequest(request, env, cors, path) {
   const yearMeta = path.match(/^\/api\/activity\/(\d{4})\/meta$/);
   if (yearMeta) {
     const year = yearMeta[1];
-    const key = KV.activityYearMeta(year);
     if (method === "GET") {
-      const { missingBinding, value } = await kvGet(env, key);
+      const { missingBinding, value } = await activityTextGet(
+        env,
+        R2.activityYearMeta(year),
+        KV.activityYearMeta(year)
+      );
       if (missingBinding) return notConfigured(cors);
       if (value == null) return json({ error: "not_found" }, 404, cors);
       return text(value, 200, cors, "application/json; charset=utf-8");
     }
     if (method === "PUT") {
       const body = await readTextBody(request);
-      const { missingBinding } = await kvPut(env, key, body);
+      const { missingBinding } = await activityTextPut(
+        env,
+        R2.activityYearMeta(year),
+        KV.activityYearMeta(year),
+        body,
+        "application/json; charset=utf-8"
+      );
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true }, 200, cors);
     }

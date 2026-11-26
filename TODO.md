@@ -6,7 +6,7 @@
 - [x] **CF phase 2:** API đọc + migrate (KV/R2 có data)
 - [x] **CF phase 4:** admin Lưu → API
 - [x] **CF host:** `mint-yoga-coffee.linh-hvd.workers.dev` + OAuth
-- [ ] Fix view ảnh: Worker HEAD media (R2) — user redeploy Worker
+- [ ] Fix upload ảnh: list/meta → R2 (tránh KV lệch) — user redeploy Worker
 - [ ] **Quản lý bài viết** — chưa làm (edit/xóa; Thêm sau)
 - [ ] CF tiếp: bot KV; DNS mintyogacoffee.com
 - [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)
