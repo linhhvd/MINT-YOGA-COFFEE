@@ -1,39 +1,22 @@
-# Host Cloudflare Pages
+# Host Cloudflare (Workers static)
 
-URL dự kiến: **https://mint-yoga-coffee.pages.dev**  
-(Nếu CF đặt tên khác → báo lại để sửa `admin-config` + Worker.)
+URL thật: **https://mint-yoga-coffee.linh-hvd.workers.dev**
 
-## Bạn làm trên Cloudflare (1 lần)
+CF UI mới tạo app từ Git → subdomain `*.workers.dev` (không phải `*.pages.dev`).
 
-1. Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**
-2. Chọn repo `linhhvd/MINT-YOGA-COFFEE`
-3. Cấu hình:
-   - **Project name:** `mint-yoga-coffee`
-   - **Production branch:** `main`
-   - **Framework preset:** None
-   - **Build command:** *(để trống)*
-   - **Build output directory:** `/` (hoặc `.`)
-4. **Save and Deploy** — chờ xong, mở `https://mint-yoga-coffee.pages.dev`
+## OAuth App (bắt buộc)
 
-## GitHub OAuth App (bắt buộc đổi)
+- **Homepage URL:** `https://mint-yoga-coffee.linh-hvd.workers.dev`
+- **Authorization callback URL:** `https://mint-yoga-coffee.linh-hvd.workers.dev/admin-oauth.html`
 
-Settings → Developer settings → OAuth Apps → app Mint:
-
-- **Homepage URL:** `https://mint-yoga-coffee.pages.dev`
-- **Authorization callback URL:** `https://mint-yoga-coffee.pages.dev/admin-oauth.html`
-
-(Chỉ một callback — sau khi đổi, Login trên github.io sẽ hết dùng được.)
-
-## Redeploy Worker (sau khi merge code URL mới)
+## Redeploy Worker API (OAuth + bot + data)
 
 ```powershell
 cd workers\github-oauth-exchange
 npx.cmd wrangler deploy
 ```
 
-`ALLOWED_ORIGINS` / `PAGES_BASE` đã trỏ Pages CF trong `wrangler.toml`.
-
 ## Sau này
 
-Mỗi `git push` lên `main` → CF Pages tự deploy (không cần push tay lần 2).  
-`mintyogacoffee.com` vẫn Google Sites đến khi đổi DNS GoDaddy.
+Push `main` → CF tự deploy site.  
+`mintyogacoffee.com` vẫn Google Sites đến khi đổi DNS.
