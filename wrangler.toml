@@ -1,0 +1,11 @@
+# Host tĩnh: mint-yoga-coffee.linh-hvd.workers.dev
+# (Worker API OAuth/bot/data nằm ở workers/github-oauth-exchange — deploy riêng)
+name = "mint-yoga-coffee"
+compatibility_date = "2024-11-01"
+
+[assets]
+directory = "."
+not_found_handling = "404-page"
+
+[observability]
+enabled = true

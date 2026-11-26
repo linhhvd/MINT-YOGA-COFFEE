@@ -9,6 +9,10 @@ CF UI mới tạo app từ Git → subdomain `*.workers.dev` (không phải `*.p
 - **Homepage URL:** `https://mint-yoga-coffee.linh-hvd.workers.dev`
 - **Authorization callback URL:** `https://mint-yoga-coffee.linh-hvd.workers.dev/admin-oauth.html`
 
+## Config host tĩnh
+
+Root `wrangler.toml` + `.assetsignore` → Workers Builds deploy `mint-yoga-coffee`.
+
 ## Redeploy Worker API (OAuth + bot + data)
 
 ```powershell
