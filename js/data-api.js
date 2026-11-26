@@ -48,12 +48,21 @@
     return `${base}/media/intro/${encodeURIComponent(name)}`;
   }
 
+  function mediaEssayUrl(essayId, name) {
+    const base = apiBase();
+    if (!base) return "";
+    return `${base}/media/essay/${encodeURIComponent(essayId)}/${encodeURIComponent(name)}`;
+  }
+
   window.MintDataApi = {
     apiBase,
     getText,
     getJson,
     mediaActivityUrl,
     mediaIntroUrl,
+    mediaEssayUrl,
+    essaysIndex: () => getText("/essays/index"),
+    essayMeta: (id) => getText(`/essays/${encodeURIComponent(id)}/meta`),
     news: () => getText("/news"),
     schedule: () => getText("/schedule"),
     introActive: () => getText("/intro/active"),

@@ -1542,15 +1542,19 @@ function parseEssayListCsv(text) {
     .filter(Boolean);
 }
 
-async function fetchEssayAsset(dir, name) {
+async function fetchEssayAsset(dir, name, essayId = null) {
   let kind = "txt";
   if (isEssayImage(name)) kind = "img";
   else if (isEssayVideo(name)) kind = "video";
+  const url =
+    essayId && window.MintDataApi
+      ? `${window.MintDataApi.mediaEssayUrl(essayId, name)}?t=${Date.now()}`
+      : `${encodeURI(`${dir}/${name}`)}?t=${Date.now()}`;
   try {
-    const response = await fetch(`${encodeURI(`${dir}/${name}`)}?t=${Date.now()}`);
+    const response = await fetch(url);
     if (!response.ok) return { name, kind, missing: true };
     if (kind === "img" || kind === "video") {
-      return { name, kind, missing: false, url: `${assetUrl(dir, name)}?t=${Date.now()}` };
+      return { name, kind, missing: false, url: url.split("?")[0] + `?t=${Date.now()}` };
     }
     const body = String(await response.text()).replace(/^\uFEFF/, "").trim();
     return { name, kind, missing: false, body };
@@ -1559,40 +1563,83 @@ async function fetchEssayAsset(dir, name) {
   }
 }
 
-/** Bài viết: đọc _list.csv (dòng cuối → đầu), fetch mọi file song song. */
+function essayItemFromRow(row, assets, essayId = null) {
+  const firstTxt = assets.find((a) => a.kind === "txt");
+  const firstImg = assets.find((a) => a.kind === "img");
+  const firstVideo = assets.find((a) => a.kind === "video");
+  const hasOkImg = Boolean(firstImg && !firstImg.missing);
+  const hasOkVideo = Boolean(firstVideo && !firstVideo.missing);
+  return {
+    essayId,
+    name: row.files[0] || row.title,
+    title: row.title,
+    createdAt: row.createdAt,
+    assets,
+    body: firstTxt && !firstTxt.missing ? firstTxt.body : "",
+    bodyMissing: Boolean(firstTxt && firstTxt.missing) || !firstTxt,
+    images: hasOkImg ? [firstImg.name] : [],
+    videoThumb: !hasOkImg && hasOkVideo,
+    firstImgMissing:
+      Boolean(firstImg && firstImg.missing) ||
+      Boolean(!firstImg && firstVideo && firstVideo.missing),
+  };
+}
+
+/** CF essays: index `{ nextId, ids }` (mới→cũ) + meta/parts. */
+async function loadEssaysFromCf(section) {
+  if (!window.MintDataApi) return null;
+  const raw = await window.MintDataApi.essaysIndex();
+  if (raw == null || !String(raw).trim()) return null;
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (error) {
+    return null;
+  }
+  const ids = Array.isArray(data.ids) ? data.ids.map((id) => String(id).padStart(3, "0")) : [];
+  if (!ids.length) return [];
+  const items = [];
+  for (const essayId of ids) {
+    const metaRaw = await window.MintDataApi.essayMeta(essayId);
+    if (metaRaw == null) continue;
+    let meta;
+    try {
+      meta = JSON.parse(metaRaw);
+    } catch (error) {
+      continue;
+    }
+    const title = String(meta.title || "").trim();
+    const createdAt = parseListDate(String(meta.date || ""));
+    const files = Array.isArray(meta.parts) ? meta.parts.filter(Boolean) : [];
+    if (!title || !createdAt || !files.length) continue;
+    const assets = await Promise.all(
+      files.map((name) => fetchEssayAsset(section.dir, name, essayId))
+    );
+    items.push(essayItemFromRow({ title, createdAt, files }, assets, essayId));
+  }
+  return items;
+}
+
+/** Bài viết: CF ưu tiên; không thì `_list.csv` (dòng cuối → đầu). */
 async function loadEssaysFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
   try {
-    const listName = section.listFile || "_list.csv";
-    const listRes = await fetch(`${encodeURI(`${section.dir}/${listName}`)}?t=${Date.now()}`);
-    if (!listRes.ok) throw new Error(String(listRes.status));
-    const rows = parseEssayListCsv(await listRes.text());
-    const ordered = rows.slice().reverse();
-    const items = await Promise.all(
-      ordered.map(async (row) => {
-        const assets = await Promise.all(
-          row.files.map((name) => fetchEssayAsset(section.dir, name))
-        );
-        const firstTxt = assets.find((a) => a.kind === "txt");
-        const firstImg = assets.find((a) => a.kind === "img");
-        const firstVideo = assets.find((a) => a.kind === "video");
-        const hasOkImg = Boolean(firstImg && !firstImg.missing);
-        const hasOkVideo = Boolean(firstVideo && !firstVideo.missing);
-        return {
-          name: row.files[0] || row.title,
-          title: row.title,
-          createdAt: row.createdAt,
-          assets,
-          body: firstTxt && !firstTxt.missing ? firstTxt.body : "",
-          bodyMissing: Boolean(firstTxt && firstTxt.missing) || !firstTxt,
-          images: hasOkImg ? [firstImg.name] : [],
-          videoThumb: !hasOkImg && hasOkVideo,
-          firstImgMissing:
-            Boolean(firstImg && firstImg.missing) ||
-            Boolean(!firstImg && firstVideo && firstVideo.missing),
-        };
-      })
-    );
+    let items = await loadEssaysFromCf(section);
+    if (items == null) {
+      const listName = section.listFile || "_list.csv";
+      const listRes = await fetch(`${encodeURI(`${section.dir}/${listName}`)}?t=${Date.now()}`);
+      if (!listRes.ok) throw new Error(String(listRes.status));
+      const rows = parseEssayListCsv(await listRes.text());
+      const ordered = rows.slice().reverse();
+      items = await Promise.all(
+        ordered.map(async (row) => {
+          const assets = await Promise.all(
+            row.files.map((name) => fetchEssayAsset(section.dir, name))
+          );
+          return essayItemFromRow(row, assets);
+        })
+      );
+    }
     renderEssaySection(section, items);
   } catch (error) {
     if (status) status.textContent = section.failText;

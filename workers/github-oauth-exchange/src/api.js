@@ -2,7 +2,7 @@
  * Data API: GET public · PUT/DELETE admin (Bearer GitHub).
  */
 
-import { KV, R2, contentTypeForName } from "./keys.js";
+import { KV, R2, EssayR2, contentTypeForName } from "./keys.js";
 import { requireAdmin } from "./auth.js";
 
 function json(data, status, extraHeaders) {
@@ -313,6 +313,132 @@ export async function handleApiRequest(request, env, cors, path) {
     const year = actMedia[1];
     const name = decodeURIComponent(actMedia[2]);
     const key = R2.activityFile(year, name);
+    if (method === "HEAD") {
+      const { missingBinding, object } = await r2Head(env, key);
+      if (missingBinding) return notConfigured(cors);
+      if (!object) return new Response(null, { status: 404, headers: cors });
+      return new Response(null, {
+        status: 200,
+        headers: {
+          ...cors,
+          "Content-Type": object.httpMetadata?.contentType || contentTypeForName(name),
+          "Content-Length": String(object.size || 0),
+          "Cache-Control": "public, max-age=60",
+        },
+      });
+    }
+    if (method === "GET") {
+      const { missingBinding, object } = await r2Get(env, key);
+      if (missingBinding) return notConfigured(cors);
+      if (!object) return json({ error: "not_found", key }, 404, cors);
+      return new Response(object.body, {
+        status: 200,
+        headers: {
+          ...cors,
+          "Content-Type": object.httpMetadata?.contentType || contentTypeForName(name),
+          "Cache-Control": "public, max-age=60",
+        },
+      });
+    }
+    if (method === "PUT") {
+      const body = await readJsonBody(request);
+      if (!body || !body.contentBase64) {
+        return json({ error: "missing_contentBase64" }, 400, cors);
+      }
+      const { missingBinding } = await r2PutBase64(
+        env,
+        key,
+        body.contentBase64,
+        body.contentType || contentTypeForName(name)
+      );
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true, key }, 200, cors);
+    }
+    if (method === "DELETE") {
+      const { missingBinding } = await r2Delete(env, key);
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true, key }, 200, cors);
+    }
+  }
+
+  if (path === "/api/essays/index") {
+    if (method === "GET") {
+      const { missingBinding, value } = await activityTextGet(
+        env,
+        EssayR2.index,
+        KV.essaysIndex
+      );
+      if (missingBinding) return notConfigured(cors);
+      if (value == null) return json({ error: "not_found" }, 404, cors);
+      return text(value, 200, cors, "application/json; charset=utf-8");
+    }
+    if (method === "PUT") {
+      const body = await readTextBody(request);
+      const { missingBinding } = await activityTextPut(
+        env,
+        EssayR2.index,
+        KV.essaysIndex,
+        body,
+        "application/json; charset=utf-8"
+      );
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true }, 200, cors);
+    }
+  }
+
+  const essayMeta = path.match(/^\/api\/essays\/(\d{3,})\/meta$/);
+  if (essayMeta) {
+    const id = essayMeta[1];
+    if (method === "GET") {
+      const { missingBinding, value } = await activityTextGet(
+        env,
+        EssayR2.meta(id),
+        `essays/${id}/meta`
+      );
+      if (missingBinding) return notConfigured(cors);
+      if (value == null) return json({ error: "not_found" }, 404, cors);
+      return text(value, 200, cors, "application/json; charset=utf-8");
+    }
+    if (method === "PUT") {
+      const body = await readTextBody(request);
+      const { missingBinding } = await activityTextPut(
+        env,
+        EssayR2.meta(id),
+        `essays/${id}/meta`,
+        body,
+        "application/json; charset=utf-8"
+      );
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true }, 200, cors);
+    }
+  }
+
+  const essayDelete = path.match(/^\/api\/essays\/(\d{3,})$/);
+  if (essayDelete && method === "DELETE") {
+    const id = essayDelete[1];
+    const metaRes = await activityTextGet(env, EssayR2.meta(id), `essays/${id}/meta`);
+    if (metaRes.missingBinding) return notConfigured(cors);
+    let parts = [];
+    if (metaRes.value) {
+      try {
+        const meta = JSON.parse(metaRes.value);
+        parts = Array.isArray(meta.parts) ? meta.parts : [];
+      } catch (error) {
+        /* ignore */
+      }
+    }
+    for (const name of parts) {
+      await r2Delete(env, EssayR2.part(id, name));
+    }
+    await r2Delete(env, EssayR2.meta(id));
+    return json({ ok: true, id }, 200, cors);
+  }
+
+  const essayMedia = path.match(/^\/api\/media\/essay\/(\d{3,})\/([^/]+)$/);
+  if (essayMedia) {
+    const id = essayMedia[1];
+    const name = decodeURIComponent(essayMedia[2]);
+    const key = EssayR2.part(id, name);
     if (method === "HEAD") {
       const { missingBinding, object } = await r2Head(env, key);
       if (missingBinding) return notConfigured(cors);

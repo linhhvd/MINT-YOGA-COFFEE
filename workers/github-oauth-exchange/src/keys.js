@@ -9,6 +9,14 @@ export const KV = {
   activityYears: "activity/years",
   activityYearList: (year) => `activity/${year}/list`,
   activityYearMeta: (year) => `activity/${year}/meta`,
+  essaysIndex: "essays/index",
+};
+
+/** Bài viết — R2 (ảnc C: meta + parts). */
+export const EssayR2 = {
+  index: "essays/_index.json",
+  meta: (id) => `essays/${id}/_meta.json`,
+  part: (id, name) => `essays/${id}/${name}`,
 };
 
 /** R2 object keys. */
