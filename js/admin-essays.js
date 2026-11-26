@@ -204,7 +204,7 @@
     if (j < 0 || j >= editDraft.parts.length) return;
     const [moved] = editDraft.parts.splice(index, 1);
     editDraft.parts.splice(j, 0, moved);
-    renderEdit();
+    renderEdit({ scrollToPart: moved });
   }
 
   function assetKind(name) {
@@ -563,7 +563,10 @@
       editDraft.parts.splice(index, 1);
       delete editDraft.texts[name];
       if (editDraft.pendingImages) delete editDraft.pendingImages[name];
-      renderEdit();
+      /* Cuộn tới khối dưới (cùng index sau khi xóa); hết thì khối trên (cuối). */
+      const focusName =
+        editDraft.parts[index] || editDraft.parts[editDraft.parts.length - 1] || null;
+      renderEdit(focusName ? { scrollToPart: focusName } : undefined);
     });
     actions.append(up, down, del);
     row.append(actions, body);
