@@ -2929,9 +2929,14 @@ body.is-admin-overlay-open {
   display: none !important;
 }
 
-/* Popup quản lý: 1 cột; hẹp+TB = full my-safe; rộng ≥1024 = ~80% ngang, căn giữa. */
+/*
+ * Popup tin / giới thiệu / bài viết: layout 1 cột, form full ngang.
+ * Hẹp+TB = full my-safe; rộng ≥1024 → shell ~80% ngang (lịch + gallery giữ full như cũ).
+ */
 @media (min-width: 1024px) {
-  .activity-admin-overlay {
+  .activity-admin-overlay[data-news-admin-overlay],
+  .activity-admin-overlay[data-letter-admin-overlay],
+  .activity-admin-overlay[data-essay-admin-overlay] {
     width: 80%;
     max-width: 80%;
     left: 50%;
@@ -2940,39 +2945,26 @@ body.is-admin-overlay-open {
   }
 }
 
-.activity-admin-overlay .news-admin-form,
-.activity-admin-overlay .schedule-admin-form,
-.activity-admin-overlay .letter-admin-form,
-.activity-admin-overlay .essay-admin-form {
+.activity-admin-overlay[data-news-admin-overlay] .news-admin-form,
+.activity-admin-overlay[data-letter-admin-overlay] .letter-admin-form,
+.activity-admin-overlay[data-essay-admin-overlay] .essay-admin-form {
   width: 100%;
   max-width: none;
   box-sizing: border-box;
 }
 
-.activity-admin-overlay .news-admin-form__row {
+.activity-admin-overlay[data-news-admin-overlay] .news-admin-form__row {
   grid-template-columns: 1fr;
 }
 
-.activity-admin-overlay .letter-admin-form__kind-row {
+.activity-admin-overlay[data-letter-admin-overlay] .letter-admin-form__kind-row {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.55rem;
 }
 
-.activity-admin-overlay .schedule-admin-days {
-  grid-template-columns: 1fr;
-}
-
-.activity-admin-overlay .schedule-admin-times {
-  grid-template-columns: 1fr;
-}
-
-.activity-admin-overlay .activity-admin-year__grid {
-  grid-template-columns: 1fr;
-}
-
-.activity-admin-overlay .news-admin-list,
-.activity-admin-overlay .essay-admin-parts {
+.activity-admin-overlay[data-news-admin-overlay] .news-admin-list,
+.activity-admin-overlay[data-essay-admin-overlay] .essay-admin-parts {
   width: 100%;
   max-width: none;
 }
