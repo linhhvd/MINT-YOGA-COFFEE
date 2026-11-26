@@ -292,7 +292,7 @@
       const seg = location.pathname.split("/").filter(Boolean)[0];
       return seg ? `${location.origin}/${seg}` : location.origin;
     }
-    return "https://linhhvd.github.io/MINT-YOGA-COFFEE";
+    return "https://mint-yoga-coffee.pages.dev";
   }
 
   function mediaPublicUrl(year, name) {

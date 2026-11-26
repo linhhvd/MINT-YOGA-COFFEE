@@ -31,7 +31,7 @@ Chốt với chủ site (2026-11-26). Template: `docs/site-template.md` Phần 0
 4. **Ghi admin** — `commitFiles` → KV/R2 API (Bearer GitHub = admin) — **đợt này**  
 5. **Bài viết** — schema + edit/xóa (Thêm sau)  
 6. **Bot** — prompt/lịch từ KV  
-7. **Pages host** + OAuth callback + DNS  
+7. **Pages host** + OAuth callback — `docs/cf-pages-host.md` — **đợt này** (DNS domain sau)  
 8. Dọn docs / parity list  
 
 ## Binding Worker

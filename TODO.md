@@ -4,8 +4,9 @@
 
 - [x] **CF data phase 1:** KV/R2 binding + `/api/health` OK
 - [x] **CF phase 2:** API đọc + migrate (KV/R2 có data)
-- [ ] **CF phase 4:** admin Lưu → API (user redeploy Worker) 
-- [ ] CF tiếp: bài viết edit; bot KV; Pages host
+- [x] **CF phase 4:** admin Lưu → API
+- [ ] **CF Pages host:** user tạo project + đổi OAuth callback (`docs/cf-pages-host.md`)
+- [ ] CF tiếp: bài viết edit; bot KV; DNS mintyogacoffee.com
 - [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)
 - [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB+rộng 2 dòng)
 - [x] Intro fallback: `_active` lỗi → Về chúng tôi; thiếu txt → `<nội dung not found>`
@@ -189,7 +190,7 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 ### Việc chuẩn bị ngoài code (bạn)
 - [x] Tạo GitHub OAuth App (Client ID trong `js/admin-config.js`)
 - [x] Admin = owner repo (`linhhvd`)
-- [ ] Đặt **Callback URL** OAuth App = `https://linhhvd.github.io/MINT-YOGA-COFFEE/admin-oauth.html`
+- [ ] Đặt **Callback URL** OAuth App = `https://mint-yoga-coffee.pages.dev/admin-oauth.html`
 - [x] Deploy Worker Cloudflare `mint-oauth-exchange` + biến/secret
 - [x] Điền `exchangeUrl` → `https://mint-oauth-exchange.linh-hvd.workers.dev/exchange`
 - [ ] `wrangler secret put GEMINI_API_KEY_1` + `GEMINI_API_KEY_2` rồi `wrangler deploy` (bật `/bot`)
