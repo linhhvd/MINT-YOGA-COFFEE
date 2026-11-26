@@ -10,9 +10,6 @@
   let editingId = null;
   let editIsNew = false;
   let editDraft = null;
-  let dragFrom = -1;
-  let dropInsertAt = -1;
-  let dropIndicatorEl = null;
 
   function isBusy() {
     return document.documentElement.classList.contains("is-admin-busy");
@@ -94,10 +91,9 @@
     });
   }
 
-  function insertPartAfter(index, name, { text = "", imageBytes = null, contentType = "" } = {}) {
+  function appendPart(name, { text = "", imageBytes = null, contentType = "" } = {}) {
     syncEditDraftFromForm();
-    const at = index < 0 ? 0 : Math.min(index, editDraft.parts.length);
-    editDraft.parts.splice(at, 0, name);
+    editDraft.parts.push(name);
     if (TXT.test(name)) {
       if (!editDraft.texts) editDraft.texts = {};
       editDraft.texts[name] = text;
@@ -112,12 +108,12 @@
     renderEdit();
   }
 
-  function insertTextAfter(index) {
+  function appendTextBlock() {
     const name = uniquePartName(`${editingId}-van-ban`, ".txt");
-    insertPartAfter(index, name, { text: "" });
+    appendPart(name, { text: "" });
   }
 
-  function pickAndInsertImageAfter(index) {
+  function pickAndAppendImage() {
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/jpeg,image/png,image/gif,image/webp";
@@ -129,7 +125,7 @@
       const name = uniquePartName(base, ext);
       const reader = new FileReader();
       reader.onload = () => {
-        insertPartAfter(index, name, {
+        appendPart(name, {
           imageBytes: reader.result,
           contentType: file.type || "application/octet-stream",
         });
@@ -137,6 +133,15 @@
       reader.readAsArrayBuffer(file);
     });
     input.click();
+  }
+
+  function movePart(index, delta) {
+    syncEditDraftFromForm();
+    const j = index + delta;
+    if (j < 0 || j >= editDraft.parts.length) return;
+    const [moved] = editDraft.parts.splice(index, 1);
+    editDraft.parts.splice(j, 0, moved);
+    renderEdit();
   }
 
   function assetKind(name) {
@@ -195,16 +200,18 @@
         <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-essay-admin-delete disabled>Xóa chọn (0)</button>
       </div>
       <div class="activity-admin-overlay__foot" data-essay-admin-foot-form hidden>
-        <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-essay-admin-cancel>Hủy</button>
+        <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-essay-admin-add-text>Thêm text</button>
+        <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-essay-admin-add-img>Thêm ảnh</button>
         <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-save>Lưu</button>
       </div>
     `;
     document.documentElement.append(overlay);
-    bindActivate(overlay.querySelector("[data-essay-admin-close]"), closeOverlay);
+    bindActivate(overlay.querySelector("[data-essay-admin-close]"), onEssayOverlayClose);
     bindActivate(overlay.querySelector("[data-essay-admin-add]"), addEssayItem);
     bindActivate(overlay.querySelector("[data-essay-admin-edit-selected]"), editSelectedEssay);
     bindActivate(overlay.querySelector("[data-essay-admin-delete]"), deleteSelectedEssays);
-    bindActivate(overlay.querySelector("[data-essay-admin-cancel]"), cancelEdit);
+    bindActivate(overlay.querySelector("[data-essay-admin-add-text]"), appendTextBlock);
+    bindActivate(overlay.querySelector("[data-essay-admin-add-img]"), pickAndAppendImage);
     bindActivate(overlay.querySelector("[data-essay-admin-save]"), saveEdit);
     return overlay;
   }
@@ -239,6 +246,13 @@
       addBtn.hidden = editing;
       addBtn.disabled = isBusy();
     }
+    const busy = isBusy();
+    ["[data-essay-admin-add-text]", "[data-essay-admin-add-img]", "[data-essay-admin-save]"].forEach(
+      (sel) => {
+        const el = document.querySelector(sel);
+        if (el) el.disabled = busy;
+      }
+    );
   }
 
   function essayFootMode() {
@@ -390,39 +404,22 @@
       grid.append(buildPartRow(name, index));
     });
     form.append(grid);
-    if (!editDraft.parts.length) {
-      const bar = document.createElement("div");
-      bar.className = "essay-admin-part__toolbar";
-      const addTxt = document.createElement("button");
-      addTxt.type = "button";
-      addTxt.className = "activity-admin__btn activity-admin__btn--ghost";
-      addTxt.textContent = "Chèn text";
-      bindActivate(addTxt, () => insertTextAfter(-1));
-      const addImg = document.createElement("button");
-      addImg.type = "button";
-      addImg.className = "activity-admin__btn activity-admin__btn--ghost";
-      addImg.textContent = "Chèn ảnh";
-      bindActivate(addImg, () => pickAndInsertImageAfter(-1));
-      bar.append(addTxt, addImg);
-      form.append(bar);
-    }
     body.append(form);
-    wirePartDrag(grid);
+  }
+
+  function partIconBtn(className, ariaLabel) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = className;
+    btn.setAttribute("aria-label", ariaLabel);
+    return btn;
   }
 
   function buildPartRow(name, index) {
+    const n = editDraft.parts.length;
     const row = document.createElement("div");
     row.className = "essay-admin-part";
     row.dataset.index = String(index);
-    const handle = document.createElement("span");
-    handle.className = "essay-admin-part__handle";
-    handle.textContent = "⋮⋮";
-    handle.setAttribute("aria-hidden", "true");
-    handle.setAttribute("role", "button");
-    handle.setAttribute("aria-label", "Kéo để đổi thứ tự khối");
-    const label = document.createElement("span");
-    label.className = "essay-admin-part__name";
-    label.textContent = name;
     const body = document.createElement("div");
     body.className = "essay-admin-part__body";
     const kind = assetKind(name);
@@ -451,20 +448,22 @@
     }
     const actions = document.createElement("div");
     actions.className = "essay-admin-part__actions";
-    const insTxt = document.createElement("button");
-    insTxt.type = "button";
-    insTxt.className = "activity-admin__btn activity-admin__btn--ghost";
-    insTxt.textContent = "Chèn text";
-    bindActivate(insTxt, () => insertTextAfter(index));
-    const insImg = document.createElement("button");
-    insImg.type = "button";
-    insImg.className = "activity-admin__btn activity-admin__btn--ghost";
-    insImg.textContent = "Chèn ảnh";
-    bindActivate(insImg, () => pickAndInsertImageAfter(index));
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "activity-admin__btn activity-admin__btn--danger";
-    del.textContent = "Xóa khối";
+    const up = partIconBtn(
+      "essay-admin-part__icon-btn essay-admin-part__icon-btn--up",
+      "Chuyển khối lên"
+    );
+    up.disabled = index === 0;
+    bindActivate(up, () => movePart(index, -1));
+    const down = partIconBtn(
+      "essay-admin-part__icon-btn essay-admin-part__icon-btn--down",
+      "Chuyển khối xuống"
+    );
+    down.disabled = index >= n - 1;
+    bindActivate(down, () => movePart(index, 1));
+    const del = partIconBtn(
+      "essay-admin-part__icon-btn essay-admin-part__icon-btn--delete",
+      "Xóa khối"
+    );
     bindActivate(del, () => {
       if (!window.confirm("Xóa khối này khỏi bài? (Áp dụng khi Lưu.)")) return;
       syncEditDraftFromForm();
@@ -473,138 +472,18 @@
       if (editDraft.pendingImages) delete editDraft.pendingImages[name];
       renderEdit();
     });
-    actions.append(insTxt, insImg, del);
-    row.append(handle, label, actions, body);
+    actions.append(up, down, del);
+    row.append(actions, body);
     return row;
   }
 
-  function hideDropIndicator() {
-    if (dropIndicatorEl && dropIndicatorEl.parentNode) dropIndicatorEl.remove();
-    dropInsertAt = -1;
-  }
-
-  function showDropIndicator(grid, insertAt) {
-    dropInsertAt = insertAt;
-    if (!dropIndicatorEl) {
-      dropIndicatorEl = document.createElement("div");
-      dropIndicatorEl.className = "essay-admin-drop-indicator";
-      dropIndicatorEl.setAttribute("aria-hidden", "true");
+  function onEssayOverlayClose() {
+    if (isBusy()) return;
+    if (editingId !== null) {
+      cancelEdit();
+      return;
     }
-    const rows = [...grid.querySelectorAll(".essay-admin-part")];
-    if (dropIndicatorEl.parentNode) dropIndicatorEl.remove();
-    if (insertAt <= 0 || !rows.length) {
-      grid.prepend(dropIndicatorEl);
-    } else if (insertAt >= rows.length) {
-      grid.append(dropIndicatorEl);
-    } else {
-      rows[insertAt].before(dropIndicatorEl);
-    }
-  }
-
-  function dropIndexFromPointer(grid, clientY) {
-    const rows = [...grid.querySelectorAll(".essay-admin-part")];
-    if (!rows.length) return 0;
-    for (let i = 0; i < rows.length; i += 1) {
-      const rect = rows[i].getBoundingClientRect();
-      if (clientY < rect.top + rect.height / 2) return i;
-    }
-    return rows.length;
-  }
-
-  function reorderPartFromDrag(fromIndex, toIndex) {
-    if (fromIndex < 0 || !editDraft) return;
-    let to = toIndex;
-    if (to < 0) to = 0;
-    if (to > editDraft.parts.length) to = editDraft.parts.length;
-    if (to === fromIndex || to === fromIndex + 1) return;
-    syncEditDraftFromForm();
-    let insertAt = to;
-    if (insertAt > fromIndex) insertAt -= 1;
-    const [moved] = editDraft.parts.splice(fromIndex, 1);
-    editDraft.parts.splice(insertAt, 0, moved);
-    renderEdit();
-  }
-
-  function clearPartDragUi(grid) {
-    grid.querySelectorAll(".essay-admin-part.is-dragging").forEach((el) => {
-      el.classList.remove("is-dragging");
-    });
-    grid.classList.remove("is-touch-dragging");
-    hideDropIndicator();
-    dragFrom = -1;
-  }
-
-  /** Kéo khối: pointer từ tay ⋮⋮ (chuột + cảm ứng; không HTML5 drag). */
-  function wirePartDrag(grid) {
-    let dragRow = null;
-    let activePointerId = null;
-    const DRAG_SLOP_PX = 6;
-    let dragPending = false;
-    let startY = 0;
-
-    const finishDrag = (clientY) => {
-      if (dragFrom < 0) {
-        clearPartDragUi(grid);
-        dragRow = null;
-        activePointerId = null;
-        dragPending = false;
-        return;
-      }
-      const to =
-        dropInsertAt >= 0 ? dropInsertAt : dropIndexFromPointer(grid, clientY);
-      const from = dragFrom;
-      clearPartDragUi(grid);
-      dragRow = null;
-      activePointerId = null;
-      dragPending = false;
-      reorderPartFromDrag(from, to);
-    };
-
-    grid.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 && e.pointerType === "mouse") return;
-      const handle = e.target.closest(".essay-admin-part__handle");
-      if (!handle) return;
-      const row = handle.closest(".essay-admin-part");
-      if (!row) return;
-      dragRow = row;
-      activePointerId = e.pointerId;
-      dragFrom = Number(row.dataset.index);
-      dragPending = true;
-      startY = e.clientY;
-      try {
-        handle.setPointerCapture(e.pointerId);
-      } catch (error) {
-        /* ignore */
-      }
-    });
-
-    grid.addEventListener("pointermove", (e) => {
-      if (activePointerId == null || e.pointerId !== activePointerId) return;
-      if (dragFrom < 0 && !dragPending) return;
-      if (dragPending) {
-        if (Math.abs(e.clientY - startY) < DRAG_SLOP_PX) return;
-        dragPending = false;
-        if (dragRow) dragRow.classList.add("is-dragging");
-        grid.classList.add("is-touch-dragging");
-      }
-      e.preventDefault();
-      showDropIndicator(grid, dropIndexFromPointer(grid, e.clientY));
-    });
-
-    const onEnd = (e) => {
-      if (activePointerId == null || e.pointerId !== activePointerId) return;
-      if (dragPending) {
-        clearPartDragUi(grid);
-        dragRow = null;
-        activePointerId = null;
-        dragPending = false;
-        return;
-      }
-      finishDrag(e.clientY);
-    };
-
-    grid.addEventListener("pointerup", onEnd);
-    grid.addEventListener("pointercancel", onEnd);
+    closeOverlay();
   }
 
   async function saveEdit() {
