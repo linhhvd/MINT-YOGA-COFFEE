@@ -190,7 +190,7 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 ### Việc chuẩn bị ngoài code (bạn)
 - [x] Tạo GitHub OAuth App (Client ID trong `js/admin-config.js`)
 - [x] Admin = owner repo (`linhhvd`)
-- [ ] Đặt **Callback URL** OAuth App = `https://mint-yoga-coffee.pages.dev/admin-oauth.html`
+- [ ] Đặt **Callback URL** OAuth App = `https://mint-yoga-coffee.linh-hvd.workers.dev/admin-oauth.html`
 - [x] Deploy Worker Cloudflare `mint-oauth-exchange` + biến/secret
 - [x] Điền `exchangeUrl` → `https://mint-oauth-exchange.linh-hvd.workers.dev/exchange`
 - [ ] `wrangler secret put GEMINI_API_KEY_1` + `GEMINI_API_KEY_2` rồi `wrangler deploy` (bật `/bot`)

@@ -62,6 +62,6 @@ Mở http://127.0.0.1:5500/
 
 ## Xuất bản
 
-- **Host chính:** Cloudflare Pages — https://mint-yoga-coffee.pages.dev (nhánh `main`). Hướng dẫn: `docs/cf-pages-host.md`.
+- **Host chính:** Cloudflare — https://mint-yoga-coffee.linh-hvd.workers.dev (nhánh `main`). Hướng dẫn: `docs/cf-pages-host.md`.
 - github.io còn bản cũ (không còn là URL admin/OAuth).
-- `mintyogacoffee.com` vẫn Google Sites. DNS GoDaddy giữ đến khi gắn domain lên CF Pages.
+- `mintyogacoffee.com` vẫn Google Sites. DNS GoDaddy giữ đến khi gắn domain lên CF.
