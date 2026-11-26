@@ -2,6 +2,8 @@
 (function () {
   const TXT = /\.txt$/i;
   const IMG = /\.(jpe?g|png|gif|webp)$/i;
+  const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
+  const IMAGE_MIME = /^(image\/jpeg|image\/png|image\/gif|image\/webp)$/i;
   const VID = /\.mp4$/i;
 
   let indexData = { nextId: 1, ids: [] };
@@ -113,25 +115,66 @@
     appendPart(name, { text: "" });
   }
 
+  function isEssayImageFile(file) {
+    if (!file) return false;
+    if (IMAGE_ACCEPT.test(file.name || "")) return true;
+    if (IMAGE_MIME.test(file.type || "")) return true;
+    return false;
+  }
+
+  function extForEssayImage(file) {
+    const fromName = String(file.name || "").match(/\.(jpe?g|png|gif|webp)$/i);
+    if (fromName) return fromName[0].toLowerCase();
+    const t = String(file.type || "").toLowerCase();
+    if (t === "image/png") return ".png";
+    if (t === "image/gif") return ".gif";
+    if (t === "image/webp") return ".webp";
+    return ".jpg";
+  }
+
+  function onEssayImageInputChange() {
+    const input = document.querySelector("[data-essay-admin-image-file]");
+    const file = input && input.files && input.files[0];
+    if (input) input.value = "";
+    if (!file) return;
+    if (!editingId || !editDraft) {
+      window.alert("Mở form Thêm bài / Sửa bài trước khi chèn ảnh.");
+      return;
+    }
+    if (/\.hei[cf]/i.test(file.name || "") || /image\/hei[cf]/i.test(file.type || "")) {
+      window.alert(
+        "Ảnh HEIC không dùng được ở đây — iPhone: Cài đặt → Camera → Định dạng → «Tương thích nhất» (JPEG), hoặc chọn bản JPG."
+      );
+      return;
+    }
+    if (!isEssayImageFile(file)) {
+      window.alert("Chỉ nhận jpg, png, gif, webp.");
+      return;
+    }
+    const base =
+      String(file.name || "")
+        .replace(/\.[^.]+$/, "")
+        .trim() || `${editingId}-anh`;
+    const name = uniquePartName(base, extForEssayImage(file));
+    const reader = new FileReader();
+    reader.onerror = () => {
+      window.alert("Không đọc được file ảnh.");
+    };
+    reader.onload = () => {
+      if (!reader.result) return;
+      appendPart(name, {
+        imageBytes: reader.result,
+        contentType: file.type || "image/jpeg",
+      });
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
   function pickAndAppendImage() {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "image/jpeg,image/png,image/gif,image/webp";
-    input.addEventListener("change", () => {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const base = file.name.replace(/\.[^.]+$/, "") || `${editingId}-anh`;
-      const ext = (file.name.match(/\.(jpe?g|png|gif|webp)$/i) || [".jpg"])[0].toLowerCase();
-      const name = uniquePartName(base, ext);
-      const reader = new FileReader();
-      reader.onload = () => {
-        appendPart(name, {
-          imageBytes: reader.result,
-          contentType: file.type || "application/octet-stream",
-        });
-      };
-      reader.readAsArrayBuffer(file);
-    });
+    if (isBusy() || !editDraft || editingId === null) return;
+    const input = document.querySelector("[data-essay-admin-image-file]");
+    if (!input) return;
+    input.value = "";
     input.click();
   }
 
@@ -175,9 +218,27 @@
     }
   }
 
+  function ensureEssayImageInput(overlay) {
+    let input = overlay.querySelector("[data-essay-admin-image-file]");
+    if (input) return input;
+    const foot = overlay.querySelector("[data-essay-admin-foot-form]");
+    if (!foot) return null;
+    input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.hidden = true;
+    input.setAttribute("data-essay-admin-image-file", "");
+    foot.append(input);
+    input.addEventListener("change", onEssayImageInputChange);
+    return input;
+  }
+
   function ensureOverlay() {
     let overlay = document.querySelector("[data-essay-admin-overlay]");
-    if (overlay) return overlay;
+    if (overlay) {
+      ensureEssayImageInput(overlay);
+      return overlay;
+    }
     overlay = document.createElement("div");
     overlay.className = "activity-admin-overlay news-admin-overlay essay-admin-overlay";
     overlay.hidden = true;
@@ -203,9 +264,11 @@
         <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-essay-admin-add-text>Thêm text</button>
         <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-essay-admin-add-img>Thêm ảnh</button>
         <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-save>Lưu</button>
+        <input type="file" data-essay-admin-image-file accept="image/*" hidden>
       </div>
     `;
     document.documentElement.append(overlay);
+    ensureEssayImageInput(overlay);
     bindActivate(overlay.querySelector("[data-essay-admin-close]"), onEssayOverlayClose);
     bindActivate(overlay.querySelector("[data-essay-admin-add]"), addEssayItem);
     bindActivate(overlay.querySelector("[data-essay-admin-edit-selected]"), editSelectedEssay);
