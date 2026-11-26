@@ -2414,6 +2414,10 @@ const ACTIVITY_VIDEO_THUMB = "img/logo-teal.png";
 let activityMediaFromCf = false;
 
 function activityAssetUrl(year, name) {
+  /* Ưu tiên R2 qua API — host tĩnh có thể không còn folder ảnh hoạt động. */
+  if (window.MintDataApi && typeof window.MintDataApi.mediaActivityUrl === "function") {
+    return window.MintDataApi.mediaActivityUrl(year, name);
+  }
   if (activityMediaFromCf && window.MintDataApi) {
     return window.MintDataApi.mediaActivityUrl(year, name);
   }

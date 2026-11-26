@@ -1,0 +1,3 @@
+Bài mẫu để kiểm tra **card ảnh đứng** (ảnh trái, chữ phải).
+
+Có thể xóa sau khi check xong layout.

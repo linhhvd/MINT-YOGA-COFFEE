@@ -11,20 +11,34 @@
 import { handleBotRequest } from "./bot.js";
 import { handleApiRequest } from "./api.js";
 
-function corsHeaders(origin, allowedRaw, methods) {
+function originAllowed(origin, allowedRaw) {
+  if (!origin) return false;
   const allowed = String(allowedRaw || "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  const ok =
-    origin &&
-    allowed.some((item) => origin === item || origin.startsWith(`${item}/`));
+  if (allowed.some((item) => origin === item || origin.startsWith(`${item}/`))) {
+    return true;
+  }
+  /* Mọi Worker subdomain cùng account (tránh lệch ALLOWED_ORIGINS khi đổi host). */
+  if (/^https:\/\/[a-z0-9-]+\.linh-hvd\.workers\.dev$/i.test(origin)) return true;
+  return false;
+}
+
+function corsHeaders(origin, allowedRaw, methods, { publicRead = false } = {}) {
+  const ok = publicRead
+    ? Boolean(origin) || true
+    : originAllowed(origin, allowedRaw);
   const headers = {
     "Access-Control-Allow-Methods": methods || "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     Vary: "Origin",
   };
-  if (ok) headers["Access-Control-Allow-Origin"] = origin;
+  if (publicRead) {
+    headers["Access-Control-Allow-Origin"] = origin || "*";
+  } else if (ok && origin) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
   return { ok: Boolean(ok), headers };
 }
 
@@ -46,39 +60,40 @@ export default {
 
     /* —— Data API (KV / R2) —— */
     if (path === "/api" || path.startsWith("/api/")) {
+      const isRead =
+        request.method === "GET" ||
+        request.method === "HEAD" ||
+        request.method === "OPTIONS";
       const { ok: originOk, headers: cors } = corsHeaders(
         origin,
         env.ALLOWED_ORIGINS,
-        "GET, HEAD, PUT, POST, DELETE, OPTIONS"
+        "GET, HEAD, PUT, POST, DELETE, OPTIONS",
+        { publicRead: isRead }
       );
       if (request.method === "OPTIONS") {
-        return new Response(null, { status: originOk ? 204 : 403, headers: cors });
+        return new Response(null, { status: 204, headers: cors });
       }
-      /* Health cho phép không Origin (curl); trình duyệt vẫn check origin nếu có. */
-      if (origin && !originOk && path !== "/api/health" && path !== "/api") {
+      /* Đọc công khai: không chặn origin. Ghi: cần origin allow + Bearer admin. */
+      if (!isRead && origin && !originAllowed(origin, env.ALLOWED_ORIGINS)) {
         return json({ error: "origin_not_allowed" }, 403, cors);
       }
-      return handleApiRequest(request, env, origin ? cors : {}, path);
+      const corsOut = origin || isRead ? cors : {};
+      return handleApiRequest(request, env, corsOut, path);
     }
 
     /* —— Mint Bot —— */
     if (path === "/bot") {
-      const { ok: originOk, headers: cors } = corsHeaders(
-        origin,
-        env.ALLOWED_ORIGINS,
-        "GET, OPTIONS"
-      );
+      const { headers: cors } = corsHeaders(origin, env.ALLOWED_ORIGINS, "GET, OPTIONS", {
+        publicRead: true,
+      });
       if (request.method === "OPTIONS") {
-        return new Response(null, { status: originOk ? 204 : 403, headers: cors });
+        return new Response(null, { status: 204, headers: cors });
       }
       if (request.method !== "GET") {
         return json({ error: "method_not_allowed" }, 405, cors);
       }
-      if (origin && !originOk) {
-        return json({ error: "origin_not_allowed" }, 403, cors);
-      }
       const payload = await handleBotRequest(request, env);
-      return json(payload, 200, origin ? cors : undefined);
+      return json(payload, 200, cors);
     }
 
     /* —— GitHub OAuth exchange —— */
