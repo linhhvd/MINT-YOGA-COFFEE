@@ -358,7 +358,6 @@
         <span>Ngày đăng (d/m/y)</span>
         <input type="text" data-essay-field="date" value="">
       </label>
-      <p class="activity-admin-overlay__muted">Kéo ⋮⋮ để đổi thứ tự; vạch mint = vị trí thả. Chèn = thêm khối ngay sau khối này.</p>
     `;
     form.querySelector('[data-essay-field="title"]').value = editDraft.title;
     form.querySelector('[data-essay-field="date"]').value = editDraft.date;
@@ -469,8 +468,7 @@
       dropIndicatorEl.setAttribute("aria-hidden", "true");
     }
     const rows = [...grid.querySelectorAll(".essay-admin-part")];
-    hideDropIndicator();
-    dropInsertAt = insertAt;
+    if (dropIndicatorEl.parentNode) dropIndicatorEl.remove();
     if (insertAt <= 0 || !rows.length) {
       grid.prepend(dropIndicatorEl);
     } else if (insertAt >= rows.length) {
