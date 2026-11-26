@@ -1022,10 +1022,9 @@ h3 {
 
 .essays {
   --essay-card-h: 22rem;
-  /* Hàng: không hở đứng giữa card. Cột: chỉ thở ngang, không ngăn.
-     gap = 0rem (có đơn vị) — calc hàng/band invalid nếu dùng 0 trần. */
+  /* Hàng + cột: card sát nhau; chỉ viền trên phân tách. gap 0rem (có đơn vị). */
   --essay-gap: 0rem;
-  --essay-col-gap: 1.25rem;
+  --essay-col-gap: 0rem;
   --essay-peek: calc(var(--essay-card-h) / 5);
   --essay-rows: 1;
   /* Trần: 3 hàng + 2 gap + ⅕ card. */
