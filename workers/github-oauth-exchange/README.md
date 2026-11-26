@@ -55,6 +55,14 @@ npx wrangler secret put GEMINI_API_KEY_2
 - **Callback URL:** `https://linhhvd.github.io/MINT-YOGA-COFFEE/admin-oauth.html` (đổi khi sang CF Pages)
 - Client ID trong `[vars]` / `admin-config.js`
 
+## Phase 4 — admin ghi KV/R2
+
+Sau pull: deploy lại Worker (có `auth.js` + PUT/DELETE).
+
+Admin Lưu dùng `Authorization: Bearer <GitHub token>` — chỉ user `ADMIN_GITHUB_LOGIN` (`linhhvd`).
+
+`useGithubData: true` trong `admin-config.js` để rollback commit git.
+
 ## Phase 2 — đọc API + migrate
 
 Sau khi pull `main` (có `src/api.js` routes mới):

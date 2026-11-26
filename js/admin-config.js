@@ -13,7 +13,9 @@ window.MINT_ADMIN_CONFIG = {
   dataApiBase: "https://mint-oauth-exchange.linh-hvd.workers.dev/api",
   /** Base Pages (poll ảnh sau commit — tới khi admin ghi CF). */
   pagesBase: "https://linhhvd.github.io/MINT-YOGA-COFFEE",
-  /** Scope ghi file public repo (tới khi bỏ commitFiles). */
+  /** Scope OAuth — vẫn cần để chứng minh admin (Worker kiểm tra login). */
   scope: "public_repo",
+  /** false = ghi KV/R2; true = rollback commit GitHub. */
+  useGithubData: false,
   storageKey: "mint.admin.github",
 };

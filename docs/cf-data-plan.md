@@ -28,7 +28,7 @@ Chốt với chủ site (2026-11-26). Template: `docs/site-template.md` Phần 0
 1. **Nền** — binding KV/R2, `GET /api/health` — **xong**  
 2. **Đọc** — API GET news/schedule/intro/activity + media proxy; `main.js` ưu tiên API, fallback Pages — **đợt này**  
 3. **Migrate** — `scripts/migrate-data-to-cf.mjs` (user chạy sau deploy) — **đợt này**  
-4. **Ghi admin** — thay `commitFiles` bằng API (từng mục)  
+4. **Ghi admin** — `commitFiles` → KV/R2 API (Bearer GitHub = admin) — **đợt này**  
 5. **Bài viết** — schema + edit/xóa (Thêm sau)  
 6. **Bot** — prompt/lịch từ KV  
 7. **Pages host** + OAuth callback + DNS  

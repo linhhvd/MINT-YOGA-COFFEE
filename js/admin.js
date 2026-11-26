@@ -46,6 +46,64 @@
   const LETTER_BUSY_STEPS = BUSY_STEPS;
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
+  /** Mặc định ghi/đọc data qua CF; `useGithubData: true` để rollback git. */
+  function useCfData() {
+    return cfg().useGithubData !== true;
+  }
+
+  function dataApiBase() {
+    return String(
+      cfg().dataApiBase || "https://mint-oauth-exchange.linh-hvd.workers.dev/api"
+    ).replace(/\/$/, "");
+  }
+
+  async function adminApi(path, { token, method = "GET", body, rawText = false, contentType } = {}) {
+    const headers = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    let payload;
+    if (method !== "GET" && method !== "DELETE") {
+      if (rawText) {
+        headers["Content-Type"] = contentType || "text/plain; charset=utf-8";
+        payload = body == null ? "" : String(body);
+      } else {
+        headers["Content-Type"] = "application/json; charset=utf-8";
+        payload = JSON.stringify(body ?? {});
+      }
+    }
+    const res = await fetch(`${dataApiBase()}${path.startsWith("/") ? path : `/${path}`}`, {
+      method,
+      headers,
+      body: payload,
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      let detail = "";
+      try {
+        detail = await res.text();
+      } catch (error) {
+        /* ignore */
+      }
+      const err = new Error(`api_${res.status}${detail ? `: ${detail.slice(0, 180)}` : ""}`);
+      err.status = res.status;
+      throw err;
+    }
+    const ct = res.headers.get("Content-Type") || "";
+    if (ct.includes("application/json")) return res.json();
+    return res.text();
+  }
+
+  function base64ToUtf8(b64) {
+    const bin = atob(String(b64 || "").replace(/\s/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function activityRel(relPath) {
+    const prefix = `${ACTIVITY_DIR}/`;
+    if (!String(relPath || "").startsWith(prefix)) return null;
+    return String(relPath).slice(prefix.length);
+  }
   let manageOpen = false;
   let newsManageOpen = false;
   let scheduleManageOpen = false;
@@ -238,6 +296,9 @@
   }
 
   function mediaPublicUrl(year, name) {
+    if (useCfData() && window.MintDataApi) {
+      return window.MintDataApi.mediaActivityUrl(year, name);
+    }
     const rel = `${ACTIVITY_DIR}/${year}/${name}`
       .split("/")
       .map((p) => encodeURIComponent(p))
@@ -316,10 +377,12 @@
   }
 
   function newsPublicUrl() {
+    if (useCfData()) return `${dataApiBase()}/news`;
     return pathPublicUrl(NEWS_JSON_PATH);
   }
 
   function schedulePublicUrl() {
+    if (useCfData()) return `${dataApiBase()}/schedule`;
     return pathPublicUrl(SCHEDULE_CSV_PATH);
   }
 
@@ -659,7 +722,34 @@
       .filter((n) => n > 0);
   }
 
+  async function getCfTextForRepoPath(relPath) {
+    if (!window.MintDataApi) return null;
+    if (relPath === NEWS_JSON_PATH) return window.MintDataApi.news();
+    if (relPath === SCHEDULE_CSV_PATH) return window.MintDataApi.schedule();
+    if (relPath === LETTER_ACTIVE_PATH) return window.MintDataApi.introActive();
+    if (relPath === LETTER_FILES.about) return window.MintDataApi.introAbout();
+    if (relPath === LETTER_FILES.message) return window.MintDataApi.introMessage();
+    if (relPath === rootListPath()) return window.MintDataApi.activityYears();
+    const rest = activityRel(relPath);
+    if (rest) {
+      const parts = rest.split("/");
+      if (parts.length === 2 && parts[1] === "_list.txt") {
+        return window.MintDataApi.activityYearList(parts[0]);
+      }
+      if (parts.length === 2 && parts[1] === "_meta.json") {
+        const meta = await window.MintDataApi.activityYearMeta(parts[0]);
+        return meta == null ? null : `${JSON.stringify(meta, null, 2)}\n`;
+      }
+    }
+    return null;
+  }
+
   async function getFileIfExists(token, relPath) {
+    if (useCfData()) {
+      const text = await getCfTextForRepoPath(relPath);
+      if (text == null) return null;
+      return { content: utf8ToBase64(text), encoding: "base64" };
+    }
     const { owner, repo } = cfg();
     try {
       return await githubJson(
@@ -701,7 +791,102 @@
     return btoa(bin);
   }
 
+  /** Ghi KV/R2 theo path kiểu repo (thay commit GitHub). */
+  async function commitDataToCf(token, files) {
+    for (const file of files) {
+      const p = String(file.path || "");
+      if (file.delete) {
+        const rest = activityRel(p);
+        if (rest && rest.includes("/") && !rest.endsWith("/_list.txt") && !rest.endsWith("/_meta.json")) {
+          const [year, ...nameParts] = rest.split("/");
+          const name = nameParts.join("/");
+          await adminApi(`/media/activity/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
+            method: "DELETE",
+            token,
+          });
+        }
+        continue;
+      }
+      const raw = file.contentBase64 || "";
+      const textVal = base64ToUtf8(raw);
+      if (p === NEWS_JSON_PATH) {
+        await adminApi("/news", {
+          method: "PUT",
+          token,
+          body: textVal,
+          rawText: true,
+          contentType: "application/json; charset=utf-8",
+        });
+        continue;
+      }
+      if (p === SCHEDULE_CSV_PATH) {
+        await adminApi("/schedule", {
+          method: "PUT",
+          token,
+          body: textVal,
+          rawText: true,
+          contentType: "text/csv; charset=utf-8",
+        });
+        continue;
+      }
+      if (p === LETTER_FILES.about) {
+        await adminApi("/intro/about", { method: "PUT", token, body: textVal, rawText: true });
+        continue;
+      }
+      if (p === LETTER_FILES.message) {
+        await adminApi("/intro/message", { method: "PUT", token, body: textVal, rawText: true });
+        continue;
+      }
+      if (p === LETTER_ACTIVE_PATH) {
+        await adminApi("/intro/active", { method: "PUT", token, body: textVal, rawText: true });
+        continue;
+      }
+      if (p === rootListPath()) {
+        await adminApi("/activity/years", { method: "PUT", token, body: textVal, rawText: true });
+        continue;
+      }
+      const rest = activityRel(p);
+      if (rest) {
+        const parts = rest.split("/");
+        if (parts.length === 2 && parts[1] === "_list.txt") {
+          await adminApi(`/activity/${encodeURIComponent(parts[0])}/list`, {
+            method: "PUT",
+            token,
+            body: textVal,
+            rawText: true,
+          });
+          continue;
+        }
+        if (parts.length === 2 && parts[1] === "_meta.json") {
+          await adminApi(`/activity/${encodeURIComponent(parts[0])}/meta`, {
+            method: "PUT",
+            token,
+            body: textVal,
+            rawText: true,
+            contentType: "application/json; charset=utf-8",
+          });
+          continue;
+        }
+        if (parts.length >= 2) {
+          const year = parts[0];
+          const name = parts.slice(1).join("/");
+          await adminApi(`/media/activity/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
+            method: "PUT",
+            token,
+            body: { contentBase64: raw },
+          });
+          continue;
+        }
+      }
+      throw new Error(`cf_unsupported_path:${p}`);
+    }
+    return "cf-ok";
+  }
+
   async function commitFiles(token, files, message) {
+    if (useCfData()) {
+      return commitDataToCf(token, files);
+    }
     return withGitWrite(async () => {
       const { owner, repo } = cfg();
       const o = encodeURIComponent(owner);
@@ -753,7 +938,6 @@
               parents: [baseSha],
             },
           });
-          // Lần cuối sau FF: force (site chỉ admin một người). Các lần trước không force.
           const useForce = attempt >= maxAttempts - 1;
           await githubJson(`/repos/${o}/${r}/git/refs/heads/main`, token, {
             method: "PATCH",
@@ -791,7 +975,11 @@
       }
     }
     const maxExisting = Math.max(0, ...idsFromNames(names));
-    // Thư mục có thể còn file đã gỡ khỏi list — quét API để không tái dùng số.
+    if (useCfData()) {
+      nextId = Math.max(nextId, maxExisting + 1);
+      return { names, nextId, folderExists: Boolean(listFile) || names.length > 0 };
+    }
+    // Thư mục có thể còn file đã gỡ khỏi list — quét GitHub để không tái dùng số.
     const { owner, repo } = cfg();
     try {
       const listing = await githubJson(
@@ -1440,7 +1628,11 @@
 
       activeBusySteps = BUSY_STEPS;
       setBusyProgress(1);
-      setStatus(`Đang commit ${files.length} ảnh lên GitHub…`);
+      setStatus(
+        useCfData()
+          ? `Đang lưu ${files.length} ảnh lên host…`
+          : `Đang commit ${files.length} ảnh lên GitHub…`
+      );
       await commitFiles(
         session.accessToken,
         [...changesByPath.values()],
@@ -1448,7 +1640,7 @@
       );
 
       const summary =
-        `Đã commit ${files.length} ảnh` +
+        `Đã lưu ${files.length} ảnh` +
         (skipped ? ` (bỏ ${skipped} file không phải ảnh)` : "") +
         ".";
       let pagesOk = true;
@@ -1955,9 +2147,12 @@
       const payload = { nextId: newsNextId, items: newsItems };
       const jsonText = `${JSON.stringify(payload, null, 2)}\n`;
       setBusyProgress(1);
-      setStatus("Đang commit thông báo…");
+      setStatus(useCfData() ? "Đang lưu thông báo lên host…" : "Đang commit thông báo…");
       await commitFiles(token, [{ path: NEWS_JSON_PATH, contentBase64: utf8ToBase64(jsonText) }], message);
-      const pagesOk = await waitPagesTextChanged(prevText, "Đã commit.");
+      const pagesOk = await waitPagesTextChanged(
+        prevText,
+        useCfData() ? "Đã lưu." : "Đã commit."
+      );
       if (!pagesOk) {
         setBusy(false);
         return false;
@@ -2375,7 +2570,7 @@
     try {
       const csvText = serializeScheduleData(scheduleData);
       setBusyProgress(1);
-      setStatus("Đang commit lịch học…");
+      setStatus(useCfData() ? "Đang lưu lịch học lên host…" : "Đang commit lịch học…");
       await commitFiles(
         token,
         [{ path: SCHEDULE_CSV_PATH, contentBase64: utf8ToBase64(csvText) }],
@@ -2383,7 +2578,7 @@
       );
       const pagesOk = await waitPagesTextChanged(
         prevText,
-        "Đã commit.",
+        useCfData() ? "Đã lưu." : "Đã commit.",
         schedulePublicUrl()
       );
       if (!pagesOk) {
@@ -2493,10 +2688,15 @@
   }
 
   function letterPublicUrl(kind) {
+    if (useCfData()) {
+      const k = (kind || letterKind) === "about" ? "about" : "message";
+      return `${dataApiBase()}/intro/${k}`;
+    }
     return pathPublicUrl(letterPathForKind(kind || letterKind));
   }
 
   function letterActivePublicUrl() {
+    if (useCfData()) return `${dataApiBase()}/intro/active`;
     return pathPublicUrl(LETTER_ACTIVE_PATH);
   }
 
@@ -2650,7 +2850,11 @@
         },
       ];
       setBusyProgress(1);
-      setStatus("Đang commit giới thiệu (cả hai file + active)…");
+      setStatus(
+        useCfData()
+          ? "Đang lưu giới thiệu lên host…"
+          : "Đang commit giới thiệu (cả hai file + active)…"
+      );
       await commitFiles(
         token,
         files,
@@ -2659,7 +2863,7 @@
       /* Chỉ poll `_active` (stamp luôn đổi) — cùng quy tắc bước 2 như tin/lịch. */
       const pagesOk = await waitPagesAnyTextChanged(
         [{ url: activeUrl, prev: prevActive, next: nextActive }],
-        "Đã commit."
+        useCfData() ? "Đã lưu." : "Đã commit."
       );
       if (!pagesOk) {
         setBusy(false);
