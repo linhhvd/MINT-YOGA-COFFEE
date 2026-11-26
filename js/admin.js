@@ -1291,6 +1291,7 @@
         let names = [];
         try {
           const state = await loadYearState(token, year);
+          /* `_list` ghi cũ→mới; lưới admin mới trên / cũ dưới (cùng view trang). */
           names = [...state.names].reverse();
         } catch (yearErr) {
           const err = document.createElement("p");

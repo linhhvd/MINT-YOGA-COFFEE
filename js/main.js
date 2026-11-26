@@ -2476,18 +2476,27 @@ async function listActivityYears() {
   return parseActivityListText(await response.text()).filter((name) => /^\d{4}$/.test(name));
 }
 
-/** Đọc list file năm. throw nếu không có folder / không đọc được list. */
+/**
+ * Đọc list file năm. throw nếu không có folder / không đọc được list.
+ * File `_list.txt` ghi cũ→mới (upload append); UI / overlay dùng mới→cũ
+ * (khớp admin, nav «mới hơn» / «cũ hơn», thông báo & bài viết).
+ */
 async function listActivityYearMedia(year) {
+  let names;
   if (activityMediaFromCf && window.MintDataApi) {
     const apiText = await window.MintDataApi.activityYearList(year);
     if (apiText == null) throw new Error("404");
-    return parseActivityListText(apiText).filter((name) => ACTIVITY_MEDIA_EXT.test(name));
+    names = parseActivityListText(apiText).filter((name) => ACTIVITY_MEDIA_EXT.test(name));
+  } else {
+    const response = await fetch(
+      `${encodeURI(`${ACTIVITY_DIR}/${year}/_list.txt`)}?t=${Date.now()}`
+    );
+    if (!response.ok) throw new Error(String(response.status));
+    names = parseActivityListText(await response.text()).filter((name) =>
+      ACTIVITY_MEDIA_EXT.test(name)
+    );
   }
-  const response = await fetch(
-    `${encodeURI(`${ACTIVITY_DIR}/${year}/_list.txt`)}?t=${Date.now()}`
-  );
-  if (!response.ok) throw new Error(String(response.status));
-  return parseActivityListText(await response.text()).filter((name) => ACTIVITY_MEDIA_EXT.test(name));
+  return names.slice().reverse();
 }
 
 async function activityFileExists(year, name) {
