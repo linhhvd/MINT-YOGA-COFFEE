@@ -1,12 +1,13 @@
 /**
- * Đẩy data/ hiện tại lên KV + R2 (máy bạn, đã wrangler login).
+ * Đẩy data/ lên KV + R2 (máy bạn, đã wrangler login).
  *
  *   node scripts/migrate-data-to-cf.mjs
  *
- * Chạy từ root repo. Cần wrangler.toml trong workers/github-oauth-exchange.
+ * Windows: copy sang thư mục tạm tên ASCII (tránh lỗi cắt path `thông báo`).
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,22 +18,43 @@ const DATA = path.join(ROOT, "data");
 const BUCKET = "mint-yoga-media";
 const NS = "f30415a090b34bba8c61112e0af6171e";
 
-function run(args) {
-  const npx = process.platform === "win32" ? "npx.cmd" : "npx";
-  const r = spawnSync(npx, ["wrangler", ...args], {
-    cwd: WORKER,
-    encoding: "utf8",
-    shell: process.platform === "win32",
-    stdio: "inherit",
-  });
-  if (r.status !== 0) {
-    throw new Error(`wrangler failed (${args.join(" ")}) exit ${r.status}`);
-  }
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "mint-cf-migrate-"));
+let tmpN = 0;
+
+function nextTmp(ext) {
+  tmpN += 1;
+  return path.join(TMP, `f${tmpN}${ext}`);
 }
 
-function kvPut(key, filePath) {
+function copyToAsciiTemp(filePath) {
+  const ext = path.extname(filePath) || ".bin";
+  const dest = nextTmp(ext);
+  fs.copyFileSync(filePath, dest);
+  return dest;
+}
+
+function runWrangler(args) {
+  const isWin = process.platform === "win32";
+  const cmd = isWin ? "npx.cmd" : "npx";
+  /* Path đã copy sang temp ASCII (không khoảng trắng) — shell Win OK cho npx.cmd. */
+  const r = spawnSync(cmd, ["wrangler", ...args], {
+    cwd: WORKER,
+    encoding: "utf8",
+    shell: isWin,
+    windowsHide: true,
+  });
+  if (r.status !== 0) {
+    const err = (r.stderr || r.stdout || "").trim() || `exit ${r.status}`;
+    throw new Error(`wrangler ${args.join(" ")}\n${err}`);
+  }
+  if (r.stdout && r.stdout.trim()) process.stdout.write(r.stdout);
+  if (r.stderr && r.stderr.trim()) process.stderr.write(r.stderr);
+}
+
+function kvPutFile(key, filePath) {
+  const safe = copyToAsciiTemp(filePath);
   console.log(`KV  ${key} ← ${path.relative(ROOT, filePath)}`);
-  run([
+  runWrangler([
     "kv",
     "key",
     "put",
@@ -40,23 +62,23 @@ function kvPut(key, filePath) {
     "--namespace-id",
     NS,
     "--path",
-    filePath,
+    safe,
+    "--remote",
   ]);
 }
 
-function kvPutText(key, text) {
-  const tmp = path.join(WORKER, `.migrate-tmp-${key.replace(/\W+/g, "_")}.txt`);
-  fs.writeFileSync(tmp, text, "utf8");
-  try {
-    kvPut(key, tmp);
-  } finally {
-    fs.unlinkSync(tmp);
-  }
-}
-
-function r2Put(key, filePath) {
+function r2PutFile(key, filePath) {
+  const safe = copyToAsciiTemp(filePath);
   console.log(`R2  ${key} ← ${path.relative(ROOT, filePath)}`);
-  run(["r2", "object", "put", `${BUCKET}/${key}`, "--file", filePath]);
+  runWrangler([
+    "r2",
+    "object",
+    "put",
+    `${BUCKET}/${key}`,
+    "--file",
+    safe,
+    "--remote",
+  ]);
 }
 
 function read(p) {
@@ -64,19 +86,18 @@ function read(p) {
 }
 
 function main() {
-  if (!fs.existsSync(WORKER)) {
-    throw new Error(`Missing ${WORKER}`);
-  }
+  if (!fs.existsSync(WORKER)) throw new Error(`Missing ${WORKER}`);
+  console.log(`Temp: ${TMP}`);
 
-  kvPut("news/json", path.join(DATA, "thông báo", "thông báo.json"));
-  kvPut("schedule/csv", path.join(DATA, "lịch học", "lịch học.csv"));
-  kvPut("intro/active", path.join(DATA, "giới thiệu", "_active.txt"));
-  kvPut("intro/about", path.join(DATA, "giới thiệu", "về chúng tôi.txt"));
-  kvPut("intro/message", path.join(DATA, "giới thiệu", "thông điệp.txt"));
-  kvPut("bot/prompt", path.join(DATA, "prompt min bot.txt"));
+  kvPutFile("news/json", path.join(DATA, "thông báo", "thông báo.json"));
+  kvPutFile("schedule/csv", path.join(DATA, "lịch học", "lịch học.csv"));
+  kvPutFile("intro/active", path.join(DATA, "giới thiệu", "_active.txt"));
+  kvPutFile("intro/about", path.join(DATA, "giới thiệu", "về chúng tôi.txt"));
+  kvPutFile("intro/message", path.join(DATA, "giới thiệu", "thông điệp.txt"));
+  kvPutFile("bot/prompt", path.join(DATA, "prompt min bot.txt"));
 
   const yearsFile = path.join(DATA, "ảnh hoạt động", "_list.txt");
-  kvPut("activity/years", yearsFile);
+  kvPutFile("activity/years", yearsFile);
   const years = read(yearsFile)
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -86,8 +107,8 @@ function main() {
     const ydir = path.join(DATA, "ảnh hoạt động", year);
     const listPath = path.join(ydir, "_list.txt");
     const metaPath = path.join(ydir, "_meta.json");
-    if (fs.existsSync(listPath)) kvPut(`activity/${year}/list`, listPath);
-    if (fs.existsSync(metaPath)) kvPut(`activity/${year}/meta`, metaPath);
+    if (fs.existsSync(listPath)) kvPutFile(`activity/${year}/list`, listPath);
+    if (fs.existsSync(metaPath)) kvPutFile(`activity/${year}/meta`, metaPath);
     if (!fs.existsSync(listPath)) continue;
     const names = read(listPath)
       .split(/\r?\n/)
@@ -95,18 +116,16 @@ function main() {
       .filter(Boolean);
     for (const name of names) {
       const fp = path.join(ydir, name);
-      if (fs.existsSync(fp)) r2Put(`activity/${year}/${name}`, fp);
+      if (fs.existsSync(fp)) r2PutFile(`activity/${year}/${name}`, fp);
     }
   }
 
   const portrait = path.join(DATA, "giới thiệu", "Cô Thủy Tiên.jpg");
-  if (fs.existsSync(portrait)) {
-    r2Put("intro/Cô Thủy Tiên.jpg", portrait);
-  }
+  if (fs.existsSync(portrait)) r2PutFile("intro/Cô Thủy Tiên.jpg", portrait);
 
   console.log("\nXong migrate. Kiểm tra:");
-  console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/news | head");
   console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/activity/years");
+  console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/news");
 }
 
 try {
@@ -114,4 +133,10 @@ try {
 } catch (error) {
   console.error(error.message || error);
   process.exit(1);
+} finally {
+  try {
+    fs.rmSync(TMP, { recursive: true, force: true });
+  } catch (error) {
+    /* ignore */
+  }
 }
