@@ -80,16 +80,21 @@
     return name;
   }
 
-  function syncEditTextsFromForm() {
+  function syncEditDraftFromForm() {
     const form = document.querySelector(".essay-admin-form");
     if (!form || !editDraft) return;
+    const titleEl = form.querySelector('[data-essay-field="title"]');
+    const dateEl = form.querySelector('[data-essay-field="date"]');
+    if (titleEl) editDraft.title = titleEl.value;
+    if (dateEl) editDraft.date = dateEl.value;
+    if (!editDraft.texts) editDraft.texts = {};
     form.querySelectorAll("textarea[data-part-name]").forEach((ta) => {
       editDraft.texts[ta.dataset.partName] = ta.value;
     });
   }
 
   function insertPartAfter(index, name, { text = "", imageBytes = null, contentType = "" } = {}) {
-    syncEditTextsFromForm();
+    syncEditDraftFromForm();
     const at = index < 0 ? editDraft.parts.length : Math.min(index + 1, editDraft.parts.length);
     editDraft.parts.splice(at, 0, name);
     if (TXT.test(name)) {
@@ -342,6 +347,7 @@
   }
 
   function renderEdit() {
+    syncEditDraftFromForm();
     essayFootMode();
     setEssayOverlayTitle("Sửa bài viết");
     const body = document.querySelector("[data-essay-admin-body]");
@@ -444,7 +450,7 @@
     del.textContent = "Xóa khối";
     bindActivate(del, () => {
       if (!window.confirm("Xóa khối này khỏi bài? (Áp dụng khi Lưu.)")) return;
-      syncEditTextsFromForm();
+      syncEditDraftFromForm();
       editDraft.parts.splice(index, 1);
       delete editDraft.texts[name];
       if (editDraft.pendingImages) delete editDraft.pendingImages[name];
@@ -523,7 +529,7 @@
         dragFrom = -1;
         return;
       }
-      syncEditTextsFromForm();
+      syncEditDraftFromForm();
       let insertAt = to;
       if (insertAt > dragFrom) insertAt -= 1;
       const [moved] = editDraft.parts.splice(dragFrom, 1);
