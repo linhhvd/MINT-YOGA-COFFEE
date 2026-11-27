@@ -648,14 +648,38 @@
     });
   }
 
+  /** Ngày d/m/y hợp lệ (lịch thật); trả chuỗi chuẩn `d/m/yyyy`. */
+  function parseEssayDmY(text) {
+    const m = String(text || "")
+      .trim()
+      .match(/^(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{4})$/);
+    if (!m) return null;
+    const day = Number(m[1]);
+    const month = Number(m[2]);
+    const year = Number(m[3]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const dt = new Date(year, month - 1, day);
+    if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+      return null;
+    }
+    return `${day}/${month}/${year}`;
+  }
+
   async function saveEdit() {
     const s = session();
     if (!s || !s.accessToken || !editDraft || !editingId) return;
     const form = document.querySelector(".essay-admin-form");
     const title = form.querySelector('[data-essay-field="title"]').value.trim();
-    const date = form.querySelector('[data-essay-field="date"]').value.trim();
-    if (!title || !date) {
-      window.alert("Cần tiêu đề và ngày đăng.");
+    const dateEl = form.querySelector('[data-essay-field="date"]');
+    const dateRaw = String(dateEl && dateEl.value ? dateEl.value : "").trim();
+    if (!title) {
+      window.alert("Cần tiêu đề.");
+      return;
+    }
+    const date = parseEssayDmY(dateRaw);
+    if (!date) {
+      window.alert("Sai định dạng ngày.");
+      if (dateEl) dateEl.focus();
       return;
     }
     form.querySelectorAll("textarea[data-part-name]").forEach((ta) => {

@@ -2535,20 +2535,20 @@
     }
     const date = parseNewsDmY(dateRaw);
     if (!date) {
-      setStatus("Ngày đăng sai định dạng (d/m/yyyy).", true);
+      window.alert("Sai định dạng ngày.");
       form.date.focus();
       return null;
     }
     const expires = parseNewsDmY(expiresRaw);
     if (!expires) {
-      setStatus("Ngày hết hạn sai định dạng (d/m/yyyy).", true);
+      window.alert("Sai định dạng ngày.");
       form.expires.focus();
       return null;
     }
     const dateVal = newsDateValue(date);
     const expiresVal = newsDateValue(expires);
     if (dateVal == null || expiresVal == null || expiresVal <= dateVal) {
-      setStatus("Ngày hết hạn phải sau ngày đăng.", true);
+      window.alert("Ngày hết hạn phải sau ngày đăng");
       form.expires.focus();
       return null;
     }
