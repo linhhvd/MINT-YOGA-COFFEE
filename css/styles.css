@@ -1357,17 +1357,17 @@ h3 {
 /* Header cố định: title + ngày + A (cycle cỡ) + X — không cuộn theo nội dung. */
 .essay-overlay__chrome {
   --essay-header-btn: 2.2rem;
-  /* Khoảng A ↔ X = nửa cạnh nút. */
-  --essay-header-btn-gap: calc(var(--essay-header-btn) / 2);
+  /* Khoảng A ↔ X. */
+  --essay-header-btn-gap: 0.5rem;
   position: relative;
   flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-  /* Chừa A + gap½ + X (+ mép phải) — title không lấn nút. */
+  /* Chừa A + gap + X (+ mép phải) — title không lấn nút. */
   padding: var(--window-pad)
-    calc(0.65rem + var(--essay-header-btn) * 2.5 + 0.75rem)
+    calc(0.65rem + var(--essay-header-btn) * 2 + var(--essay-header-btn-gap) + 0.75rem)
     var(--window-pad) var(--window-pad);
   border-bottom: 1px solid rgba(20, 56, 51, 0.12);
   background: var(--paper);
