@@ -1980,7 +1980,7 @@ function ensureEssayOverlay() {
       </header>
       <div class="essay-overlay__layout">
         <div class="essay-overlay__text">
-          <div class="essay-overlay__body news__md"></div>
+          <div class="essay-overlay__body"></div>
         </div>
         <div class="essay-overlay__photos" hidden></div>
       </div>
@@ -2016,6 +2016,12 @@ function ensureEssayOverlay() {
   return essayOverlayState;
 }
 
+function appendEssayPlainText(container, body) {
+  if (!container) return;
+  container.classList.add("essay-overlay__plain");
+  container.textContent = String(body || "").replace(/\r\n/g, "\n");
+}
+
 function appendEssayAssetBlock(container, asset) {
   if (!container || !asset) return;
   const slot = document.createElement("div");
@@ -2024,7 +2030,7 @@ function appendEssayAssetBlock(container, asset) {
     if (asset.missing) appendMissingPlaceholder(slot, "text");
     else {
       slot.classList.add("essay-overlay__block");
-      appendMarkdownBody(slot, asset.body || "");
+      appendEssayPlainText(slot, asset.body || "");
     }
     container.append(slot);
     return;

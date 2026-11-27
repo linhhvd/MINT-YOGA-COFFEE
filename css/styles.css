@@ -1431,8 +1431,18 @@ h3 {
 }
 
 .essay-overlay__body,
-.essay-overlay__layout .news__md {
+.essay-overlay__plain {
   font-size: calc(1rem * var(--essay-font-scale, 1));
+  line-height: 1.5;
+}
+
+/* Khối chữ bài viết: plain text; Enter → xuống hàng. */
+.essay-overlay__plain {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-family: var(--sans);
 }
 
 .essay-overlay__titles {
@@ -3252,9 +3262,22 @@ body.is-page-scroll-locked {
 }
 
 .essay-admin-part__body textarea {
+  box-sizing: border-box;
   width: 100%;
-  min-height: 6rem;
-  font-family: inherit;
+  min-height: 8rem;
+  margin: 0;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid rgba(20, 56, 51, 0.22);
+  border-radius: 0.35rem;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  /* Plain text; cỡ bình thường (không inherit rem nhỏ từ chrome admin). */
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5;
+  resize: vertical;
+  white-space: pre-wrap;
 }
 
 .essay-admin-part__body img {
