@@ -76,7 +76,7 @@ if (toggle && nav) {
   });
 
   if (scrim) {
-    bindActivate(scrim, () => setMenu(false));
+    bindActivate(scrim, () => setMenu(false), { preventDefault: true });
   }
 
   nav.querySelectorAll("a").forEach((link) => {

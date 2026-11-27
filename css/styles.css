@@ -2167,6 +2167,9 @@ h3 {
 @media (max-width: 1023px) {
   .nav-toggle {
     display: inline-flex;
+    /* Trên scrim (14) trong cùng stacking header — X nhận tap, không bị đóng rồi mở lại. */
+    position: relative;
+    z-index: 16;
   }
 
   .site-nav-scrim {
