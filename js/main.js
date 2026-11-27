@@ -470,16 +470,11 @@ function visibleViewportBottom() {
   return viewportHeight();
 }
 
-/** Khung overlay chung: từ đáy header tới đáy vùng nhìn thấy (visualViewport). */
+/** Khung overlay: full viewport (scrim che cả header/menu); cao theo visualViewport (bàn phím). */
 function overlayViewportBox() {
-  const headerEl = document.querySelector(".site-header");
-  const headerBottom = headerEl
-    ? Math.max(0, Math.ceil(headerEl.getBoundingClientRect().bottom))
-    : 0;
   const viewBottom = Math.floor(visibleViewportBottom());
-  const top = headerBottom;
-  const height = Math.max(0, viewBottom - top);
-  return { top, height };
+  const height = Math.max(0, viewBottom);
+  return { top: 0, height };
 }
 
 /** Gắn khung viewport lên overlay (essay / ảnh / sự kiện dùng chung). */
