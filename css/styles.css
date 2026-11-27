@@ -1291,100 +1291,77 @@ h3 {
   opacity: 0.42;
 }
 
+/* Guest xem bài — cửa sổ Phần D (như admin): my-safe; rộng 90% + scrim. */
 .essay-overlay {
-  --essay-overlay-pad: max(0.6rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  /* Chiều cao do JS (visualViewport); fallback dvh. */
-  height: var(--essay-overlay-height, 100dvh);
-  max-height: var(--essay-overlay-height, 100dvh);
+  height: 100dvh;
+  max-height: none;
+  min-height: 100%;
+  min-height: 100dvh;
   z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   overscroll-behavior: none;
   box-sizing: border-box;
-  /* Padding đều 4 cạnh quanh panel giấy. */
-  padding: max(0.6rem, env(safe-area-inset-top, 0px))
-    max(0.6rem, env(safe-area-inset-right, 0px))
-    max(0.6rem, env(safe-area-inset-bottom, 0px))
-    max(0.6rem, env(safe-area-inset-left, 0px));
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.essay-overlay--portrait {
+  padding: var(--safe-top) 0 var(--safe-bottom) 0;
+}
+
+.essay-overlay--landscape {
+  padding: 0 var(--safe-right) 0 var(--safe-left);
 }
 
 .essay-overlay[hidden] {
   display: none !important;
 }
 
-.essay-overlay__scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--window-scrim, rgba(16, 28, 26, 0.5));
-  cursor: pointer;
+@media (min-width: 1024px) {
+  .essay-overlay {
+    width: var(--window-wide-width);
+    max-width: var(--window-wide-width);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    box-shadow: 0 0 0 100vmax var(--window-scrim);
+  }
 }
 
 .essay-overlay__panel {
   position: relative;
   z-index: 1;
   box-sizing: border-box;
-  width: min(52rem, 100%);
+  width: 100%;
   flex: 1 1 auto;
   min-height: 0;
-  height: auto;
-  max-height: 100%;
-  margin: 0 auto;
-  background: var(--paper);
-  color: var(--ink);
-  border-radius: 1rem;
-  box-shadow: 0 18px 50px rgba(28, 44, 41, 0.16);
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 0;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
-  align-self: center;
   overflow: hidden;
 }
 
+/* X guest = cùng activity-overlay__close; giữ class cũ nếu còn trong DOM. */
 .essay-overlay__close {
   position: absolute;
-  top: 0.85rem;
-  right: 0.85rem;
-  z-index: 2;
-  width: 2.2rem;
-  height: 2.2rem;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: #ffffff;
-  color: var(--ink);
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
-  cursor: pointer;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 5;
 }
 
-.essay-overlay__close::before,
-.essay-overlay__close::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0.9rem;
-  height: 2px;
-  background: currentColor;
-}
-
-.essay-overlay__close::before {
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-
-.essay-overlay__close::after {
-  transform: translate(-50%, -50%) rotate(-45deg);
-}
-
-.essay-overlay__close:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
-}
-
-/* Hẹp / mặc định: một cột, một vùng scroll. */
+/* Hẹp / mặc định: một cột, một vùng scroll; pad Phần D 1ch. */
 .essay-overlay__layout {
   flex: 1;
   min-height: 0;
@@ -1395,10 +1372,13 @@ h3 {
   word-break: break-word;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  padding: var(--window-pad);
+  box-sizing: border-box;
 }
 
 .essay-overlay__text {
-  padding: 1.4rem clamp(1rem, 4vw, 2.4rem) 1.2rem;
+  padding: 0;
+  padding-right: 2.75rem; /* chừa X */
   min-width: 0;
 }
 
@@ -1440,7 +1420,7 @@ h3 {
 }
 
 .essay-overlay__photos {
-  padding: 0 clamp(1rem, 4vw, 2.4rem) 2rem;
+  padding: 0;
   min-width: 0;
 }
 
@@ -1455,26 +1435,28 @@ h3 {
 /* TB + rộng (≥391): có ảnh → 2 cột (trái txt, phải ảnh). */
 @media (min-width: 391px) {
   .essay-overlay--has-images .essay-overlay__panel {
-    width: min(72rem, 100%);
+    width: 100%;
   }
 
   .essay-overlay--has-images .essay-overlay__layout {
     flex-direction: row;
     overflow: hidden;
+    gap: var(--window-pad);
   }
 
   .essay-overlay--has-images .essay-overlay__text {
     flex: 1 1 54%;
-    max-width: 40rem;
+    max-width: none;
     overflow: auto;
-    padding: 1.5rem 1.4rem 2rem 2rem;
+    padding: 0;
+    padding-right: 2.75rem;
     border-right: 1px solid var(--line);
   }
 
   .essay-overlay--has-images .essay-overlay__photos {
     flex: 1 1 46%;
     overflow: auto;
-    padding: 1.5rem 2rem 2rem 1.2rem;
+    padding: 0;
   }
 
   .essay-overlay--has-images .essay-overlay__photos .essay__photos {
@@ -1493,10 +1475,11 @@ h3 {
   text-align: center;
 }
 
-/* Rộng: không ảnh → chữ layout báo 2 cột. */
+/* Rộng: không ảnh → chữ full cửa sổ. */
 @media (min-width: 1024px) {
   .essay-overlay--text-only .essay-overlay__text {
-    padding: 1.6rem clamp(1.4rem, 3vw, 2.6rem) 2.2rem;
+    padding: 0;
+    padding-right: 2.75rem;
   }
 
   .essay-overlay--text-only .essay-overlay__title {
@@ -4604,6 +4587,7 @@ body.is-page-scroll-locked {
  * Không gán top/left/width/height bằng JS (Chrome/Edge iOS lệch khác nhau).
  * my-safe = pad safe chỉ cạnh ngắn (class portrait/landscape).
  */
+/* Backdrop cũ: ẩn — rộng dùng box-shadow scrim Phần D. */
 .activity-overlay-backdrop {
   position: fixed;
   inset: 0;
@@ -4611,7 +4595,7 @@ body.is-page-scroll-locked {
   height: 100%;
   height: 100dvh;
   z-index: calc(var(--overlay-shell-z) - 1);
-  background: var(--bg-deep);
+  background: var(--window-scrim, rgba(16, 28, 26, 0.5));
   pointer-events: none;
 }
 
@@ -4619,12 +4603,16 @@ body.is-page-scroll-locked {
   display: none !important;
 }
 
+/* Guest xem ảnh — cửa sổ Phần D; ngoại lệ: mũi tên duyệt + stage không pad. */
 .activity-overlay {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   height: 100dvh;
+  max-height: none;
+  min-height: 100%;
+  min-height: 100dvh;
   z-index: var(--overlay-shell-z);
   display: grid;
   overflow: hidden;
@@ -4639,6 +4627,17 @@ body.is-page-scroll-locked {
 
 .activity-overlay[hidden] {
   display: none !important;
+}
+
+@media (min-width: 1024px) {
+  .activity-overlay {
+    width: var(--window-wide-width);
+    max-width: var(--window-wide-width);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    box-shadow: 0 0 0 100vmax var(--window-scrim);
+  }
 }
 
 /* Nút cạnh ngắn; stage phần còn lại — sát cạnh dài. Pad = safe cạnh ngắn. */
@@ -4706,7 +4705,7 @@ body.is-page-scroll-locked {
 }
 
 .activity-overlay__close:focus-visible {
-  outline: 2px solid #4eb4e0;
+  outline: 2px solid var(--teal);
   outline-offset: 2px;
 }
 
