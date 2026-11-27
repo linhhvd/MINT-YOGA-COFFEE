@@ -2483,15 +2483,26 @@ function layoutTier() {
   return "medium";
 }
 
-/** Thumb / card: hẹp 4 (2×2); TB+rộng 6 (3×2). */
-function activityThumbCount(tier) {
-  if (tier === "narrow") return 4;
-  return 6;
-}
+/** Card luôn 2 hàng; số cột theo bề rộng card.
+ * Cỡ thumb mục tiêu ≈ nửa cao card (ô gần vuông như trước); 1fr dao động để fit. */
+const ACTIVITY_THUMB_ROWS = 2;
+const ACTIVITY_THUMB_GAP_PX = 1;
+const ACTIVITY_THUMB_COLS_MIN = 1;
+const ACTIVITY_THUMB_COLS_MAX = 6;
 
-function activityThumbGrid(tier) {
-  if (tier === "narrow") return { cols: 2, rows: 2 };
-  return { cols: 3, rows: 2 };
+function activityThumbGridForCard(cardEl) {
+  const rows = ACTIVITY_THUMB_ROWS;
+  const gap = ACTIVITY_THUMB_GAP_PX;
+  const w = cardEl && cardEl.clientWidth;
+  const h = cardEl && cardEl.clientHeight;
+  if (!(w > 0) || !(h > 0)) {
+    const cols = layoutTier() === "narrow" ? 2 : 3;
+    return { cols, rows, count: cols * rows };
+  }
+  const target = Math.max(1, (h - gap * (rows - 1)) / rows);
+  let cols = Math.round((w + gap) / (target + gap));
+  cols = Math.max(ACTIVITY_THUMB_COLS_MIN, Math.min(ACTIVITY_THUMB_COLS_MAX, cols));
+  return { cols, rows, count: cols * rows };
 }
 
 function isPortraitWindow() {
@@ -2626,11 +2637,10 @@ function paintActivityMissingCell(name) {
 function paintYearCardThumbs(cardEl, entry, items) {
   const grid = cardEl.querySelector(".activity-card__grid");
   if (!grid || !entry) return;
-  const tier = layoutTier();
-  const count = activityThumbCount(tier);
-  const { cols, rows } = activityThumbGrid(tier);
+  const { cols, rows, count } = activityThumbGridForCard(cardEl);
   const picks = (items || []).slice(0, Math.min(count, (items || []).length));
-  cardEl.dataset.tier = tier;
+  cardEl.dataset.tier = layoutTier();
+  cardEl.dataset.activityCols = String(cols);
   grid.className = "activity-card__grid";
   grid.style.setProperty("--activity-cols", String(cols));
   grid.style.setProperty("--activity-rows", String(rows));
@@ -2718,7 +2728,7 @@ function rotateActivityThumbs() {
   });
 }
 
-/** Đổi tier/grid: vẽ lại mọi card (giữ shown, không shuffle). */
+/** Đổi rộng card / viewport → đếm lại cột (giữ shown, không shuffle). */
 function refreshActivityCards() {
   const state = activityState;
   if (!state || !state.years || !state.years.length) return;
@@ -3459,6 +3469,8 @@ async function initActivityGallery() {
     entry.card = card;
     paintActivityCard(entry);
   });
+  /* Lần đầu có thể clientWidth=0 — vẽ lại sau layout để số cột đúng bề rộng. */
+  window.requestAnimationFrame(() => refreshActivityCards());
 
   activityState.rotateTimer = window.setInterval(rotateActivityThumbs, ACTIVITY_ROTATE_MS);
 
