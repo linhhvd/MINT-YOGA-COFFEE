@@ -15,7 +15,7 @@
 - [ ] CF tiếp: DNS mintyogacoffee.com
 - [x] Bot knowledge: đọc KV `bot/prompt` + `schedule/csv` (fallback HTTP PAGES_BASE) — cần `wrangler deploy` Worker
 - [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)
-- [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB+rộng 2 dòng)
+- [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB 2 dòng / rộng 1 dòng)
 - [x] Intro fallback: `_active` lỗi → Về chúng tôi; thiếu txt → `<nội dung not found>`
 - [x] Admin giới thiệu checkbox: hẹp 1 cột 2 hàng; TB+rộng 1 hàng 2 cột (fix width 100%)
 - [x] Fix loadIntroSection: gọi sau khai báo INTRO_* (tránh TDZ → luôn not found)

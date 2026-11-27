@@ -891,7 +891,7 @@ function normalizeIntroKind(raw) {
   return "message";
 }
 
-/** Menu: hẹp 1 dòng; TB+rộng 2 dòng (`site-nav__break`). */
+/** Menu intro: hẹp 1 dòng; TB 2 dòng (`site-nav__break`); rộng 1 dòng. */
 function setIntroNavLabel(kind) {
   const link = document.querySelector("[data-intro-nav]");
   if (!link) return;

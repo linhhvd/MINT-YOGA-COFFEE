@@ -302,12 +302,12 @@ h3 {
   line-height: 1.25;
 }
 
-/* Menu intro: hẹp 1 dòng; TB + rộng 2 dòng. */
+/* Menu intro: hẹp 1 dòng; TB 2 dòng; rộng (hàng ngang) 1 dòng. */
 .site-nav__break {
   display: none;
 }
 
-@media (min-width: 391px) {
+@media (min-width: 391px) and (max-width: 1023px) {
   .site-nav__break {
     display: inline;
   }
@@ -343,10 +343,22 @@ h3 {
   color: var(--rose);
 }
 
-/* Rộng: hàng chữ — không scrim. */
+/* Rộng: hàng chữ một dòng — không scrim, không wrap. */
 @media (min-width: 1024px) {
   .site-nav-scrim {
     display: none !important;
+  }
+
+  .site-nav ul {
+    flex-wrap: nowrap;
+  }
+
+  .site-nav a {
+    white-space: nowrap;
+  }
+
+  .site-nav__break {
+    display: none;
   }
 }
 
