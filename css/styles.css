@@ -2704,6 +2704,11 @@ h3 {
 
 .activity-admin__btn {
   box-sizing: border-box;
+  --activity-admin-btn-height: calc(0.35rem * 2 + 1.25em);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--activity-admin-btn-height);
   margin: 0;
   padding: 0.35rem 0.7rem;
   border: 1px solid rgba(20, 56, 51, 0.22);
@@ -2720,12 +2725,18 @@ h3 {
   color: #fff;
 }
 
-/* Phần D footer: Hủy / thao tác phụ = cam (--clay). */
-.activity-admin__btn--clay,
-.activity-admin-overlay__foot .activity-admin__btn--clay {
+/* Phần D footer: Sửa… = da cam (--clay). */
+.activity-admin-overlay__foot .activity-admin__btn--clay:not(.is-empty):not(:disabled) {
   background: var(--clay);
   border-color: var(--clay);
   color: #fff;
+}
+
+.activity-admin-overlay__foot .activity-admin__btn--clay.is-empty,
+.activity-admin-overlay__foot .activity-admin__btn--clay.is-empty:disabled {
+  background: transparent;
+  border-color: rgba(92, 107, 102, 0.22);
+  color: rgba(92, 107, 102, 0.35);
 }
 
 .activity-admin__btn--manage {
@@ -2741,18 +2752,11 @@ h3 {
   text-underline-offset: 0.15em;
 }
 
-/* Footer «Sửa» thông báo — cam nhạt. */
-.activity-admin__btn--edit {
-  background: #f3d0a8;
-  border-color: #e0b07a;
-  color: #6b3f18;
-}
-
-.activity-admin-overlay__foot .activity-admin__btn--edit.is-empty,
-.activity-admin-overlay__foot .activity-admin__btn--edit.is-empty:disabled {
-  background: transparent;
-  border-color: rgba(92, 107, 102, 0.22);
-  color: rgba(92, 107, 102, 0.35);
+/* Hủy (footer) = đỏ, cùng tông Xóa. */
+.activity-admin-overlay__foot .activity-admin__btn--cancel {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: #fff;
 }
 
 .activity-admin__status {
@@ -2896,6 +2900,7 @@ body.is-page-scroll-locked {
 }
 
 .activity-admin-overlay {
+  --activity-admin-btn-height: calc(0.35rem * 2 + 1.25em);
   position: fixed;
   inset: 0;
   width: 100%;
@@ -3110,13 +3115,14 @@ body.is-page-scroll-locked {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.5rem;
-  min-height: 2.5rem;
+  width: var(--activity-admin-btn-height, calc(0.35rem * 2 + 1.25em));
+  height: var(--activity-admin-btn-height, calc(0.35rem * 2 + 1.25em));
+  min-width: 0;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(20, 56, 51, 0.2);
+  border: 1px solid rgba(92, 107, 102, 0.22);
   border-radius: 0.35rem;
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(92, 107, 102, 0.1);
   color: var(--ink);
   font-size: 1.15rem;
   line-height: 1;
@@ -3127,6 +3133,11 @@ body.is-page-scroll-locked {
 .essay-admin-part__icon-btn:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+.essay-admin-part__icon-btn--up,
+.essay-admin-part__icon-btn--down {
+  color: var(--ink);
 }
 
 .essay-admin-part__icon-btn--delete {

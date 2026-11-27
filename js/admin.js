@@ -3470,11 +3470,11 @@
         <div class="activity-admin-overlay__body" data-news-admin-body></div>
         <div class="activity-admin-overlay__foot" data-news-admin-foot-list>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-add>Thêm tin</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--edit is-empty" data-news-admin-edit-selected disabled>Sửa</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--clay is-empty" data-news-admin-edit-selected disabled>Sửa</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-news-admin-delete disabled>Xóa chọn (0)</button>
         </div>
         <div class="activity-admin-overlay__foot" data-news-admin-foot-form hidden>
-          <button type="button" class="activity-admin__btn activity-admin__btn--clay" data-news-admin-cancel>Hủy</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--cancel" data-news-admin-cancel>Hủy</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-save>Lưu</button>
         </div>
       `;
@@ -3498,7 +3498,7 @@
         </div>
         <div class="activity-admin-overlay__body" data-schedule-admin-body></div>
         <div class="activity-admin-overlay__foot" data-schedule-admin-foot>
-          <button type="button" class="activity-admin__btn activity-admin__btn--clay" data-schedule-admin-cancel>Hủy</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--cancel" data-schedule-admin-cancel>Hủy</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary is-empty" data-schedule-admin-save disabled>Lưu</button>
         </div>
       `;
@@ -3522,7 +3522,7 @@
         </div>
         <div class="activity-admin-overlay__body" data-letter-admin-body></div>
         <div class="activity-admin-overlay__foot" data-letter-admin-foot>
-          <button type="button" class="activity-admin__btn activity-admin__btn--clay" data-letter-admin-cancel>Hủy</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--cancel" data-letter-admin-cancel>Hủy</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary is-empty" data-letter-admin-save disabled>Lưu</button>
         </div>
       `;
