@@ -2490,7 +2490,13 @@
     body.append(form);
     newsFootMode();
     newsEditorBaseline = newsEditorSnapshot();
-    form.title.focus();
+    /* Phần D: mở / chuyển form → focus X (không nhảy ô tiêu đề). */
+    const stack = windowStack();
+    if (stack) stack.focusTop();
+    else {
+      const closeBtn = document.querySelector("[data-news-admin-close]");
+      if (closeBtn) closeBtn.focus();
+    }
   }
 
   function newsEditorSnapshot() {
@@ -2640,6 +2646,12 @@
     newsEditorBaseline = "";
     setStatus("");
     renderNewsList();
+    const stack = windowStack();
+    if (stack) stack.focusTop();
+    else {
+      const closeBtn = document.querySelector("[data-news-admin-close]");
+      if (closeBtn) closeBtn.focus();
+    }
   }
 
   async function addNewsItem() {

@@ -1728,9 +1728,11 @@ body.is-event-open {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
 
+/* :focus (không chỉ focus-visible) — stack focus X lúc mở vẫn hiện vòng. */
 .event-overlay__close:focus,
 .event-overlay__close:focus-visible {
-  outline: none;
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
 }
 
 .event-overlay__kicker {

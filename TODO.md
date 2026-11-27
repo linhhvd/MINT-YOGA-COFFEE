@@ -3,6 +3,7 @@
 ## Đang làm
 
 - [x] Escape / dirty confirm / cascade focus — `js/window-stack.js` + wire admin/guest/event
+- [x] Popup tin + form Sửa: focus X theo Phần D
 - [x] **CF data phase 1:** KV/R2 binding + `/api/health` OK
 - [x] **CF phase 2:** API đọc + migrate (KV/R2 có data)
 - [x] **CF phase 4:** admin Lưu → API

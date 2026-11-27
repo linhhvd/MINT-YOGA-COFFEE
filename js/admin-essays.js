@@ -454,6 +454,16 @@
     };
     renderEdit();
     markEssayBaseline();
+    focusEssayClose();
+  }
+
+  function focusEssayClose() {
+    if (window.MintWindowStack) {
+      window.MintWindowStack.focusTop();
+      return;
+    }
+    const closeBtn = document.querySelector("[data-essay-admin-close]");
+    if (closeBtn) closeBtn.focus();
   }
 
   function cancelEdit() {
@@ -463,6 +473,7 @@
     editDraft = null;
     editBaseline = "";
     renderList();
+    focusEssayClose();
   }
 
   async function openEdit(id) {
@@ -492,6 +503,7 @@
     };
     renderEdit();
     markEssayBaseline();
+    focusEssayClose();
   }
 
   function renderEdit(opts) {

@@ -1293,6 +1293,15 @@ function placeEventOverlay() {
   reindexEventCascade();
 }
 
+const EVENT_WINDOW_ID = "event-popups";
+
+function eventTopPanel() {
+  const state = eventOverlayState;
+  if (!state || !state.stack) return null;
+  const panels = state.stack.querySelectorAll(".event-overlay__panel");
+  return panels.length ? panels[panels.length - 1] : null;
+}
+
 function ensureEventOverlay() {
   if (eventOverlayState) return eventOverlayState;
   const overlay = document.createElement("div");
@@ -1305,14 +1314,21 @@ function ensureEventOverlay() {
   document.body.append(overlay);
   bindActivate(
     overlay,
-    (event) => {
-      const dismiss = event.target.closest("[data-event-dismiss]");
-      if (!dismiss) return;
-      const panel = dismiss.closest(".event-overlay__panel");
-      if (panel) dismissEventPanel(panel);
+    () => {
+      if (window.MintWindowStack) window.MintWindowStack.requestClose(EVENT_WINDOW_ID);
+      else {
+        const top = eventTopPanel();
+        if (top) dismissEventPanel(top);
+      }
     },
     {
-      shouldHandle: (event) => Boolean(event.target.closest("[data-event-dismiss]")),
+      /* Chỉ X lớp đỉnh — cascade Phần D. */
+      shouldHandle: (event) => {
+        const dismiss = event.target.closest("[data-event-dismiss]");
+        if (!dismiss) return false;
+        const panel = dismiss.closest(".event-overlay__panel");
+        return Boolean(panel && panel === eventTopPanel());
+      },
     }
   );
   eventOverlayState = {
@@ -1321,15 +1337,6 @@ function ensureEventOverlay() {
     returnScroll: 0,
   };
   return eventOverlayState;
-}
-
-const EVENT_WINDOW_ID = "event-popups";
-
-function eventTopPanel() {
-  const state = eventOverlayState;
-  if (!state || !state.stack) return null;
-  const panels = state.stack.querySelectorAll(".event-overlay__panel");
-  return panels.length ? panels[panels.length - 1] : null;
 }
 
 function registerEventWindowStack() {
