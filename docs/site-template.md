@@ -1,6 +1,6 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu.
 
 **Đầu mỗi site mới:** bàn với chủ site và chốt **Phần 0** (và danh sách lệch admin ở Phần C nếu có quản lý) trước khi scaffold.
 
@@ -9,7 +9,8 @@ Code tham chiếu trong repo này:
 | Phần | File |
 |------|------|
 | Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.activity-overlay`) |
-| Đổi class đứng/ngang | `js/main.js` (`placeActivityOverlay`) |
+| Đổi class đứng/ngang | `js/main.js` (`placeActivityOverlay` / `placeSiteNavSafe`) |
+| Menu hẹp/TB + my-safe | `css/styles.css` (`.site-nav`), `js/main.js` (`placeSiteNavSafe`) |
 | `bindActivate` | `js/pointer-activate.js` |
 | Meta viewport | `index.html` (`viewport-fit=cover`) |
 | Worker mẫu (OAuth + bot) | `workers/github-oauth-exchange/` |
@@ -314,7 +315,7 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 | Mục | Chuẩn |
 |-----|--------|
-| **Lock** | Mọi popup/scrim/overlay (admin, guest, menu, tin lúc vào trang…): **không ngoại lệ** — khóa scroll trang (`js/page-scroll-lock.js`: html/body `overflow` + body `fixed` + `top` âm); `touchmove` trên shell (`passive: false`); vùng cuộn trong cửa sổ: `overscroll-behavior: contain`. |
+| **Lock** | Mọi popup/scrim/overlay (admin, guest, **menu hẹp/TB**, tin lúc vào trang…): **không ngoại lệ** — khóa scroll trang (`js/page-scroll-lock.js`: html/body `overflow` + body `fixed` + `top` âm); `touchmove` trên shell (`passive: false`); vùng cuộn trong cửa sổ: `overscroll-behavior: contain`. **Menu ≠ cửa sổ Phần D** (xem Phần E). |
 | **Scrim** | `rgba(16, 28, 26, 0.5)` — xám-xanh 50%, phủ toàn trang dưới. |
 | **Nền cửa sổ** | `--paper: #fffcf7` (kem). |
 | **Cỡ hẹp + TB** (≤1023px) | Full **my-safe-viewport**. |
@@ -349,7 +350,51 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 
 **JS stack:** `js/window-stack.js` (`MintWindowStack`) — `push` / `requestClose` / `remove`; Escape toàn cục (bỏ qua khi `is-admin-busy`). **Lock scroll:** `js/page-scroll-lock.js` (`MintPageScrollLock`) — `lock` / `unlock` / `bindTouchShield`.
 
-**Không phải cửa sổ:** modal **busy** admin (`data-admin-busy`) — chỉ progress; không áp checklist popup; Escape vẫn bị chặn khi busy chạy.
+**Không phải cửa sổ:** modal **busy** admin (`data-admin-busy`) — chỉ progress; không áp checklist popup; Escape vẫn bị chặn khi busy chạy. **Menu hẹp/TB** — Phần E (panel dưới header, không khung 90%/`--paper`/X góc cửa sổ).
+
+---
+
+# Phần E — Menu (nav)
+
+Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/responsive.mdc`).
+
+## E1. Hẹp + TB (≤1023px)
+
+| Mục | Chuẩn |
+|-----|--------|
+| **Mở** | Nút **Menu** trên header → panel; nút thành **X** khi mở. |
+| **Panel** | `position: fixed` sát **dưới header** (`top: header + safe-top`); không full my-safe như overlay A/D. |
+| **Scrim** | Full viewport dưới panel; tap scrim → đóng. (Mint: scrim menu nhạt hơn scrim cửa sổ — ghi `PROJECT.md` nếu lệch.) |
+| **Lock** | Mở menu → `MintPageScrollLock` (cùng quy tắc lock Phần D). |
+| **Lưới** | **2 cột** (trái / phải); mỗi mục **một dòng**. |
+| **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
+| **Đóng** | X (toggle) / tap scrim / tap mục menu / mở bất kỳ popup·overlay. |
+
+### my-safe / né notch (bắt buộc)
+
+Pad `env(safe)` **chỉ cạnh ngắn** (cùng Phần A); class `site-nav--portrait` / `site-nav--landscape` (JS `placeSiteNavSafe` khi mở + resize/xoay).
+
+| Hướng | Pad panel |
+|-------|-----------|
+| **Đứng** | Trái/phải = pad thiết kế (Mint: `1.2rem`); **không** cộng safe ngang. Safe trên đã nằm trong header. |
+| **Ngang** | `padding-left/right` = pad thiết kế **+** `var(--safe-left)` / `var(--safe-right)` — chữ/link né notch. |
+
+Nền panel có thể kéo sát mép; **chữ và vùng chạm** không vào notch.
+
+## E2. Rộng (≥1024px)
+
+| Mục | Chuẩn |
+|-----|--------|
+| **Kiểu** | **Một hàng chữ** trên header — **không** nút Menu, không panel/scrim. |
+| **Chữ** | `nowrap` + `ellipsis` nếu dài; hàng không wrap. |
+
+## E3. Checklist menu
+
+1. Hẹp/TB: nút Menu ↔ X; panel dưới header; 2 cột  
+2. Mọi case: mục 1 dòng; dài → `…`  
+3. Ngang: pad safe trái/phải trên panel (cạnh ngắn)  
+4. Mở → lock scroll; đóng đủ đường (X / scrim / link / overlay khác)  
+5. Rộng: hàng chữ, không panel  
 
 ---
 
@@ -375,5 +420,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 **Overlay / my-safe:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
 
 **Cửa sổ:** scrim `rgba(16,28,26,0.5)` + lock (không ngoại lệ); hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X phải + focus + cascade; Escape (+ confirm dirty). Chi tiết Phần D.
+
+**Menu:** hẹp/TB = panel dưới header + 2 cột + lock; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Pad safe **cạnh ngắn** (ngang: trái/phải). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
 
 **Nút:** `bindActivate` (`pointerup` + `click` bàn phím). Checkbox/`change` giữ native.
