@@ -3324,8 +3324,8 @@ body.is-page-scroll-locked {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  /* Trái/phải đủ thở — tránh tiêu đề dài (bài) sát mép phải overlay. */
-  padding: 0.45rem 0.55rem;
+  /* Không pad ngang riêng — lề cửa sổ = --window-pad (1ch) trên body. */
+  padding: 0.45rem 0;
   border-bottom: 1px solid rgba(20, 56, 51, 0.1);
   cursor: pointer;
   box-sizing: border-box;
