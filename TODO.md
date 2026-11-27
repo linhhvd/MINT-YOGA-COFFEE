@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [ ] Resize/xoay: giữ section đang xem — re-scroll sau đổi bề ngang (`js/main.js`)
 - [x] Escape / dirty confirm / cascade focus — `js/window-stack.js` + wire admin/guest/event
 - [x] Popup tin + form Sửa: focus X theo Phần D
 - [x] Lock scroll popup/scrim: `page-scroll-lock.js` chung (không ngoại lệ); busy không khóa scroll trang
