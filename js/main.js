@@ -1932,12 +1932,16 @@ function ensureEssayOverlay() {
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-labelledby", "essay-overlay-title");
   overlay.innerHTML = `
-    <button class="activity-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
     <div class="essay-overlay__panel">
-      <div class="essay-overlay__layout">
-        <div class="essay-overlay__text">
+      <header class="essay-overlay__chrome">
+        <div class="essay-overlay__titles">
           <h2 class="essay-overlay__title" id="essay-overlay-title"></h2>
           <p class="essay-overlay__date"></p>
+        </div>
+        <button class="activity-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
+      </header>
+      <div class="essay-overlay__layout">
+        <div class="essay-overlay__text">
           <div class="essay-overlay__body news__md"></div>
         </div>
         <div class="essay-overlay__photos" hidden></div>

@@ -7,7 +7,8 @@
   let savedY = 0;
 
   const SCROLL_ALLOW =
-    ".activity-admin-overlay__body, .essay-overlay__layout, .event-overlay__panel, " +
+    ".activity-admin-overlay__body, .essay-overlay__layout, .essay-overlay__text, " +
+    ".essay-overlay__photos, .event-overlay__panel, " +
     ".event-overlay__main, .essay-admin-parts, .schedule-admin-form, .news-admin-form, " +
     ".letter-admin-form, .activity-overlay__stage, .mint-bot__log";
 
