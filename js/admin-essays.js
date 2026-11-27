@@ -310,7 +310,7 @@
       <div class="activity-admin-overlay__foot" data-essay-admin-foot-list>
         <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-add>Thêm bài</button>
         <button type="button" class="activity-admin__btn activity-admin__btn--clay is-empty" data-essay-admin-edit-selected disabled>Sửa</button>
-        <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-essay-admin-delete disabled>Xóa chọn (0)</button>
+        <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-essay-admin-delete disabled>Xóa (0)</button>
       </div>
       <div class="activity-admin-overlay__foot" data-essay-admin-foot-form hidden>
         <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-add-text>Thêm text</button>
@@ -346,7 +346,7 @@
     if (deleteBtn) {
       const empty = n === 0;
       deleteBtn.hidden = editing;
-      deleteBtn.textContent = `Xóa chọn (${n})`;
+      deleteBtn.textContent = `Xóa (${n})`;
       deleteBtn.disabled = isBusy() || empty;
       deleteBtn.classList.toggle("is-empty", empty);
     }

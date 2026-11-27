@@ -722,7 +722,7 @@
     const n = selected.size;
     const empty = n === 0;
     btn.hidden = false;
-    btn.textContent = `Xóa chọn (${n})`;
+    btn.textContent = `Xóa (${n})`;
     btn.disabled = busy || empty;
     btn.classList.toggle("is-empty", empty);
   }
@@ -2202,7 +2202,7 @@
     if (deleteBtn) {
       const empty = n === 0;
       deleteBtn.hidden = editing;
-      deleteBtn.textContent = `Xóa chọn (${n})`;
+      deleteBtn.textContent = `Xóa (${n})`;
       deleteBtn.disabled = busy || empty;
       deleteBtn.classList.toggle("is-empty", empty);
     }
@@ -3443,7 +3443,7 @@
         <div class="activity-admin-overlay__body" data-admin-gallery></div>
         <div class="activity-admin-overlay__foot">
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa chọn (0)</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa (0)</button>
           <input type="file" data-admin-file accept="image/*" multiple hidden>
           <p class="activity-admin__status activity-admin-overlay__status" data-admin-status hidden></p>
         </div>
@@ -3471,7 +3471,7 @@
         <div class="activity-admin-overlay__foot" data-news-admin-foot-list>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-add>Thêm tin</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--clay is-empty" data-news-admin-edit-selected disabled>Sửa</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-news-admin-delete disabled>Xóa chọn (0)</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-news-admin-delete disabled>Xóa (0)</button>
         </div>
         <div class="activity-admin-overlay__foot" data-news-admin-foot-form hidden>
           <button type="button" class="activity-admin__btn activity-admin__btn--cancel" data-news-admin-cancel>Hủy</button>
