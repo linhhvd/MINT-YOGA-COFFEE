@@ -19,7 +19,7 @@ Mở http://127.0.0.1:5500/
 
 ## Module map
 
-- `docs/site-template.md` — **template duy nhất**: Phần 0 kiến trúc GH/CF; A my-safe-viewport; B `bindActivate`; C admin ≈ guest; D cửa sổ; **E menu**. Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/window-stack.js`.
+- `docs/site-template.md` — **template duy nhất**: Phần 0 kiến trúc GH/CF; A my-safe-viewport; B `bindActivate`; C admin ≈ guest; D cửa sổ; E menu; **F cuộn section** (resize giữ mục). Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/window-stack.js`.
 - `index.html` — toàn bộ nội dung
 - `css/styles.css` — giao diện
 - `js/main.js` — menu, lịch/tin/bài/ảnh/thư qua `MintDataApi` (KV/R2)

@@ -20,6 +20,12 @@ UI có **ba** case theo bề ngang viewport. Mốc: **iPhone thường** (dọc)
 - **Chữ mọi case:** 1 dòng (`nowrap`); dài hơn ô → cắt `…` (`ellipsis`).
 - **Né notch:** pad `env(safe)` **chỉ cạnh ngắn** — đứng: safe trên qua header; ngang: `safe-left/right` cộng vào pad panel (`site-nav--portrait` / `--landscape`).
 
+**Cuộn section** (chi tiết `docs/site-template.md` Phần F):
+
+- Menu / đóng overlay → đỉnh band sát header (`scrollPageToSection`); liên lạc = cuối trang.
+- **Đổi bề ngang / xoay** (layout 3 case đổi) → nhớ section đang xem, cuộn lại đúng vị trí (`auto`).
+- Chỉ đổi cao (thanh URL / bàn phím) hoặc đang mở popup (lock) → **không** neo lại.
+
 Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh UI mà **không nói rõ** hẹp / trung bình / rộng, phải **hỏi lại** trước khi sửa.
 
 ## Layout đã chốt
