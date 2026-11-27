@@ -401,30 +401,21 @@ async function bootBot() {
     if (!question) return;
     botInput.value = "";
     addMessage(question, "user");
-    const pending = document.createElement("p");
-    pending.className = "mint-bot__msg mint-bot__msg--bot mint-bot__pending";
-    pending.setAttribute("aria-label", "Đang trả lời");
-    for (let i = 0; i < 3; i += 1) pending.append(document.createElement("span"));
-    botLog.append(pending);
-    /* Trong ô chat: lộ dòng … ngay. Trang: chờ 2s rồi cuộn cuối (#lien-lac). */
-    scrollBotLogToEnd();
-    requestAnimationFrame(() => scrollBotLogToEnd());
-    window.setTimeout(() => {
-      if (typeof window.scrollPageToSection === "function") {
-        window.scrollPageToSection("lien-lac", "smooth");
-      } else {
-        const scroller = document.scrollingElement || document.documentElement;
-        scroller.scrollTop = Math.max(
-          document.documentElement.scrollHeight,
-          document.body.scrollHeight
-        );
-      }
+    /* Không cuộn trang. … chỉ nhét sau 3s nếu vẫn chờ trả lời. */
+    let pending = null;
+    const pendingTimer = window.setTimeout(() => {
+      pending = document.createElement("p");
+      pending.className = "mint-bot__msg mint-bot__msg--bot mint-bot__pending";
+      pending.setAttribute("aria-label", "Đang trả lời");
+      for (let i = 0; i < 3; i += 1) pending.append(document.createElement("span"));
+      botLog.append(pending);
       scrollBotLogToEnd();
-    }, 2000);
+    }, 3000);
     const answer = await askBot(question);
-    pending.remove();
+    window.clearTimeout(pendingTimer);
+    if (pending) pending.remove();
     addMessage(answer, "bot");
-    botInput.focus();
+    botInput.focus({ preventScroll: true });
   });
 }
 
