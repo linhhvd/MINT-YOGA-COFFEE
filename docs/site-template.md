@@ -335,7 +335,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 
 **Mint Yoga & Coffee — đã chốt ngoại lệ:**
 - **Popup thông báo / sự kiện** lúc vào trang: **giữ cỡ + màu như hiện tại** (không áp 90% / không ép `--paper` nếu panel đã có màu sự kiện).
-- **Guest xem ảnh / xem bài viết:** theo khung cửa sổ Phần D (scrim, `--paper`, hẹp/TB full my-safe, rộng 90%, pad `1ch`, X phải). **Giữ:** không hàng nút footer; xem ảnh — nút duyệt ←→ và **không pad trong ảnh** (stage).
+- **Guest xem ảnh / xem bài viết:** theo khung cửa sổ Phần D (scrim, `--paper`, hẹp/TB full my-safe, rộng 90%, pad `1ch`, X phải). **Giữ:** không hàng nút footer; xem ảnh — nút duyệt ←→ và **không pad trong ảnh** (stage). Xem bài: header cố định (title + ngày + A−/A+ cỡ chữ + X); 2 cột text|ảnh **không** đường ngăn.
 
 ## D3. Checklist cửa sổ
 
