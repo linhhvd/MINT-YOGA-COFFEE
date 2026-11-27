@@ -182,6 +182,57 @@ function fitFooterAddress() {
   footerAddress.style.fontSize = `${fitted.toFixed(2)}px`;
 }
 
+/** Mục trang (menu) — thứ tự từ trên xuống. */
+const PAGE_SECTION_IDS = [
+  "home",
+  "gioi-thieu",
+  "lich-hoc",
+  "thong-bao",
+  "bai-viet",
+  "lien-lac",
+];
+
+/** Section đang neo dưới header (menu / spy) — giữ khi resize đổi layout. */
+let lastActivePageSectionId = "home";
+
+function isPageScrollLocked() {
+  if (document.documentElement.classList.contains("is-page-scroll-locked")) return true;
+  const lock = window.MintPageScrollLock;
+  return Boolean(lock && typeof lock.depth === "function" && lock.depth() > 0);
+}
+
+/** Section đang xem: đỉnh đã qua mép dưới header (hoặc hash hợp lệ). */
+function getActivePageSectionId() {
+  if (isPageScrollLocked()) return lastActivePageSectionId;
+  if (header) {
+    const mark = header.getBoundingClientRect().bottom + 2;
+    let current = "home";
+    for (const id of PAGE_SECTION_IDS) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      if (el.getBoundingClientRect().top <= mark) current = id;
+    }
+    return current;
+  }
+  const raw = (location.hash || "").replace(/^#/, "");
+  let id = raw;
+  try {
+    id = decodeURIComponent(raw);
+  } catch (error) {
+    /* giữ raw */
+  }
+  if (id === "noi-dung") return "home";
+  if (PAGE_SECTION_IDS.includes(id)) return id;
+  return lastActivePageSectionId || "home";
+}
+
+function rememberActivePageSection(id) {
+  if (!id) return;
+  if (id === "noi-dung") id = "home";
+  if (!PAGE_SECTION_IDS.includes(id)) return;
+  lastActivePageSectionId = id;
+}
+
 /** Cuộn trang tới section: đỉnh band sát header trắng (trừ liên lạc → cuối trang). */
 function syncScrollPaddingToHeader() {
   if (!header) return;
@@ -191,6 +242,7 @@ function syncScrollPaddingToHeader() {
 
 function scrollPageToSection(id, behavior = "smooth") {
   if (!id) return;
+  rememberActivePageSection(id);
   if (id === "home" || id === "noi-dung") {
     window.scrollTo({ top: 0, behavior });
     return;
@@ -273,6 +325,9 @@ if (header) {
 }
 
 const onScroll = () => {
+  if (!isPageScrollLocked()) {
+    rememberActivePageSection(getActivePageSectionId());
+  }
   if (!header) return;
   const phone = phoneHeader.matches;
   header.classList.toggle("is-scrolled", window.scrollY > 80);
@@ -525,6 +580,7 @@ function placeSiteNavSafe() {
 /** Tính lại header, slogan, overlay và báo UI khác (bot…) sau resize/xoay. */
 function refreshViewportUi() {
   document.documentElement.style.setProperty("--app-height", `${Math.round(viewportHeight())}px`);
+  syncScrollPaddingToHeader();
   onScroll();
   fitFooterAddress();
   placeSiteNavSafe();
@@ -545,23 +601,74 @@ function refreshViewportUi() {
   window.dispatchEvent(new Event("viewport-refresh"));
 }
 
+/**
+ * Resize/xoay đổi layout → cuộn lại section đang xem (đỉnh sát header).
+ * Chỉ khi đổi bề ngang / orientation — không neo lại khi bàn phím / thanh URL đổi cao.
+ */
 let viewportRefreshTimer = 0;
-function scheduleViewportRefresh() {
+let viewportRestoreTimer = 0;
+/** @type {{ sectionId: string|null, width: number, restore: boolean }|null} */
+let viewportResizeAnchor = null;
+
+function restorePinnedPageSection(sectionId) {
+  if (!sectionId || isPageScrollLocked()) return;
+  scrollPageToSection(sectionId, "auto");
+}
+
+function scheduleViewportRefresh(source) {
+  const w = window.innerWidth;
+  /** Đổi bề ngang / xoay → neo lại section; chỉ đổi cao (URL bar, bàn phím) thì thôi. */
+  const shouldRestore =
+    source === "orientation" || source === "window" || source === "vv-width";
+  if (!viewportResizeAnchor) {
+    // Ưu tiên spy đã nhớ trước khi layout đổi (getActive lúc resize có thể lệch).
+    viewportResizeAnchor = {
+      sectionId: lastActivePageSectionId || getActivePageSectionId(),
+      width: w,
+      restore: shouldRestore,
+    };
+  } else if (shouldRestore) {
+    viewportResizeAnchor.restore = true;
+    if (!viewportResizeAnchor.sectionId) {
+      viewportResizeAnchor.sectionId = lastActivePageSectionId || "home";
+    }
+  }
+  viewportResizeAnchor.width = w;
+
   window.clearTimeout(viewportRefreshTimer);
+  window.clearTimeout(viewportRestoreTimer);
   viewportRefreshTimer = window.setTimeout(() => {
+    const anchor = viewportResizeAnchor;
     refreshViewportUi();
+    if (anchor && anchor.restore) restorePinnedPageSection(anchor.sectionId);
     // Lần 2 sau khi trình duyệt ổn định orientation / thanh URL.
-    window.setTimeout(refreshViewportUi, 280);
+    viewportRestoreTimer = window.setTimeout(() => {
+      refreshViewportUi();
+      if (anchor && anchor.restore) restorePinnedPageSection(anchor.sectionId);
+      viewportResizeAnchor = null;
+    }, 280);
   }, 40);
 }
 
-window.addEventListener("resize", scheduleViewportRefresh);
-window.addEventListener("orientationchange", scheduleViewportRefresh);
+let lastInnerWidth = window.innerWidth;
+window.addEventListener("resize", () => {
+  const w = window.innerWidth;
+  const widthChanged = Math.abs(w - lastInnerWidth) >= 8;
+  lastInnerWidth = w;
+  scheduleViewportRefresh(widthChanged ? "window" : "window-height");
+});
+window.addEventListener("orientationchange", () => scheduleViewportRefresh("orientation"));
 if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", scheduleViewportRefresh);
-  window.visualViewport.addEventListener("scroll", scheduleViewportRefresh);
+  window.visualViewport.addEventListener("resize", () => {
+    const w = window.innerWidth;
+    const widthChanged = Math.abs(w - lastInnerWidth) >= 8;
+    lastInnerWidth = w;
+    scheduleViewportRefresh(widthChanged ? "vv-width" : "vv");
+  });
+  window.visualViewport.addEventListener("scroll", () => scheduleViewportRefresh("vv"));
 }
 refreshViewportUi();
+rememberActivePageSection(getActivePageSectionId());
 
 function bindAccordion(root, restSelector) {
   if (!root) return;
