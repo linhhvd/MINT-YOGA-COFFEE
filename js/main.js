@@ -500,7 +500,17 @@ function applyOverlayFrame(el, { essayVars = false, eventVars = false } = {}) {
 function placeEssayOverlay() {
   const state = essayOverlayState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  applyOverlayFrame(state.overlay, { essayVars: true });
+  const el = state.overlay;
+  /* Phần D: khung CSS (my-safe / 90%) — không gán top/height px. */
+  el.style.top = "";
+  el.style.bottom = "";
+  el.style.height = "";
+  el.style.maxHeight = "";
+  el.style.removeProperty("--essay-overlay-top");
+  el.style.removeProperty("--essay-overlay-height");
+  el.style.removeProperty("--essay-overlay-bottom");
+  el.classList.toggle("essay-overlay--portrait", isPortraitWindow());
+  el.classList.toggle("essay-overlay--landscape", !isPortraitWindow());
 }
 
 /** Tính lại header, slogan, overlay và báo UI khác (bot…) sau resize/xoay. */
@@ -1918,10 +1928,12 @@ function ensureEssayOverlay() {
   const overlay = document.createElement("div");
   overlay.className = "essay-overlay";
   overlay.hidden = true;
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-labelledby", "essay-overlay-title");
   overlay.innerHTML = `
-    <div class="essay-overlay__scrim" data-essay-close="1"></div>
-    <div class="essay-overlay__panel" role="dialog" aria-modal="true" aria-labelledby="essay-overlay-title">
-      <button class="essay-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
+    <button class="activity-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
+    <div class="essay-overlay__panel">
       <div class="essay-overlay__layout">
         <div class="essay-overlay__text">
           <h2 class="essay-overlay__title" id="essay-overlay-title"></h2>
@@ -2051,12 +2063,12 @@ function openEssayOverlay(item, section) {
   if (window.MintWindowStack) {
     window.MintWindowStack.push({
       id: "guest-essay",
-      getElement: () => state.overlay.querySelector(".essay-overlay__panel"),
-      getCloseButton: () => state.overlay.querySelector(".essay-overlay__close"),
+      getElement: () => state.overlay,
+      getCloseButton: () => state.overlay.querySelector("[data-essay-close]"),
       onClose: () => closeEssayOverlay(),
     });
   } else {
-    const closeBtn = state.overlay.querySelector(".essay-overlay__close");
+    const closeBtn = state.overlay.querySelector("[data-essay-close]");
     if (closeBtn) closeBtn.focus();
   }
 }
@@ -2914,8 +2926,9 @@ function placeActivityOverlay() {
   el.style.removeProperty("--essay-overlay-bottom");
   // Không applyMySafeViewport bằng px — Chrome/Edge lệch hit khác nhau.
   clearActivityOverlayInlineBox(el);
+  /* Scrim rộng = box-shadow cửa sổ; backdrop không cần hiện. */
   if (state.backdrop) {
-    state.backdrop.hidden = false;
+    state.backdrop.hidden = true;
     clearActivityOverlayInlineBox(state.backdrop);
   }
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
