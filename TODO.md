@@ -4,7 +4,7 @@
 
 - [x] Escape / dirty confirm / cascade focus — `js/window-stack.js` + wire admin/guest/event
 - [x] Popup tin + form Sửa: focus X theo Phần D
-- [x] Lock scroll popup/scrim: `page-scroll-lock.js` chung (không ngoại lệ)
+- [x] Lock scroll popup/scrim: `page-scroll-lock.js` chung (không ngoại lệ); busy không khóa scroll trang
 - [x] **CF data phase 1:** KV/R2 binding + `/api/health` OK
 - [x] **CF phase 2:** API đọc + migrate (KV/R2 có data)
 - [x] **CF phase 4:** admin Lưu → API

@@ -320,7 +320,7 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 | **Cỡ hẹp + TB** (≤1023px) | Full **my-safe-viewport**. |
 | **Cỡ rộng** (≥1024px) | **90%** bề rộng viewport, **100%** chiều cao my-safe (căn giữa ngang). |
 | **Padding nội dung** | **`1ch` cả 4 cạnh** (lề trong tới viền cửa sổ). |
-| **X close** | Nút tròn góc **trên trái**; mở cửa sổ → **focus** X (Enter đóng nếu còn focus). |
+| **X close** | Nút tròn góc **trên phải**; mở cửa sổ → **focus** X (Enter đóng nếu còn focus). |
 | **Escape** | Luôn đóng cửa sổ đỉnh. Nếu nội dung **dirty** (text đổi / block thêm·xóa·đổi thứ tự…) → `confirm` native trước khi đóng (X hoặc Escape). |
 | **Cascade** | Nhiều cửa sổ chồng: như stack tin — cái trên nhận focus; đóng → focus chuyển xuống lớp dưới. |
 | **Footer** | Nút chữ nhật + chữ; canh giữa; màu **Xanh** `--teal` / **Cam** `--clay` / **Đỏ** `--rose` / **xám** khi disable. Gap nút `clamp(2ch, 0.5rem, 7ch)`; hẹp quá → `flex-wrap` 2 hàng. **Không** cần nút “Đóng” chữ nếu đã có X tròn. |
@@ -342,11 +342,13 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 2. Cửa sổ trong my-safe; hẹp/TB full; rộng 90% × cao 100%  
 3. Nền `#fffcf7` (`--paper`) trừ ngoại lệ  
 4. Padding nội dung `1ch`  
-5. X trái + focus lúc mở; Escape (+ confirm nếu dirty)  
+5. X phải + focus lúc mở; Escape (+ confirm nếu dirty)  
 6. Cascade focus đúng lớp đỉnh  
 7. Footer (nếu có): 3 màu + xám disable; không nút Đóng trùng X  
 
 **JS stack:** `js/window-stack.js` (`MintWindowStack`) — `push` / `requestClose` / `remove`; Escape toàn cục (bỏ qua khi `is-admin-busy`). **Lock scroll:** `js/page-scroll-lock.js` (`MintPageScrollLock`) — `lock` / `unlock` / `bindTouchShield`.
+
+**Không phải cửa sổ:** modal **busy** admin (`data-admin-busy`) — chỉ progress; không áp checklist popup; Escape vẫn bị chặn khi busy chạy.
 
 ---
 
@@ -371,6 +373,6 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 
 **Overlay / my-safe:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
 
-**Cửa sổ:** scrim `rgba(16,28,26,0.5)` + lock; hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X trái + Escape (+ confirm dirty); cascade focus. Chi tiết Phần D.
+**Cửa sổ:** scrim `rgba(16,28,26,0.5)` + lock (không ngoại lệ); hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X phải + focus + cascade; Escape (+ confirm dirty). Chi tiết Phần D.
 
 **Nút:** `bindActivate` (`pointerup` + `click` bàn phím). Checkbox/`change` giữ native.

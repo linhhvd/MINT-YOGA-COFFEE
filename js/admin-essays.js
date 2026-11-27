@@ -313,8 +313,8 @@
         <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-essay-admin-delete disabled>Xóa chọn (0)</button>
       </div>
       <div class="activity-admin-overlay__foot" data-essay-admin-foot-form hidden>
-        <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-essay-admin-add-text>Thêm text</button>
-        <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-essay-admin-add-img>Thêm ảnh</button>
+        <button type="button" class="activity-admin__btn activity-admin__btn--clay" data-essay-admin-add-text>Thêm text</button>
+        <button type="button" class="activity-admin__btn activity-admin__btn--clay" data-essay-admin-add-img>Thêm ảnh</button>
         <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-save>Lưu</button>
       </div>
       <input type="file" data-essay-admin-image-file accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
@@ -392,6 +392,7 @@
       p.textContent = "Chưa có bài viết.";
       body.append(p);
       essayFootMode();
+      focusEssayClose();
       return;
     }
     const list = document.createElement("div");
@@ -430,6 +431,7 @@
     });
     body.append(list);
     essayFootMode();
+    focusEssayClose();
   }
 
   function editSelectedEssay() {

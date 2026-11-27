@@ -13,6 +13,6 @@ Tóm tắt cứng:
 - **Admin / guest:** UI giống nhau; admin chỉ thêm viền đỏ + **các mục quản lý liệt kê cụ thể riêng** từng site (không hard-code tên nút trong template). Chi tiết site này: `.cursor/rules/admin-guest-parity.mdc` + `PROJECT.md`.
 - `viewport-fit=cover`; overlay `fixed; inset:0` + pad `env(safe)` **chỉ cạnh ngắn**; không JS px size.
 - Không trừ safe cạnh dài; cam Edge/Chrome ngoài đo → chấp nhận, không overscan.
-- **Cửa sổ:** scrim `rgba(16,28,26,0.5)`; hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X trái + Escape (+ confirm dirty). Ngoại lệ ghi `PROJECT.md`.
+- **Cửa sổ:** scrim `rgba(16,28,26,0.5)` + lock, không ngoại lệ; hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X phải + focus + cascade; Escape (+ confirm dirty). Busy admin ≠ cửa sổ. Ngoại lệ cỡ/màu panel ghi `PROJECT.md`.
 - UI chạm: `bindActivate` (`js/pointer-activate.js`) — `pointerup` chính, `click` bàn phím; không `pointerdown` kích hoạt chính.
 - Checkbox / `change` / `submit` / link native → không ép pointerup.
