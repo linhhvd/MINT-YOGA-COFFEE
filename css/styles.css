@@ -3419,6 +3419,14 @@ body.is-page-scroll-locked {
   color: var(--ink);
 }
 
+.news-admin-form__title-remain {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
 .news-admin-form__field input,
 .news-admin-form__field select,
 .news-admin-form__field textarea {

@@ -549,15 +549,20 @@
     form.innerHTML = `
       <label class="news-admin-form__field">
         <span>Tiêu đề</span>
-        <input type="text" data-essay-field="title" value="" maxlength="90" autocomplete="off">
+        <input type="text" data-essay-field="title" value="" maxlength="90" autocomplete="off" data-title-max="90">
+        <span class="news-admin-form__title-remain" data-title-remain aria-live="polite"></span>
       </label>
       <label class="news-admin-form__field">
         <span>Ngày đăng (d/m/y)</span>
         <input type="text" data-essay-field="date" value="">
       </label>
     `;
-    form.querySelector('[data-essay-field="title"]').value = editDraft.title;
+    const titleInput = form.querySelector('[data-essay-field="title"]');
+    titleInput.value = editDraft.title;
     form.querySelector('[data-essay-field="date"]').value = editDraft.date;
+    if (typeof window.MintBindTitleRemain === "function") {
+      window.MintBindTitleRemain(titleInput, form.querySelector("[data-title-remain]"), 90);
+    }
     const grid = document.createElement("div");
     grid.className = "essay-admin-parts";
     grid.setAttribute("data-essay-parts", "1");
