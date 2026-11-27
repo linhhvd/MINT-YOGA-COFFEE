@@ -1650,7 +1650,24 @@ function essayItemFromRow(row, assets, essayId = null) {
   };
 }
 
-/** CF essays: index `{ nextId, ids }` (mới→cũ) + meta/parts. */
+/** YYYYMMDD từ Date; 0 nếu không hợp lệ. */
+function essayPostedSortValue(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return 0;
+  return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+}
+
+/** Bài viết trên trang: mới→cũ theo ngày đăng; cùng ngày → id lớn trước. */
+function sortEssaysByPostedNewestFirst(items) {
+  return [...(items || [])].sort((a, b) => {
+    const diff = essayPostedSortValue(b && b.createdAt) - essayPostedSortValue(a && a.createdAt);
+    if (diff) return diff;
+    const ida = String((a && (a.id || a.name)) || "");
+    const idb = String((b && (b.id || b.name)) || "");
+    return idb.localeCompare(ida, "en", { numeric: true });
+  });
+}
+
+/** CF essays: index `{ nextId, ids }` + meta/parts; UI xếp theo ngày đăng. */
 async function loadEssaysFromCf(section) {
   if (!window.MintDataApi) return null;
   const raw = await window.MintDataApi.essaysIndex();
@@ -1682,10 +1699,10 @@ async function loadEssaysFromCf(section) {
       : [];
     items.push(essayItemFromRow({ title, createdAt, files }, assets, essayId));
   }
-  return items;
+  return sortEssaysByPostedNewestFirst(items);
 }
 
-/** Bài viết: CF ưu tiên; không thì `_list.csv` (dòng cuối → đầu). */
+/** Bài viết: CF ưu tiên; không thì `_list.csv` — cả hai xếp theo ngày đăng. */
 async function loadEssaysFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
   try {
@@ -1695,15 +1712,15 @@ async function loadEssaysFromList(section) {
       const listRes = await fetch(`${encodeURI(`${section.dir}/${listName}`)}?t=${Date.now()}`);
       if (!listRes.ok) throw new Error(String(listRes.status));
       const rows = parseEssayListCsv(await listRes.text());
-      const ordered = rows.slice().reverse();
       items = await Promise.all(
-        ordered.map(async (row) => {
+        rows.map(async (row) => {
           const assets = await Promise.all(
             row.files.map((name) => fetchEssayAsset(section.dir, name))
           );
           return essayItemFromRow(row, assets);
         })
       );
+      items = sortEssaysByPostedNewestFirst(items);
     }
     renderEssaySection(section, items);
   } catch (error) {
