@@ -323,7 +323,8 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 | **X close** | Nút tròn góc **trên phải**; mở cửa sổ → **focus** X (Enter đóng nếu còn focus). |
 | **Escape** | Luôn đóng cửa sổ đỉnh. Nếu nội dung **dirty** (text đổi / block thêm·xóa·đổi thứ tự…) → `confirm` native trước khi đóng (X hoặc Escape). |
 | **Cascade** | Nhiều cửa sổ chồng: như stack tin — cái trên nhận focus; đóng → focus chuyển xuống lớp dưới. |
-| **Footer** | Nút chữ nhật + chữ; canh giữa; màu **Xanh** `--teal` / **Cam** `--clay` / **Đỏ** `--rose` / **xám** khi disable. Gap nút `clamp(2ch, 0.5rem, 7ch)`; hẹp quá → `flex-wrap` 2 hàng. **Không** cần nút “Đóng” chữ nếu đã có X tròn. |
+| **Footer** | Nút chữ nhật + chữ; canh giữa. **Thêm…** / **Lưu** → xanh `--teal`; **Sửa…** → da cam `--clay`; **Xóa…** / **Hủy** → đỏ `--rose`; **disable** → xám mờ. Gap `clamp(2ch, 0.5rem, 7ch)`; hẹp quá → `flex-wrap` 2 hàng. **Không** nút «Đóng» chữ nếu đã có X. |
+| **Nút khối (form)** | Vuông; **cạnh = chiều cao** nút chữ nhật footer; nền xám; icon: mũi tên đen, thùng rác đỏ. |
 | **Header** (ngoài X) | Cao = đường kính nút X; hình tròn / chữ nhật / icon / chữ — theo mô tả từng cửa sổ. |
 
 **Dirty:** bất kỳ thay đổi form/nội dung chưa Lưu so với lúc mở (hoặc baseline sau Lưu).
@@ -344,7 +345,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 4. Padding nội dung `1ch`  
 5. X phải + focus lúc mở; Escape (+ confirm nếu dirty)  
 6. Cascade focus đúng lớp đỉnh  
-7. Footer (nếu có): 3 màu + xám disable; không nút Đóng trùng X  
+7. Footer (nếu có): Thêm/Lưu xanh, Sửa cam, Xóa/Hủy đỏ, disable xám; nút khối vuông bằng cao footer; không nút Đóng trùng X  
 
 **JS stack:** `js/window-stack.js` (`MintWindowStack`) — `push` / `requestClose` / `remove`; Escape toàn cục (bỏ qua khi `is-admin-busy`). **Lock scroll:** `js/page-scroll-lock.js` (`MintPageScrollLock`) — `lock` / `unlock` / `bindTouchShield`.
 
