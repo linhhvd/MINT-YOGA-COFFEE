@@ -11,7 +11,14 @@ UI có **ba** case theo bề ngang viewport. Mốc: **iPhone thường** (dọc)
 - **Trung bình**: **391px–1023px**
 - **Rộng**: ≥ **1024px**
 
-**Header / footer:** logo, slogan, kích thước giống nhau trên cả 3 case. Menu khác: hẹp + trung bình = nút Menu (**hẹp+TB mở = 2 cột**); rộng = **một hàng chữ** (không nút Menu). Header trong suốt đầu trang và slogan dock giữ như hiện tại.
+**Header / footer:** logo, slogan, kích thước giống nhau trên cả 3 case. Header trong suốt đầu trang và slogan dock giữ như hiện tại.
+
+**Menu** (chi tiết `docs/site-template.md` Phần E — menu ≠ cửa sổ D):
+
+- **Hẹp + TB:** nút Menu → panel dưới header + scrim + lock scroll; mở = **2 cột**. Đóng: X / scrim / tap mục / mở overlay khác.
+- **Rộng:** **một hàng chữ** (không nút Menu / không panel).
+- **Chữ mọi case:** 1 dòng (`nowrap`); dài hơn ô → cắt `…` (`ellipsis`).
+- **Né notch:** pad `env(safe)` **chỉ cạnh ngắn** — đứng: safe trên qua header; ngang: `safe-left/right` cộng vào pad panel (`site-nav--portrait` / `--landscape`).
 
 Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh UI mà **không nói rõ** hẹp / trung bình / rộng, phải **hỏi lại** trước khi sửa.
 

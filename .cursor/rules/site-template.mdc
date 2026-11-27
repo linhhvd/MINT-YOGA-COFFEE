@@ -5,7 +5,7 @@ alwaysApply: true
 
 # site-template
 
-Nguồn sự thật duy nhất: **`docs/site-template.md`** (Phần 0 kiến trúc · A my-safe-viewport · B `bindActivate` · C admin ≈ guest · D cửa sổ/popup).
+Nguồn sự thật duy nhất: **`docs/site-template.md`** (Phần 0 kiến trúc · A my-safe-viewport · B `bindActivate` · C admin ≈ guest · D cửa sổ/popup · E menu).
 
 Tóm tắt cứng:
 
@@ -14,5 +14,6 @@ Tóm tắt cứng:
 - `viewport-fit=cover`; overlay `fixed; inset:0` + pad `env(safe)` **chỉ cạnh ngắn**; không JS px size.
 - Không trừ safe cạnh dài; cam Edge/Chrome ngoài đo → chấp nhận, không overscan.
 - **Cửa sổ:** scrim `rgba(16,28,26,0.5)` + lock, không ngoại lệ; hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X phải + focus + cascade; Escape (+ confirm dirty). Busy admin ≠ cửa sổ. Ngoại lệ cỡ/màu panel ghi `PROJECT.md`.
+- **Menu:** hẹp/TB = nút Menu → panel dưới header + scrim + lock + **2 cột**; rộng = hàng chữ (không nút). Mục **1 dòng** (`nowrap`); dài → `ellipsis`. Pad safe **cạnh ngắn** (ngang: `safe-left/right` trên panel). Menu **≠** cửa sổ D. Chi tiết Phần E.
 - UI chạm: `bindActivate` (`js/pointer-activate.js`) — `pointerup` chính, `click` bàn phím; không `pointerdown` kích hoạt chính.
 - Checkbox / `change` / `submit` / link native → không ép pointerup.
