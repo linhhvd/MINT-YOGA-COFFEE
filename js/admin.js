@@ -2294,13 +2294,18 @@
   /** Tiêu đề tin/bài: tối đa 90 ký tự (kể cả khoảng trắng). */
   const TITLE_MAX_CHARS = 90;
 
-  /** Dòng «Dư N ký tự» dưới ô tiêu đề — cập nhật khi gõ. */
+  /**
+   * Dòng «Dư N ký tự» dưới ô tiêu đề — cập nhật khi gõ.
+   * Không maxlength trên ô; N=0 (đủ/vượt hạn) → chữ đỏ. Lưu mới chặn nếu vượt.
+   */
   function bindTitleRemainHint(input, remainEl, max) {
     if (!input || !remainEl) return;
     const limit = Number(max) > 0 ? Number(max) : TITLE_MAX_CHARS;
     const sync = () => {
-      const left = Math.max(0, limit - String(input.value || "").length);
+      const len = String(input.value || "").length;
+      const left = Math.max(0, limit - len);
       remainEl.textContent = `Dư ${left} ký tự`;
+      remainEl.classList.toggle("is-at-limit", left === 0);
     };
     input.addEventListener("input", sync);
     input.addEventListener("change", sync);
@@ -2456,7 +2461,7 @@
     form.innerHTML = `
       <label class="news-admin-form__field">
         <span>Tiêu đề</span>
-        <input type="text" name="title" required maxlength="90" autocomplete="off" data-title-max="90">
+        <input type="text" name="title" required autocomplete="off" data-title-max="90">
         <span class="news-admin-form__title-remain" data-title-remain aria-live="polite"></span>
       </label>
       <label class="news-admin-form__field">

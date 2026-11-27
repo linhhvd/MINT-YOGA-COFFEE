@@ -549,7 +549,7 @@
     form.innerHTML = `
       <label class="news-admin-form__field">
         <span>Tiêu đề</span>
-        <input type="text" data-essay-field="title" value="" maxlength="90" autocomplete="off" data-title-max="90">
+        <input type="text" data-essay-field="title" value="" autocomplete="off" data-title-max="90">
         <span class="news-admin-form__title-remain" data-title-remain aria-live="polite"></span>
       </label>
       <label class="news-admin-form__field">
