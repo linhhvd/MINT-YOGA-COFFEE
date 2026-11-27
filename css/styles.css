@@ -1354,20 +1354,20 @@ h3 {
   overflow: hidden;
 }
 
-/* Header cố định: title + ngày + A−/A+ + X — không cuộn theo nội dung. */
+/* Header cố định: title + ngày + A (cycle cỡ) + X — không cuộn theo nội dung. */
 .essay-overlay__chrome {
   --essay-header-btn: 2.2rem;
-  /* Khoảng cách giữa các nút (vuông ↔ X) = 1 cạnh nút. */
-  --essay-header-btn-gap: var(--essay-header-btn);
+  /* Khoảng A ↔ X = nửa cạnh nút. */
+  --essay-header-btn-gap: calc(var(--essay-header-btn) / 2);
   position: relative;
   flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-  /* Chừa A− + gap + A+ + gap + X (+ mép phải 0.65rem). */
+  /* Chừa A + gap½ + X (+ mép phải) — title không lấn nút. */
   padding: var(--window-pad)
-    calc(0.65rem + var(--essay-header-btn) * 5)
+    calc(0.65rem + var(--essay-header-btn) * 2.5 + 0.75rem)
     var(--window-pad) var(--window-pad);
   border-bottom: 1px solid rgba(20, 56, 51, 0.12);
   background: var(--paper);
@@ -1388,11 +1388,10 @@ h3 {
   z-index: 5;
   display: flex;
   flex-wrap: nowrap;
-  gap: var(--essay-header-btn-gap);
   align-items: center;
 }
 
-/* Header: vuông, cạnh = đường kính X (Phần D); xám như nút khối admin. */
+/* Header: 1 nút A lớn; vuông, cạnh = đường kính X. */
 .essay-overlay__font-btn {
   box-sizing: border-box;
   display: inline-flex;
@@ -1411,23 +1410,11 @@ h3 {
   cursor: pointer;
 }
 
-.essay-overlay__font-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
 .essay-overlay__font-btn-mark {
   font-weight: 700;
+  font-size: 1.15rem;
   line-height: 1;
   color: var(--ink);
-}
-
-.essay-overlay__font-btn-mark--sm {
-  font-size: 0.72rem;
-}
-
-.essay-overlay__font-btn-mark--lg {
-  font-size: 1.15rem;
 }
 
 .essay-overlay__body,
@@ -1438,6 +1425,10 @@ h3 {
 .essay-overlay__titles {
   min-width: 0;
   flex: 1 1 auto;
+  /* Không đè lên hàng nút tuyệt đối. */
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
 }
 
 .essay-overlay__title {
@@ -1446,6 +1437,8 @@ h3 {
   font-size: 1.35rem;
   font-weight: 700;
   line-height: 1.3;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .essay-overlay__date {

@@ -1920,9 +1920,10 @@ function applyEssayThumbOrient(card, img) {
   else img.addEventListener("load", setOrient, { once: true });
 }
 
-/** Cỡ chữ thân bài trong overlay guest — bước + giới hạn. */
-const ESSAY_FONT_SCALES = [0.85, 0.925, 1, 1.1, 1.2, 1.35];
-const ESSAY_FONT_DEFAULT_INDEX = 2;
+/** Cỡ chữ thân bài: bình thường → +10% → +25% → lặp. */
+const ESSAY_FONT_SCALES = [1, 1.1, 1.25];
+const ESSAY_FONT_DEFAULT_INDEX = 0;
+const ESSAY_FONT_LABELS = ["Cỡ chữ bình thường", "Cỡ chữ +10%", "Cỡ chữ +25%"];
 
 function syncEssayFontControls() {
   const state = essayOverlayState;
@@ -1932,21 +1933,20 @@ function syncEssayFontControls() {
     : ESSAY_FONT_DEFAULT_INDEX;
   const scale = ESSAY_FONT_SCALES[idx] ?? 1;
   state.overlay.style.setProperty("--essay-font-scale", String(scale));
-  const down = state.overlay.querySelector("[data-essay-font-down]");
-  const up = state.overlay.querySelector("[data-essay-font-up]");
-  if (down) down.disabled = idx <= 0;
-  if (up) up.disabled = idx >= ESSAY_FONT_SCALES.length - 1;
+  const btn = state.overlay.querySelector("[data-essay-font-cycle]");
+  if (btn) {
+    btn.setAttribute("aria-label", ESSAY_FONT_LABELS[idx] || "Đổi cỡ chữ");
+    btn.dataset.essayFontScale = String(scale);
+  }
 }
 
-function stepEssayFont(delta) {
+function cycleEssayFont() {
   const state = essayOverlayState;
   if (!state) return;
   const cur = Number.isFinite(state.fontScaleIndex)
     ? state.fontScaleIndex
     : ESSAY_FONT_DEFAULT_INDEX;
-  const next = Math.max(0, Math.min(ESSAY_FONT_SCALES.length - 1, cur + delta));
-  if (next === cur) return;
-  state.fontScaleIndex = next;
+  state.fontScaleIndex = (cur + 1) % ESSAY_FONT_SCALES.length;
   syncEssayFontControls();
 }
 
@@ -1967,11 +1967,8 @@ function ensureEssayOverlay() {
           <p class="essay-overlay__date"></p>
         </div>
         <div class="essay-overlay__actions">
-          <button type="button" class="essay-overlay__font-btn" data-essay-font-down aria-label="Thu nhỏ chữ">
-            <span class="essay-overlay__font-btn-mark essay-overlay__font-btn-mark--sm" aria-hidden="true">A</span>
-          </button>
-          <button type="button" class="essay-overlay__font-btn" data-essay-font-up aria-label="Phóng to chữ">
-            <span class="essay-overlay__font-btn-mark essay-overlay__font-btn-mark--lg" aria-hidden="true">A</span>
+          <button type="button" class="essay-overlay__font-btn" data-essay-font-cycle aria-label="Cỡ chữ bình thường">
+            <span class="essay-overlay__font-btn-mark" aria-hidden="true">A</span>
           </button>
         </div>
         <button class="activity-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
@@ -1997,8 +1994,7 @@ function ensureEssayOverlay() {
       shouldHandle: (event) => Boolean(event.target.closest("[data-essay-close]")),
     }
   );
-  bindActivate(overlay.querySelector("[data-essay-font-down]"), () => stepEssayFont(-1));
-  bindActivate(overlay.querySelector("[data-essay-font-up]"), () => stepEssayFont(1));
+  bindActivate(overlay.querySelector("[data-essay-font-cycle]"), () => cycleEssayFont());
 
   essayOverlayState = {
     overlay,
