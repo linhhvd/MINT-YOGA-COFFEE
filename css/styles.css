@@ -113,7 +113,8 @@ h3 {
 }
 
 .wrap {
-  width: min(var(--max), calc(100% - 2.4rem));
+  /* Lề hai bên 0.5rem mọi case (rộng = hẹp/TB); hẹp ≤390 nội dung có thể nhỏ hơn. */
+  width: calc(100% - 1rem);
   margin-inline: auto;
 }
 
@@ -2234,14 +2235,9 @@ h3 {
     grid-template-columns: 1fr;
   }
 
-  /* Mọi .wrap (kể cả nội dung): lề hai bên nhỏ bằng nhau, khớp header. */
-  .wrap {
-    width: calc(100% - 1rem);
-  }
-
+  /* Lề .wrap = 0.5rem (đã set base); header/footer gap. */
   .site-header .wrap,
   .site-footer .wrap {
-    width: calc(100% - 1rem);
     gap: 0.45rem;
   }
 
@@ -2311,7 +2307,7 @@ h3 {
   }
 }
 
-/* Hẹp ≤390px: 1 cột; khoảng hở card–mép màn = 1/3 (2.4rem → 0.8rem). */
+/* Hẹp ≤390px: 1 cột; nội dung lề ngang nhỏ hơn một chút (0.8rem tổng). */
 @media (max-width: 390px) {
   .news__band,
   .essays__band {
@@ -2352,7 +2348,7 @@ h3 {
     max-height: calc(var(--news-lead-line) * 15);
   }
 
-  /* Nội dung (card…): mép trái/phải còn 1/3; header/footer giữ như hẹp+TB. */
+  /* Hẹp ≤390: nội dung lề ~0.4rem; header/footer giữ 0.5rem. */
   .wrap {
     width: calc(100% - 0.8rem);
   }
