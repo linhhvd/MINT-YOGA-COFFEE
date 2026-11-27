@@ -301,17 +301,12 @@ h3 {
   font-size: 0.92rem;
   color: var(--muted);
   line-height: 1.25;
+  white-space: nowrap;
 }
 
-/* Menu intro: hẹp 1 dòng; TB 2 dòng; rộng (hàng ngang) 1 dòng. */
+/* Không xuống dòng nhãn menu (hẹp / TB / rộng). */
 .site-nav__break {
   display: none;
-}
-
-@media (min-width: 391px) and (max-width: 1023px) {
-  .site-nav__break {
-    display: inline;
-  }
 }
 
 .site-nav a:hover,
@@ -2275,6 +2270,7 @@ h3 {
     padding: 0.55rem 0;
     font-size: 1.05rem;
     color: var(--ink);
+    white-space: nowrap;
   }
 
   .hero {

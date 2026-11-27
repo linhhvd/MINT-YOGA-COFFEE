@@ -891,15 +891,11 @@ function normalizeIntroKind(raw) {
   return "message";
 }
 
-/** Menu intro: hẹp 1 dòng; TB 2 dòng (`site-nav__break`); rộng 1 dòng. */
+/** Menu intro: luôn 1 dòng (hẹp / TB / rộng). */
 function setIntroNavLabel(kind) {
   const link = document.querySelector("[data-intro-nav]");
   if (!link) return;
-  if (kind === "about") {
-    link.innerHTML = 'Về chúng <br class="site-nav__break">tôi';
-  } else {
-    link.innerHTML = 'Thông <br class="site-nav__break">điệp';
-  }
+  link.textContent = kind === "about" ? "Về chúng tôi" : "Thông điệp";
 }
 
 function paintIntroMissing(root) {
