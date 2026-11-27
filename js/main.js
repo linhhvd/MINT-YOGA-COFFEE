@@ -1303,7 +1303,6 @@ function ensureEventOverlay() {
     <div class="event-overlay__stack" data-count="0"></div>
   `;
   document.body.append(overlay);
-  // Chỉ đóng bằng nút X trên từng card (không scrim / Escape).
   bindActivate(
     overlay,
     (event) => {
@@ -1322,6 +1321,36 @@ function ensureEventOverlay() {
     returnScroll: 0,
   };
   return eventOverlayState;
+}
+
+const EVENT_WINDOW_ID = "event-popups";
+
+function eventTopPanel() {
+  const state = eventOverlayState;
+  if (!state || !state.stack) return null;
+  const panels = state.stack.querySelectorAll(".event-overlay__panel");
+  return panels.length ? panels[panels.length - 1] : null;
+}
+
+function registerEventWindowStack() {
+  if (!window.MintWindowStack) return;
+  window.MintWindowStack.push({
+    id: EVENT_WINDOW_ID,
+    getElement: () => eventTopPanel(),
+    getCloseButton: () => {
+      const top = eventTopPanel();
+      return top ? top.querySelector("[data-event-dismiss]") : null;
+    },
+    onClose: () => {
+      const top = eventTopPanel();
+      if (!top) {
+        closeEventOverlay();
+        return;
+      }
+      dismissEventPanel(top);
+      if (eventTopPanel()) return false;
+    },
+  });
 }
 
 function reindexEventCascade() {
@@ -1383,6 +1412,10 @@ function reindexEventCascade() {
     panel.style.maxHeight = `${h}px`;
     // Không tràn trong chiều cao panel → căn giữa dọc.
     panel.classList.toggle("is-fit", naturals[index] <= h + 1);
+    /* Lớp trên cùng (index cuối, z cao) nhận aria-modal. */
+    const top = index === panels.length - 1;
+    panel.setAttribute("role", top ? "dialog" : "document");
+    panel.setAttribute("aria-modal", top ? "true" : "false");
   });
 }
 
@@ -1393,8 +1426,8 @@ function buildEventPanel(item, index) {
   panel.className = "event-overlay__panel";
   panel.dataset.kind = isEvent ? "event" : "notice";
   if (color) panel.dataset.color = color;
-  panel.setAttribute("role", index === 0 ? "dialog" : "document");
-  panel.setAttribute("aria-modal", index === 0 ? "true" : "false");
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "false");
   const titleId = `event-overlay-title-${index}`;
   const kicker = isEvent ? "Sự kiện" : "Thông báo";
   panel.innerHTML = `
@@ -1423,7 +1456,11 @@ function dismissEventPanel(panel) {
   if (!state || !panel) return;
   panel.remove();
   reindexEventCascade();
-  if (!state.stack.querySelector(".event-overlay__panel")) closeEventOverlay();
+  if (!state.stack.querySelector(".event-overlay__panel")) {
+    closeEventOverlay();
+    return;
+  }
+  if (window.MintWindowStack) window.MintWindowStack.focusTop();
 }
 
 function closeEventOverlay() {
@@ -1431,6 +1468,7 @@ function closeEventOverlay() {
   if (!state) return;
   window.clearTimeout(eventOverlayDelayTimer);
   eventOverlayDelayTimer = 0;
+  if (window.MintWindowStack) window.MintWindowStack.remove(EVENT_WINDOW_ID);
   state.overlay.hidden = true;
   state.overlay.style.height = "";
   state.overlay.style.maxHeight = "";
@@ -1497,6 +1535,7 @@ function openEventOverlays(items) {
   refreshViewportUi();
   window.requestAnimationFrame(() => {
     reindexEventCascade();
+    registerEventWindowStack();
   });
 }
 
@@ -1886,13 +1925,12 @@ function ensureEssayOverlay() {
   `;
   document.body.append(overlay);
 
-  const onKey = (event) => {
-    if (event.key === "Escape") closeEssayOverlay();
-  };
-
   bindActivate(
     overlay,
-    () => closeEssayOverlay(),
+    () => {
+      if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-essay");
+      else closeEssayOverlay();
+    },
     {
       shouldHandle: (event) => Boolean(event.target.closest("[data-essay-close]")),
     }
@@ -1904,7 +1942,6 @@ function ensureEssayOverlay() {
     date: overlay.querySelector(".essay-overlay__date"),
     body: overlay.querySelector(".essay-overlay__body"),
     photos: overlay.querySelector(".essay-overlay__photos"),
-    onKey,
     returnScroll: 0,
     currentItem: null,
   };
@@ -2001,14 +2038,23 @@ function openEssayOverlay(item, section) {
   state.overlay.hidden = false;
   document.body.classList.add("is-essay-open");
   refreshViewportUi();
-  document.addEventListener("keydown", state.onKey);
-  const closeBtn = state.overlay.querySelector(".essay-overlay__close");
-  if (closeBtn) closeBtn.focus();
+  if (window.MintWindowStack) {
+    window.MintWindowStack.push({
+      id: "guest-essay",
+      getElement: () => state.overlay.querySelector(".essay-overlay__panel"),
+      getCloseButton: () => state.overlay.querySelector(".essay-overlay__close"),
+      onClose: () => closeEssayOverlay(),
+    });
+  } else {
+    const closeBtn = state.overlay.querySelector(".essay-overlay__close");
+    if (closeBtn) closeBtn.focus();
+  }
 }
 
 function closeEssayOverlay() {
   const state = essayOverlayState;
   if (!state || state.overlay.hidden) return;
+  if (window.MintWindowStack) window.MintWindowStack.remove("guest-essay");
   state.overlay.hidden = true;
   state.overlay.classList.remove(
     "essay-overlay--has-images",
@@ -2017,7 +2063,6 @@ function closeEssayOverlay() {
   );
   state.overlay.style.height = "";
   document.body.classList.remove("is-essay-open");
-  document.removeEventListener("keydown", state.onKey);
   state.body.replaceChildren();
   state.photos.replaceChildren();
   state.photos.hidden = true;
@@ -2029,7 +2074,8 @@ function closeEssayOverlay() {
 if (header) {
   bindActivate(header, () => {
     if (!essayOverlayState || essayOverlayState.overlay.hidden) return;
-    closeEssayOverlay();
+    if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-essay");
+    else closeEssayOverlay();
   });
 }
 
@@ -3283,7 +3329,7 @@ function ensureActivityOverlay() {
   document.documentElement.append(backdrop, overlay);
 
   const onKey = (event) => {
-    if (event.key === "Escape") closeActivityOverlay();
+    if (event.key === "Escape") return; /* MintWindowStack */
     if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
       event.preventDefault();
       stepActivitySlide(-1);
@@ -3298,7 +3344,8 @@ function ensureActivityOverlay() {
   bindActivate(closeBtn, (event) => {
     event.preventDefault();
     event.stopPropagation();
-    closeActivityOverlay();
+    if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-activity");
+    else closeActivityOverlay();
   });
   const navPrev = overlay.querySelector(".activity-overlay__nav--prev");
   const navNext = overlay.querySelector(".activity-overlay__nav--next");
@@ -3371,13 +3418,23 @@ function openActivityOverlay(year, position = "start") {
   placeActivityOverlay();
   layoutActivityTrack(false);
   syncActivityActiveMedia();
-  const closeBtn = state.overlay.querySelector(".activity-overlay__close");
-  if (closeBtn) closeBtn.focus();
+  if (window.MintWindowStack) {
+    window.MintWindowStack.push({
+      id: "guest-activity",
+      getElement: () => state.overlay,
+      getCloseButton: () => state.overlay.querySelector(".activity-overlay__close"),
+      onClose: () => closeActivityOverlay(),
+    });
+  } else {
+    const closeBtn = state.overlay.querySelector(".activity-overlay__close");
+    if (closeBtn) closeBtn.focus();
+  }
 }
 
 function closeActivityOverlay() {
   const state = activityState;
   if (!state || !state.overlay || state.overlay.hidden) return;
+  if (window.MintWindowStack) window.MintWindowStack.remove("guest-activity");
   pauseActivityOverlayVideos();
   if (state.track) state.track.replaceChildren();
   state.slideEls = [];
@@ -3477,7 +3534,8 @@ async function initActivityGallery() {
   if (header) {
     bindActivate(header, () => {
       if (!activityState || !activityState.overlay || activityState.overlay.hidden) return;
-      closeActivityOverlay();
+      if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-activity");
+      else closeActivityOverlay();
     });
   }
 

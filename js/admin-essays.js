@@ -12,6 +12,9 @@
   let editingId = null;
   let editIsNew = false;
   let editDraft = null;
+  /** Snapshot lúc mở form edit — dirty confirm (Phần D). */
+  let editBaseline = "";
+  const ESSAY_WINDOW_ID = "admin-essay";
 
   function isBusy() {
     return document.documentElement.classList.contains("is-admin-busy");
@@ -127,6 +130,27 @@
       };
     }
     renderEdit({ scrollToPart: name });
+  }
+
+  function essayEditSnapshot() {
+    if (!editDraft || editingId === null) return "";
+    syncEditDraftFromForm();
+    return JSON.stringify({
+      title: String(editDraft.title || ""),
+      date: String(editDraft.date || ""),
+      parts: editDraft.parts || [],
+      texts: editDraft.texts || {},
+      pending: Object.keys(editDraft.pendingImages || {}).sort(),
+    });
+  }
+
+  function essayIsDirty() {
+    if (editingId === null || !editDraft) return false;
+    return essayEditSnapshot() !== editBaseline;
+  }
+
+  function markEssayBaseline() {
+    editBaseline = essayEditSnapshot();
   }
 
   function appendTextBlock() {
@@ -297,7 +321,7 @@
     `;
     document.documentElement.append(overlay);
     ensureEssayImageInput(overlay);
-    bindActivate(overlay.querySelector("[data-essay-admin-close]"), onEssayOverlayClose);
+    bindActivate(overlay.querySelector("[data-essay-admin-close]"), requestEssayWindowClose);
     bindActivate(overlay.querySelector("[data-essay-admin-add]"), addEssayItem);
     bindActivate(overlay.querySelector("[data-essay-admin-edit-selected]"), editSelectedEssay);
     bindActivate(overlay.querySelector("[data-essay-admin-delete]"), deleteSelectedEssays);
@@ -429,6 +453,7 @@
       pendingImages: {},
     };
     renderEdit();
+    markEssayBaseline();
   }
 
   function cancelEdit() {
@@ -436,6 +461,7 @@
     editingId = null;
     editIsNew = false;
     editDraft = null;
+    editBaseline = "";
     renderList();
   }
 
@@ -465,6 +491,7 @@
       pendingImages: {},
     };
     renderEdit();
+    markEssayBaseline();
   }
 
   function renderEdit(opts) {
@@ -574,12 +601,36 @@
   }
 
   function onEssayOverlayClose() {
-    if (isBusy()) return;
+    if (isBusy()) return false;
     if (editingId !== null) {
+      /* Dirty đã confirm ở MintWindowStack.requestClose (nếu qua stack). */
       cancelEdit();
-      return;
+      return false;
     }
     closeOverlay();
+  }
+
+  function requestEssayWindowClose() {
+    if (window.MintWindowStack) {
+      window.MintWindowStack.requestClose(ESSAY_WINDOW_ID);
+      return;
+    }
+    if (essayIsDirty() && !window.confirm("Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?")) {
+      return;
+    }
+    onEssayOverlayClose();
+  }
+
+  function registerEssayWindow() {
+    if (!window.MintWindowStack) return;
+    window.MintWindowStack.push({
+      id: ESSAY_WINDOW_ID,
+      getElement: () => document.querySelector("[data-essay-admin-overlay]"),
+      getCloseButton: () => document.querySelector("[data-essay-admin-close]"),
+      isDirty: essayIsDirty,
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      onClose: () => onEssayOverlayClose(),
+    });
   }
 
   async function saveEdit() {
@@ -695,6 +746,8 @@
   }
 
   function closeOverlay() {
+    editBaseline = "";
+    if (window.MintWindowStack) window.MintWindowStack.remove(ESSAY_WINDOW_ID);
     if (window.MintAdmin && window.MintAdmin.closeEssayManageToMain) {
       window.MintAdmin.closeEssayManageToMain();
       return;
@@ -711,6 +764,7 @@
     editingId = null;
     editIsNew = false;
     editDraft = null;
+    editBaseline = "";
     essaySelected = new Set();
     if (window.MintAdmin) window.MintAdmin.setEssayManageOpen(true);
     const overlay = document.querySelector("[data-essay-admin-overlay]");
@@ -725,10 +779,12 @@
         body.innerHTML = `<p class="activity-admin-overlay__muted is-error">${error.message || error}</p>`;
       }
     }
+    registerEssayWindow();
     window.dispatchEvent(new CustomEvent("mint-admin-change", { detail: s }));
   }
 
   window.MintEssayAdmin = { updateListActions: updateEssayListActions };
+  window.MintEssayAdminIsDirty = essayIsDirty;
 
   window.addEventListener("mint-essay-admin-open", openOverlay);
   window.addEventListener("mint-admin-change", () => {

@@ -346,6 +346,8 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 6. Cascade focus đúng lớp đỉnh  
 7. Footer (nếu có): 3 màu + xám disable; không nút Đóng trùng X  
 
+**JS stack:** `js/window-stack.js` (`MintWindowStack`) — `push` / `requestClose` / `remove`; Escape toàn cục (bỏ qua khi `is-admin-busy`).
+
 ---
 
 # Việc không làm (đã loại)

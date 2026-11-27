@@ -158,6 +158,8 @@
   let newsNextId = 1;
   /** null = list; số = sửa item; -1 = thêm mới */
   let newsEditIndex = null;
+  /** Snapshot form tin lúc mở editor — dirty confirm (Phần D). */
+  let newsEditorBaseline = "";
   /** @type {{headers:string[], classes:Array<{label:string, cells:string[]}>, notes:Array<{label:string, value:string}>}|null} */
   let scheduleData = null;
   /** Snapshot giá trị form lúc tải/lưu — Lưu chỉ bật khi khác (dirty). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
@@ -1558,19 +1560,31 @@
     }
   }
 
+  function windowStack() {
+    return window.MintWindowStack || null;
+  }
+
+  function stackRemove(id) {
+    const api = windowStack();
+    if (api) api.remove(id);
+  }
+
   function softClosePhotosOverlay() {
     manageOpen = false;
     selected = new Set();
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) overlay.hidden = true;
+    stackRemove("admin-photos");
   }
 
   function softCloseNewsOverlay() {
     newsManageOpen = false;
     newsSelected = new Set();
     newsEditIndex = null;
+    newsEditorBaseline = "";
     const overlay = document.querySelector("[data-news-admin-overlay]");
     if (overlay) overlay.hidden = true;
+    stackRemove("admin-news");
   }
 
   function softCloseScheduleOverlay() {
@@ -1579,6 +1593,7 @@
     scheduleBaseline = "";
     const overlay = document.querySelector("[data-schedule-admin-overlay]");
     if (overlay) overlay.hidden = true;
+    stackRemove("admin-schedule");
   }
 
   function softCloseLetterOverlay() {
@@ -1589,12 +1604,83 @@
     letterActiveBaseline = "about";
     const overlay = document.querySelector("[data-letter-admin-overlay]");
     if (overlay) overlay.hidden = true;
+    stackRemove("admin-letter");
   }
 
   function softCloseEssayOverlay() {
     essayManageOpen = false;
     const overlay = document.querySelector("[data-essay-admin-overlay]");
     if (overlay) overlay.hidden = true;
+    stackRemove("admin-essay");
+  }
+
+  /**
+   * Đóng overlay admin khác trước khi mở một overlay mới.
+   * Dirty → confirm; user hủy → không mở overlay mới.
+   * @returns {boolean} false = giữ overlay hiện tại
+   */
+  function softCloseOthersFor(exceptId) {
+    const dirtyMsg = "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+    const slots = [
+      {
+        id: "admin-photos",
+        open: () => manageOpen,
+        isDirty: null,
+        soft: softClosePhotosOverlay,
+      },
+      {
+        id: "admin-news",
+        open: () => newsManageOpen,
+        isDirty: () => newsIsDirty(),
+        soft: softCloseNewsOverlay,
+      },
+      {
+        id: "admin-schedule",
+        open: () => scheduleManageOpen,
+        isDirty: () => scheduleIsDirty(),
+        soft: softCloseScheduleOverlay,
+      },
+      {
+        id: "admin-letter",
+        open: () => letterManageOpen,
+        isDirty: () => letterIsDirty(),
+        soft: softCloseLetterOverlay,
+      },
+      {
+        id: "admin-essay",
+        open: () => essayManageOpen,
+        isDirty: () =>
+          typeof window.MintEssayAdminIsDirty === "function"
+            ? window.MintEssayAdminIsDirty()
+            : false,
+        soft: softCloseEssayOverlay,
+      },
+    ];
+    for (const slot of slots) {
+      if (slot.id === exceptId) continue;
+      if (!slot.open()) continue;
+      if (typeof slot.isDirty === "function" && slot.isDirty()) {
+        if (!window.confirm(dirtyMsg)) return false;
+      }
+      slot.soft();
+    }
+    return true;
+  }
+
+  function pushAdminWindow(id, overlaySel, closeSel, opts) {
+    const api = windowStack();
+    if (!api) return;
+    const options = opts || {};
+    api.push({
+      id,
+      getElement: () => document.querySelector(overlaySel),
+      getCloseButton: () => document.querySelector(closeSel),
+      isDirty: options.isDirty,
+      confirmMessage: options.confirmMessage,
+      onClose: () => {
+        if (typeof options.onClose === "function") options.onClose();
+      },
+    });
   }
 
   function lockAdminPageScroll() {
@@ -1617,10 +1703,7 @@
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
-    softCloseNewsOverlay();
-    softCloseScheduleOverlay();
-    softCloseLetterOverlay();
-    softCloseEssayOverlay();
+    if (!softCloseOthersFor("admin-photos")) return;
     manageOpen = true;
     selected = new Set();
     activeBusySteps = BUSY_STEPS;
@@ -1633,6 +1716,9 @@
     } catch (error) {
       setStatus(error.message || "Không mở được gallery.", true);
     }
+    pushAdminWindow("admin-photos", "[data-admin-overlay]", "[data-admin-close]", {
+      onClose: () => closeManageToMain(),
+    });
   }
 
   /**
@@ -1724,27 +1810,37 @@
   /** Đóng overlay → F5 về phần ảnh hoạt động. */
   function closeManageToMain() {
     if (busy) return;
+    stackRemove("admin-photos");
     reloadAdminToSection("activity-rail");
   }
 
   function closeNewsManageToMain() {
     if (busy) return;
+    stackRemove("admin-news");
     reloadAdminToSection("thong-bao");
   }
 
   function closeEssayManageToMain() {
     if (busy) return;
+    stackRemove("admin-essay");
     reloadAdminToSection("bai-viet");
+  }
+
+  function requestAdminClose(id) {
+    const api = windowStack();
+    if (api) api.requestClose(id);
+    else if (id === "admin-photos") closeManageToMain();
+    else if (id === "admin-news") closeNewsManageToMain();
+    else if (id === "admin-essay") closeEssayManageToMain();
+    else if (id === "admin-schedule") closeScheduleManageToMain();
+    else if (id === "admin-letter") closeLetterManageToMain();
   }
 
   async function openEssayManage() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
-    softClosePhotosOverlay();
-    softCloseNewsOverlay();
-    softCloseScheduleOverlay();
-    softCloseLetterOverlay();
+    if (!softCloseOthersFor("admin-essay")) return;
     essayManageOpen = true;
     activeBusySteps = BUSY_STEPS;
     updateChrome(session);
@@ -1752,6 +1848,7 @@
     placeAdminShell();
     setStatus("");
     window.dispatchEvent(new CustomEvent("mint-essay-admin-open", { detail: session }));
+    /* Stack đăng ký trong admin-essays (sau ensure overlay). */
   }
 
   function scrollToAdminReturnTarget(target) {
@@ -2063,7 +2160,7 @@
     const closeBtn = document.querySelector("[data-admin-close]");
     const overlay = document.querySelector("[data-admin-overlay]");
 
-    if (closeBtn) bindActivate(closeBtn, () => closeManageToMain());
+    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-photos"));
     if (deleteBtn) bindActivate(deleteBtn, () => removeSelected());
     if (input) {
       input.addEventListener("change", () => {
@@ -2392,7 +2489,27 @@
     });
     body.append(form);
     newsFootMode();
+    newsEditorBaseline = newsEditorSnapshot();
     form.title.focus();
+  }
+
+  function newsEditorSnapshot() {
+    const form = document.querySelector("[data-news-admin-form]");
+    if (!form) return "";
+    const colorEl = form.querySelector('input[name="color"]:checked');
+    return JSON.stringify({
+      title: String(form.title.value || ""),
+      date: String(form.date.value || ""),
+      expires: String(form.expires.value || ""),
+      color: colorEl ? String(colorEl.value || "") : "",
+      body: String(form.body.value || ""),
+    });
+  }
+
+  function newsIsDirty() {
+    if (newsEditIndex === null) return false;
+    if (!document.querySelector("[data-news-admin-form]")) return false;
+    return newsEditorSnapshot() !== newsEditorBaseline;
   }
 
   function readNewsForm() {
@@ -2516,7 +2633,11 @@
 
   function cancelNewsEditor() {
     if (busy) return;
+    if (newsIsDirty()) {
+      if (!window.confirm("Có thay đổi chưa lưu. Hủy và bỏ các thay đổi?")) return;
+    }
     newsEditIndex = null;
+    newsEditorBaseline = "";
     setStatus("");
     renderNewsList();
   }
@@ -2548,10 +2669,7 @@
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
-    softClosePhotosOverlay();
-    softCloseScheduleOverlay();
-    softCloseLetterOverlay();
-    softCloseEssayOverlay();
+    if (!softCloseOthersFor("admin-news")) return;
     newsManageOpen = true;
     newsSelected = new Set();
     newsEditIndex = null;
@@ -2573,6 +2691,11 @@
       }
       setStatus(error.message || "Không mở được quản lý thông báo.", true);
     }
+    pushAdminWindow("admin-news", "[data-news-admin-overlay]", "[data-news-admin-close]", {
+      isDirty: newsIsDirty,
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      onClose: () => closeNewsManageToMain(),
+    });
   }
 
   function bindNewsOverlay() {
@@ -2582,7 +2705,7 @@
     const deleteBtn = document.querySelector("[data-news-admin-delete]");
     const saveBtn = document.querySelector("[data-news-admin-save]");
     const cancelBtn = document.querySelector("[data-news-admin-cancel]");
-    if (closeBtn) bindActivate(closeBtn, () => closeNewsManageToMain());
+    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-news"));
     if (addBtn) bindActivate(addBtn, () => addNewsItem());
     if (editSelectedBtn) bindActivate(editSelectedBtn, () => editSelectedNews());
     if (deleteBtn) bindActivate(deleteBtn, () => deleteSelectedNews());
@@ -2937,10 +3060,7 @@
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
-    softClosePhotosOverlay();
-    softCloseNewsOverlay();
-    softCloseLetterOverlay();
-    softCloseEssayOverlay();
+    if (!softCloseOthersFor("admin-schedule")) return;
     scheduleManageOpen = true;
     scheduleData = null;
     activeBusySteps = SCHEDULE_BUSY_STEPS;
@@ -2963,21 +3083,37 @@
       }
       setStatus(error.message || "Không mở được quản lý lịch học.", true);
     }
+    pushAdminWindow(
+      "admin-schedule",
+      "[data-schedule-admin-overlay]",
+      "[data-schedule-admin-close]",
+      {
+        isDirty: scheduleIsDirty,
+        confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+        onClose: () => closeScheduleManageToMain(),
+      }
+    );
   }
 
   function closeScheduleManageToMain() {
     if (busy) return;
+    stackRemove("admin-schedule");
     reloadAdminToSection("lich-hoc");
+  }
+
+  function scheduleIsDirty() {
+    const form = document.querySelector("[data-schedule-admin-form]");
+    return Boolean(form && scheduleData && scheduleFormSnapshot() !== scheduleBaseline);
   }
 
   function bindScheduleOverlay() {
     const closeBtn = document.querySelector("[data-schedule-admin-close]");
     const saveBtn = document.querySelector("[data-schedule-admin-save]");
     const cancelBtn = document.querySelector("[data-schedule-admin-cancel]");
-    if (closeBtn) bindActivate(closeBtn, () => closeScheduleManageToMain());
+    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-schedule"));
     if (saveBtn) bindActivate(saveBtn, () => saveScheduleEditor());
-    /* Hủy = đóng popup, bỏ thay đổi chưa lưu (cùng đường với nút X). Chỉnh bởi Grok Bot (Coder) — 25/11/2026 10:57, GMT+7. */
-    if (cancelBtn) bindActivate(cancelBtn, () => closeScheduleManageToMain());
+    /* Hủy = đóng; dirty → confirm qua MintWindowStack. */
+    if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-schedule"));
   }
 
   function normalizeLetterKind(raw) {
@@ -3029,6 +3165,7 @@
   }
 
   function letterIsDirty() {
+    syncLetterDraftFromForm();
     const aboutDirty =
       letterFormSnapshot("about") !== letterBaselines.about;
     const messageDirty =
@@ -3230,10 +3367,7 @@
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
-    softClosePhotosOverlay();
-    softCloseNewsOverlay();
-    softCloseScheduleOverlay();
-    softCloseEssayOverlay();
+    if (!softCloseOthersFor("admin-letter")) return;
     letterManageOpen = true;
     activeBusySteps = LETTER_BUSY_STEPS;
     updateChrome(session);
@@ -3256,10 +3390,16 @@
       }
       setStatus(error.message || "Không mở được quản lý giới thiệu.", true);
     }
+    pushAdminWindow("admin-letter", "[data-letter-admin-overlay]", "[data-letter-admin-close]", {
+      isDirty: letterIsDirty,
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      onClose: () => closeLetterManageToMain(),
+    });
   }
 
   function closeLetterManageToMain() {
     if (busy) return;
+    stackRemove("admin-letter");
     reloadAdminToSection("gioi-thieu");
   }
 
@@ -3267,9 +3407,9 @@
     const closeBtn = document.querySelector("[data-letter-admin-close]");
     const saveBtn = document.querySelector("[data-letter-admin-save]");
     const cancelBtn = document.querySelector("[data-letter-admin-cancel]");
-    if (closeBtn) bindActivate(closeBtn, () => closeLetterManageToMain());
+    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-letter"));
     if (saveBtn) bindActivate(saveBtn, () => saveLetterEditor());
-    if (cancelBtn) bindActivate(cancelBtn, () => closeLetterManageToMain());
+    if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-letter"));
   }
 
   function ensureShell() {
