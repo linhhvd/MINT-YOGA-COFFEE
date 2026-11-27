@@ -242,6 +242,33 @@
     return `${apiBase().replace(/\/api$/, "")}/api/media/essay/${encodeURIComponent(id)}/${encodeURIComponent(name)}`;
   }
 
+  /** YYYYMMDD từ d/m/y; 0 nếu sai. */
+  function essayDateValue(text) {
+    const m = String(text || "")
+      .trim()
+      .match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!m) return 0;
+    const day = Number(m[1]);
+    const month = Number(m[2]);
+    const year = Number(m[3]);
+    const dt = new Date(year, month - 1, day);
+    if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+      return 0;
+    }
+    return year * 10000 + month * 100 + day;
+  }
+
+  /** List admin: mới→cũ theo ngày đăng; cùng ngày → id lớn trước. */
+  function sortCatalogByPostedNewestFirst() {
+    catalog.sort((a, b) => {
+      const diff = essayDateValue(b && b.date) - essayDateValue(a && a.date);
+      if (diff) return diff;
+      return String((b && b.id) || "").localeCompare(String((a && a.id) || ""), "en", {
+        numeric: true,
+      });
+    });
+  }
+
   async function loadCatalog() {
     if (!window.MintDataApi) throw new Error("Thiếu MintDataApi.");
     const raw = await window.MintDataApi.essaysIndex();
@@ -260,6 +287,7 @@
         parts: Array.isArray(meta.parts) ? [...meta.parts] : [],
       });
     }
+    sortCatalogByPostedNewestFirst();
   }
 
   function ensureEssayImageInput(overlay) {
