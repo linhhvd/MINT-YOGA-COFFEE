@@ -2295,17 +2295,23 @@
   const TITLE_MAX_CHARS = 90;
 
   /**
-   * Dòng «Dư N ký tự» dưới ô tiêu đề — cập nhật khi gõ.
-   * Không maxlength trên ô; N=0 (đủ/vượt hạn) → chữ đỏ. Lưu mới chặn nếu vượt.
+   * Dòng «Dư N ký tự» — N = số ký tự **lố** so với mốc 90.
+   * Chưa lố → ẩn (n=0). Lố → hiện đỏ; Lưu bị chặn.
    */
   function bindTitleRemainHint(input, remainEl, max) {
     if (!input || !remainEl) return;
     const limit = Number(max) > 0 ? Number(max) : TITLE_MAX_CHARS;
     const sync = () => {
-      const len = String(input.value || "").length;
-      const left = Math.max(0, limit - len);
-      remainEl.textContent = `Dư ${left} ký tự`;
-      remainEl.classList.toggle("is-at-limit", left === 0);
+      const over = Math.max(0, String(input.value || "").length - limit);
+      if (over > 0) {
+        remainEl.hidden = false;
+        remainEl.textContent = `Dư ${over} ký tự`;
+        remainEl.classList.add("is-over");
+      } else {
+        remainEl.hidden = true;
+        remainEl.textContent = "";
+        remainEl.classList.remove("is-over");
+      }
     };
     input.addEventListener("input", sync);
     input.addEventListener("change", sync);
