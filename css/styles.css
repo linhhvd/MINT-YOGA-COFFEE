@@ -3427,6 +3427,10 @@ body.is-page-scroll-locked {
   color: var(--muted);
 }
 
+.news-admin-form__title-remain.is-at-limit {
+  color: var(--rose);
+}
+
 .news-admin-form__field input,
 .news-admin-form__field select,
 .news-admin-form__field textarea {
