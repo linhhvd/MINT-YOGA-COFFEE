@@ -27,6 +27,18 @@ cd workers\github-oauth-exchange
 npx.cmd wrangler deploy
 ```
 
+## Workers Builds trên PR (check đỏ)
+
+Check **Workers Builds: mint-yoga-coffee** trên nhánh ≠ `main` thường **fail ngay (0s, không Preview URL)** — **không** phải lỗi code PR. Preview Builds chưa cấu hình (hoặc Worker Previews chưa switch); production trên `main` vẫn xanh sau merge.
+
+**Cách tắt check đỏ trên PR** (Dashboard, một lần):
+
+1. Workers & Pages → `mint-yoga-coffee` → **Settings** → **Builds**
+2. Tab **Previews** / Branch control → tắt **Builds for Preview branches** / **Enable Preview Builds**
+3. Giữ production branch = `main` (không tắt builds production)
+
+Sau đó push nhánh PR mới sẽ **không** còn check CF preview. Muốn giữ preview: bật Worker Previews + Preview command `npx wrangler preview` (xem [Build branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/)).
+
 ## Sau này
 
 Push `main` → CF tự deploy site.  
