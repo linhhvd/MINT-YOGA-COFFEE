@@ -19,7 +19,7 @@ Mở http://127.0.0.1:5500/
 
 ## Module map
 
-- `docs/site-template.md` — **template duy nhất**: Phần 0 kiến trúc GH/CF; A my-safe-viewport; B `bindActivate`; C admin ≈ guest (viền đỏ + mục quản lý liệt kê riêng từng site). Helper `js/pointer-activate.js`.
+- `docs/site-template.md` — **template duy nhất**: Phần 0 kiến trúc GH/CF; A my-safe-viewport; B `bindActivate`; C admin ≈ guest (viền đỏ + mục quản lý liệt kê riêng từng site). Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/window-stack.js`.
 - `index.html` — toàn bộ nội dung
 - `css/styles.css` — giao diện
 - `js/main.js` — menu, lịch đọc từ `data/lịch học/lịch học.csv`
@@ -50,7 +50,7 @@ Mở http://127.0.0.1:5500/
 - **Busy progress:** bước 1–3 xong → tick xanh `✓` (hết `...`); «Hoàn thành» đếm `(3s)`. F5: nhớ section trong sessionStorage, **gỡ hash** trước reload (tránh native-scroll `#activity-rail`); sau load JS cuộn đúng đích + ResizeObserver khi rail nở.
 - **Busy xong → tự đóng:** mọi popup admin sau bước «Hoàn thành» giữ 3s rồi F5 đầy đủ (không soft/nửa refresh) + cuộn đúng section: ảnh `#activity-rail`, thông báo `#thong-bao`, lịch `#lich-hoc`, giới thiệu `#gioi-thieu`.
 - **Menu mục giới thiệu:** theo `_active.txt` — nhãn **Về chúng tôi** hoặc **Thông điệp**; hẹp 1 dòng, TB+rộng 2 dòng. Không đọc được `_active` → mặc định Về chúng tôi. Thiếu file txt theo active → `<nội dung not found>`.
-- **Cửa sổ (popup):** chuẩn `docs/site-template.md` Phần D — scrim `rgba(16,28,26,0.5)`; nền `--paper` `#fffcf7`; pad **`1ch`**; hẹp+TB full my-safe; rộng **90%**. Escape + focus X + cascade qua `js/window-stack.js`. Dirty (tin form / lịch / giới thiệu / bài edit) → `confirm` native trước đóng. Mở form Sửa/Thêm (tin, bài) → focus X (không nhảy ô tiêu đề). **Ngoại lệ:** popup thông báo/sự kiện lúc vào trang giữ cỡ+màu; Escape/X đóng từng lớp đỉnh + focus X lớp dưới.
+- **Cửa sổ (popup):** chuẩn `docs/site-template.md` Phần D — scrim `rgba(16,28,26,0.5)` (popup tin lúc vào trang có thể scrim 0.25); nền `--paper` `#fffcf7`; pad **`1ch`**; hẹp+TB full my-safe; rộng **90%**. **Lock scroll trang:** `js/page-scroll-lock.js` — mọi popup/scrim, không ngoại lệ. Escape + focus X + cascade qua `js/window-stack.js`. Dirty → `confirm`. Form Sửa/Thêm → focus X. **Ngoại lệ giao diện:** popup tin lúc vào trang giữ cỡ+màu panel.
 - **Busy progress admin:** cùng 4 bước mọi mục (ảnh upload/gỡ, thông báo, lịch, giới thiệu) — (0) Chuẩn bị → (1) Chuyển yêu cầu lên host (commit) → (2) Chờ cập nhật trang (poll Pages) → (3) Hoàn thành đếm `(3s)` rồi F5 + cuộn section. Dots `.`→`..`→`...` trên bước đang chạy (trừ Hoàn thành). Poll: ảnh = file media xuất hiện/biến mất; tin = `thông báo.json` đổi; lịch = CSV đổi; giới thiệu = chỉ `_active.txt` khớp stamp (không poll 2 txt — tránh F5 sớm khi chỉ đổi tick).
 - **Popup Quản lý lịch — lưới ngày:** min bề rộng thẻ ngày ≈ hẹp − 5ch (`calc(390px - 7ch - 0.15rem)`); số cột = bao nhiêu min vừa, **tối đa 3** (không 4/5/6); phần thừa chia đều (`1fr`) để fit đủ ngang popup; đổi rộng popup → tính lại. Form không trần `max-width`.
 - **Ca «Tối» → «Chiều»** (đồng bộ với Lớp chiều): đã đổi trong `data/lịch học/lịch học.csv` (giữ CRLF) và bảng lịch trong `data/prompt min bot.txt`. Tương thích data cũ: hàng ca tên `Tối` tự hiển thị `Chiều` — `normalizeScheduleClassLabel` (`js/admin.js`, lần Lưu sau ghi `Chiều`) và `scheduleClassLabel` (`js/main.js`, trang public). Mặc định `emptyScheduleData` cũng dùng `Chiều`. _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7; code commit `f1d2d2d` 11:03)_

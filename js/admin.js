@@ -1685,18 +1685,15 @@
 
   function lockAdminPageScroll() {
     if (adminScrollLocked) return;
-    adminReturnScroll = window.scrollY || 0;
-    document.body.style.top = `-${adminReturnScroll}px`;
-    document.body.classList.add("is-admin-overlay-open");
+    const lock = window.MintPageScrollLock;
+    adminReturnScroll = lock ? lock.lock() : window.scrollY || 0;
     adminScrollLocked = true;
   }
 
   function unlockAdminPageScroll() {
     if (!adminScrollLocked) return;
-    document.body.classList.remove("is-admin-overlay-open");
-    document.body.style.top = "";
+    if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
     adminScrollLocked = false;
-    window.scrollTo(0, adminReturnScroll);
   }
 
   async function openManage() {
@@ -3545,6 +3542,9 @@
       `;
       document.documentElement.append(busyEl);
     }
+    document.querySelectorAll(".activity-admin-overlay").forEach((el) => {
+      if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(el);
+    });
   }
 
   async function initBar() {

@@ -1278,10 +1278,6 @@ h3 {
   opacity: 0.42;
 }
 
-body.is-essay-open {
-  overflow: hidden;
-}
-
 .essay-overlay {
   --essay-overlay-pad: max(0.6rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   position: fixed;
@@ -1296,6 +1292,7 @@ body.is-essay-open {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: none;
   box-sizing: border-box;
   /* Padding đều 4 cạnh quanh panel giấy. */
   padding: max(0.6rem, env(safe-area-inset-top, 0px))
@@ -1384,6 +1381,8 @@ body.is-essay-open {
   overflow: auto;
   overflow-wrap: anywhere;
   word-break: break-word;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .essay-overlay__text {
@@ -1509,10 +1508,6 @@ body.is-essay-open {
 }
 
 /* Overlay sự kiện (thông báo có ngày hết hạn, còn hạn). */
-body.is-event-open {
-  overflow: hidden;
-}
-
 .event-overlay {
   position: fixed;
   top: var(--event-overlay-top, 3.226rem);
@@ -1525,6 +1520,7 @@ body.is-event-open {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: none;
   box-sizing: border-box;
   padding: max(0.6rem, env(safe-area-inset-top, 0px))
     max(0.6rem, env(safe-area-inset-right, 0px))
@@ -1583,6 +1579,8 @@ body.is-event-open {
   max-height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   padding: calc(1.4rem + var(--event-peek)) 1.25rem 1.5rem;
@@ -2188,10 +2186,6 @@ body.is-event-open {
 
   .site-nav.is-open {
     display: block;
-  }
-
-  html.is-nav-open {
-    overflow: hidden;
   }
 
   /* Hẹp + TB: menu mở = 2 cột (trái Về chúng tôi / Lịch / Thông báo; phải còn lại). */
@@ -2870,27 +2864,23 @@ body.is-event-open {
   font-style: normal;
 }
 
-/* Overlay mở: khóa scroll. */
-html.is-activity-open,
+/* Popup / scrim / overlay: khóa scroll trang (MintPageScrollLock) — không ngoại lệ. */
+html.is-page-scroll-locked,
 html.is-admin-overlay-open,
-html.is-admin-busy {
+html.is-admin-busy,
+html.is-nav-open {
   overflow: hidden !important;
   overflow-x: hidden !important;
   overflow-y: hidden !important;
+  max-width: 100%;
+}
+
+html.is-page-scroll-locked,
+html.is-admin-overlay-open {
   background: var(--bg-deep);
-  max-width: 100%;
 }
 
-html.is-activity-open body,
-html.is-admin-overlay-open body,
-html.is-admin-busy body {
-  overflow: hidden !important;
-  overflow-x: hidden !important;
-  max-width: 100%;
-}
-
-/* Giống overlay ảnh: iOS cần fixed + top âm (JS) — overflow:hidden một mình vẫn xuyên. */
-body.is-admin-overlay-open {
+body.is-page-scroll-locked {
   overflow: hidden !important;
   overflow-x: hidden !important;
   position: fixed;
@@ -4535,18 +4525,6 @@ body.is-admin-overlay-open {
   }
 }
 
-
-/* iOS: fixed + top âm (JS) — overflow:hidden một mình vẫn xuyên cuộn trang. */
-body.is-activity-open {
-  overflow: hidden !important;
-  overflow-x: hidden !important;
-  position: fixed;
-  left: 0;
-  right: 0;
-  width: 100%;
-  max-width: 100%;
-  background: var(--bg-deep);
-}
 
 /* TEMP DEBUG hit X — xóa sau khi chốt. Lime = getBoundingClientRect nút; hồng = chỗ chạm. */
 .activity-close-hit-debug {
