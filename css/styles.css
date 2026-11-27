@@ -1535,8 +1535,7 @@ h3 {
 .event-overlay__scrim {
   position: absolute;
   inset: 0;
-  /* Mờ hơn lớp phủ ảnh; gần bài viết. */
-  background: rgba(16, 28, 26, 0.25);
+  background: var(--window-scrim, rgba(16, 28, 26, 0.5));
 }
 
 /* Cascade: full khung viewport như panel bài viết/ảnh.
@@ -2723,6 +2722,14 @@ h3 {
   color: #fff;
 }
 
+/* Phần D footer: Hủy / thao tác phụ = cam (--clay). */
+.activity-admin__btn--clay,
+.activity-admin-overlay__foot .activity-admin__btn--clay {
+  background: var(--clay);
+  border-color: var(--clay);
+  color: #fff;
+}
+
 .activity-admin__btn--manage {
   background: var(--rose);
   border-color: var(--rose);
@@ -2867,7 +2874,6 @@ h3 {
 /* Popup / scrim / overlay: khóa scroll trang (MintPageScrollLock) — không ngoại lệ. */
 html.is-page-scroll-locked,
 html.is-admin-overlay-open,
-html.is-admin-busy,
 html.is-nav-open {
   overflow: hidden !important;
   overflow-x: hidden !important;

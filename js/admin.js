@@ -1667,6 +1667,16 @@
     return true;
   }
 
+  function focusAdminClose(closeSel) {
+    const api = windowStack();
+    if (api) {
+      api.focusTop();
+      return;
+    }
+    const btn = document.querySelector(closeSel);
+    if (btn) btn.focus();
+  }
+
   function pushAdminWindow(id, overlaySel, closeSel, opts) {
     const api = windowStack();
     if (!api) return;
@@ -2350,6 +2360,7 @@
       empty.textContent = "Chưa có thông báo.";
       body.append(empty);
       newsFootMode();
+      focusAdminClose("[data-news-admin-close]");
       return;
     }
     const list = document.createElement("div");
@@ -2399,6 +2410,7 @@
     });
     body.append(list);
     newsFootMode();
+    focusAdminClose("[data-news-admin-close]");
   }
 
   function openNewsEditor(index) {
@@ -2487,13 +2499,7 @@
     body.append(form);
     newsFootMode();
     newsEditorBaseline = newsEditorSnapshot();
-    /* Phần D: mở / chuyển form → focus X (không nhảy ô tiêu đề). */
-    const stack = windowStack();
-    if (stack) stack.focusTop();
-    else {
-      const closeBtn = document.querySelector("[data-news-admin-close]");
-      if (closeBtn) closeBtn.focus();
-    }
+    focusAdminClose("[data-news-admin-close]");
   }
 
   function newsEditorSnapshot() {
@@ -2643,12 +2649,6 @@
     newsEditorBaseline = "";
     setStatus("");
     renderNewsList();
-    const stack = windowStack();
-    if (stack) stack.focusTop();
-    else {
-      const closeBtn = document.querySelector("[data-news-admin-close]");
-      if (closeBtn) closeBtn.focus();
-    }
   }
 
   async function addNewsItem() {
@@ -2999,6 +2999,7 @@
     body.append(form);
     scheduleBaseline = scheduleFormSnapshot();
     updateScheduleSaveState();
+    focusAdminClose("[data-schedule-admin-close]");
   }
 
   async function persistScheduleData(token, message) {
@@ -3280,6 +3281,7 @@
     form.addEventListener("input", () => updateLetterSaveState());
     body.append(form);
     updateLetterSaveState();
+    focusAdminClose("[data-letter-admin-close]");
   }
 
   function letterTextOut(kind) {
@@ -3472,7 +3474,7 @@
           <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-news-admin-delete disabled>Xóa chọn (0)</button>
         </div>
         <div class="activity-admin-overlay__foot" data-news-admin-foot-form hidden>
-          <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-news-admin-cancel>Hủy</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--clay" data-news-admin-cancel>Hủy</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-save>Lưu</button>
         </div>
       `;
@@ -3496,7 +3498,7 @@
         </div>
         <div class="activity-admin-overlay__body" data-schedule-admin-body></div>
         <div class="activity-admin-overlay__foot" data-schedule-admin-foot>
-          <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-schedule-admin-cancel>Hủy</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--clay" data-schedule-admin-cancel>Hủy</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary is-empty" data-schedule-admin-save disabled>Lưu</button>
         </div>
       `;
@@ -3520,7 +3522,7 @@
         </div>
         <div class="activity-admin-overlay__body" data-letter-admin-body></div>
         <div class="activity-admin-overlay__foot" data-letter-admin-foot>
-          <button type="button" class="activity-admin__btn activity-admin__btn--ghost" data-letter-admin-cancel>Hủy</button>
+          <button type="button" class="activity-admin__btn activity-admin__btn--clay" data-letter-admin-cancel>Hủy</button>
           <button type="button" class="activity-admin__btn activity-admin__btn--primary is-empty" data-letter-admin-save disabled>Lưu</button>
         </div>
       `;
