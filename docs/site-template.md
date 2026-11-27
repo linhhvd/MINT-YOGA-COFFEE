@@ -1,6 +1,6 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup.
 
 **Đầu mỗi site mới:** bàn với chủ site và chốt **Phần 0** (và danh sách lệch admin ở Phần C nếu có quản lý) trước khi scaffold.
 
@@ -302,6 +302,52 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 ---
 
+# Phần D — Cửa sổ (window / popup)
+
+**Thuật ngữ:** *popup* = *cửa sổ* = *window*. Trong docs ưu tiên **cửa sổ**; nói “popup” / “window” cùng nghĩa.
+
+**Hai lớp:**
+1. **Scrim** — phủ full viewport, lock trang dưới (không scroll xuyên).  
+2. **Cửa sổ** — panel nội dung nằm trên scrim (trong **my-safe-viewport**, Phần A).
+
+## D1. Mặc định (trừ khi site ghi ngoại lệ)
+
+| Mục | Chuẩn |
+|-----|--------|
+| **Lock** | Mở cửa sổ → khóa scroll trang dưới; `overscroll-behavior: contain` trong body cửa sổ. |
+| **Scrim** | `rgba(16, 28, 26, 0.5)` — xám-xanh 50%, phủ toàn trang dưới. |
+| **Nền cửa sổ** | `--paper: #fffcf7` (kem). |
+| **Cỡ hẹp + TB** (≤1023px) | Full **my-safe-viewport**. |
+| **Cỡ rộng** (≥1024px) | **90%** bề rộng viewport, **100%** chiều cao my-safe (căn giữa ngang). |
+| **Padding nội dung** | **`1ch` cả 4 cạnh** (lề trong tới viền cửa sổ). |
+| **X close** | Nút tròn góc **trên trái**; mở cửa sổ → **focus** X (Enter đóng nếu còn focus). |
+| **Escape** | Luôn đóng cửa sổ đỉnh. Nếu nội dung **dirty** (text đổi / block thêm·xóa·đổi thứ tự…) → `confirm` native trước khi đóng (X hoặc Escape). |
+| **Cascade** | Nhiều cửa sổ chồng: như stack tin — cái trên nhận focus; đóng → focus chuyển xuống lớp dưới. |
+| **Footer** | Nút chữ nhật + chữ; canh giữa; màu **Xanh** `--teal` / **Cam** `--clay` / **Đỏ** `--rose` / **xám** khi disable. Gap nút `clamp(2ch, 0.5rem, 7ch)`; hẹp quá → `flex-wrap` 2 hàng. **Không** cần nút “Đóng” chữ nếu đã có X tròn. |
+| **Header** (ngoài X) | Cao = đường kính nút X; hình tròn / chữ nhật / icon / chữ — theo mô tả từng cửa sổ. |
+
+**Dirty:** bất kỳ thay đổi form/nội dung chưa Lưu so với lúc mở (hoặc baseline sau Lưu).
+
+## D2. Ngoại lệ phải liệt kê (từng site)
+
+Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site đó.
+
+**Mint Yoga & Coffee — đã chốt ngoại lệ:**
+- **Popup thông báo / sự kiện** lúc vào trang: **giữ cỡ + màu như hiện tại** (không áp 90% / không ép `--paper` nếu panel đã có màu sự kiện).
+- Viewer ảnh hoạt động / overlay bài viết guest: có thể full my-safe + chrome riêng (không bắt buộc footer 3 màu) — vẫn lock + Escape + X trái khi đã có.
+
+## D3. Checklist cửa sổ
+
+1. Scrim `rgba(16,28,26,0.5)` + lock scroll trang  
+2. Cửa sổ trong my-safe; hẹp/TB full; rộng 90% × cao 100%  
+3. Nền `#fffcf7` (`--paper`) trừ ngoại lệ  
+4. Padding nội dung `1ch`  
+5. X trái + focus lúc mở; Escape (+ confirm nếu dirty)  
+6. Cascade focus đúng lớp đỉnh  
+7. Footer (nếu có): 3 màu + xám disable; không nút Đóng trùng X  
+
+---
+
 # Việc không làm (đã loại)
 
 | Việc | Lý do |
@@ -321,6 +367,8 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 **Admin:** guest ≈ admin; chỉ thêm viền đỏ + các mục quản lý liệt kê riêng từng site.
 
-**Overlay:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
+**Overlay / my-safe:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
+
+**Cửa sổ:** scrim `rgba(16,28,26,0.5)` + lock; hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X trái + Escape (+ confirm dirty); cascade focus. Chi tiết Phần D.
 
 **Nút:** `bindActivate` (`pointerup` + `click` bàn phím). Checkbox/`change` giữ native.
