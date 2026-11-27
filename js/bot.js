@@ -406,9 +406,21 @@ async function bootBot() {
     pending.setAttribute("aria-label", "Đang trả lời");
     for (let i = 0; i < 3; i += 1) pending.append(document.createElement("span"));
     botLog.append(pending);
-    /* Sau enter: cuộn cuối để lộ dòng … đang suy nghĩ. */
+    /* Trong ô chat: lộ dòng … ngay. Trang: chờ 2s rồi cuộn cuối (#lien-lac). */
     scrollBotLogToEnd();
     requestAnimationFrame(() => scrollBotLogToEnd());
+    window.setTimeout(() => {
+      if (typeof window.scrollPageToSection === "function") {
+        window.scrollPageToSection("lien-lac", "smooth");
+      } else {
+        const scroller = document.scrollingElement || document.documentElement;
+        scroller.scrollTop = Math.max(
+          document.documentElement.scrollHeight,
+          document.body.scrollHeight
+        );
+      }
+      scrollBotLogToEnd();
+    }, 2000);
     const answer = await askBot(question);
     pending.remove();
     addMessage(answer, "bot");
