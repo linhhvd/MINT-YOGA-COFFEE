@@ -2250,13 +2250,24 @@ h3 {
     position: fixed;
     left: 0;
     right: 0;
-    /* Luôn sát dưới header cố định (đỉnh viewport) — không trôi theo scroll. */
+    /* Sát dưới header (đã gồm safe-top khi đứng). */
     top: calc(var(--header) + var(--safe-top));
     z-index: 15;
     background: rgba(243, 239, 230, 0.98);
     border-bottom: 1px solid var(--line);
     padding: 0.55rem 1.2rem 1rem;
     box-sizing: border-box;
+  }
+
+  /* my-safe: pad env(safe) chỉ cạnh ngắn — chữ/nút né notch. */
+  .site-nav.site-nav--portrait {
+    padding-left: 1.2rem;
+    padding-right: 1.2rem;
+  }
+
+  .site-nav.site-nav--landscape {
+    padding-left: calc(1.2rem + var(--safe-left));
+    padding-right: calc(1.2rem + var(--safe-right));
   }
 
   .site-nav.is-open {

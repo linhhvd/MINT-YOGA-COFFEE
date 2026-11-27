@@ -59,6 +59,7 @@ if (toggle && nav) {
   const scrim = document.querySelector("[data-nav-scrim]");
 
   const setMenu = (open) => {
+    placeSiteNavSafe();
     nav.classList.toggle("is-open", open);
     document.documentElement.classList.toggle("is-nav-open", open);
     if (scrim) scrim.hidden = !open;
@@ -513,11 +514,20 @@ function placeEssayOverlay() {
   el.classList.toggle("essay-overlay--landscape", !isPortraitWindow());
 }
 
+/** Menu hẹp/TB: class portrait/landscape → pad safe cạnh ngắn (né notch). */
+function placeSiteNavSafe() {
+  if (!nav) return;
+  const portrait = typeof isPortraitWindow === "function" ? isPortraitWindow() : true;
+  nav.classList.toggle("site-nav--portrait", portrait);
+  nav.classList.toggle("site-nav--landscape", !portrait);
+}
+
 /** Tính lại header, slogan, overlay và báo UI khác (bot…) sau resize/xoay. */
 function refreshViewportUi() {
   document.documentElement.style.setProperty("--app-height", `${Math.round(viewportHeight())}px`);
   onScroll();
   fitFooterAddress();
+  placeSiteNavSafe();
   placeEssayOverlay();
   if (
     essayOverlayState &&
