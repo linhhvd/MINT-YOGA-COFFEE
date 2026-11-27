@@ -314,7 +314,7 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 | Mục | Chuẩn |
 |-----|--------|
-| **Lock** | Mở cửa sổ → khóa scroll trang dưới; `overscroll-behavior: contain` trong body cửa sổ. |
+| **Lock** | Mọi popup/scrim/overlay (admin, guest, menu, tin lúc vào trang…): **không ngoại lệ** — khóa scroll trang (`js/page-scroll-lock.js`: html/body `overflow` + body `fixed` + `top` âm); `touchmove` trên shell (`passive: false`); vùng cuộn trong cửa sổ: `overscroll-behavior: contain`. |
 | **Scrim** | `rgba(16, 28, 26, 0.5)` — xám-xanh 50%, phủ toàn trang dưới. |
 | **Nền cửa sổ** | `--paper: #fffcf7` (kem). |
 | **Cỡ hẹp + TB** (≤1023px) | Full **my-safe-viewport**. |
@@ -334,7 +334,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 
 **Mint Yoga & Coffee — đã chốt ngoại lệ:**
 - **Popup thông báo / sự kiện** lúc vào trang: **giữ cỡ + màu như hiện tại** (không áp 90% / không ép `--paper` nếu panel đã có màu sự kiện).
-- Viewer ảnh hoạt động / overlay bài viết guest: có thể full my-safe + chrome riêng (không bắt buộc footer 3 màu) — vẫn lock + Escape + X trái khi đã có.
+- Viewer ảnh hoạt động / overlay bài viết guest: có thể full my-safe + chrome riêng (không bắt buộc footer 3 màu). **Lock scroll** vẫn theo chuẩn chung (không ngoại lệ).
 
 ## D3. Checklist cửa sổ
 
@@ -346,7 +346,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 6. Cascade focus đúng lớp đỉnh  
 7. Footer (nếu có): 3 màu + xám disable; không nút Đóng trùng X  
 
-**JS stack:** `js/window-stack.js` (`MintWindowStack`) — `push` / `requestClose` / `remove`; Escape toàn cục (bỏ qua khi `is-admin-busy`).
+**JS stack:** `js/window-stack.js` (`MintWindowStack`) — `push` / `requestClose` / `remove`; Escape toàn cục (bỏ qua khi `is-admin-busy`). **Lock scroll:** `js/page-scroll-lock.js` (`MintPageScrollLock`) — `lock` / `unlock` / `bindTouchShield`.
 
 ---
 

@@ -320,6 +320,7 @@
       <input type="file" data-essay-admin-image-file accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
     `;
     document.documentElement.append(overlay);
+    if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(overlay);
     ensureEssayImageInput(overlay);
     bindActivate(overlay.querySelector("[data-essay-admin-close]"), requestEssayWindowClose);
     bindActivate(overlay.querySelector("[data-essay-admin-add]"), addEssayItem);

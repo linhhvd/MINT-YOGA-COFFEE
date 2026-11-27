@@ -44,11 +44,13 @@ document.querySelectorAll('[data-contact="messenger"]').forEach((el) => {
 function closeSiteNav() {
   if (!toggle || !nav) return;
   const scrim = document.querySelector("[data-nav-scrim]");
+  const wasOpen = nav.classList.contains("is-open");
   nav.classList.remove("is-open");
   document.documentElement.classList.remove("is-nav-open");
   if (scrim) scrim.hidden = true;
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-label", "Mở menu");
+  if (wasOpen && window.MintPageScrollLock) window.MintPageScrollLock.unlock();
 }
 
 window.closeSiteNav = closeSiteNav;
@@ -62,6 +64,11 @@ if (toggle && nav) {
     if (scrim) scrim.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
+    const lock = window.MintPageScrollLock;
+    if (lock) {
+      if (open) lock.lock();
+      else lock.unlock();
+    }
   };
 
   bindActivate(toggle, () => {
@@ -1312,6 +1319,7 @@ function ensureEventOverlay() {
     <div class="event-overlay__stack" data-count="0"></div>
   `;
   document.body.append(overlay);
+  if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(overlay);
   bindActivate(
     overlay,
     () => {
@@ -1480,7 +1488,7 @@ function closeEventOverlay() {
   state.overlay.style.height = "";
   state.overlay.style.maxHeight = "";
   state.overlay.style.top = "";
-  document.body.classList.remove("is-event-open");
+  if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
   if (state.stack) {
     state.stack.replaceChildren();
     state.stack.dataset.count = "0";
@@ -1488,7 +1496,6 @@ function closeEventOverlay() {
     state.stack.style.minHeight = "";
     state.stack.style.maxHeight = "";
   }
-  window.scrollTo(0, state.returnScroll || 0);
 }
 
 const EVENT_OVERLAY_MAX = 3;
@@ -1538,7 +1545,7 @@ function openEventOverlays(items) {
   });
   reindexEventCascade();
   state.overlay.hidden = false;
-  document.body.classList.add("is-event-open");
+  if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
   refreshViewportUi();
   window.requestAnimationFrame(() => {
     reindexEventCascade();
@@ -1931,6 +1938,7 @@ function ensureEssayOverlay() {
     </div>
   `;
   document.body.append(overlay);
+  if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(overlay);
 
   bindActivate(
     overlay,
@@ -2043,7 +2051,7 @@ function openEssayOverlay(item, section) {
   state.date.hidden = !posted;
   fillEssayOverlayContent(item);
   state.overlay.hidden = false;
-  document.body.classList.add("is-essay-open");
+  if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
   refreshViewportUi();
   if (window.MintWindowStack) {
     window.MintWindowStack.push({
@@ -2069,12 +2077,11 @@ function closeEssayOverlay() {
     "essay-overlay--sequential"
   );
   state.overlay.style.height = "";
-  document.body.classList.remove("is-essay-open");
   state.body.replaceChildren();
   state.photos.replaceChildren();
   state.photos.hidden = true;
   state.currentItem = null;
-  window.scrollTo(0, state.returnScroll);
+  if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
 }
 
 // Tap header (logo, slogan, menu, nav) cũng đóng overlay.
@@ -3199,31 +3206,16 @@ function stepActivitySlide(dir) {
   showActivitySlide(state.index + dir);
 }
 
-/** iOS: overflow:hidden trên body vẫn xuyên — fixed + nhớ scrollY.
- * Overlay gắn dưới html (không trong body) để inset:0 bám viewport, không lệch theo body top âm. */
+/** Khóa scroll trang — MintPageScrollLock (Phần D). */
 function lockActivityBodyScroll() {
   const state = activityState;
-  const y = window.scrollY || 0;
+  const lock = window.MintPageScrollLock;
+  const y = lock ? lock.lock() : window.scrollY || 0;
   if (state) state.returnScroll = y;
-  document.body.style.top = `-${y}px`;
-  document.documentElement.classList.add("is-activity-open");
-  document.body.classList.add("is-activity-open");
 }
 
 function unlockActivityBodyScroll() {
-  const y = (activityState && activityState.returnScroll) || 0;
-  document.documentElement.classList.remove("is-activity-open");
-  document.body.classList.remove("is-activity-open");
-  document.body.style.top = "";
-  window.scrollTo(0, y);
-}
-
-/** Chặn scroll trang khi touch trên overlay (iOS passive). */
-function onActivityOverlayTouchMove(event) {
-  if (event.target.closest("video") && event.target.controls) return;
-  // Không preventDefault trên nút: jitter + preventDefault → Chromium nuốt click (ngang hay hụt).
-  if (event.target.closest("[data-activity-close], .activity-overlay__nav")) return;
-  event.preventDefault();
+  if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
 }
 
 /**
@@ -3334,6 +3326,7 @@ function ensureActivityOverlay() {
     <p class="activity-overlay__counter" aria-live="polite"></p>
   `;
   document.documentElement.append(backdrop, overlay);
+  if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(overlay);
 
   const onKey = (event) => {
     if (event.key === "Escape") return; /* MintWindowStack */
@@ -3416,11 +3409,7 @@ function openActivityOverlay(year, position = "start") {
   state.overlay.hidden = false;
   if (!wasOpen) {
     lockActivityBodyScroll();
-    state.overlay.addEventListener("touchmove", onActivityOverlayTouchMove, { passive: false });
     document.addEventListener("keydown", state.onKey);
-  } else {
-    document.documentElement.classList.add("is-activity-open");
-    document.body.classList.add("is-activity-open");
   }
   placeActivityOverlay();
   layoutActivityTrack(false);
@@ -3448,7 +3437,6 @@ function closeActivityOverlay() {
   state.slides = [];
   state.overlay.hidden = true;
   if (state.backdrop) state.backdrop.hidden = true;
-  state.overlay.removeEventListener("touchmove", onActivityOverlayTouchMove);
   document.removeEventListener("keydown", state.onKey);
   unlockActivityBodyScroll();
 }
