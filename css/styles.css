@@ -3424,11 +3424,11 @@ body.is-page-scroll-locked {
   font-size: 0.78rem;
   font-weight: 400;
   line-height: 1.35;
-  color: var(--muted);
+  color: var(--rose);
 }
 
-.news-admin-form__title-remain.is-at-limit {
-  color: var(--rose);
+.news-admin-form__title-remain[hidden] {
+  display: none !important;
 }
 
 .news-admin-form__field input,
