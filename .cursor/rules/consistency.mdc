@@ -22,6 +22,10 @@ Nếu phát hiện (hoặc nghi) đã có định nghĩa / pattern tương tự:
 
 Mở popup/overlay **phần nào** thì thoát về **section đó** (không nhảy chỗ khác). Admin F5: ảnh `#activity-rail`, thông báo `#thong-bao`, lịch `#lich-hoc`. Guest: giữ `returnScroll` lúc mở. Cuộn dùng `scrollPageToSection` khi có.
 
+## Resize / xoay → giữ section
+
+Đổi **bề ngang** hoặc xoay → neo lại section đang xem (`scrollPageToSection(..., "auto")`). Chỉ đổi cao (URL/bàn phím) hoặc scroll đang lock → không. Chi tiết `docs/site-template.md` Phần F.
+
 ## Admin / guest
 
 Xem **`.cursor/rules/admin-guest-parity.mdc`**: mặc định UI/action giống nhau; admin chỉ thêm theo danh sách trong `PROJECT.md`. Chỉnh không nói “chỉ admin” → áp dụng chung.

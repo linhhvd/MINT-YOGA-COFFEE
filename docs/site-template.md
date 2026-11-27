@@ -1,6 +1,6 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section.
 
 **Đầu mỗi site mới:** bàn với chủ site và chốt **Phần 0** (và danh sách lệch admin ở Phần C nếu có quản lý) trước khi scaffold.
 
@@ -11,6 +11,7 @@ Code tham chiếu trong repo này:
 | Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.activity-overlay`) |
 | Đổi class đứng/ngang | `js/main.js` (`placeActivityOverlay` / `placeSiteNavSafe`) |
 | Menu hẹp/TB + my-safe | `css/styles.css` (`.site-nav`), `js/main.js` (`placeSiteNavSafe`) |
+| Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
 | `bindActivate` | `js/pointer-activate.js` |
 | Meta viewport | `index.html` (`viewport-fit=cover`) |
 | Worker mẫu (OAuth + bot) | `workers/github-oauth-exchange/` |
@@ -398,6 +399,40 @@ Nền panel có thể kéo sát mép; **chữ và vùng chạm** không vào not
 
 ---
 
+# Phần F — Cuộn tới section (trang)
+
+Cuộn mục trang dùng helper chung (`scrollPageToSection` trong Mint: `js/main.js`).
+
+## F1. Vị trí chuẩn
+
+| Mục | Chuẩn |
+|-----|--------|
+| **Section thường** | Đỉnh band sát **mép dưới header** (`scroll-padding-top` = cao header; `scrollIntoView` `block: "start"`). |
+| **Đầu trang** | `home` / logo → `scrollY = 0`. |
+| **Liên lạc** (cuối) | Cuộn **cuối trang** (không chỉ đỉnh band). |
+| **Đóng cửa sổ / overlay** | Quay về **section đã mở từ đó** (không nhảy chỗ khác). Chi tiết site: `PROJECT.md` / `.cursor/rules/consistency.mdc`. |
+
+## F2. Resize / xoay — giữ section đang xem
+
+Khi layout đổi theo bề ngang (3 case) hoặc xoay máy, cao section đổi → vị trí `scrollY` cũ **lệch** mục đang xem. Bắt buộc neo lại:
+
+| Mục | Chuẩn |
+|-----|--------|
+| **Nhớ** | Spy section dưới mép header khi cuộn / khi menu gọi `scrollPageToSection`. |
+| **Khi nào neo** | Đổi **bề ngang** (≥ vài px) hoặc `orientationchange`. |
+| **Cách neo** | Sau refresh layout: `scrollPageToSection(id, "auto")` (có thể 2 lần: ngay + sau khi orientation/URL bar ổn). |
+| **Không neo** | Chỉ đổi **cao** (thanh URL, bàn phím `visualViewport`). |
+| **Popup mở** | Scroll đang lock → **bỏ qua** (không cuộn trang dưới). |
+
+## F3. Checklist
+
+1. Menu / hash / đóng overlay → `scrollPageToSection` (đỉnh sát header; liên lạc = cuối)  
+2. Spy nhớ section đang xem khi cuộn  
+3. Đổi bề ngang / xoay → neo lại cùng section (`auto`)  
+4. Đổi cao alone / đang lock → không neo  
+
+---
+
 # Việc không làm (đã loại)
 
 | Việc | Lý do |
@@ -422,5 +457,7 @@ Nền panel có thể kéo sát mép; **chữ và vùng chạm** không vào not
 **Cửa sổ:** scrim `rgba(16,28,26,0.5)` + lock (không ngoại lệ); hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X phải + focus + cascade; Escape (+ confirm dirty). Chi tiết Phần D.
 
 **Menu:** hẹp/TB = panel dưới header + 2 cột + lock; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Pad safe **cạnh ngắn** (ngang: trái/phải). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
+
+**Cuộn section:** đỉnh sát header (`scrollPageToSection`); liên lạc = cuối trang. **Resize/xoay** (đổi bề ngang): neo lại section đang xem. Đổi cao alone / popup lock → không. Chi tiết Phần F.
 
 **Nút:** `bindActivate` (`pointerup` + `click` bàn phím). Checkbox/`change` giữ native.
