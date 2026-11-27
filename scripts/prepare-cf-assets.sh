@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chuẩn bị thư mục assets cho Workers static (bỏ media R2 + Worker API).
+# Chuẩn bị thư mục assets cho Workers static (không kèm data/ — KV/R2).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEST="$ROOT/.cf-dist"
@@ -16,22 +16,21 @@ if command -v rsync >/dev/null 2>&1; then
     --exclude 'scripts/' \
     --exclude 'bot/' \
     --exclude 'node_modules/' \
-    --exclude 'data/ảnh hoạt động/' \
+    --exclude 'data/' \
     --exclude '.assetsignore' \
     --exclude 'wrangler.toml' \
     --exclude 'wrangler.json' \
     --exclude 'wrangler.jsonc' \
     "$ROOT"/ "$DEST"/
 else
-  python3 - <<'PY'
+  ROOT="$ROOT" python3 - <<'PY'
 import os, shutil
 root = os.environ.get("ROOT") or os.getcwd()
 dest = os.path.join(root, ".cf-dist")
 skip_dirs = {
-    ".git", ".cf-dist", "workers", ".cursor", "docs", "scripts", "bot", "node_modules",
+    ".git", ".cf-dist", "workers", ".cursor", "docs", "scripts", "bot", "node_modules", "data",
 }
 skip_files = {".assetsignore", "wrangler.toml", "wrangler.json", "wrangler.jsonc"}
-activity = os.path.join("data", "ảnh hoạt động")
 for dirpath, dirnames, filenames in os.walk(root):
     rel = os.path.relpath(dirpath, root)
     if rel == ".":
@@ -39,9 +38,6 @@ for dirpath, dirnames, filenames in os.walk(root):
     else:
         parts = rel.split(os.sep)
         if parts[0] in skip_dirs:
-            dirnames[:] = []
-            continue
-        if rel == activity or rel.startswith(activity + os.sep):
             dirnames[:] = []
             continue
     for name in filenames:

@@ -17,7 +17,5 @@ window.MINT_ADMIN_CONFIG = {
   pagesBase: "https://mint-yoga-coffee.linh-hvd.workers.dev",
   /** Scope OAuth — chứng minh admin (Worker kiểm tra login). */
   scope: "public_repo",
-  /** false = ghi KV/R2; true = rollback commit GitHub. */
-  useGithubData: false,
   storageKey: "mint.admin.github",
 };

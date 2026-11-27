@@ -6,8 +6,8 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
-- **Backend mỏng:** Worker — OAuth + bot + `/api/*` **đọc/ghi** KV/R2. Admin Lưu mặc định ghi CF (`useGithubData: false`); token GitHub chỉ để chứng minh `ADMIN_GITHUB_LOGIN`. Client `js/data-api.js` ưu tiên API. Migrate: `scripts/migrate-data-to-cf.mjs`. Kế hoạch: `docs/cf-data-plan.md`. Media git **giữ**.
-- **Admin:** GitHub OAuth + Worker. Login → viền đỏ 2px. Quản lý ảnh / thông báo / lịch / giới thiệu — Lưu → API CF (không commit data). Cấu hình: `js/admin-config.js`.
+- **Backend mỏng:** Worker — OAuth + bot + `/api/*` **đọc/ghi** KV/R2. Không còn thư mục `data/` trên git; client/bot **chỉ CF**. Token GitHub chỉ chứng minh `ADMIN_GITHUB_LOGIN`. Migrate (từ bản local): `scripts/migrate-data-to-cf.mjs`. Kế hoạch: `docs/cf-data-plan.md`.
+- **Admin:** GitHub OAuth + Worker. Login → viền đỏ 2px. Quản lý ảnh / thông báo / lịch / giới thiệu / bài viết — Lưu → API CF. Cấu hình: `js/admin-config.js`.
 
 ## Chạy / xem
 
@@ -22,11 +22,10 @@ Mở http://127.0.0.1:5500/
 - `docs/site-template.md` — **template duy nhất**: Phần 0 kiến trúc GH/CF; A my-safe-viewport; B `bindActivate`; C admin ≈ guest (viền đỏ + mục quản lý liệt kê riêng từng site). Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/window-stack.js`.
 - `index.html` — toàn bộ nội dung
 - `css/styles.css` — giao diện
-- `js/main.js` — menu, lịch đọc từ `data/lịch học/lịch học.csv`
-- `js/bot.js` — Mint bot UI; gọi Worker `GET /bot`. Lịch client đọc `data/lịch học/lịch học.csv`.
-- `data/lịch học/lịch học.csv` — bảng lịch học trên trang và cho Mint bot (admin sửa qua overlay)
-- `data/prompt min bot.txt` — prompt và thông tin phòng tập (Worker đọc từ Pages khi trả lời)
-- `workers/github-oauth-exchange/` — Worker: `/exchange` + `/bot` (`gemini-3.1-flash-lite`, BÂY GIỜ VN, xoay 2 key secret; knowledge ưu tiên KV `bot/prompt` + `schedule/csv`). README deploy + `wrangler secret`.
+- `js/main.js` — menu, lịch/tin/bài/ảnh/thư qua `MintDataApi` (KV/R2)
+- `js/bot.js` — Mint bot UI; Worker `GET /bot`; lịch client qua API
+- `workers/github-oauth-exchange/` — Worker: `/exchange` + `/bot` + `/api/*` (`gemini-3.1-flash-lite`; knowledge **chỉ** KV `bot/prompt` + `schedule/csv`). README deploy + `wrangler secret`.
+- `docs/sample-markdown.txt` — cheatsheet Markdown (không runtime)
 - `bot/Code.gs` — DEPRECATED (tham chiếu); không deploy Apps Script.
 - `img/logo-white.png` — logo trắng trên header khi đầu trang. `img/logo-teal.png` — logo `#0D9488` khi header cuộn/thu gọn và ở footer. `img/logo-mint.png` giữ trong repo.
 - `img/mint-bot.png` — robot xanh lá mint, lá có cuống ở trên đầu, lắc sau mỗi lần chớp mắt, nền trong suốt, nút giữa mục liên lạc
@@ -39,7 +38,7 @@ Mở http://127.0.0.1:5500/
 - **Admin = guest (parity):** UI/action giống nhau trừ danh sách “admin có thêm”. Hiện: (1) viền trang đỏ 2px; (2) **Quản lý ảnh** (thêm nhiều ảnh một lần); (3) **Quản lý thông báo**; (4) **Quản lý lịch học**; (5) **Quản lý giới thiệu**; (6) **Quản lý bài viết** (thêm / sửa / xóa; **Thêm ảnh** = 1 ảnh / lần / khối). User chỉnh **không** nói “chỉ admin” → áp dụng chung. Viền đỏ **không** đè overlay/nút chung (z dưới `--overlay-shell-z`). Rule: `.cursor/rules/admin-guest-parity.mdc`.
 - **Màu CSS:** biến trong `:root` — `--rose` (đỏ đậm: viền admin, nút nguy hiểm/Quản lý ảnh), `--rose-muted` (đỏ mờ: Login/Logout, chữ lỗi), `--rose-soft` (nền đỏ nhạt nếu cần). Teal/clay/ink giữ `--teal` / `--clay` / `--ink`. Login → `Login`; đã login → `Logout` (không kèm tên admin).
 - Không bịa bài viết. Chỉ đưa chữ đã đọc được trên site cũ. Ba bài dạng ảnh (Drishti, lời tri ân, liên kết cơ thể) chưa đưa lên trang.
-- **Markdown (view):** `appendMarkdownBody` (GFM + `breaks` + DOMPurify; màu `{xanh}`…`{mo}`): **thông báo** (card + popup), **overlay xem bài viết**, **giới thiệu (thư)**. Cheatsheet: `data/sample markdown.txt`. Edit bài/tin: textarea nguồn Markdown; Enter → xuống hàng khi view (`breaks`).
+- **Markdown (view):** `appendMarkdownBody` (GFM + `breaks` + DOMPurify; màu `{xanh}`…`{mo}`): **thông báo** (card + popup), **overlay xem bài viết**, **giới thiệu (thư)**. Cheatsheet: `docs/sample-markdown.txt`. Edit bài/tin: textarea nguồn Markdown; Enter → xuống hàng khi view (`breaks`).
 - **Ngày edit (d/m/y):** mọi ô ngày (tin: đăng + hết hạn; bài: đăng) — sai format → `alert("Sai định dạng ngày.")`; hết hạn ≤ đăng → `alert("Ngày hết hạn phải sau ngày đăng")`.
 - **Thông báo:** `data/thông báo/thông báo.json` = `{ nextId, items }` (mảng **mới→cũ**, không sort lại; id số tăng mãi qua `nextId`, xóa khỏi JSON không tái dùng). Mỗi tin bắt buộc `{ id, title, date, expires, body }` + `color?` (`G`|`P`|`O` = sự kiện; không = kem/thường). `expires > date` (d/m/y). Card + popup theo màu tin; còn hạn giữ màu bình thường (kể cả tin cũ hơn); hết hạn = nền màu gốc mờ + chữ xám (vẫn trong list). Lead = mới nhất + đúng màu. Hiện 3 tin mới nhất; tin cũ chưa vào cửa sổ cho đến khi nhấn. Chữ “Xem thông báo cũ hơn…” / “Thu gọn…” **ngoài** band. Hẹp: 1 cột, tối đa 1 card mở; load 3 card; xem cũ / thu gọn như trước. TB+rộng: lead trái luôn mở (min ≈ 4.5 card đóng) + cửa sổ phải bám lead; tối đa 1 card phải mở. Lead **không** viền mint. `#thong-bao` padding-bottom = ½ section.
 - Bài viết: UI xếp **mới→cũ theo ngày đăng** (`meta.date` / cột ngày CSV; cùng ngày → id lớn trước). CF `essays/_index.json` + meta; fallback `_list.csv` `title;ngày;file;file;…`. Card: ảnh đầu (webp/jpg…) + text đầu (cắt); chỉ mp4 → thumb logo xám; cao 22rem; có media thì ngang ảnh/text **65/35** (trên/dưới), đứng **50/50** (trái/phải), ảnh `cover` (crop một chiều); phẳng — nền trong suốt, chỉ viền trên, không bo góc; TB+rộng cột không ngăn (chỉ khoảng thở). Overlay hẹp: file theo thứ tự CSV; TB+rộng: trái txt, phải ảnh/video; khoảng hở đứng giữa các phần trong mỗi cột đều nhau (`gap`). Thiếu file: `<not found>` / `<img not found>` / `<mp4 not found>`. Lưới 1/2/3 cột; hở đứng giữa card = 0, hở ngang giữ. Band cao = số hàng đang hiện + ⅕ card (trần 3 hàng + ⅕); chữ “Xem thêm bài viết…” / “Thu gọn…” ngoài band, sát dưới — chỉ hiện khi có hàng 4+; `#bai-viet` padding-bottom = ½ section (2.25rem); chưa nhấn thì card dư chưa vào band; nhấn nhét vào (giữ scroll → lộ ~⅕ card mới, user tự cuộn tiếp) / nhấn nữa lấy ra; band > 3 hàng thì cuộn.

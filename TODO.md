@@ -13,7 +13,8 @@
 - [x] Ảnh hoạt động: sort năm + id mới→cũ (view + admin; R2 years từng lệch cũ→mới)
 - [x] **Quản lý bài viết** — ánc C + API + admin sửa/xóa (Thêm sau; user migrate + deploy Worker)
 - [ ] CF tiếp: DNS mintyogacoffee.com
-- [x] Bot knowledge: đọc KV `bot/prompt` + `schedule/csv` (fallback HTTP PAGES_BASE) — cần `wrangler deploy` Worker
+- [x] Bot knowledge: chỉ KV `bot/prompt` + `schedule/csv` (đã bỏ fallback Pages/`data/`)
+- [x] Gỡ `data/` khỏi git; site chỉ CF — cần redeploy Worker (bot) + host static
 - [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)
 - [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB 2 dòng / rộng 1 dòng)
 - [x] Intro fallback: `_active` lỗi → Về chúng tôi; thiếu txt → `<nội dung not found>`
