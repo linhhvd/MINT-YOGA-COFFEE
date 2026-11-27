@@ -2291,6 +2291,23 @@
     return id;
   }
 
+  /** Tiêu đề tin/bài: tối đa 90 ký tự (kể cả khoảng trắng). */
+  const TITLE_MAX_CHARS = 90;
+
+  /** Dòng «Dư N ký tự» dưới ô tiêu đề — cập nhật khi gõ. */
+  function bindTitleRemainHint(input, remainEl, max) {
+    if (!input || !remainEl) return;
+    const limit = Number(max) > 0 ? Number(max) : TITLE_MAX_CHARS;
+    const sync = () => {
+      const left = Math.max(0, limit - String(input.value || "").length);
+      remainEl.textContent = `Dư ${left} ký tự`;
+    };
+    input.addEventListener("input", sync);
+    input.addEventListener("change", sync);
+    sync();
+  }
+  window.MintBindTitleRemain = bindTitleRemainHint;
+
   function nextIdFromItems(items, hint) {
     let max = 0;
     (items || []).forEach((item) => {
@@ -2439,7 +2456,8 @@
     form.innerHTML = `
       <label class="news-admin-form__field">
         <span>Tiêu đề</span>
-        <input type="text" name="title" required maxlength="90" autocomplete="off">
+        <input type="text" name="title" required maxlength="90" autocomplete="off" data-title-max="90">
+        <span class="news-admin-form__title-remain" data-title-remain aria-live="polite"></span>
       </label>
       <label class="news-admin-form__field">
         <span>Ngày đăng (d/m/y)</span>
@@ -2491,6 +2509,7 @@
     form.date.value = item.date || todayDmY();
     form.expires.value = item.expires || "";
     form.body.value = item.body || "";
+    bindTitleRemainHint(form.title, form.querySelector("[data-title-remain]"));
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       saveNewsEditor();
@@ -2533,8 +2552,8 @@
       form.title.focus();
       return null;
     }
-    if (String(form.title.value || "").length > 90) {
-      window.alert("Tiêu đề tối đa 90 ký tự.");
+    if (String(form.title.value || "").length > TITLE_MAX_CHARS) {
+      window.alert(`Tiêu đề tối đa ${TITLE_MAX_CHARS} ký tự.`);
       form.title.focus();
       return null;
     }
