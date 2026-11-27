@@ -558,9 +558,8 @@
     document.documentElement.classList.toggle("is-admin-overlay-open", anyAdminOverlayOpen());
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
       if (loggedIn) {
-        const user = session.login || "GitHub";
-        el.textContent = `Logout (${user})`;
-        el.setAttribute("aria-label", `Logout (${user})`);
+        el.textContent = "Logout";
+        el.setAttribute("aria-label", "Logout");
       } else {
         el.textContent = "Login";
         el.setAttribute("aria-label", "Login");
