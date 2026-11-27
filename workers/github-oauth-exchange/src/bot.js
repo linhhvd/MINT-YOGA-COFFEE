@@ -1,7 +1,7 @@
 /**
  * Mint Bot — proxy Gemini (key chỉ trên Worker secrets).
  * GET /bot?q=&h=&now=  → { answer }
- * Knowledge: ưu tiên KV (schedule/csv, bot/prompt); fallback HTTP PAGES_BASE.
+ * Knowledge: chỉ KV (`schedule/csv`, `bot/prompt`) — không fallback Pages/`data/`.
  */
 
 import { KV } from "./keys.js";
@@ -9,21 +9,6 @@ import { KV } from "./keys.js";
 const MODEL = "gemini-3.1-flash-lite";
 const FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
-
-function pagesBase(env) {
-  return String(env.PAGES_BASE || "https://mint-yoga-coffee.linh-hvd.workers.dev").replace(
-    /\/$/,
-    ""
-  );
-}
-
-function promptUrl(env) {
-  return `${pagesBase(env)}/data/${encodeURIComponent("prompt min bot.txt")}`;
-}
-
-function scheduleUrl(env) {
-  return `${pagesBase(env)}/data/${encodeURIComponent("lịch học")}/${encodeURIComponent("lịch học.csv")}`;
-}
 
 async function kvText(env, key) {
   if (!env.MINT_DATA) return null;
@@ -96,29 +81,6 @@ function geminiKeysInOrder(env) {
   return [keys[start], keys[(start + 1) % keys.length]];
 }
 
-async function fetchTextCached(url, cacheKey) {
-  const cache = caches.default;
-  const cacheReq = new Request(`https://mint-bot-cache.internal/${cacheKey}`);
-  const hit = await cache.match(cacheReq);
-  if (hit) return hit.text();
-
-  const res = await fetch(url, { redirect: "follow" });
-  if (!res.ok) throw new Error(`fetch ${res.status}`);
-  const text = await res.text();
-  const cached = new Response(text, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, max-age=300",
-    },
-  });
-  try {
-    await cache.put(cacheReq, cached.clone());
-  } catch (error) {
-    /* ignore cache write failures */
-  }
-  return text;
-}
-
 function formatScheduleCsv(text) {
   return String(text || "")
     .replace(/^\uFEFF/, "")
@@ -128,20 +90,10 @@ function formatScheduleCsv(text) {
     .join("\n");
 }
 
-async function loadTextPreferKv(env, kvKey, httpUrl, cacheKey) {
-  const fromKv = await kvText(env, kvKey);
-  if (fromKv) return fromKv;
-  try {
-    return String((await fetchTextCached(httpUrl, cacheKey)) || "").trim();
-  } catch (error) {
-    return "";
-  }
-}
-
 async function loadRepoKnowledge(env) {
   const [prompt, scheduleRaw] = await Promise.all([
-    loadTextPreferKv(env, KV.botPrompt, promptUrl(env), "mint_prompt"),
-    loadTextPreferKv(env, KV.schedule, scheduleUrl(env), "mint_schedule"),
+    kvText(env, KV.botPrompt),
+    kvText(env, KV.schedule),
   ]);
   return {
     prompt: String(prompt || "").trim(),

@@ -84,9 +84,9 @@
   const ADMIN_MANAGE_BTN = "Admin";
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
-  /** Mặc định ghi/đọc data qua CF; `useGithubData: true` để rollback git. */
+  /** Chỉ CF (KV/R2) — git `data/` đã gỡ. */
   function useCfData() {
-    return cfg().useGithubData !== true;
+    return true;
   }
 
   function dataApiBase() {

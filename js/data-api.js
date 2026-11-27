@@ -1,5 +1,5 @@
 /**
- * Đọc data từ Worker KV/R2; lỗi / 404 → null (caller fallback Pages).
+ * Đọc data từ Worker KV/R2; lỗi / 404 → null (caller báo lỗi — không fallback git/`data/`).
  */
 (function () {
   const cfg = () => window.MINT_ADMIN_CONFIG || window.MINT_DATA_CONFIG || {};

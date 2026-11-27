@@ -11,7 +11,7 @@ Chốt với chủ site (2026-11-26). Template: `docs/site-template.md` Phần 0
 | Data text/list | **Workers KV** (`mint-yoga-data`) |
 | Media | **R2** (`mint-yoga-media`) |
 | Bot / OAuth | Giữ Worker `mint-oauth-exchange`, mở rộng `/api/*` |
-| Media trong git `data/` | **Giữ** sau migrate (rollback) |
+| Media / text trong git `data/` | **Đã gỡ** — chỉ KV/R2; migrate từ bản local nếu cần |
 | Thêm bài viết | **Sau** (đợt này: nền CF + chuyển quản lý cũ + edit/xóa bài) |
 | Busy Save | Chuẩn bị → API ghi → xác nhận đọc lại → Hoàn thành (không poll Pages cho data) |
 
@@ -26,7 +26,7 @@ Chốt với chủ site (2026-11-26). Template: `docs/site-template.md` Phần 0
 ## Phase
 
 1. **Nền** — binding KV/R2, `GET /api/health` — **xong**  
-2. **Đọc** — API GET news/schedule/intro/activity + media proxy; `main.js` ưu tiên API, fallback Pages — **đợt này**  
+2. **Đọc** — API GET news/schedule/intro/activity + media proxy; **chỉ CF** (không fallback `data/`) — **xong**  
 3. **Migrate** — `scripts/migrate-data-to-cf.mjs` (user chạy sau deploy) — **đợt này**  
 4. **Ghi admin** — `commitFiles` → KV/R2 API (Bearer GitHub = admin) — **đợt này**  
 5. **Bài viết** — schema + edit/xóa (Thêm sau)  

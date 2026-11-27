@@ -614,7 +614,6 @@ function bindAccordion(root, restSelector) {
   narrow.addEventListener("change", layout);
 }
 
-const SCHEDULE_FILE = "data/lịch học/lịch học.csv";
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
 /** Cột lưới bài viết: hẹp 1 / TB 2 / rộng 3. */
@@ -866,12 +865,9 @@ function renderSchedule(rows) {
 async function loadSchedule() {
   const status = document.querySelector("#lich-status");
   try {
-    let csv = window.MintDataApi ? await window.MintDataApi.schedule() : null;
-    if (csv == null) {
-      const response = await fetch(`${encodeURI(SCHEDULE_FILE)}?t=${Date.now()}`);
-      if (!response.ok) throw new Error(String(response.status));
-      csv = await response.text();
-    }
+    if (!window.MintDataApi) throw new Error("no_api");
+    const csv = await window.MintDataApi.schedule();
+    if (csv == null || !String(csv).trim()) throw new Error("empty");
     renderSchedule(parseCsv(csv));
   } catch (error) {
     if (status) {
@@ -883,12 +879,6 @@ async function loadSchedule() {
 loadSchedule();
 loadNewsFromList(NEWS_SECTION);
 loadEssaysFromList(ESSAY_SECTION);
-
-const INTRO_DIR = "data/giới thiệu";
-const INTRO_FILES = {
-  about: `${INTRO_DIR}/về chúng tôi.txt`,
-  message: `${INTRO_DIR}/thông điệp.txt`,
-};
 
 function normalizeIntroKind(raw) {
   /* Chỉ dòng đầu — dòng `# stamp` sau đó chỉ để buộc Pages đổi. */
@@ -923,27 +913,13 @@ function paintIntroMissing(root) {
   root.append(p);
 }
 
-function introPublicUrl(path) {
-  return String(path || "")
-    .split("/")
-    .filter(Boolean)
-    .map((p) => encodeURIComponent(p))
-    .join("/");
-}
-
-/** Section giới thiệu: `_active.txt` chọn file + nhãn menu. */
+/** Section giới thiệu: KV `_active` chọn nội dung + nhãn menu. */
 async function loadIntroSection() {
   const root = document.querySelector("[data-letter-root]");
-  /* Không đọc được `_active.txt` → mặc định Về chúng tôi. */
+  /* Không đọc được active → mặc định Về chúng tôi. */
   let kind = "about";
   try {
-    let activeText = window.MintDataApi ? await window.MintDataApi.introActive() : null;
-    if (activeText == null) {
-      const activeRes = await fetch(
-        `${introPublicUrl(`${INTRO_DIR}/_active.txt`)}?t=${Date.now()}`
-      );
-      if (activeRes.ok) activeText = await activeRes.text();
-    }
+    const activeText = window.MintDataApi ? await window.MintDataApi.introActive() : null;
     if (activeText != null) kind = normalizeIntroKind(activeText);
   } catch (error) {
     /* mặc định about */
@@ -951,24 +927,15 @@ async function loadIntroSection() {
   setIntroNavLabel(kind);
   if (!root) return;
   try {
-    let bodyText = null;
-    if (window.MintDataApi) {
-      bodyText =
-        kind === "about"
-          ? await window.MintDataApi.introAbout()
-          : await window.MintDataApi.introMessage();
+    if (!window.MintDataApi) {
+      paintIntroMissing(root);
+      return;
     }
-    if (bodyText == null) {
-      const res = await fetch(
-        `${introPublicUrl(INTRO_FILES[kind])}?t=${Date.now()}`
-      );
-      if (!res.ok) {
-        paintIntroMissing(root);
-        return;
-      }
-      bodyText = await res.text();
-    }
-    const raw = String(bodyText)
+    const bodyText =
+      kind === "about"
+        ? await window.MintDataApi.introAbout()
+        : await window.MintDataApi.introMessage();
+    const raw = String(bodyText || "")
       .replace(/^\uFEFF/, "")
       .replace(/\r\n/g, "\n")
       .trim();
@@ -977,6 +944,9 @@ async function loadIntroSection() {
       return;
     }
     const portrait = root.querySelector(".studio__portrait");
+    if (portrait && window.MintDataApi.mediaIntroUrl) {
+      portrait.src = `${window.MintDataApi.mediaIntroUrl("Cô Thủy Tiên.jpg")}?t=${Date.now()}`;
+    }
     root.replaceChildren();
     if (portrait) root.append(portrait);
     /* Markdown vào node tạm rồi chuyển node con — giữ float portrait bọc chữ. */
@@ -1157,12 +1127,12 @@ function assetUrl(dir, name) {
   return `${dir.split("/").map(encodeURIComponent).join("/")}/${encodeURIComponent(name)}`;
 }
 
-/** CF essay: ảnh/video qua Worker R2; không thì file trong `data/`. */
+/** Essay media: Worker R2. */
 function essayPublicAssetUrl(section, essayId, name) {
   if (essayId && window.MintDataApi && typeof window.MintDataApi.mediaEssayUrl === "function") {
     return window.MintDataApi.mediaEssayUrl(essayId, name);
   }
-  return assetUrl(section.dir, name);
+  return "";
 }
 
 function appendCardImages(container, dir, imageNames) {
@@ -1610,10 +1580,8 @@ async function fetchEssayAsset(dir, name, essayId = null) {
   let kind = "txt";
   if (isEssayImage(name)) kind = "img";
   else if (isEssayVideo(name)) kind = "video";
-  const url =
-    essayId && window.MintDataApi
-      ? `${window.MintDataApi.mediaEssayUrl(essayId, name)}?t=${Date.now()}`
-      : `${encodeURI(`${dir}/${name}`)}?t=${Date.now()}`;
+  if (!essayId || !window.MintDataApi) return { name, kind, missing: true };
+  const url = `${window.MintDataApi.mediaEssayUrl(essayId, name)}?t=${Date.now()}`;
   try {
     const response = await fetch(url);
     if (!response.ok) return { name, kind, missing: true };
@@ -1702,26 +1670,12 @@ async function loadEssaysFromCf(section) {
   return sortEssaysByPostedNewestFirst(items);
 }
 
-/** Bài viết: CF ưu tiên; không thì `_list.csv` — cả hai xếp theo ngày đăng. */
+/** Bài viết: chỉ CF (KV/R2); xếp theo ngày đăng. */
 async function loadEssaysFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
   try {
-    let items = await loadEssaysFromCf(section);
-    if (items == null) {
-      const listName = section.listFile || "_list.csv";
-      const listRes = await fetch(`${encodeURI(`${section.dir}/${listName}`)}?t=${Date.now()}`);
-      if (!listRes.ok) throw new Error(String(listRes.status));
-      const rows = parseEssayListCsv(await listRes.text());
-      items = await Promise.all(
-        rows.map(async (row) => {
-          const assets = await Promise.all(
-            row.files.map((name) => fetchEssayAsset(section.dir, name))
-          );
-          return essayItemFromRow(row, assets);
-        })
-      );
-      items = sortEssaysByPostedNewestFirst(items);
-    }
+    const items = await loadEssaysFromCf(section);
+    if (items == null) throw new Error("no_cf");
     renderEssaySection(section, items);
   } catch (error) {
     if (status) status.textContent = section.failText;
@@ -1735,22 +1689,14 @@ async function loadEssaysFromList(section) {
 async function loadNewsFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
   try {
-    let raw = null;
-    if (window.MintDataApi) {
-      const apiText = await window.MintDataApi.news();
-      if (apiText != null && apiText !== "") {
-        try {
-          raw = JSON.parse(apiText);
-        } catch (error) {
-          raw = null;
-        }
-      }
-    }
-    if (raw == null) {
-      const file = section.file || "data/thông báo/thông báo.json";
-      const listRes = await fetch(`${encodeURI(file)}?t=${Date.now()}`);
-      if (!listRes.ok) throw new Error(String(listRes.status));
-      raw = await listRes.json();
+    if (!window.MintDataApi) throw new Error("no_api");
+    const apiText = await window.MintDataApi.news();
+    if (apiText == null || apiText === "") throw new Error("empty");
+    let raw;
+    try {
+      raw = JSON.parse(apiText);
+    } catch (error) {
+      throw new Error("bad_json");
     }
     const rows = Array.isArray(raw) ? raw : Array.isArray(raw && raw.items) ? raw.items : [];
     const items = rows
@@ -2599,11 +2545,10 @@ const ACTIVITY_VIDEO_THUMB = "img/logo-teal.png";
 let activityMediaFromCf = false;
 
 function activityAssetUrl(year, name) {
-  /* Ưu tiên R2 qua API — host tĩnh có thể không còn folder ảnh hoạt động. */
   if (window.MintDataApi && typeof window.MintDataApi.mediaActivityUrl === "function") {
     return window.MintDataApi.mediaActivityUrl(year, name);
   }
-  return assetUrl(`${ACTIVITY_DIR}/${year}`, name);
+  return "";
 }
 function layoutTier() {
   if (narrowLayout.matches) return "narrow";
@@ -2674,43 +2619,24 @@ function sortActivityMediaNewestFirst(names) {
   return [...names].sort((a, b) => activityMediaId(b) - activityMediaId(a));
 }
 
-/** Root `_list.txt`: mỗi dòng một folder năm (mới → cũ). */
+/** CF list năm (mới → cũ). */
 async function listActivityYears() {
-  activityMediaFromCf = false;
-  let years = [];
-  if (window.MintDataApi) {
-    const apiText = await window.MintDataApi.activityYears();
-    if (apiText != null && String(apiText).trim()) {
-      activityMediaFromCf = true;
-      years = parseActivityListText(apiText);
-      return sortActivityYearsNewestFirst(years);
-    }
-  }
-  const response = await fetch(`${encodeURI(`${ACTIVITY_DIR}/_list.txt`)}?t=${Date.now()}`);
-  if (!response.ok) throw new Error(String(response.status));
-  years = parseActivityListText(await response.text());
-  return sortActivityYearsNewestFirst(years);
+  activityMediaFromCf = true;
+  if (!window.MintDataApi) throw new Error("no_api");
+  const apiText = await window.MintDataApi.activityYears();
+  if (apiText == null || !String(apiText).trim()) throw new Error("empty");
+  return sortActivityYearsNewestFirst(parseActivityListText(apiText));
 }
 
 /**
- * Đọc list file năm. throw nếu không có folder / không đọc được list.
+ * CF list file năm. throw nếu không đọc được.
  * File có thể lệch thứ tự; UI sort id lớn → nhỏ (mới trên / cũ dưới).
  */
 async function listActivityYearMedia(year) {
-  let names;
-  if (activityMediaFromCf && window.MintDataApi) {
-    const apiText = await window.MintDataApi.activityYearList(year);
-    if (apiText == null) throw new Error("404");
-    names = parseActivityListText(apiText).filter((name) => ACTIVITY_MEDIA_EXT.test(name));
-  } else {
-    const response = await fetch(
-      `${encodeURI(`${ACTIVITY_DIR}/${year}/_list.txt`)}?t=${Date.now()}`
-    );
-    if (!response.ok) throw new Error(String(response.status));
-    names = parseActivityListText(await response.text()).filter((name) =>
-      ACTIVITY_MEDIA_EXT.test(name)
-    );
-  }
+  if (!window.MintDataApi) throw new Error("no_api");
+  const apiText = await window.MintDataApi.activityYearList(year);
+  if (apiText == null) throw new Error("404");
+  const names = parseActivityListText(apiText).filter((name) => ACTIVITY_MEDIA_EXT.test(name));
   return sortActivityMediaNewestFirst(names);
 }
 

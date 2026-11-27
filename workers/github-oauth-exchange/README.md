@@ -61,24 +61,22 @@ Sau pull: deploy lại Worker (có `auth.js` + PUT/DELETE).
 
 Admin Lưu dùng `Authorization: Bearer <GitHub token>` — chỉ user `ADMIN_GITHUB_LOGIN` (`linhhvd`).
 
-`useGithubData: true` trong `admin-config.js` để rollback commit git.
+Data chỉ KV/R2 — không rollback git `data/` (đã gỡ khỏi repo).
 
 ## Phase 2 — đọc API + migrate
-
-Sau khi pull `main` (có `src/api.js` routes mới):
 
 ```bash
 cd workers/github-oauth-exchange
 npx.cmd wrangler deploy
 ```
 
-Đẩy data từ repo lên KV/R2 (root repo):
+Đẩy data từ thư mục `data/` **local** (không còn trong git):
 
 ```bash
 node scripts/migrate-data-to-cf.mjs
 ```
 
-Trang public: thử API trước, **404 → fallback file trên Pages** (git vẫn giữ `data/`).
+Trang public / bot: **chỉ CF** (không fallback Pages/`data/`).
 
 ## Kế hoạch đầy đủ
 

@@ -48,15 +48,12 @@ function addMessage(text, role) {
   else scrollBotLogToEnd();
 }
 
-async function loadTextFile(path) {
-  const response = await fetch(`${encodeURI(path)}?t=${Date.now()}`);
-  if (!response.ok) throw new Error(String(response.status));
-  return response.text();
-}
-
 async function loadScheduleRows() {
   try {
-    const rows = parseCsv(await loadTextFile(SCHEDULE_FILE));
+    if (!window.MintDataApi) return [];
+    const csv = await window.MintDataApi.schedule();
+    if (csv == null || !String(csv).trim()) return [];
+    const rows = parseCsv(csv);
     return rows.length > 1 ? rows : [];
   } catch (error) {
     return [];

@@ -1,5 +1,6 @@
 /**
- * Đẩy data/ lên KV + R2 (máy bạn, đã wrangler login).
+ * Đẩy thư mục `data/` local lên KV + R2 (máy bạn, đã wrangler login).
+ * `data/` không còn trong git — cần bản local/backup khi chạy lại migrate.
  *
  *   node scripts/migrate-data-to-cf.mjs
  *
