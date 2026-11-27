@@ -23,6 +23,10 @@ alwaysApply: true
 - **Không** nói rõ “chỉ admin” → áp dụng **chung** (guest + admin), cùng class/helper.
 - Chỉ khi user nói rõ chỉ admin (hoặc thêm mục vào danh sách trên) mới làm lệch.
 
+## Tiêu đề tin / bài (form admin)
+
+Mốc **90** ký tự; ô không `maxlength`; «Dư N» = lố (ẩn N=0; đỏ N>0); Lưu lố → chặn. Chi tiết `docs/site-template.md` Phần G.
+
 ## Cấm
 
 - Đổi kiểu nút X / overlay ảnh / scroll… chỉ vì đang login.

@@ -1,6 +1,6 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
 
 **Đầu mỗi site mới:** bàn với chủ site và chốt **Phần 0** (và danh sách lệch admin ở Phần C nếu có quản lý) trước khi scaffold.
 
@@ -12,6 +12,7 @@ Code tham chiếu trong repo này:
 | Đổi class đứng/ngang | `js/main.js` (`placeActivityOverlay` / `placeSiteNavSafe`) |
 | Menu hẹp/TB + my-safe | `css/styles.css` (`.site-nav`), `js/main.js` (`placeSiteNavSafe`) |
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
+| Tiêu đề tin/bài (max + «Dư N») | `js/admin.js` (`MintBindTitleRemain`), `js/admin-essays.js`; card view: `css/styles.css` (`.essay-card__title`) |
 | `bindActivate` | `js/pointer-activate.js` |
 | Meta viewport | `index.html` (`viewport-fit=cover`) |
 | Worker mẫu (OAuth + bot) | `workers/github-oauth-exchange/` |
@@ -433,6 +434,35 @@ Khi layout đổi theo bề ngang (3 case) hoặc xoay máy, cao section đổi 
 
 ---
 
+# Phần G — Tiêu đề (tin / bài)
+
+Áp dụng ô **Tiêu đề** khi admin thêm/sửa **thông báo** và **bài viết**. View card bài: quy tắc hiển thị riêng (G2).
+
+## G1. Nhập admin (form)
+
+| Mục | Chuẩn |
+|-----|--------|
+| **Mốc** | Tối đa **90** ký tự (kể cả khoảng trắng). |
+| **Ô nhập** | **Không** `maxlength` — gõ vượt được. |
+| **Gợi ý lố** | Dòng «Dư **N** ký tự»: **N** = số ký tự **lố** so với 90. |
+| **Chưa lố** | N = 0 → **ẩn** dòng. |
+| **Đã lố** | N > 0 → hiện dòng **đỏ**; **Lưu** bị chặn (`alert` / không ghi). |
+
+Mint: `MintBindTitleRemain` (`js/admin.js`); tin + bài cùng quy luật.
+
+## G2. View (card bài viết)
+
+Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-clamp: 2`).
+
+## G3. Checklist
+
+1. Form tiêu đề tin/bài: không `maxlength`; mốc 90  
+2. «Dư N» = lố; ẩn khi N=0; đỏ khi N>0  
+3. Lưu khi lố → chặn  
+4. Card bài: title ≤ 2 dòng + `…`  
+
+---
+
 # Việc không làm (đã loại)
 
 | Việc | Lý do |
@@ -459,5 +489,7 @@ Khi layout đổi theo bề ngang (3 case) hoặc xoay máy, cao section đổi 
 **Menu:** hẹp/TB = panel dưới header + 2 cột + lock; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Pad safe **cạnh ngắn** (ngang: trái/phải). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
 
 **Cuộn section:** đỉnh sát header (`scrollPageToSection`); liên lạc = cuối trang. **Resize/xoay** (đổi bề ngang): neo lại section đang xem. Đổi cao alone / popup lock → không. Chi tiết Phần F.
+
+**Tiêu đề tin/bài:** mốc 90; ô không `maxlength`; «Dư N» = ký tự lố (ẩn nếu N=0; đỏ nếu N>0); Lưu lố → chặn. Card bài: title ≤ 2 dòng + `…`. Chi tiết Phần G.
 
 **Nút:** `bindActivate` (`pointerup` + `click` bàn phím). Checkbox/`change` giữ native.
