@@ -1356,15 +1356,19 @@ h3 {
 
 /* Header cố định: title + ngày + A−/A+ + X — không cuộn theo nội dung. */
 .essay-overlay__chrome {
+  --essay-header-btn: 2.2rem;
+  /* Khoảng cách giữa các nút (vuông ↔ X) = 1 cạnh nút. */
+  --essay-header-btn-gap: var(--essay-header-btn);
   position: relative;
   flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-  /* Chừa 2 nút font (2.2rem) + X + gap. */
-  padding: var(--window-pad) calc(var(--window-pad) + 2.2rem * 3 + 0.7rem) var(--window-pad)
-    var(--window-pad);
+  /* Chừa A− + gap + A+ + gap + X (+ mép phải 0.65rem). */
+  padding: var(--window-pad)
+    calc(0.65rem + var(--essay-header-btn) * 5)
+    var(--window-pad) var(--window-pad);
   border-bottom: 1px solid rgba(20, 56, 51, 0.12);
   background: var(--paper);
   box-sizing: border-box;
@@ -1380,11 +1384,11 @@ h3 {
 .essay-overlay__actions {
   position: absolute;
   top: 0.65rem;
-  right: calc(0.65rem + 2.2rem + 0.35rem);
+  right: calc(0.65rem + var(--essay-header-btn) + var(--essay-header-btn-gap));
   z-index: 5;
   display: flex;
   flex-wrap: nowrap;
-  gap: 0.35rem;
+  gap: var(--essay-header-btn-gap);
   align-items: center;
 }
 
@@ -1394,8 +1398,8 @@ h3 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: var(--essay-header-btn, 2.2rem);
+  height: var(--essay-header-btn, 2.2rem);
   margin: 0;
   padding: 0;
   border: 1px solid rgba(92, 107, 102, 0.22);
