@@ -1281,14 +1281,13 @@ h3 {
 .essay-overlay {
   --essay-overlay-pad: max(0.6rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   position: fixed;
-  top: var(--essay-overlay-top, 3.226rem);
-  right: 0;
-  left: 0;
-  bottom: auto;
-  /* Chiều cao do JS (visualViewport); fallback dvh không tràn dưới màn hình. */
-  height: var(--essay-overlay-height, calc(100dvh - var(--essay-overlay-top, 3.226rem)));
-  max-height: var(--essay-overlay-height, calc(100dvh - var(--essay-overlay-top, 3.226rem)));
-  z-index: 9;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* Chiều cao do JS (visualViewport); fallback dvh. */
+  height: var(--essay-overlay-height, 100dvh);
+  max-height: var(--essay-overlay-height, 100dvh);
+  z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1510,13 +1509,12 @@ h3 {
 /* Overlay sự kiện (thông báo có ngày hết hạn, còn hạn). */
 .event-overlay {
   position: fixed;
-  top: var(--event-overlay-top, 3.226rem);
-  right: 0;
-  left: 0;
-  bottom: auto;
-  height: var(--event-overlay-height, calc(100dvh - var(--event-overlay-top, 3.226rem)));
-  max-height: var(--event-overlay-height, calc(100dvh - var(--event-overlay-top, 3.226rem)));
-  z-index: 10;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: var(--event-overlay-height, 100dvh);
+  max-height: var(--event-overlay-height, 100dvh);
+  z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
   overflow: hidden;
