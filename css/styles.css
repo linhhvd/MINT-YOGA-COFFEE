@@ -1431,18 +1431,8 @@ h3 {
 }
 
 .essay-overlay__body,
-.essay-overlay__plain {
+.essay-overlay__layout .news__md {
   font-size: calc(1rem * var(--essay-font-scale, 1));
-  line-height: 1.5;
-}
-
-/* Khối chữ bài viết: plain text; Enter → xuống hàng. */
-.essay-overlay__plain {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  font-family: var(--sans);
 }
 
 .essay-overlay__titles {

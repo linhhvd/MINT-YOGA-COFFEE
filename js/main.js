@@ -976,34 +976,32 @@ async function loadIntroSection() {
       paintIntroMissing(root);
       return;
     }
-    const paragraphs = raw
-      .split(/\n\s*\n/)
-      .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
-      .filter(Boolean);
+    const portrait = root.querySelector(".studio__portrait");
+    root.replaceChildren();
+    if (portrait) root.append(portrait);
+    /* Markdown vào node tạm rồi chuyển node con — giữ float portrait bọc chữ. */
+    const mdHost = document.createElement("div");
+    appendMarkdownBody(mdHost, raw);
+    while (mdHost.firstChild) root.append(mdHost.firstChild);
+    const paragraphs = [...root.querySelectorAll(":scope > p")];
     if (!paragraphs.length) {
       paintIntroMissing(root);
       return;
     }
-    const portrait = root.querySelector(".studio__portrait");
-    root.replaceChildren();
-    if (portrait) root.append(portrait);
-    paragraphs.forEach((text, index) => {
-      const p = document.createElement("p");
+    paragraphs.forEach((p, index) => {
+      const text = String(p.textContent || "").trim();
       if (index === 0 && /^chào\b/i.test(text)) {
-        p.className = "studio__hello";
-        const strong = document.createElement("strong");
-        strong.textContent = text;
-        p.append(strong);
+        p.classList.add("studio__hello");
+        if (!p.querySelector("strong")) {
+          const strong = document.createElement("strong");
+          while (p.firstChild) strong.append(p.firstChild);
+          p.append(strong);
+        }
       } else if (/^thân mến/i.test(text)) {
-        p.className = "studio__regards";
-        p.textContent = text;
+        p.classList.add("studio__regards");
       } else if (/^cô\s/i.test(text) && index === paragraphs.length - 1) {
-        p.className = "studio__sign";
-        p.textContent = text;
-      } else {
-        p.textContent = text;
+        p.classList.add("studio__sign");
       }
-      root.append(p);
     });
   } catch (error) {
     paintIntroMissing(root);
@@ -1980,7 +1978,7 @@ function ensureEssayOverlay() {
       </header>
       <div class="essay-overlay__layout">
         <div class="essay-overlay__text">
-          <div class="essay-overlay__body"></div>
+          <div class="essay-overlay__body news__md"></div>
         </div>
         <div class="essay-overlay__photos" hidden></div>
       </div>
@@ -2016,12 +2014,6 @@ function ensureEssayOverlay() {
   return essayOverlayState;
 }
 
-function appendEssayPlainText(container, body) {
-  if (!container) return;
-  container.classList.add("essay-overlay__plain");
-  container.textContent = String(body || "").replace(/\r\n/g, "\n");
-}
-
 function appendEssayAssetBlock(container, asset) {
   if (!container || !asset) return;
   const slot = document.createElement("div");
@@ -2030,7 +2022,7 @@ function appendEssayAssetBlock(container, asset) {
     if (asset.missing) appendMissingPlaceholder(slot, "text");
     else {
       slot.classList.add("essay-overlay__block");
-      appendEssayPlainText(slot, asset.body || "");
+      appendMarkdownBody(slot, asset.body || "");
     }
     container.append(slot);
     return;
