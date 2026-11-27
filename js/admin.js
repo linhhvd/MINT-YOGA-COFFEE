@@ -2439,7 +2439,7 @@
     form.innerHTML = `
       <label class="news-admin-form__field">
         <span>Tiêu đề</span>
-        <input type="text" name="title" required maxlength="160" autocomplete="off">
+        <input type="text" name="title" required maxlength="90" autocomplete="off">
       </label>
       <label class="news-admin-form__field">
         <span>Ngày đăng (d/m/y)</span>
@@ -2530,6 +2530,11 @@
     const body = String(form.body.value || "").trim();
     if (!title) {
       setStatus("Cần tiêu đề.", true);
+      form.title.focus();
+      return null;
+    }
+    if (String(form.title.value || "").length > 90) {
+      window.alert("Tiêu đề tối đa 90 ký tự.");
       form.title.focus();
       return null;
     }

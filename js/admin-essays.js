@@ -549,7 +549,7 @@
     form.innerHTML = `
       <label class="news-admin-form__field">
         <span>Tiêu đề</span>
-        <input type="text" data-essay-field="title" value="">
+        <input type="text" data-essay-field="title" value="" maxlength="90" autocomplete="off">
       </label>
       <label class="news-admin-form__field">
         <span>Ngày đăng (d/m/y)</span>
@@ -697,11 +697,18 @@
     const s = session();
     if (!s || !s.accessToken || !editDraft || !editingId) return;
     const form = document.querySelector(".essay-admin-form");
-    const title = form.querySelector('[data-essay-field="title"]').value.trim();
+    const titleEl = form.querySelector('[data-essay-field="title"]');
+    const titleRaw = String(titleEl && titleEl.value ? titleEl.value : "");
+    const title = titleRaw.trim();
     const dateEl = form.querySelector('[data-essay-field="date"]');
     const dateRaw = String(dateEl && dateEl.value ? dateEl.value : "").trim();
     if (!title) {
       window.alert("Cần tiêu đề.");
+      return;
+    }
+    if (titleRaw.length > 90) {
+      window.alert("Tiêu đề tối đa 90 ký tự.");
+      if (titleEl) titleEl.focus();
       return;
     }
     const date = parseEssayDmY(dateRaw);
