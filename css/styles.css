@@ -34,6 +34,8 @@
   --window-pad: 1ch;
   --window-wide-width: 90%;
   /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤390; TB 391–1023; rộng ≥1024. */
+  /* Quy tắc 4 — lớp chứa trong band */
+  --band-inner-pad-x: 1ch;
 }
 
 *,
@@ -115,9 +117,20 @@ h3 {
 }
 
 .wrap {
-  /* Rộng: lề 1rem mỗi bên; hẹp+TB ghi đè 0.5rem. */
+  /* Header/footer: lề ngang (không thuộc band — Quy tắc 4). */
   width: calc(100% - 2rem);
   margin-inline: auto;
+}
+
+/* Quy tắc 4: lớp chứa trong band — 1ch trái/phải, 0 trên/dưới. */
+.section > .wrap,
+.hero > .wrap,
+.contact-band > .wrap {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0 var(--band-inner-pad-x);
+  box-sizing: border-box;
 }
 
 .site-header {
@@ -2204,7 +2217,6 @@ h3 {
   position: relative;
   z-index: 1;
   box-sizing: border-box;
-  padding-bottom: 0.4rem;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -2308,11 +2320,7 @@ h3 {
     grid-template-columns: 1fr;
   }
 
-  /* Hẹp+TB: lề .wrap 0.5rem mỗi bên. */
-  .wrap {
-    width: calc(100% - 1rem);
-  }
-
+  /* Hẹp+TB: lề header/footer .wrap (band → Quy tắc 4). */
   .site-header .wrap,
   .site-footer .wrap {
     width: calc(100% - 1rem);
@@ -2369,7 +2377,6 @@ h3 {
   .hero__copy {
     min-height: calc(100svh - var(--header) - 2.2rem);
     gap: 1.7rem;
-    padding-bottom: 0.2rem;
   }
 
   .hero__slogan {
@@ -2426,11 +2433,7 @@ h3 {
     max-height: calc(var(--news-lead-line) * 15);
   }
 
-  /* Hẹp ≤390: nội dung lề ~0.4rem; header/footer giữ 0.5rem. */
-  .wrap {
-    width: calc(100% - 0.8rem);
-  }
-
+  /* Hẹp ≤390: header/footer .wrap (band → Quy tắc 4). */
   .site-header .wrap,
   .site-footer .wrap {
     width: calc(100% - 1rem);
