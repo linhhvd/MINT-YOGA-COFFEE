@@ -87,6 +87,7 @@ for f in "${files[@]}"; do
     s/id="lich-notes"/id="schedule-notes"/g;
     s/id="lich-table"/id="schedule-table"/g;
     s/id="lich-status"/id="schedule-status"/g;
+    s/id="schedule__status"/id="schedule-status"/g;
     s/lich-notes/schedule-notes/g;
     s/lich-table/schedule-table/g;
     s/lich-status/schedule-status/g;
