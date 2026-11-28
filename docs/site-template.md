@@ -1,8 +1,8 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (**Quy tắc 2–4** band/pad/case màn), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (**Quy tắc 2–5** band/pad/case màn), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
 
-**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Quy tắc 2–4**, **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
+**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Quy tắc 2–5**, **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
 
 ---
 
@@ -24,7 +24,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 
 # Quy tắc 2. Band / padding trang
 
-**Ưu tiên:** không vi phạm Quy tắc 0. **Phạm vi:** **shell** trang (header, footer, menu popup, band/section). Pad **bên trong** band → **Quy tắc 4**.
+**Ưu tiên:** không vi phạm Quy tắc 0. **Phạm vi:** **shell** trang (header, footer, menu popup, band/section). Pad **bên trong** band → **Quy tắc 4–5**.
 
 | Thuật ngữ | Nghĩa |
 |----------|--------|
@@ -96,27 +96,56 @@ Site khác có thể đổi số px — ghi rõ trong `PROJECT.md`; template m�
 
 ---
 
-# Quy tắc 4. Pad lớp chứa trong band
+# Quy tắc 4. Pad của `.wrap` (lớp chứa trong band)
 
-**Ưu tiên:** không vi phạm Quy tắc 0–3. **Phạm vi:** **lớp chứa nội dung** nằm **trong band** (con trực tiếp hoặc lớp bọc chuẩn như `.wrap` trong `<section>`), **không** gồm shell header/footer/menu (Quy tắc 2).
+**Ưu tiên:** không vi phạm Quy tắc 0–3. **Phạm vi:** **chỉ** lớp bọc chuẩn **`.wrap`** trong band — `.section > .wrap`, `.section--hero > .wrap`, `.hero > .wrap`, `.section--contact > .wrap`. **Không** gồm shell header/footer/menu (Quy tắc 2). Con trong `.wrap` → **Quy tắc 5**.
 
 | Cạnh | Chuẩn |
 |------|--------|
 | **Trái / phải** | **`1ch`** (`padding-left` / `padding-right`) |
 | **Trên / dưới** | **`0`** |
 
-**Ngoại lệ (phải liệt kê):** **nút** trong band — pad/ cỡ riêng từng loại nút (site `PROJECT.md` / section UI).
-
-**Không** áp cho: card, band cuộn con, rail, ô admin — trừ khi đó **chính là** lớp chứa gốc của band.
+**Một band — một `.wrap` mang `1ch`.** Không cộng `1ch` lồng trên con/cháu.
 
 **Mint Yoga & Coffee — triển khai:**
 
-| Band | Lớp chứa | File |
+| Band | Selector | File |
 |------|----------|------|
-| Section + hero + liên lạc | `.section > .wrap`, `.hero > .wrap`, `.section--contact > .wrap` | `css/styles.css` |
+| Section + hero + liên lạc | `.section > .wrap`, `.section--hero > .wrap`, `.hero > .wrap`, `.section--contact > .wrap` | `css/styles.css` |
 | Biến | `--band-inner-pad-x: 1ch` | `:root` |
 
-Header/footer vẫn dùng `.wrap` riêng (không thuộc band shell).
+Header/footer vẫn dùng `.wrap` riêng (không thuộc Quy tắc 4 band — lề `rem` theo site).
+
+---
+
+# Quy tắc 5. Pad và layout — con trực tiếp của `.wrap`
+
+**Ưu tiên:** không vi phạm Quy tắc 0–4. **Phạm vi:** mọi **con trực tiếp** của `.wrap` trong band (vd. `*__head`, `#…-admin`, `schedule__board`, `#notices-root`, layout block…). **Không** gồm **cháu** trở xuống (card, `.admin-bar`, rail, ô cuộn con — pad theo `PROJECT.md` / UI section).
+
+## Layout (mặc định)
+
+| Hướng | Chuẩn |
+|-------|--------|
+| **Ngang** | Full **bề ngang ô nội dung** của `.wrap` (đã lùi `1ch` ở Quy tắc 4). Không pad thêm `1ch` với mép trong `.wrap`. |
+| **Dọc** | `.wrap` không pad dọc. **Không** `gap` chung giữa các con. Hai khối liền nhau **khít** nếu không margin/pad/border riêng; **có khe** nếu từng con tự đặt. |
+
+## Pad (mặc định)
+
+| Cạnh (tới mép trong `.wrap`) | Chuẩn |
+|------------------------------|--------|
+| Trái / phải / trên / dưới | **`0`** trên con — trừ **ngoại lệ** ghi trong `PROJECT.md`. |
+
+**Ngoại lệ thường gặp (Mint — liệt kê trong `PROJECT.md`):**
+
+| Con | Ghi chú |
+|-----|---------|
+| `*__head` | Thường `margin-bottom` (không pad mép wrap). |
+| `#…-admin` | **Mount** admin; dù rỗng vẫn là con `.wrap` → Quy tắc 5. Mount thường **không** pad; `#intro-admin` có `margin-bottom` riêng. |
+| **Nút** trong band (`btn`, `icon-btn`, …) | Pad/ cỡ theo UI — không đổi Quy tắc 4. |
+
+**Cháu của `.wrap`** (vd. `.admin-bar` trong `#…-admin`): **không** thuộc Quy tắc 5. Chrome admin → Phần C + số pad/viền trong `PROJECT.md` (Mint: `.admin-bar` `padding` ~`0.55rem`/`0.65rem`, `border-top`, `margin-bottom` ~`0.65rem`).
+
+**Mint — mount admin:** `#intro-admin`, `#photo-admin`, `#schedule-admin`, `#notices-admin`, `#articles-admin`.
 
 ---
 
@@ -129,7 +158,7 @@ Header/footer vẫn dùng `.wrap` riêng (không thuộc band shell).
 | **Block BEM** | Trùng **`id` band** (`#intro` → `intro__layout`, `intro__letter-panel`, …). |
 | **`main`** | `#main-content` (skip link); không dùng làm mục menu. |
 | **Band `id`** | `#home` (`section--hero`), `#intro`, `#schedule`, `#notices`, `#articles`, `#contact` (`section--contact`). |
-| **Lớp chứa band** | Mỗi band **một** `.wrap` (Quy tắc 4). |
+| **Lớp chứa band** | Mỗi band **một** `.wrap` (Quy tắc 4); con trong wrap (Quy tắc 5). |
 | **Admin shell chung** | `admin-overlay`, `admin__btn`, `admin-busy` — dùng mọi popup admin. |
 | **Admin mount** | `#intro-admin`, `#photo-admin`, `#schedule-admin`, `#notices-admin`, `#articles-admin`. |
 | **Ảnh hoạt động** | `photo-rail`, `photo-card`, `photo-overlay` (không `activity`). |
@@ -616,7 +645,7 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 
 **Quy tắc 3. Ba case màn:** hẹp ≤390 · TB 391–1023 · rộng ≥1024 (viewport); header/footer cùng cỡ; menu hẹp+TB vs rộng; layout trong trang theo case. Chi tiết trên + `responsive.mdc`.
 
-**Quy tắc 4. Pad trong band:** lớp chứa `0` trên/dưới · `1ch` trái/phải; nút trong band = ngoại lệ riêng.
+**Quy tắc 4. Pad `.wrap`:** `0` trên/dưới · `1ch` trái/phải. **Quy tắc 5. Con `.wrap`:** pad mép wrap mặc định `0` + layout khít; ngoại lệ/`PROJECT.md`. Cháu (`.admin-bar`, card…) không thuộc 5.
 
 **Overlay / viewport:** `fixed` + pad `env(safe)` **cạnh ngắn** (CSS); không JS px size. Chi tiết Phần A.
 

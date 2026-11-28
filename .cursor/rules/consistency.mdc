@@ -42,9 +42,13 @@ Shell header · footer · menu · band: **pad ngang 0**; **khoảng cách dọc 
 
 Hẹp ≤390 · TB 391–1023 · rộng ≥1024 (viewport). Header/footer giống nhau; menu hẹp+TB vs rộng. Layout section → `responsive.mdc`. Chỉnh UI không nói case → hỏi user.
 
-## Quy tắc 4. Pad trong band
+## Quy tắc 4. Pad `.wrap`
 
-Lớp chứa trong band: **1ch** trái/phải, **0** trên/dưới. Nút trong band — riêng.
+Trong band: **1ch** trái/phải, **0** trên/dưới (chỉ `.wrap`).
+
+## Quy tắc 5. Con `.wrap`
+
+Pad mép wrap **0** mặc định; layout khít. Ngoại lệ con + cháu → `PROJECT.md`.
 
 ## Admin / guest
 
