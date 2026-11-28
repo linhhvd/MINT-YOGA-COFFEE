@@ -575,7 +575,7 @@ function placeEssayOverlay() {
   el.classList.toggle("essay-overlay--landscape", !isPortraitWindow());
 }
 
-/** Menu hẹp/TB: class portrait/landscape → pad safe cạnh ngắn (né notch). */
+/** Menu hẹp/TB: class portrait/landscape (legacy hook; shell pad theo Quy tắc 2). */
 function placeSiteNavSafe() {
   if (!nav) return;
   const portrait = typeof isPortraitWindow === "function" ? isPortraitWindow() : true;
