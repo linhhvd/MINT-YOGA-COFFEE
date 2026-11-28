@@ -307,18 +307,24 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 # Phần D — Cửa sổ (window / popup)
 
-**Thuật ngữ:** *popup* = *cửa sổ* = *window*. Trong docs ưu tiên **cửa sổ**; nói “popup” / “window” cùng nghĩa.
+**Thuật ngữ:** *popup* = *cửa sổ* = *window*. Trong docs ưu tiên **cửa sổ**; nói “popup” / “window” cùng nghĩa. *Overlay* khi mở kèm khóa trang cũng theo quy trình dưới (trừ khi site ghi ngoại lệ).
 
-**Hai lớp:**
-1. **Scrim** — phủ full viewport, lock trang dưới (không scroll xuyên).  
-2. **Cửa sổ** — panel nội dung nằm trên scrim (trong **my-safe-viewport**, Phần A).
+## D0. Mở overlay / popup / cửa sổ + khóa trang (3 bước tuần tự)
+
+Khi nói **mở overlay / popup / cửa sổ** và **khóa trang / lock trang / chặn tương tác với trang** — làm **đúng thứ tự**:
+
+1. **Scrim 50%** — lớp phủ `rgba(16, 28, 26, 0.5)` che **toàn viewport** (kể cả vùng safe / notch). Bắt click/tap; trang dưới không nhận chạm qua scrim.  
+2. **Khóa scroll trang + phần tử con đang hiện** — khóa cuộn `html`/`body` **và** các vùng cuộn của trang đang trong viewport (band, rail, panel… dưới scrim), để không cuộn xuyên (scrim một mình không đủ trên mọi trình duyệt). Helper: `MintPageScrollLock` (`js/page-scroll-lock.js`). **Không** khóa vùng cuộn **trong** cửa sổ đang mở (`overscroll-behavior: contain`).  
+3. **Mở cửa sổ / overlay trên cùng** — panel nội dung trên scrim (trong **my-safe-viewport**, Phần A; z-index trên scrim).
+
+Đóng: gỡ cửa sổ → (nếu hết lớp) bỏ scrim + `unlock` scroll.
 
 ## D1. Mặc định (trừ khi site ghi ngoại lệ)
 
 | Mục | Chuẩn |
 |-----|--------|
-| **Lock** | Mọi popup/scrim/overlay (admin, guest, **menu hẹp/TB**, tin lúc vào trang…): **không ngoại lệ** — khóa scroll trang (`js/page-scroll-lock.js`: html/body `overflow` + body `fixed` + `top` âm); `touchmove` trên shell (`passive: false`); vùng cuộn trong cửa sổ: `overscroll-behavior: contain`. **Menu ≠ cửa sổ Phần D** (xem Phần E). |
-| **Scrim** | `rgba(16, 28, 26, 0.5)` — xám-xanh 50%, phủ toàn trang dưới. |
+| **Lock** | Mọi popup/scrim/overlay (admin, guest, **menu hẹp/TB**, tin lúc vào trang…): **không ngoại lệ** — theo **D0** (scrim 50% → khóa scroll trang+con đang hiện → mở panel). Kỹ thuật: `MintPageScrollLock` (html/body `overflow` + body `fixed` + `top` âm; `touchmove` shell `passive: false`); trong cửa sổ: `overscroll-behavior: contain`. **Menu ≠ cửa sổ Phần D** (xem Phần E) nhưng **cùng** quy trình khóa trang D0 khi mở panel menu. |
+| **Scrim** | `rgba(16, 28, 26, 0.5)` — 50%, **toàn viewport** kể cả safe (bước 1 của D0). |
 | **Nền cửa sổ** | `--paper: #fffcf7` (kem). |
 | **Cỡ hẹp + TB** (≤1023px) | Full **my-safe-viewport**. |
 | **Cỡ rộng** (≥1024px) | **90%** bề rộng viewport, **100%** chiều cao my-safe (căn giữa ngang). |
@@ -342,7 +348,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 
 ## D3. Checklist cửa sổ
 
-1. Scrim `rgba(16,28,26,0.5)` + lock scroll trang  
+1. **D0 tuần tự:** scrim 50% full viewport (cả safe) → khóa scroll trang + con đang hiện → mở panel trên cùng  
 2. Cửa sổ trong my-safe; hẹp/TB full; rộng 90% × cao 100%  
 3. Nền `#fffcf7` (`--paper`) trừ ngoại lệ  
 4. Padding nội dung `1ch`  
@@ -484,7 +490,7 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 
 **Overlay / my-safe:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
 
-**Cửa sổ:** scrim `rgba(16,28,26,0.5)` + lock (không ngoại lệ); hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X phải + focus + cascade; Escape (+ confirm dirty). Chi tiết Phần D.
+**Cửa sổ / khóa trang (D0):** (1) scrim 50% full viewport cả safe → (2) khóa scroll trang + con đang hiện → (3) mở panel trên cùng. Không ngoại lệ trừ khi ghi `PROJECT.md`. Hẹp/TB full my-safe; rộng 90%; nền `--paper`; pad `1ch`; X phải + focus + cascade; Escape (+ dirty). Chi tiết Phần D.
 
 **Menu:** hẹp/TB = panel dưới header + 2 cột + lock; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Pad safe **cạnh ngắn** (ngang: trái/phải). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
 
