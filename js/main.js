@@ -2316,7 +2316,7 @@ function renderEssaySection(section, items) {
   if (!items.length) {
     root.replaceChildren();
     const status = document.createElement("p");
-    status.className = "news-status";
+    status.className = "articles__status";
     status.id = section.statusId;
     status.textContent = section.emptyText;
     root.append(status);
@@ -2564,7 +2564,7 @@ function renderTxtSection(section, items) {
   if (!items.length) {
     root.replaceChildren();
     const status = document.createElement("p");
-    status.className = "news-status";
+    status.className = "notices__status";
     status.id = section.statusId;
     status.textContent = section.emptyText;
     root.append(status);
@@ -2629,7 +2629,7 @@ function renderTxtSection(section, items) {
   if (rest.length) band.append(restWrap);
 
   root.classList.remove("is-expanded");
-  root.className = "news";
+  root.className = "notices";
   root.replaceChildren(band);
 
   if (hasMore) {
