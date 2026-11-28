@@ -2705,26 +2705,32 @@ function layoutTier() {
   return "medium";
 }
 
-/** Card luôn 2 hàng; số cột theo bề rộng card.
- * Cỡ thumb mục tiêu ≈ nửa cao card (ô gần vuông như trước); 1fr dao động để fit. */
-const PHOTO_THUMB_ROWS = 2;
+/** Trần hàng thumb / card; số hàng thực = ceil(số ảnh hiện / cột). */
+const PHOTO_THUMB_ROWS_MAX = 2;
 const PHOTO_THUMB_GAP_PX = 1;
 const PHOTO_THUMB_COLS_MIN = 1;
 const PHOTO_THUMB_COLS_MAX = 6;
 
-function photoThumbGridForCard(cardEl) {
-  const rows = PHOTO_THUMB_ROWS;
+function photoThumbGridForCard(cardEl, itemCount) {
   const gap = PHOTO_THUMB_GAP_PX;
+  const n = Math.max(0, Number(itemCount) || 0);
   const w = cardEl && cardEl.clientWidth;
-  const h = cardEl && cardEl.clientHeight;
-  if (!(w > 0) || !(h > 0)) {
-    const cols = layoutTier() === "narrow" ? 2 : 3;
-    return { cols, rows, count: cols * rows };
+  let cols;
+  if (!(w > 0)) {
+    cols = layoutTier() === "narrow" ? 2 : 3;
+  } else {
+    const tier = layoutTier();
+    const targetThumb =
+      tier === "narrow"
+        ? Math.max(72, Math.min(160, w / 2))
+        : Math.max(80, Math.min(200, w / 3));
+    cols = Math.round((w + gap) / (targetThumb + gap));
+    cols = Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
   }
-  const target = Math.max(1, (h - gap * (rows - 1)) / rows);
-  let cols = Math.round((w + gap) / (target + gap));
-  cols = Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
-  return { cols, rows, count: cols * rows };
+  const maxShown = cols * PHOTO_THUMB_ROWS_MAX;
+  const shown = Math.min(n, maxShown);
+  const rows = shown ? Math.max(1, Math.ceil(shown / cols)) : 1;
+  return { cols, rows, count: shown };
 }
 
 function isPortraitWindow() {
@@ -2840,8 +2846,9 @@ function paintPhotoMissingCell(name) {
 function paintYearCardThumbs(cardEl, entry, items) {
   const grid = cardEl.querySelector(".photo-card__grid");
   if (!grid || !entry) return;
-  const { cols, rows, count } = photoThumbGridForCard(cardEl);
-  const picks = (items || []).slice(0, Math.min(count, (items || []).length));
+  const list = items || [];
+  const { cols, rows, count } = photoThumbGridForCard(cardEl, list.length);
+  const picks = list.slice(0, Math.min(count, list.length));
   cardEl.dataset.tier = layoutTier();
   cardEl.dataset.photoCols = String(cols);
   grid.className = "photo-card__grid";
