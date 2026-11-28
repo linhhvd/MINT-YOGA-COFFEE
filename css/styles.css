@@ -3860,8 +3860,7 @@ body.is-page-scroll-locked {
   font-weight: 600;
 }
 
-/* Rail: mọi case xếp dọc + scroll dọc. Cao theo số năm, trần 3 card.
-   overscroll auto — hết mép thì trình duyệt nối scroll trang (như thông báo). */
+/* Rail: xếp dọc + scroll; card cao theo số ảnh/năm. Ảnh lazy ±1 card (JS). */
 .photo-rail {
   box-sizing: border-box;
   display: flex;
