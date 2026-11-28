@@ -40,7 +40,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 **Mint Yoga & Coffee — đã chốt:**
 - Nền page: kem (`--bg` / `#f3efe6`).
 - Band mặc định: trong suốt (bỏ nền section xen kẽ).
-- Ngoại lệ: band **hero** (ảnh); band **liên lạc** (`#143833`).
+- Ngoại lệ: band **hero** (`#home`, `section--hero`, ảnh); band **liên lạc** (`#contact`, `section--contact`, `#143833`).
 
 Code tham chiếu trong repo này:
 
@@ -53,7 +53,7 @@ Code tham chiếu trong repo này:
 | Menu hẹp/TB shell pad 0 | `css/styles.css` (`.site-nav`) |
 | Ba case màn (media + `matchMedia`) | `css/styles.css` (`390` / `1023` / `1024px`); `js/main.js` (`phoneHeader`, `narrowLayout`) |
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
-| Tiêu đề tin/bài (max + «Dư N») | `js/admin.js` (`MintBindTitleRemain`), `js/admin-essays.js`; card view: `css/styles.css` (`.essay-card__title`) |
+| Tiêu đề tin/bài (max + «Dư N») | `js/admin.js` (`MintBindTitleRemain`), `js/admin-essays.js`; card view: `css/styles.css` (`.article-card__title`) |
 | `bindActivate` | `js/pointer-activate.js` |
 | Meta viewport | `index.html` (`viewport-fit=cover`) |
 | Worker mẫu (OAuth + bot) | `workers/github-oauth-exchange/` |
@@ -113,10 +113,29 @@ Site khác có thể đổi số px — ghi rõ trong `PROJECT.md`; template m�
 
 | Band | Lớp chứa | File |
 |------|----------|------|
-| Section + hero + liên lạc | `.section > .wrap`, `.hero > .wrap`, `.contact-band > .wrap` | `css/styles.css` |
+| Section + hero + liên lạc | `.section > .wrap`, `.hero > .wrap`, `.section--contact > .wrap` | `css/styles.css` |
 | Biến | `--band-inner-pad-x: 1ch` | `:root` |
 
 Header/footer vẫn dùng `.wrap` riêng (không thuộc band shell).
+
+---
+
+## Đặt tên DOM (Mint — English)
+
+| Thuật ngữ | Chuẩn |
+|-----------|--------|
+| **Nhãn UI** | Tiếng Việt (menu, `h2`, `aria-label`) — không đổi theo refactor class. |
+| **`id` / `class`** | ASCII tiếng Anh, `kebab-case`; BEM `block__element--modifier`. |
+| **Block BEM** | Trùng **`id` band** (`#intro` → `intro__layout`, `intro__letter-panel`, …). |
+| **`main`** | `#main-content` (skip link); không dùng làm mục menu. |
+| **Band `id`** | `#home` (`section--hero`), `#intro`, `#schedule`, `#notices`, `#articles`, `#contact` (`section--contact`). |
+| **Lớp chứa band** | Mỗi band **một** `.wrap` (Quy tắc 4). |
+| **Admin shell chung** | `admin-overlay`, `admin__btn`, `admin-busy` — dùng mọi popup admin. |
+| **Admin mount** | `#intro-admin`, `#photo-admin`, `#schedule-admin`, `#notices-admin`, `#articles-admin`. |
+| **Ảnh hoạt động** | `photo-rail`, `photo-card`, `photo-overlay` (không `activity`). |
+| **API / KV storage** | Tiếng Anh trên CF (`/api/photo`, `essays/`, `news/`) — **không** đổi theo đổi `id` band. |
+
+Cây band tham chiếu: `PROJECT.md` module map / agent; phần A–G template **chuẩn hoá sau** (vẫn mô tả hành vi, có thể còn tên cũ trong ví dụ).
 
 ---
 

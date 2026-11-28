@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="css/styles.css?v=rule2-band-gap0">
 </head>
 <body>
-  <a class="skip" href="#noi-dung">Tới nội dung</a>
+  <a class="skip" href="#main-content">Tới nội dung</a>
   <header class="site-header">
     <div class="wrap">
       <div class="brand-lockup">
@@ -29,11 +29,11 @@
       </button>
       <nav class="site-nav" id="site-nav" aria-label="Chính">
         <ul>
-          <li><a href="#gioi-thieu" data-intro-nav>Về chúng tôi</a></li>
-          <li><a href="#lich-hoc">Lịch học</a></li>
-          <li><a href="#thong-bao">Thông báo</a></li>
-          <li><a href="#bai-viet">Bài viết</a></li>
-          <li><a href="#lien-lac">Liên lạc</a></li>
+          <li><a href="#intro" data-intro-nav>Về chúng tôi</a></li>
+          <li><a href="#schedule">Lịch học</a></li>
+          <li><a href="#notices">Thông báo</a></li>
+          <li><a href="#articles">Bài viết</a></li>
+          <li><a href="#contact">Liên lạc</a></li>
           <li><a href="#photo-admin" data-admin-auth>Login</a></li>
         </ul>
       </nav>
@@ -41,46 +41,46 @@
     </div>
   </header>
 
-  <main id="noi-dung">
-    <section class="hero" id="home">
+  <main id="main-content">
+    <section class="section--hero hero" id="home">
       <div class="hero__media">
         <img src="img/hero.jpg" alt="Phòng tập yên, thảm xanh và ánh sáng buổi sớm">
       </div>
       <div class="wrap hero__copy">
         <h1 class="hero__slogan">Thêm sức khỏe, mãi tươi trẻ<br>cùng Mint Yoga &amp; Coffee.</h1>
         <div class="hero__actions">
-          <a class="btn btn--solid" href="#lich-hoc">Xem lịch học</a>
-          <a class="btn btn--ghost" href="#lien-lac">Chat với Mint</a>
+          <a class="btn btn--solid" href="#schedule">Xem lịch học</a>
+          <a class="btn btn--ghost" href="#contact">Chat với Mint</a>
         </div>
       </div>
     </section>
 
-    <section class="section studio" id="gioi-thieu">
+    <section class="section" id="intro">
       <div class="wrap">
-        <div id="letter-admin" aria-label="Quản lý giới thiệu"></div>
-        <div class="studio__grid">
-          <div class="studio__panel">
-            <div class="studio__letter" data-letter-root>
+        <div id="intro-admin" aria-label="Quản lý giới thiệu"></div>
+        <div class="intro__layout">
+          <div class="intro__letter-panel">
+            <div class="intro__letter" data-letter-root>
               <img
-                class="studio__portrait"
+                class="intro__portrait"
                 src="https://mint-oauth-exchange.linh-hvd.workers.dev/api/media/intro/C%C3%B4%20Th%E1%BB%A7y%20Ti%C3%AAn.jpg"
                 alt="Cô Thủy Tiên"
                 width="360"
                 height="477"
                 loading="lazy"
                 decoding="async">
-              <p class="studio__hello"><strong>Chào bạn,</strong></p>
+              <p class="intro__hello"><strong>Chào bạn,</strong></p>
               <p>Mint được cô Thủy Tiên tạo dựng vào cuối năm 2020, từ mong muốn giản dị: mang Yoga đến gần hơn với mọi người, giúp mỗi người chăm sóc sức khỏe và tìm lại sự cân bằng trong cuộc sống.</p>
               <p>Trải qua những gián đoạn và khó khăn do đại dịch COVID-19, Mint vẫn được cô quyết tâm gìn giữ và tiếp tục hành trình lan tỏa những giá trị tốt đẹp của Yoga.</p>
               <p>Ở Mint, Yoga không cầu kỳ, không hoa mỹ, mà giản dị và hiệu quả. Cô luôn lắng nghe, tìm hiểu thể trạng từng học viên để đưa ra bài tập phù hợp nhất với mỗi người.</p>
               <p>Chậm mà chắc, nhẹ mà sâu. Kiên trì từng ngày, bạn sẽ cảm nhận những thay đổi tích cực từ bên trong chính mình.</p>
               <p>Chúc bạn thêm sức khỏe, mãi tươi trẻ cùng Mint Yoga &amp; Coffee.</p>
-              <p class="studio__regards">Thân mến,</p>
-              <p class="studio__sign">Cô Thủy Tiên</p>
+              <p class="intro__regards">Thân mến,</p>
+              <p class="intro__sign">Cô Thủy Tiên</p>
             </div>
           </div>
-          <div class="studio__media">
-            <div class="video">
+          <div class="intro__media-col">
+            <div class="intro__video">
               <iframe
                 src="https://www.youtube.com/embed/fkyo1cWbCYQ"
                 title="Trung tâm yoga Mint Yoga &amp; Coffee Quận Tân Phú"
@@ -95,65 +95,65 @@
       </div>
     </section>
 
-    <section class="section" id="lich-hoc">
+    <section class="section" id="schedule">
       <div class="wrap">
-        <div class="section__head">
+        <div class="schedule__head">
           <h2>Lịch học</h2>
         </div>
         <div id="schedule-admin" aria-label="Quản lý lịch học"></div>
-        <div class="board">
-          <p class="lich-status" id="lich-status">Đang tải lịch…</p>
-          <table class="timetable" id="lich-table" hidden></table>
+        <div class="schedule__board">
+          <p class="schedule__status" id="schedule__status">Đang tải lịch…</p>
+          <table class="schedule__table" id="schedule-table" hidden></table>
         </div>
-        <p class="legend" id="lich-notes"></p>
+        <p class="schedule__legend" id="schedule-notes"></p>
       </div>
     </section>
 
-    <section class="section" id="thong-bao">
+    <section class="section" id="notices">
       <div class="wrap">
-        <div class="section__head">
+        <div class="notices__head">
           <h2>Thông báo</h2>
         </div>
-        <div id="news-admin" aria-label="Quản lý thông báo"></div>
-        <div class="news" id="news-root">
-          <p class="news-status" id="thong-bao-status">Đang tải thông báo…</p>
+        <div id="notices-admin" aria-label="Quản lý thông báo"></div>
+        <div class="notices" id="notices-root">
+          <p class="notices__status" id="notices-status">Đang tải thông báo…</p>
         </div>
       </div>
     </section>
 
-    <section class="section" id="bai-viet">
+    <section class="section" id="articles">
       <div class="wrap">
-        <div class="section__head">
+        <div class="articles__head">
           <h2>Bài viết</h2>
         </div>
-        <div id="essay-admin" aria-label="Quản lý bài viết"></div>
-        <div class="essays essays--grid" id="essays-root">
-          <p class="news-status" id="bai-viet-status">Đang tải bài viết…</p>
+        <div id="articles-admin" aria-label="Quản lý bài viết"></div>
+        <div class="articles__grid" id="articles-root">
+          <p class="articles__status" id="articles-status">Đang tải bài viết…</p>
         </div>
       </div>
     </section>
 
-    <section class="section contact-band" id="lien-lac">
+    <section class="section section--contact" id="contact">
       <div class="wrap">
         <h2 class="sr-only">Liên lạc</h2>
-        <div class="reach">
-          <div class="reach__side">
+        <div class="contact__reach">
+          <div class="contact__side">
             <!-- Icon = CSS background (không <img>); data-contact mở bằng JS thân thiện iOS. -->
             <a class="icon-btn icon-btn--phone" href="tel:+84981238486" data-contact="tel" aria-label="Gọi 098 123 8486"></a>
             <a class="icon-btn icon-btn--zalo" href="https://zalo.me/84981238486" data-contact="zalo" data-phone="84981238486" aria-label="Nhắn Zalo"></a>
             <a class="icon-btn icon-btn--messenger" href="https://m.me/108281021105168" data-contact="messenger" data-page="108281021105168" aria-label="Nhắn Messenger"></a>
           </div>
-          <div class="reach__mid">
-            <button class="reach__bot" type="button" aria-expanded="false" aria-controls="mint-bot">
-              <span class="reach__bot-face">
+          <div class="contact__mid">
+            <button class="contact__bot" type="button" aria-expanded="false" aria-controls="mint-bot">
+              <span class="contact__bot-face">
                 <img src="img/mint-bot.png?v=mouth" alt="">
-                <img class="reach__bot-blink" src="img/mint-bot-blink.png?v=mouth" alt="">
-                <img class="reach__bot-leaf" src="img/mint-bot-leaf.png?v=mint" alt="">
+                <img class="contact__bot-blink" src="img/mint-bot-blink.png?v=mouth" alt="">
+                <img class="contact__bot-leaf" src="img/mint-bot-leaf.png?v=mint" alt="">
               </span>
               <span class="sr-only">Mở Mint bot</span>
             </button>
           </div>
-          <div class="reach__side reach__side--right">
+          <div class="contact__side contact__side--right">
             <a class="icon-btn icon-btn--facebook" href="https://www.facebook.com/mintyogacoffee" target="_blank" rel="noopener noreferrer" aria-label="Facebook"></a>
             <a class="icon-btn icon-btn--youtube" href="https://www.youtube.com/@mintyogacoffee" target="_blank" rel="noopener noreferrer" aria-label="YouTube"></a>
             <a class="icon-btn icon-btn--map" href="https://www.google.com/maps/search/?api=1&amp;query=11%20L%C3%AA%20Sao%2C%20Ph%C6%B0%E1%BB%9Dng%20Ph%C3%BA%20Th%E1%BA%A1nh%2C%20Qu%E1%BA%ADn%20T%C3%A2n%20Ph%C3%BA%2C%20H%E1%BB%93%20Ch%C3%AD%20Minh" target="_blank" rel="noopener noreferrer" aria-label="Google Map"></a>

@@ -84,7 +84,7 @@
   }
 
   function syncEditDraftFromForm() {
-    const form = document.querySelector(".essay-admin-form");
+    const form = document.querySelector(".articles-admin-form");
     if (!form || !editDraft) return;
     const titleEl = form.querySelector('[data-essay-field="title"]');
     const dateEl = form.querySelector('[data-essay-field="date"]');
@@ -98,8 +98,8 @@
 
   function scrollToEssayPart(name) {
     if (!name) return;
-    const body = document.querySelector("[data-essay-admin-body]");
-    const row = body && body.querySelector(`.essay-admin-part[data-part-name="${CSS.escape(name)}"]`);
+    const body = document.querySelector("[data-articles-admin-body]");
+    const row = body && body.querySelector(`.articles-admin-part[data-part-name="${CSS.escape(name)}"]`);
     if (!row) return;
     const go = () => {
       row.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -176,7 +176,7 @@
   }
 
   function onEssayImageInputChange(event) {
-    const input = (event && event.target) || document.querySelector("[data-essay-admin-image-file]");
+    const input = (event && event.target) || document.querySelector("[data-articles-admin-image-file]");
     const file = input && input.files && input.files[0];
     if (input) input.value = "";
     if (!file) return;
@@ -212,7 +212,7 @@
 
   function pickAndAppendImage() {
     if (isBusy() || !editDraft || editingId === null) return;
-    const overlay = document.querySelector("[data-essay-admin-overlay]");
+    const overlay = document.querySelector("[data-articles-admin-overlay]");
     const input = overlay ? ensureEssayImageInput(overlay) : null;
     if (!input) {
       window.alert("Không mở được chọn ảnh — F5 rồi thử lại.");
@@ -292,14 +292,14 @@
 
   function ensureEssayImageInput(overlay) {
     if (!overlay) return null;
-    let input = overlay.querySelector("[data-essay-admin-image-file]");
+    let input = overlay.querySelector("[data-articles-admin-image-file]");
     if (!input) {
       input = document.createElement("input");
       input.type = "file";
       input.accept = "image/*";
       input.tabIndex = -1;
       input.setAttribute("aria-hidden", "true");
-      input.setAttribute("data-essay-admin-image-file", "");
+      input.setAttribute("data-articles-admin-image-file", "");
       /* Không dùng attribute hidden / parent ẩn — iOS hay bỏ change. */
       input.style.cssText =
         "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
@@ -314,55 +314,55 @@
   }
 
   function ensureOverlay() {
-    let overlay = document.querySelector("[data-essay-admin-overlay]");
+    let overlay = document.querySelector("[data-articles-admin-overlay]");
     if (overlay) {
       ensureEssayImageInput(overlay);
       return overlay;
     }
     overlay = document.createElement("div");
-    overlay.className = "activity-admin-overlay news-admin-overlay essay-admin-overlay";
+    overlay.className = "admin-overlay articles-admin-overlay";
     overlay.hidden = true;
-    overlay.setAttribute("data-essay-admin-overlay", "1");
+    overlay.setAttribute("data-articles-admin-overlay", "1");
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
     overlay.setAttribute("aria-label", "Quản lý bài viết");
     overlay.innerHTML = `
-      <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý bài viết" data-essay-admin-close></button>
-      <div class="activity-admin-overlay__chrome">
-        <div class="activity-admin-overlay__titles">
-          <h2 class="activity-admin-overlay__title" data-essay-admin-title>Quản lý bài viết</h2>
-          <p class="activity-admin-overlay__who" data-essay-admin-overlay-who></p>
+      <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý bài viết" data-articles-admin-close></button>
+      <div class="admin-overlay__chrome">
+        <div class="admin-overlay__titles">
+          <h2 class="admin-overlay__title" data-articles-admin-title>Quản lý bài viết</h2>
+          <p class="admin-overlay__who" data-articles-admin-overlay-who></p>
         </div>
       </div>
-      <div class="activity-admin-overlay__body" data-essay-admin-body></div>
-      <div class="activity-admin-overlay__foot" data-essay-admin-foot-list>
-        <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-add>Thêm bài</button>
-        <button type="button" class="activity-admin__btn activity-admin__btn--clay is-empty" data-essay-admin-edit-selected disabled>Sửa</button>
-        <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-essay-admin-delete disabled>Xóa (0)</button>
+      <div class="admin-overlay__body" data-articles-admin-body></div>
+      <div class="admin-overlay__foot" data-articles-admin-foot-list>
+        <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add>Thêm bài</button>
+        <button type="button" class="admin__btn admin__btn--clay is-empty" data-articles-admin-edit-selected disabled>Sửa</button>
+        <button type="button" class="admin__btn admin__btn--danger is-empty" data-articles-admin-delete disabled>Xóa (0)</button>
       </div>
-      <div class="activity-admin-overlay__foot" data-essay-admin-foot-form hidden>
-        <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-add-text>Thêm text</button>
-        <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-add-img>Thêm ảnh</button>
-        <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-essay-admin-save>Lưu</button>
+      <div class="admin-overlay__foot" data-articles-admin-foot-form hidden>
+        <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-text>Thêm text</button>
+        <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-img>Thêm ảnh</button>
+        <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-save>Lưu</button>
       </div>
-      <input type="file" data-essay-admin-image-file accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
+      <input type="file" data-articles-admin-image-file accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">
     `;
     document.documentElement.append(overlay);
     if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(overlay);
     ensureEssayImageInput(overlay);
-    bindActivate(overlay.querySelector("[data-essay-admin-close]"), requestEssayWindowClose);
-    bindActivate(overlay.querySelector("[data-essay-admin-add]"), addEssayItem);
-    bindActivate(overlay.querySelector("[data-essay-admin-edit-selected]"), editSelectedEssay);
-    bindActivate(overlay.querySelector("[data-essay-admin-delete]"), deleteSelectedEssays);
-    bindActivate(overlay.querySelector("[data-essay-admin-add-text]"), appendTextBlock);
-    bindActivate(overlay.querySelector("[data-essay-admin-add-img]"), pickAndAppendImage);
-    bindActivate(overlay.querySelector("[data-essay-admin-save]"), saveEdit);
+    bindActivate(overlay.querySelector("[data-articles-admin-close]"), requestEssayWindowClose);
+    bindActivate(overlay.querySelector("[data-articles-admin-add]"), addEssayItem);
+    bindActivate(overlay.querySelector("[data-articles-admin-edit-selected]"), editSelectedEssay);
+    bindActivate(overlay.querySelector("[data-articles-admin-delete]"), deleteSelectedEssays);
+    bindActivate(overlay.querySelector("[data-articles-admin-add-text]"), appendTextBlock);
+    bindActivate(overlay.querySelector("[data-articles-admin-add-img]"), pickAndAppendImage);
+    bindActivate(overlay.querySelector("[data-articles-admin-save]"), saveEdit);
     return overlay;
   }
 
   function setEssayOverlayTitle(text) {
     const title = document.querySelector(
-      "[data-essay-admin-overlay] .activity-admin-overlay__title"
+      "[data-articles-admin-overlay] .admin-overlay__title"
     );
     if (title) title.textContent = text;
   }
@@ -370,7 +370,7 @@
   function updateEssayListActions() {
     const editing = editingId !== null;
     const n = essaySelected.size;
-    const deleteBtn = document.querySelector("[data-essay-admin-delete]");
+    const deleteBtn = document.querySelector("[data-articles-admin-delete]");
     if (deleteBtn) {
       const empty = n === 0;
       deleteBtn.hidden = editing;
@@ -378,20 +378,20 @@
       deleteBtn.disabled = isBusy() || empty;
       deleteBtn.classList.toggle("is-empty", empty);
     }
-    const editSelectedBtn = document.querySelector("[data-essay-admin-edit-selected]");
+    const editSelectedBtn = document.querySelector("[data-articles-admin-edit-selected]");
     if (editSelectedBtn) {
       const one = n === 1;
       editSelectedBtn.hidden = editing;
       editSelectedBtn.disabled = isBusy() || !one;
       editSelectedBtn.classList.toggle("is-empty", !one);
     }
-    const addBtn = document.querySelector("[data-essay-admin-add]");
+    const addBtn = document.querySelector("[data-articles-admin-add]");
     if (addBtn) {
       addBtn.hidden = editing;
       addBtn.disabled = isBusy();
     }
     const busy = isBusy();
-    ["[data-essay-admin-add-text]", "[data-essay-admin-add-img]", "[data-essay-admin-save]"].forEach(
+    ["[data-articles-admin-add-text]", "[data-articles-admin-add-img]", "[data-articles-admin-save]"].forEach(
       (sel) => {
         const el = document.querySelector(sel);
         if (el) el.disabled = busy;
@@ -400,8 +400,8 @@
   }
 
   function essayFootMode() {
-    const listFoot = document.querySelector("[data-essay-admin-foot-list]");
-    const formFoot = document.querySelector("[data-essay-admin-foot-form]");
+    const listFoot = document.querySelector("[data-articles-admin-foot-list]");
+    const formFoot = document.querySelector("[data-articles-admin-foot-form]");
     const editing = editingId !== null;
     if (listFoot) listFoot.hidden = editing;
     if (formFoot) formFoot.hidden = !editing;
@@ -411,12 +411,12 @@
   function renderList() {
     essayFootMode();
     setEssayOverlayTitle("Quản lý bài viết");
-    const body = document.querySelector("[data-essay-admin-body]");
+    const body = document.querySelector("[data-articles-admin-body]");
     if (!body) return;
     body.replaceChildren();
     if (!catalog.length) {
       const p = document.createElement("p");
-      p.className = "activity-admin-overlay__muted";
+      p.className = "admin-overlay__muted";
       p.textContent = "Chưa có bài viết.";
       body.append(p);
       essayFootMode();
@@ -424,11 +424,11 @@
       return;
     }
     const list = document.createElement("div");
-    list.className = "news-admin-list";
+    list.className = "notices-admin-list";
     catalog.forEach((item) => {
       const row = document.createElement("label");
-      row.className = "news-admin-row";
-      row.setAttribute("data-essay-admin-row", item.id);
+      row.className = "notices-admin-row";
+      row.setAttribute("data-articles-admin-row", item.id);
       const check = document.createElement("input");
       check.type = "checkbox";
       check.checked = essaySelected.has(item.id);
@@ -441,15 +441,15 @@
         updateEssayListActions();
       });
       const main = document.createElement("span");
-      main.className = "news-admin-row__main";
+      main.className = "notices-admin-row__main";
       const title = document.createElement("span");
-      title.className = "news-admin-row__title";
+      title.className = "notices-admin-row__title";
       title.textContent = item.title;
       const dates = document.createElement("span");
-      dates.className = "news-admin-row__meta";
+      dates.className = "notices-admin-row__meta";
       dates.textContent = item.date || "—";
       const kind = document.createElement("span");
-      kind.className = "news-admin-row__kind";
+      kind.className = "notices-admin-row__kind";
       const nParts = Array.isArray(item.parts) ? item.parts.length : 0;
       kind.textContent = nParts ? `${nParts} khối` : "Không khối";
       main.append(title, dates, kind);
@@ -493,7 +493,7 @@
       window.MintWindowStack.focusTop();
       return;
     }
-    const closeBtn = document.querySelector("[data-essay-admin-close]");
+    const closeBtn = document.querySelector("[data-articles-admin-close]");
     if (closeBtn) closeBtn.focus();
   }
 
@@ -541,18 +541,18 @@
     syncEditDraftFromForm();
     essayFootMode();
     setEssayOverlayTitle(editIsNew ? "Thêm bài viết" : "Sửa bài viết");
-    const body = document.querySelector("[data-essay-admin-body]");
+    const body = document.querySelector("[data-articles-admin-body]");
     if (!body || !editDraft) return;
     body.replaceChildren();
     const form = document.createElement("form");
-    form.className = "news-admin-form essay-admin-form";
+    form.className = "notices-admin-form articles-admin-form";
     form.innerHTML = `
-      <label class="news-admin-form__field">
+      <label class="notices-admin-form__field">
         <span>Tiêu đề</span>
         <input type="text" data-essay-field="title" value="" autocomplete="off" data-title-max="90">
-        <span class="news-admin-form__title-remain" data-title-remain aria-live="polite"></span>
+        <span class="notices-admin-form__title-remain" data-title-remain aria-live="polite"></span>
       </label>
-      <label class="news-admin-form__field">
+      <label class="notices-admin-form__field">
         <span>Ngày đăng (d/m/y)</span>
         <input type="text" data-essay-field="date" value="">
       </label>
@@ -564,7 +564,7 @@
       window.MintBindTitleRemain(titleInput, form.querySelector("[data-title-remain]"), 90);
     }
     const grid = document.createElement("div");
-    grid.className = "essay-admin-parts";
+    grid.className = "articles-admin-parts";
     grid.setAttribute("data-essay-parts", "1");
     editDraft.parts.forEach((name, index) => {
       grid.append(buildPartRow(name, index));
@@ -585,11 +585,11 @@
   function buildPartRow(name, index) {
     const n = editDraft.parts.length;
     const row = document.createElement("div");
-    row.className = "essay-admin-part";
+    row.className = "articles-admin-part";
     row.dataset.index = String(index);
     row.dataset.partName = name;
     const body = document.createElement("div");
-    body.className = "essay-admin-part__body";
+    body.className = "articles-admin-part__body";
     const kind = assetKind(name);
     if (kind === "txt") {
       const ta = document.createElement("textarea");
@@ -608,28 +608,28 @@
       body.append(img);
     } else if (kind === "video") {
       const p = document.createElement("p");
-      p.className = "activity-admin-overlay__muted";
+      p.className = "admin-overlay__muted";
       p.textContent = "Video (chỉ xem)";
       body.append(p);
     } else {
       body.textContent = name;
     }
     const actions = document.createElement("div");
-    actions.className = "essay-admin-part__actions";
+    actions.className = "articles-admin-part__actions";
     const up = partIconBtn(
-      "essay-admin-part__icon-btn essay-admin-part__icon-btn--up",
+      "articles-admin-part__icon-btn articles-admin-part__icon-btn--up",
       "Chuyển khối lên"
     );
     up.disabled = index === 0;
     bindActivate(up, () => movePart(index, -1));
     const down = partIconBtn(
-      "essay-admin-part__icon-btn essay-admin-part__icon-btn--down",
+      "articles-admin-part__icon-btn articles-admin-part__icon-btn--down",
       "Chuyển khối xuống"
     );
     down.disabled = index >= n - 1;
     bindActivate(down, () => movePart(index, 1));
     const del = partIconBtn(
-      "essay-admin-part__icon-btn essay-admin-part__icon-btn--delete",
+      "articles-admin-part__icon-btn articles-admin-part__icon-btn--delete",
       "Xóa khối"
     );
     bindActivate(del, () => {
@@ -673,8 +673,8 @@
     if (!window.MintWindowStack) return;
     window.MintWindowStack.push({
       id: ESSAY_WINDOW_ID,
-      getElement: () => document.querySelector("[data-essay-admin-overlay]"),
-      getCloseButton: () => document.querySelector("[data-essay-admin-close]"),
+      getElement: () => document.querySelector("[data-articles-admin-overlay]"),
+      getCloseButton: () => document.querySelector("[data-articles-admin-close]"),
       isDirty: essayIsDirty,
       confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
       onClose: () => onEssayOverlayClose(),
@@ -701,7 +701,7 @@
   async function saveEdit() {
     const s = session();
     if (!s || !s.accessToken || !editDraft || !editingId) return;
-    const form = document.querySelector(".essay-admin-form");
+    const form = document.querySelector(".articles-admin-form");
     const titleEl = form.querySelector('[data-essay-field="title"]');
     const titleRaw = String(titleEl && titleEl.value ? titleEl.value : "");
     const title = titleRaw.trim();
@@ -846,22 +846,22 @@
     editBaseline = "";
     essaySelected = new Set();
     if (window.MintAdmin) window.MintAdmin.setEssayManageOpen(true);
-    const overlay = document.querySelector("[data-essay-admin-overlay]");
+    const overlay = document.querySelector("[data-articles-admin-overlay]");
     if (window.MintAdmin && typeof window.MintAdmin.openAdminCluster === "function") {
-      window.MintAdmin.openAdminCluster("admin-essay", "[data-essay-admin-overlay]");
+      window.MintAdmin.openAdminCluster("admin-essay", "[data-articles-admin-overlay]");
     } else if (window.MintD0Cluster) {
       window.MintD0Cluster.open({ id: "admin-essay", panel: overlay });
     } else {
       overlay.hidden = false;
     }
-    const body = overlay.querySelector("[data-essay-admin-body]");
-    if (body) body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải…</p>`;
+    const body = overlay.querySelector("[data-articles-admin-body]");
+    if (body) body.innerHTML = `<p class="admin-overlay__muted">Đang tải…</p>`;
     try {
       await loadCatalog();
       renderList();
     } catch (error) {
       if (body) {
-        body.innerHTML = `<p class="activity-admin-overlay__muted is-error">${error.message || error}</p>`;
+        body.innerHTML = `<p class="admin-overlay__muted is-error">${error.message || error}</p>`;
       }
     }
     registerEssayWindow();
@@ -871,9 +871,9 @@
   window.MintEssayAdmin = { updateListActions: updateEssayListActions };
   window.MintEssayAdminIsDirty = essayIsDirty;
 
-  window.addEventListener("mint-essay-admin-open", openOverlay);
+  window.addEventListener("mint-articles-admin-open", openOverlay);
   window.addEventListener("mint-admin-change", () => {
-    const overlay = document.querySelector("[data-essay-admin-overlay]");
+    const overlay = document.querySelector("[data-articles-admin-overlay]");
     if (overlay && !overlay.hidden && !session()) closeOverlay();
   });
 })();

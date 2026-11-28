@@ -155,7 +155,7 @@
 - [x] Thông báo: đáy section còn ½ như bài viết (viền mint lead đã bỏ)
 - [x] Bấm logo / header trắng → cuộn về đầu trang
 - [x] Cuộn section: sát header trắng; liên lạc → cuối trang
-- [x] Thông báo hẹp thu gọn: cuộn trang tới `#thong-bao`
+- [x] Thông báo hẹp thu gọn: cuộn trang tới `#notices`
 - [x] Thông báo hẹp xem cũ: cuộn trang + band tới tin thứ 3
 - [x] Thông báo hẹp: load 3 card / xem cũ +3.5 / thu gọn về load
 - [x] Thông báo hẹp: band theo nội dung, min cửa sổ cũ, max = min+5 card

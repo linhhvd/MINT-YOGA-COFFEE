@@ -192,11 +192,11 @@ function fitFooterAddress() {
 /** Mục trang (menu) — thứ tự từ trên xuống. */
 const PAGE_SECTION_IDS = [
   "home",
-  "gioi-thieu",
-  "lich-hoc",
-  "thong-bao",
-  "bai-viet",
-  "lien-lac",
+  "intro",
+  "schedule",
+  "notices",
+  "articles",
+  "contact",
 ];
 
 /** Section đang neo dưới header (menu / spy) — giữ khi resize đổi layout. */
@@ -228,14 +228,14 @@ function getActivePageSectionId() {
   } catch (error) {
     /* giữ raw */
   }
-  if (id === "noi-dung") return "home";
+  if (id === "main-content") return "home";
   if (PAGE_SECTION_IDS.includes(id)) return id;
   return lastActivePageSectionId || "home";
 }
 
 function rememberActivePageSection(id) {
   if (!id) return;
-  if (id === "noi-dung") id = "home";
+  if (id === "main-content") id = "home";
   if (!PAGE_SECTION_IDS.includes(id)) return;
   lastActivePageSectionId = id;
 }
@@ -250,11 +250,11 @@ function syncScrollPaddingToHeader() {
 function scrollPageToSection(id, behavior = "smooth") {
   if (!id) return;
   rememberActivePageSection(id);
-  if (id === "home" || id === "noi-dung") {
+  if (id === "home" || id === "main-content") {
     window.scrollTo({ top: 0, behavior });
     return;
   }
-  if (id === "lien-lac") {
+  if (id === "contact") {
     const top = Math.max(
       document.documentElement.scrollHeight,
       document.body.scrollHeight
@@ -285,7 +285,7 @@ bindActivate(
     } catch (error) {
       /* giữ raw */
     }
-    if (id === "lien-lac" || document.getElementById(id)) {
+    if (id === "contact" || document.getElementById(id)) {
       event.preventDefault();
       if (history.pushState) history.pushState(null, "", href);
       else window.location.hash = href;
@@ -305,7 +305,7 @@ bindActivate(
       } catch (error) {
         /* giữ raw */
       }
-      return id === "lien-lac" || Boolean(document.getElementById(id));
+      return id === "contact" || Boolean(document.getElementById(id));
     },
   }
 );
@@ -549,9 +549,9 @@ function applyOverlayFrame(el, { essayVars = false, eventVars = false } = {}) {
   el.style.height = `${height}px`;
   el.style.maxHeight = `${height}px`;
   if (essayVars) {
-    el.style.setProperty("--essay-overlay-top", `${top}px`);
-    el.style.setProperty("--essay-overlay-height", `${height}px`);
-    el.style.setProperty("--essay-overlay-bottom", "0px");
+    el.style.setProperty("--article-overlay-top", `${top}px`);
+    el.style.setProperty("--article-overlay-height", `${height}px`);
+    el.style.setProperty("--article-overlay-bottom", "0px");
   }
   if (eventVars) {
     el.style.setProperty("--event-overlay-top", `${top}px`);
@@ -569,11 +569,11 @@ function placeEssayOverlay() {
   el.style.bottom = "";
   el.style.height = "";
   el.style.maxHeight = "";
-  el.style.removeProperty("--essay-overlay-top");
-  el.style.removeProperty("--essay-overlay-height");
-  el.style.removeProperty("--essay-overlay-bottom");
-  el.classList.toggle("essay-overlay--portrait", isPortraitWindow());
-  el.classList.toggle("essay-overlay--landscape", !isPortraitWindow());
+  el.style.removeProperty("--article-overlay-top");
+  el.style.removeProperty("--article-overlay-height");
+  el.style.removeProperty("--article-overlay-bottom");
+  el.classList.toggle("article-overlay--portrait", isPortraitWindow());
+  el.classList.toggle("article-overlay--landscape", !isPortraitWindow());
 }
 
 /** Menu hẹp/TB: class portrait/landscape (legacy hook; shell pad theo Quy tắc 2). */
@@ -752,7 +752,7 @@ function bindAccordion(root, restSelector) {
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
 /** Cột lưới bài viết: hẹp 1 / TB 2 / rộng 3. */
-function essayCols() {
+function articleCols() {
   if (window.matchMedia("(min-width: 1024px)").matches) return 3;
   if (window.matchMedia("(min-width: 391px)").matches) return 2;
   return 1;
@@ -760,47 +760,47 @@ function essayCols() {
 
 /** Số card vừa 3 hàng: hẹp 3 / TB 6 / rộng 9. */
 function essayVisibleCap() {
-  return essayCols() * 3;
+  return articleCols() * 3;
 }
 
 /** Cao band = min(hàng đang hiện, 3) — CSS cộng thêm ⅕ card. */
 function syncEssayBandHeight(root) {
-  const band = root && root.querySelector(":scope > .essays__band");
+  const band = root && root.querySelector(":scope > .articles__band");
   if (!band) return;
-  const cards = [...band.querySelectorAll(":scope > .essay-card")].filter(
+  const cards = [...band.querySelectorAll(":scope > .article-card")].filter(
     (card) => getComputedStyle(card).display !== "none"
   );
-  const rows = Math.min(3, Math.max(1, Math.ceil(cards.length / essayCols())));
+  const rows = Math.min(3, Math.max(1, Math.ceil(cards.length / articleCols())));
   band.style.setProperty("--essay-rows", String(cards.length ? rows : 1));
 }
 
-const NEWS_SECTION = {
+const NOTICES_SECTION = {
   /** JSON `{ nextId, items }` hoặc mảng cũ. Mỗi tin: id, title, date, expires, body; color? (G|P|O = sự kiện; không = kem). */
   file: "data/thông báo/thông báo.json",
-  rootSelector: "#news-root",
-  statusId: "thong-bao-status",
+  rootSelector: "#notices-root",
+  statusId: "notices-status",
   emptyText: "Chưa có thông báo.",
   failText: "Chưa tải được thông báo.",
   moreText: "Xem thông báo cũ hơn...",
-  restClass: "news__rest",
-  moreCardClass: "news__card--more",
-  moreBtnClass: "news__more",
+  restClass: "notices__rest",
+  moreCardClass: "notices__card--more",
+  moreBtnClass: "notices__more",
   idPrefix: "tb",
 };
 
-const ESSAY_SECTION = {
+const ARTICLES_SECTION = {
   dir: "data/bài viết",
   listFile: "_list.csv",
-  rootSelector: "#essays-root",
-  statusId: "bai-viet-status",
+  rootSelector: "#articles-root",
+  statusId: "articles-status",
   emptyText: "Chưa có bài viết.",
   failText: "Chưa tải được bài viết.",
   moreText: "Xem thêm bài viết...",
-  moreCardClass: "essays__card--more",
-  moreBtnClass: "essays__more",
+  moreCardClass: "articles__card--more",
+  moreBtnClass: "articles__more",
   idPrefix: "bv",
   withImages: true,
-  layout: "essay-grid",
+  layout: "articles-grid",
 };
 
 /** Ảnh bài viết / tin (legacy folder): jpg/png/gif/webp. */
@@ -916,9 +916,9 @@ function scheduleNoteLines(label, cells) {
 }
 
 function renderSchedule(rows) {
-  const table = document.querySelector("#lich-table");
-  const status = document.querySelector("#lich-status");
-  const notes = document.querySelector("#lich-notes");
+  const table = document.querySelector("#schedule-table");
+  const status = document.querySelector("#schedule-status");
+  const notes = document.querySelector("#schedule-notes");
   if (!table || !rows.length) return;
 
   const headers = rows[0].slice(1).map((cell) => cell.trim());
@@ -998,7 +998,7 @@ function renderSchedule(rows) {
 }
 
 async function loadSchedule() {
-  const status = document.querySelector("#lich-status");
+  const status = document.querySelector("#schedule-status");
   try {
     if (!window.MintDataApi) throw new Error("no_api");
     const csv = await window.MintDataApi.schedule();
@@ -1012,8 +1012,8 @@ async function loadSchedule() {
 }
 
 loadSchedule();
-loadNewsFromList(NEWS_SECTION);
-loadEssaysFromList(ESSAY_SECTION);
+loadNoticesFromList(NOTICES_SECTION);
+loadArticlesFromList(ARTICLES_SECTION);
 
 function normalizeIntroKind(raw) {
   /* Chỉ dòng đầu — dòng `# stamp` sau đó chỉ để buộc Pages đổi. */
@@ -1035,7 +1035,7 @@ function setIntroNavLabel(kind) {
 
 function paintIntroMissing(root) {
   if (!root) return;
-  const portrait = root.querySelector(".studio__portrait");
+  const portrait = root.querySelector(".intro__portrait");
   root.replaceChildren();
   if (portrait) root.append(portrait);
   const p = document.createElement("p");
@@ -1074,7 +1074,7 @@ async function loadIntroSection() {
       paintIntroMissing(root);
       return;
     }
-    const portrait = root.querySelector(".studio__portrait");
+    const portrait = root.querySelector(".intro__portrait");
     if (portrait && window.MintDataApi.mediaIntroUrl) {
       portrait.src = `${window.MintDataApi.mediaIntroUrl("Cô Thủy Tiên.jpg")}?t=${Date.now()}`;
     }
@@ -1092,16 +1092,16 @@ async function loadIntroSection() {
     paragraphs.forEach((p, index) => {
       const text = String(p.textContent || "").trim();
       if (index === 0 && /^chào\b/i.test(text)) {
-        p.classList.add("studio__hello");
+        p.classList.add("intro__hello");
         if (!p.querySelector("strong")) {
           const strong = document.createElement("strong");
           while (p.firstChild) strong.append(p.firstChild);
           p.append(strong);
         }
       } else if (/^thân mến/i.test(text)) {
-        p.classList.add("studio__regards");
+        p.classList.add("intro__regards");
       } else if (/^cô\s/i.test(text) && index === paragraphs.length - 1) {
-        p.classList.add("studio__sign");
+        p.classList.add("intro__sign");
       }
     });
   } catch (error) {
@@ -1132,7 +1132,7 @@ function expandMdColorShortcuts(text) {
 
 function appendMarkdownBody(container, body) {
   if (!body) return;
-  container.classList.add("news__md");
+  container.classList.add("notices__md");
 
   const markedLib = window.marked;
   const purify = window.DOMPurify;
@@ -1556,7 +1556,7 @@ function buildEventPanel(item, index) {
       <div class="event-overlay__content">
         <h2 class="event-overlay__title" id="${titleId}"></h2>
         <p class="event-overlay__date"></p>
-        <div class="event-overlay__body news__md"></div>
+        <div class="event-overlay__body notices__md"></div>
       </div>
     </div>
   `;
@@ -1637,7 +1637,7 @@ function applyNewsCardTone(card, item) {
  * Đáy thẳng hàng; cũ hở trên sát header; mới hơn z cao hơn.
  */
 function openEventOverlays(items) {
-  // items đã newest-first từ loadNewsFromList.
+  // items đã newest-first từ loadNoticesFromList.
   const newestFirst = (items || []).filter(isNewsPopupEligible);
   const limited = newestFirst.slice(0, EVENT_OVERLAY_MAX);
   // Đảo: cũ nhất trong nhóm → đầu cascade (hở sát header).
@@ -1813,7 +1813,7 @@ async function loadEssaysFromCf(section) {
 }
 
 /** Bài viết: chỉ CF (KV/R2); xếp theo ngày đăng. */
-async function loadEssaysFromList(section) {
+async function loadArticlesFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
   try {
     const items = await loadEssaysFromCf(section);
@@ -1828,7 +1828,7 @@ async function loadEssaysFromList(section) {
  * Thông báo: JSON `{ nextId, items }` hoặc mảng cũ (mới→cũ).
  * { id, title, date, expires, body, color?: "G"|"P"|"O" } — không color = kem.
  */
-async function loadNewsFromList(section) {
+async function loadNoticesFromList(section) {
   const status = document.querySelector(`#${section.statusId}`);
   try {
     if (!window.MintDataApi) throw new Error("no_api");
@@ -2008,17 +2008,17 @@ function fitEssayExcerptClamp(excerptEl) {
 }
 
 function fitAllEssayExcerpts() {
-  document.querySelectorAll(".essay-card__excerpt").forEach((el) => fitEssayExcerptClamp(el));
+  document.querySelectorAll(".article-card__excerpt").forEach((el) => fitEssayExcerptClamp(el));
 }
 
 function applyEssayThumbOrient(card, img) {
   const setOrient = () => {
     const w = img.naturalWidth || 0;
     const h = img.naturalHeight || 0;
-    card.classList.remove("essay-card--landscape", "essay-card--portrait");
-    if (h > w) card.classList.add("essay-card--portrait");
-    else card.classList.add("essay-card--landscape");
-    const excerpt = card.querySelector(".essay-card__excerpt");
+    card.classList.remove("article-card--landscape", "article-card--portrait");
+    if (h > w) card.classList.add("article-card--portrait");
+    else card.classList.add("article-card--landscape");
+    const excerpt = card.querySelector(".article-card__excerpt");
     if (excerpt) window.requestAnimationFrame(() => fitEssayExcerptClamp(excerpt));
   };
   if (img.complete && img.naturalWidth) setOrient();
@@ -2059,30 +2059,30 @@ function ensureEssayOverlay() {
   if (essayOverlayState) return essayOverlayState;
 
   const overlay = document.createElement("div");
-  overlay.className = "essay-overlay";
+  overlay.className = "article-overlay";
   overlay.hidden = true;
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
-  overlay.setAttribute("aria-labelledby", "essay-overlay-title");
+  overlay.setAttribute("aria-labelledby", "article-overlay-title");
   overlay.innerHTML = `
-    <div class="essay-overlay__panel">
-      <header class="essay-overlay__chrome">
-        <div class="essay-overlay__titles">
-          <h2 class="essay-overlay__title" id="essay-overlay-title"></h2>
-          <p class="essay-overlay__date"></p>
+    <div class="article-overlay__panel">
+      <header class="article-overlay__chrome">
+        <div class="article-overlay__titles">
+          <h2 class="article-overlay__title" id="article-overlay-title"></h2>
+          <p class="article-overlay__date"></p>
         </div>
-        <div class="essay-overlay__actions">
-          <button type="button" class="essay-overlay__font-btn" data-essay-font-cycle aria-label="Cỡ chữ bình thường">
-            <span class="essay-overlay__font-btn-mark" aria-hidden="true">A</span>
+        <div class="article-overlay__actions">
+          <button type="button" class="article-overlay__font-btn" data-essay-font-cycle aria-label="Cỡ chữ bình thường">
+            <span class="article-overlay__font-btn-mark" aria-hidden="true">A</span>
           </button>
         </div>
         <button class="photo-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
       </header>
-      <div class="essay-overlay__layout">
-        <div class="essay-overlay__text">
-          <div class="essay-overlay__body news__md"></div>
+      <div class="article-overlay__layout">
+        <div class="article-overlay__text">
+          <div class="article-overlay__body notices__md"></div>
         </div>
-        <div class="essay-overlay__photos" hidden></div>
+        <div class="article-overlay__photos" hidden></div>
       </div>
     </div>
   `;
@@ -2103,10 +2103,10 @@ function ensureEssayOverlay() {
 
   essayOverlayState = {
     overlay,
-    title: overlay.querySelector(".essay-overlay__title"),
-    date: overlay.querySelector(".essay-overlay__date"),
-    body: overlay.querySelector(".essay-overlay__body"),
-    photos: overlay.querySelector(".essay-overlay__photos"),
+    title: overlay.querySelector(".article-overlay__title"),
+    date: overlay.querySelector(".article-overlay__date"),
+    body: overlay.querySelector(".article-overlay__body"),
+    photos: overlay.querySelector(".article-overlay__photos"),
     returnScroll: 0,
     currentItem: null,
     fontScaleIndex: ESSAY_FONT_DEFAULT_INDEX,
@@ -2118,11 +2118,11 @@ function ensureEssayOverlay() {
 function appendEssayAssetBlock(container, asset) {
   if (!container || !asset) return;
   const slot = document.createElement("div");
-  slot.className = "essay-overlay__asset";
+  slot.className = "article-overlay__asset";
   if (asset.kind === "txt") {
     if (asset.missing) appendMissingPlaceholder(slot, "text");
     else {
-      slot.classList.add("essay-overlay__block");
+      slot.classList.add("article-overlay__block");
       appendMarkdownBody(slot, asset.body || "");
     }
     container.append(slot);
@@ -2171,22 +2171,22 @@ function fillEssayOverlayContent(item) {
   state.body.replaceChildren();
   state.photos.replaceChildren();
   state.overlay.classList.remove(
-    "essay-overlay--has-images",
-    "essay-overlay--text-only",
-    "essay-overlay--sequential"
+    "article-overlay--has-images",
+    "article-overlay--text-only",
+    "article-overlay--sequential"
   );
 
   if (oneColumn || !hasImages) {
     state.photos.hidden = true;
-    state.overlay.classList.add(hasImages ? "essay-overlay--sequential" : "essay-overlay--text-only");
+    state.overlay.classList.add(hasImages ? "article-overlay--sequential" : "article-overlay--text-only");
     const stream = oneColumn && hasImages ? assets : texts.length ? texts : assets;
     stream.forEach((asset) => appendEssayAssetBlock(state.body, asset));
-    if (!stream.length) state.overlay.classList.add("essay-overlay--text-only");
+    if (!stream.length) state.overlay.classList.add("article-overlay--text-only");
     return;
   }
 
   state.photos.hidden = false;
-  state.overlay.classList.add("essay-overlay--has-images");
+  state.overlay.classList.add("article-overlay--has-images");
   texts.forEach((asset) => appendEssayAssetBlock(state.body, asset));
   images.forEach((asset) => appendEssayAssetBlock(state.photos, asset));
 }
@@ -2231,9 +2231,9 @@ function closeEssayOverlay() {
   if (!state || state.overlay.hidden) return;
   if (window.MintWindowStack) window.MintWindowStack.remove("guest-essay");
   state.overlay.classList.remove(
-    "essay-overlay--has-images",
-    "essay-overlay--text-only",
-    "essay-overlay--sequential"
+    "article-overlay--has-images",
+    "article-overlay--text-only",
+    "article-overlay--sequential"
   );
   state.overlay.style.height = "";
   state.body.replaceChildren();
@@ -2259,7 +2259,7 @@ if (header) {
 function bindEssayMoreButton(root, section, more) {
   bindActivate(more, () => {
     const expanded = !root.classList.contains("is-expanded");
-    const band = root.querySelector(":scope > .essays__band");
+    const band = root.querySelector(":scope > .articles__band");
     // Giữ scroll khi nhét card → lộ ~⅕ card mới (peek); user tự cuộn tiếp.
     const keepScroll = expanded && band ? band.scrollTop : 0;
     root.classList.toggle("is-expanded", expanded);
@@ -2276,11 +2276,11 @@ function bindEssayMoreButton(root, section, more) {
 }
 
 /** Đánh dấu card dư ngoài 3 hàng; chữ chỉ hiện khi có hàng 4+. */
-function syncEssayBandMore(section) {
+function syncArticlesBandMore(section) {
   const root = document.querySelector(section.rootSelector);
-  if (!root || !root.classList.contains("essays--grid")) return;
-  const band = root.querySelector(":scope > .essays__band") || root;
-  const cards = [...band.querySelectorAll(":scope > .essay-card")];
+  if (!root || !root.classList.contains("articles__grid")) return;
+  const band = root.querySelector(":scope > .articles__band") || root;
+  const cards = [...band.querySelectorAll(":scope > .article-card")];
   if (!cards.length) return;
   const cap = essayVisibleCap();
   const hasMore = cards.length > cap;
@@ -2324,50 +2324,50 @@ function renderEssaySection(section, items) {
   }
 
   const band = document.createElement("div");
-  band.className = "essays__band";
+  band.className = "articles__band";
   const cap = essayVisibleCap();
   const hasMore = items.length > cap;
 
   items.forEach((item, index) => {
     const card = document.createElement("article");
-    card.className = "essay-card";
+    card.className = "article-card";
     if (hasMore && index >= cap) card.classList.add(section.moreCardClass);
 
     const thumbName = item.images && item.images[0];
     const showThumb = Boolean(thumbName) || item.videoThumb || item.firstImgMissing;
-    if (thumbName || item.videoThumb) card.classList.add("essay-card--landscape");
-    else if (item.firstImgMissing) card.classList.add("essay-card--landscape");
-    else card.classList.add("essay-card--text");
-    if (item.videoThumb) card.classList.add("essay-card--video-thumb");
+    if (thumbName || item.videoThumb) card.classList.add("article-card--landscape");
+    else if (item.firstImgMissing) card.classList.add("article-card--landscape");
+    else card.classList.add("article-card--text");
+    if (item.videoThumb) card.classList.add("article-card--video-thumb");
 
     card.innerHTML = `
-      <button class="essay-card__hit" type="button">
-        <span class="essay-card__head">
-          <span class="essay-card__title"></span>
-          <span class="essay-card__date"></span>
+      <button class="article-card__hit" type="button">
+        <span class="article-card__head">
+          <span class="article-card__title"></span>
+          <span class="article-card__date"></span>
         </span>
-        <span class="essay-card__body">
+        <span class="article-card__body">
           ${
             showThumb
-              ? `<span class="essay-card__thumb">${
+              ? `<span class="article-card__thumb">${
                   item.firstImgMissing
                     ? `<span class="missing-file missing-file--img">&lt;img not found&gt;</span>`
                     : `<img alt="" loading="eager" decoding="async">`
                 }</span>`
               : ""
           }
-          <span class="essay-card__copy">
-            <span class="essay-card__excerpt"></span>
+          <span class="article-card__copy">
+            <span class="article-card__excerpt"></span>
           </span>
         </span>
       </button>
     `;
-    card.querySelector(".essay-card__title").textContent = item.title || item.name;
-    const dateEl = card.querySelector(".essay-card__date");
+    card.querySelector(".article-card__title").textContent = item.title || item.name;
+    const dateEl = card.querySelector(".article-card__date");
     const posted = formatPostedLabel(item.createdAt);
     if (posted) dateEl.textContent = posted;
     else dateEl.hidden = true;
-    const excerptEl = card.querySelector(".essay-card__excerpt");
+    const excerptEl = card.querySelector(".article-card__excerpt");
     if (item.bodyMissing) {
       excerptEl.classList.add("missing-file");
       excerptEl.textContent = "<not found>";
@@ -2378,10 +2378,10 @@ function renderEssaySection(section, items) {
       excerptEl.textContent = plain;
     }
     if (thumbName || item.videoThumb) {
-      const img = card.querySelector(".essay-card__thumb img");
+      const img = card.querySelector(".article-card__thumb img");
       if (item.videoThumb) {
         img.src = PHOTO_VIDEO_THUMB;
-        img.classList.add("essay-card__video-thumb");
+        img.classList.add("article-card__video-thumb");
         window.requestAnimationFrame(() => fitEssayExcerptClamp(excerptEl));
       } else {
         img.src = `${essayPublicAssetUrl(section, item.essayId, thumbName)}?t=${Date.now()}`;
@@ -2395,7 +2395,7 @@ function renderEssaySection(section, items) {
         );
       }
     }
-    bindActivate(card.querySelector(".essay-card__hit"), () => {
+    bindActivate(card.querySelector(".article-card__hit"), () => {
       openEssayOverlay(item, section);
     });
     band.append(card);
@@ -2415,7 +2415,7 @@ function renderEssaySection(section, items) {
   }
 
   root.classList.remove("is-expanded");
-  root.className = "essays essays--grid";
+  root.className = "articles__grid";
   root.replaceChildren(fragment);
   window.requestAnimationFrame(() => {
     fitAllEssayExcerpts();
@@ -2428,8 +2428,8 @@ function renderEssaySection(section, items) {
 }
 
 window.addEventListener("viewport-refresh", () => {
-  syncEssayBandMore(ESSAY_SECTION);
-  const newsRoot = document.querySelector(NEWS_SECTION.rootSelector);
+  syncArticlesBandMore(ARTICLES_SECTION);
+  const newsRoot = document.querySelector(NOTICES_SECTION.rootSelector);
   if (newsRoot && !narrowLayout.matches) clearNewsNarrowBandLock(newsRoot);
 });
 
@@ -2473,7 +2473,7 @@ function getNewsCardClosedPx(root) {
 }
 
 function clearNewsNarrowBandLock(root) {
-  const band = root && root.querySelector(":scope > .news__band");
+  const band = root && root.querySelector(":scope > .notices__band");
   if (!band) return;
   band.style.height = "";
   band.style.maxHeight = "";
@@ -2492,15 +2492,15 @@ function restoreNewsNarrowLoadState(root, section) {
 function newsScrollPane(root) {
   if (!root) return null;
   if (window.matchMedia("(min-width: 391px)").matches) {
-    return root.querySelector(`:scope > .news__band > .${NEWS_SECTION.restClass}`);
+    return root.querySelector(`:scope > .notices__band > .${NOTICES_SECTION.restClass}`);
   }
-  return root.querySelector(":scope > .news__band");
+  return root.querySelector(":scope > .notices__band");
 }
 
 function bindNewsMoreButton(root, section, more) {
   bindActivate(more, () => {
     const narrow = window.matchMedia("(max-width: 390px)").matches;
-    const band = root.querySelector(":scope > .news__band");
+    const band = root.querySelector(":scope > .notices__band");
     const expanding = !root.classList.contains("is-expanded");
 
     if (narrow) {
@@ -2517,7 +2517,7 @@ function bindNewsMoreButton(root, section, more) {
           band.style.maxHeight = `${h}px`;
           band.style.minHeight = `${h}px`;
           // Trang → mục thông báo; cửa sổ band → card thứ 3 (trong 3 tin đầu).
-          scrollPageToSection("thong-bao");
+          scrollPageToSection("notices");
           const cards = [...band.querySelectorAll(".card")];
           const third = cards[TXT_VISIBLE - 1];
           if (third) {
@@ -2536,7 +2536,7 @@ function bindNewsMoreButton(root, section, more) {
       root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
       restoreNewsNarrowLoadState(root, section);
       if (band) band.scrollTop = 0;
-      scrollPageToSection("thong-bao");
+      scrollPageToSection("notices");
       return;
     }
 
@@ -2576,7 +2576,7 @@ function renderTxtSection(section, items) {
   const hasMore = items.length > TXT_VISIBLE;
 
   const band = document.createElement("div");
-  band.className = "news__band";
+  band.className = "notices__band";
 
   const leadCard = document.createElement("article");
   leadCard.className = "card card--lead is-open";
@@ -2677,7 +2677,7 @@ async function loadTxtSection(section) {
         item.createdAt = await fetchTxtFileCreatedAt(section.dir, item.name);
       })
     );
-    if (section.layout === "essay-grid") renderEssaySection(section, items);
+    if (section.layout === "articles-grid") renderEssaySection(section, items);
     else renderTxtSection(section, items);
   } catch (error) {
     if (status) status.textContent = section.failText;
@@ -3057,9 +3057,9 @@ function placePhotoOverlay() {
   const state = photoState;
   if (!state || !state.overlay || state.overlay.hidden) return;
   const el = state.overlay;
-  el.style.removeProperty("--essay-overlay-top");
-  el.style.removeProperty("--essay-overlay-height");
-  el.style.removeProperty("--essay-overlay-bottom");
+  el.style.removeProperty("--article-overlay-top");
+  el.style.removeProperty("--article-overlay-height");
+  el.style.removeProperty("--article-overlay-bottom");
   // Không applyMySafeViewport bằng px — Chrome/Edge lệch hit khác nhau.
   clearPhotoOverlayInlineBox(el);
   /* Scrim = MintD0Cluster (.mint-d0-scrim); backdrop legacy không dùng. */
