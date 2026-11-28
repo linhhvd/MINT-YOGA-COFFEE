@@ -4,7 +4,7 @@
 
 - [x] Quy tắc 0. Viewport (= my-safe); Quy tắc 1 scrim trong viewport
 - [x] Quy tắc 2. Band/pad trang (kem, band trong suốt, hero + liên lạc ngoại lệ)
-- [x] Quy tắc 3. Ba case màn (390 / 391–1023 / 1024+ viewport)
+- [x] Quy tắc 3. Ba case màn (499 / 500–800 / 801+ viewport)
 - [x] Quy tắc 4. Pad `.wrap` · Quy tắc 5. Con `.wrap` (tách trong `docs/site-template.md`)
 - [x] Quy tắc 1. Overlay-scrim-lock: `MintD0Cluster` + guest/admin (chồng lớp)
 - [x] Resize/xoay: giữ section đang xem — re-scroll sau đổi bề ngang (`js/main.js`)
@@ -75,7 +75,7 @@
 - [x] Push `coder/schedule-popup-simplify` + mở PR vào `main` (cần `gh auth login` trên box hoặc `git am` patch rồi push) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_ — đã push + mở PR _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:28, GMT+7)_
 - [ ] Test thật trên Pages: popup lịch (hẹp/TB/rộng), Lưu → commit → trang hiện giá trị mới _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
 - [x] Popup Quản lý lịch: ô ngày rộng cố định như hẹp; TB/rộng auto-fill thêm cột (không 1/2/3 cố định)
-- [x] Popup lịch: giảm bề rộng ô ngày thêm 5ch (`390px - 7ch - 0.15rem`)
+- [x] Popup lịch: giảm bề rộng ô ngày thêm 5ch (`499px - 7ch - 0.15rem`)
 - [x] Popup lịch: cột ngày max 3 + chia phần thừa fit ngang popup
 - [ ] Chưa test: trang public đọc CSV cũ còn «Tối» hiện «Chiều» (`scheduleClassLabel` trong `js/main.js` — cùng regex với admin đã test) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
 - [x] Mint Bot: chuyển Apps Script → Cloudflare Worker `/bot` (cùng Worker OAuth)

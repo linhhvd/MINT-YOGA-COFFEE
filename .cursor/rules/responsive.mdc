@@ -7,9 +7,9 @@ alwaysApply: true
 
 **Mốc chung:** **Quy tắc 3** trong `docs/site-template.md` (bề ngang **viewport**).
 
-- **Hẹp**: ≤ **390px**
-- **Trung bình (TB)**: **391px–1023px**
-- **Rộng**: ≥ **1024px**
+- **Hẹp**: ≤ **499px**
+- **Trung bình (TB)**: **500px–800px**
+- **Rộng**: ≥ **801px**
 
 Phần dưới = **layout Mint Yoga đã chốt** theo ba case (không copy nguyên sang site khác trừ khi `PROJECT.md` ghi tương tự).
 
@@ -40,4 +40,4 @@ Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh
 
 ## Kiểm tra
 
-390px (hẹp), 768/820px (trung bình), 1024px và 1280px (rộng). Không kéo ngang. Header/footer cùng cỡ.
+499px (hẹp), 650px / 768px (TB), 801px và 1280px (rộng). Không kéo ngang. Header/footer cùng cỡ.

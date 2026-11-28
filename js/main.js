@@ -94,12 +94,18 @@ if (toggle && nav) {
 const header = document.querySelector(".site-header");
 const heroSlogan = document.querySelector(".hero__slogan");
 const headerSlogan = document.querySelector(".brand__slogan");
-/** Hẹp + trung bình: nút menu, slogan dock. Rộng ≥1024: menu hàng chữ. */
-/** Quy tắc 3: hẹp+TB ≤1023 (menu nút); hẹp ≤390. */
-const phoneHeader = window.matchMedia("(max-width: 1023px)");
-const narrowLayout = window.matchMedia("(max-width: 390px)");
+/** Quy tắc 3: hẹp ≤499 · TB 500–800 · rộng ≥801. */
+const BP_NARROW_MAX_PX = 499;
+const BP_TB_MIN_PX = 500;
+const BP_TB_MAX_PX = 800;
+const BP_WIDE_MIN_PX = 801;
+const mqMaxWidth = (px) => window.matchMedia(`(max-width: ${px}px)`);
+const mqMinWidth = (px) => window.matchMedia(`(min-width: ${px}px)`);
+/** Hẹp + TB: nút menu, slogan dock. Rộng: menu hàng chữ. */
+const phoneHeader = mqMaxWidth(BP_TB_MAX_PX);
+const narrowLayout = mqMaxWidth(BP_NARROW_MAX_PX);
 let noticesNarrowLayoutBound = false;
-const wideLayout = window.matchMedia("(min-width: 1024px)");
+const wideLayout = mqMinWidth(BP_WIDE_MIN_PX);
 
 function measureSloganLines(el, fontSizePx) {
   const cs = getComputedStyle(el);
@@ -754,8 +760,8 @@ const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
 /** Cột lưới bài viết: hẹp 1 / TB 2 / rộng 3. */
 function articleCols() {
-  if (window.matchMedia("(min-width: 1024px)").matches) return 3;
-  if (window.matchMedia("(min-width: 391px)").matches) return 2;
+  if (wideLayout.matches) return 3;
+  if (mqMinWidth(BP_TB_MIN_PX).matches) return 2;
   return 1;
 }
 
@@ -2453,7 +2459,7 @@ function openTxtCard(card) {
 /** Trước xem cũ / thu gọn: đóng card đang mở. Hẹp mọi card; TB+rộng chỉ cột phải (lead luôn mở). */
 function collapseOpenNewsBeforeMore(root, section) {
   if (!root) return;
-  if (window.matchMedia("(min-width: 391px)").matches) {
+  if (mqMinWidth(BP_TB_MIN_PX).matches) {
     root.querySelectorAll(`.${section.restClass} .card.is-open`).forEach(collapseTxtCard);
     return;
   }
@@ -2480,7 +2486,7 @@ function clearNewsNarrowBandLock(root) {
   band.style.minHeight = "";
 }
 
-/** Hẹp ≤390: class gỡ layout 2 cột TB (lead trái / rest absolute phải). */
+/** Hẹp ≤499: class gỡ layout 2 cột TB (lead trái / rest absolute phải). */
 function syncNoticesNarrowLayout(root) {
   const el = root || document.querySelector(NOTICES_SECTION.rootSelector);
   if (!el || !el.classList.contains("notices")) return;
@@ -2499,7 +2505,7 @@ function restoreNewsNarrowLoadState(root, section) {
 /** Vùng cuộn khi nhét tin cũ: hẹp = band; TB+rộng = cột phải. */
 function newsScrollPane(root) {
   if (!root) return null;
-  if (window.matchMedia("(min-width: 391px)").matches) {
+  if (mqMinWidth(BP_TB_MIN_PX).matches) {
     return root.querySelector(`:scope > .notices__band > .${NOTICES_SECTION.restClass}`);
   }
   return root.querySelector(":scope > .notices__band");
@@ -2507,7 +2513,7 @@ function newsScrollPane(root) {
 
 function bindNewsMoreButton(root, section, more) {
   bindActivate(more, () => {
-    const narrow = window.matchMedia("(max-width: 390px)").matches;
+    const narrow = narrowLayout.matches;
     const band = root.querySelector(":scope > .notices__band");
     const expanding = !root.classList.contains("is-expanded");
 

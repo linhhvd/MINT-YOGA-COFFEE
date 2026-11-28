@@ -33,7 +33,7 @@
   /* Quy tắc 1. Overlay-scrim-lock: scrim thật (MintD0Cluster); chồng lớp = z riêng. */
   --window-pad: 1ch;
   --window-wide-width: 90%;
-  /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤390; TB 391–1023; rộng ≥1024. */
+  /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤499; TB 500–800; rộng ≥801. */
   /* Quy tắc 4 — lớp chứa trong band */
   --band-inner-pad-x: 1ch;
 }
@@ -357,7 +357,7 @@ h3 {
 }
 
 /* Rộng: hàng chữ một dòng — không scrim, không wrap; dài thì cắt …. */
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .site-nav-scrim {
     display: none !important;
   }
@@ -1028,7 +1028,7 @@ h3 {
   color: var(--muted);
 }
 
-@media (min-width: 391px) {
+@media (min-width: 500px) {
   .card--lead .card__toggle {
     cursor: default;
   }
@@ -1349,7 +1349,7 @@ h3 {
   display: none !important;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .article-overlay {
     width: var(--window-wide-width);
     max-width: var(--window-wide-width);
@@ -1536,8 +1536,8 @@ h3 {
   display: none !important;
 }
 
-/* TB + rộng (≥391): có ảnh → 2 cột (trái txt, phải ảnh); ảnh không pad trái cột. */
-@media (min-width: 391px) {
+/* TB + rộng (≥500): có ảnh → 2 cột (trái txt, phải ảnh); ảnh không pad trái cột. */
+@media (min-width: 500px) {
   .article-overlay--has-images .article-overlay__panel {
     width: 100%;
   }
@@ -1579,7 +1579,7 @@ h3 {
 }
 
 /* Rộng: không ảnh → chữ 2 cột trong vùng cuộn. */
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .article-overlay--text-only .article-overlay__title {
     max-width: none;
   }
@@ -1875,8 +1875,8 @@ h3 {
   color: var(--event-muted);
 }
 
-/* Trung bình + rộng (≥391): chữ popup ≈ 1.4× hẹp (70% mức gấp đôi trước). */
-@media (min-width: 391px) {
+/* Trung bình + rộng (≥500): chữ popup ≈ 1.4× hẹp (70% mức gấp đôi trước). */
+@media (min-width: 500px) {
   .event-overlay__kicker {
     font-size: 1.092rem;
   }
@@ -2237,8 +2237,8 @@ h3 {
   white-space: nowrap;
 }
 
-/* Hẹp + trung bình (≤1023px): nút Menu; header/footer cùng cỡ với rộng. */
-@media (max-width: 1023px) {
+/* Hẹp + TB (≤800px): nút Menu; header/footer cùng cỡ với rộng. */
+@media (max-width: 800px) {
   .nav-toggle {
     display: inline-flex;
     /* Trên scrim (14) trong cùng stacking header — X nhận tap, không bị đóng rồi mở lại. */
@@ -2394,8 +2394,8 @@ h3 {
   }
 }
 
-/* Hẹp ≤390px: 1 cột; nội dung lề ngang nhỏ hơn một chút (0.8rem tổng). */
-@media (max-width: 390px) {
+/* Hẹp ≤499px: 1 cột; nội dung lề ngang nhỏ hơn một chút (0.8rem tổng). */
+@media (max-width: 499px) {
   .notices__band,
   .articles__band {
     grid-template-columns: 1fr;
@@ -2456,7 +2456,7 @@ h3 {
     max-height: calc(var(--news-lead-line) * 15);
   }
 
-  /* Hẹp ≤390: header/footer .wrap (band → Quy tắc 4). */
+  /* Hẹp ≤499: header/footer .wrap (band → Quy tắc 4). */
   .site-header .wrap,
   .site-footer .wrap {
     width: calc(100% - 1rem);
@@ -2485,8 +2485,8 @@ h3 {
 
 
 
-/* Rộng (≥1024px): slogan hero ẩn (đã có trong header). */
-@media (min-width: 1024px) {
+/* Rộng (≥801px): slogan hero ẩn (đã có trong header). */
+@media (min-width: 801px) {
   .hero__slogan {
     position: absolute;
     width: 1px;
@@ -2542,7 +2542,7 @@ h3 {
 }
 
 /* TB+rộng: thư cao đủ nội dung; band theo nội dung. */
-@media (min-width: 391px) {
+@media (min-width: 500px) {
   .intro {
     --intro-letter-h: auto;
     --intro-band-h: auto;
@@ -2560,7 +2560,7 @@ h3 {
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .intro {
     /* Video/ảnh +¼; thư không còn khóa bằng cột phải.
        Rail rộng: trần = phần còn lại dưới video đến đáy thư (không trần 3 card).
@@ -2650,14 +2650,14 @@ h3 {
   shape-outside: margin-box;
 }
 
-@media (min-width: 391px) {
+@media (min-width: 500px) {
   .intro__portrait {
     width: 9.9rem;
     margin: 0 0 0.85rem 1rem;
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .intro__portrait {
     width: 11.4rem;
     margin: 0 0 1rem 1.15rem;
@@ -2686,7 +2686,7 @@ h3 {
 /* Rộng: chữ thư = body (1.05rem) như hẹp/TB; cột media cao = thư (đáy ngang);
    rail lấp phần còn lại dưới video, thừa cuộn.
    min-height thư → rail ≥ 1 card (hẹp/TB không đụng). */
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .intro__letter-panel {
     gap: 1rem;
     min-height: var(--intro-letter-min-h);
@@ -2736,7 +2736,7 @@ h3 {
   border: 0;
 }
 
-/* TB + rộng (≥391): 1 hàng 2 cột. Hẹp: 1 cột 2 hàng (media dưới). */
+/* TB + rộng (≥500): 1 hàng 2 cột. Hẹp: 1 cột 2 hàng (media dưới). */
 .intro-admin-form__kind-row {
   display: flex;
   flex-direction: row;
@@ -2777,8 +2777,8 @@ h3 {
   -webkit-appearance: checkbox;
 }
 
-/* Hẹp ≤390: 1 cột, hai hàng. (390.98 bắt subpixel DevTools; 391+ = TB vẫn hàng.) */
-@media (max-width: 390.98px) {
+/* Hẹp ≤499: 1 cột, hai hàng. (499.98 bắt subpixel DevTools; 500+ = TB vẫn hàng.) */
+@media (max-width: 499.98px) {
   .intro-admin-form__kind-row {
     flex-direction: column;
     align-items: flex-start;
@@ -3105,10 +3105,10 @@ body.is-page-scroll-locked {
 }
 
 /*
- * Cửa sổ admin: hẹp+TB = full my-safe; rộng ≥1024 → 90% ngang × cao full (Phần D / D1).
+ * Cửa sổ admin: hẹp+TB = full my-safe; rộng ≥801 → 90% ngang × cao full (Phần D / D1).
  * Scrim hit-test: .mint-d0-scrim (D0), không box-shadow.
  */
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .admin-overlay {
     width: var(--window-wide-width);
     max-width: var(--window-wide-width);
@@ -3477,7 +3477,7 @@ body.is-page-scroll-locked {
   gap: 0.65rem;
 }
 
-@media (max-width: 390px) {
+@media (max-width: 499px) {
   .notices-admin-form__row {
     grid-template-columns: 1fr;
   }
@@ -3661,7 +3661,7 @@ body.is-page-scroll-locked {
  * Phần thừa bề ngang chia đều → cột giãn 1fr fit đủ popup; resize → tính lại.
  */
 .schedule-admin-days {
-  --schedule-day-col: calc(390px - 7ch - 0.15rem);
+  --schedule-day-col: calc(499px - 7ch - 0.15rem);
   --schedule-day-gap: 0.75rem;
   display: grid;
   gap: var(--schedule-day-gap);
@@ -3707,7 +3707,7 @@ body.is-page-scroll-locked {
   gap: 0.55rem;
 }
 
-@media (max-width: 390px) {
+@media (max-width: 499px) {
   .schedule-admin-times {
     grid-template-columns: 1fr;
   }
@@ -3752,13 +3752,13 @@ body.is-page-scroll-locked {
   gap: 0.45rem;
 }
 
-@media (min-width: 391px) and (max-width: 1023px) {
+@media (min-width: 500px) and (max-width: 800px) {
   .photo-admin-year__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .photo-admin-year__grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -4208,7 +4208,7 @@ body.is-page-scroll-locked {
 /* TB + rộng: lead trái cao theo nội dung (min ≈ 4.5 card đóng), không phụ thuộc
    số card phải; cửa sổ phải absolute bám cao lead. Nội dung ngắn hơn min →
    khối title+body canh giữa dọc trong card. */
-@media (min-width: 391px) {
+@media (min-width: 500px) {
   .notices {
     --news-lead-line: calc(1.05rem * 1.7);
     --news-lead-chrome: 5.75rem;
@@ -4312,7 +4312,7 @@ body.is-page-scroll-locked {
 }
 
 /* Rộng: bài viết 3 cột. */
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .articles__band {
     grid-template-columns: 1fr 1fr 1fr;
   }
@@ -4705,7 +4705,7 @@ body.is-page-scroll-locked {
 }
 
 /* Hẹp + trung bình: lịch xếp từng ngày (1 cột nội dung). */
-@media (max-width: 1023px) {
+@media (max-width: 800px) {
   .schedule__board {
     overflow-x: visible;
   }
@@ -4871,7 +4871,7 @@ body.is-page-scroll-locked {
   display: none !important;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 801px) {
   .photo-overlay {
     width: var(--window-wide-width);
     max-width: var(--window-wide-width);
