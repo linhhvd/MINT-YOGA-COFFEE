@@ -26,6 +26,10 @@ Mở popup/overlay **phần nào** thì thoát về **section đó** (không nh�
 
 Đổi **bề ngang** hoặc xoay → neo lại section đang xem (`scrollPageToSection(..., "auto")`). Chỉ đổi cao (URL/bàn phím) hoặc scroll đang lock → không. Chi tiết `docs/site-template.md` Phần F.
 
+## Khóa trang khi mở overlay / popup / cửa sổ
+
+**D0** (`docs/site-template.md`): mỗi lần mở = cụm (1) scrim 50% full viewport cả safe → (2) khóa scroll trang + con đang hiện → (3) panel trên cùng. Đóng = ngược. Chồng lớp: mở thêm cũng đủ 3 bước; đóng trên → còn dưới. **Chỉ** scrim+khóa — **không** liên quan cỡ overlay.
+
 ## Admin / guest
 
 Xem **`.cursor/rules/admin-guest-parity.mdc`**: mặc định UI/action giống nhau; admin chỉ thêm theo danh sách trong `PROJECT.md`. Chỉnh không nói “chỉ admin” → áp dụng chung.

@@ -307,18 +307,28 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 # Phần D — Cửa sổ (window / popup)
 
-**Thuật ngữ:** *popup* = *cửa sổ* = *window*. Trong docs ưu tiên **cửa sổ**; nói “popup” / “window” cùng nghĩa.
+**Thuật ngữ:** *popup* = *cửa sổ* = *window*. Trong docs ưu tiên **cửa sổ**; nói “popup” / “window” cùng nghĩa. *Overlay* khi mở kèm khóa trang cũng theo quy trình dưới (trừ khi site ghi ngoại lệ).
 
-**Hai lớp:**
-1. **Scrim** — phủ full viewport, lock trang dưới (không scroll xuyên).  
-2. **Cửa sổ** — panel nội dung nằm trên scrim (trong **my-safe-viewport**, Phần A).
+## D0. Cụm scrim + khóa khi mở / đóng overlay · popup · cửa sổ
+
+**Phạm vi D0:** chỉ **scrim + khóa tương tác/scroll** với lớp dưới. **Không** quy định kích thước / cỡ panel (cỡ = D1: hẹp/TB full my-safe, rộng 90%, …).
+
+**Mở = luôn một cụm 3 bước tuần tự** (mọi lần mở overlay / popup / cửa sổ — kể cả đã có lớp dưới):
+
+1. **Scrim 50%** — `rgba(16, 28, 26, 0.5)` che **toàn viewport** (cả vùng safe / notch).  
+2. **Khóa scroll trang + phần tử con đang hiện** (dưới cụm mới) — scrim một mình không đủ chặn scroll xuyên. Helper: `MintPageScrollLock`. **Không** khóa vùng cuộn **trong** panel của cụm này (`overscroll-behavior: contain`).  
+3. **Mở panel trên cùng** — z-index trên scrim của cụm.
+
+**Đóng = làm ngược** cụm đỉnh: gỡ panel → bỏ scrim cụm đó → `unlock` tương ứng cụm (depth). Còn lớp dưới → **quay lại** lớp dưới (scrim + khóa của dưới vẫn giữ). Hết lớp → trang tương tác lại bình thường.
+
+**Chồng lớp:** đang có cụm A, mở thêm overlay B → lại chạy đủ 3 bước cho B (scrim B + khóa thêm / depth + panel B). Đóng B → còn A.
 
 ## D1. Mặc định (trừ khi site ghi ngoại lệ)
 
 | Mục | Chuẩn |
 |-----|--------|
-| **Lock** | Mọi popup/scrim/overlay (admin, guest, **menu hẹp/TB**, tin lúc vào trang…): **không ngoại lệ** — khóa scroll trang (`js/page-scroll-lock.js`: html/body `overflow` + body `fixed` + `top` âm); `touchmove` trên shell (`passive: false`); vùng cuộn trong cửa sổ: `overscroll-behavior: contain`. **Menu ≠ cửa sổ Phần D** (xem Phần E). |
-| **Scrim** | `rgba(16, 28, 26, 0.5)` — xám-xanh 50%, phủ toàn trang dưới. |
+| **Lock** | Mọi overlay/popup/cửa sổ (và menu hẹp/TB khi mở panel): **không ngoại lệ** — mỗi lần mở = **cụm D0** (scrim → khóa → panel); đóng = ngược; chồng thì đóng trên → còn dưới. Kỹ thuật: `MintPageScrollLock` (depth); trong panel: `overscroll-behavior: contain`. **D0 ≠ cỡ panel** (cỡ ở các hàng dưới / D1). **Menu ≠** khung cửa sổ D1 (xem Phần E) nhưng **cùng** D0 khi mở. |
+| **Scrim** | `rgba(16, 28, 26, 0.5)` — 50%, **toàn viewport** kể cả safe (bước 1 của D0). |
 | **Nền cửa sổ** | `--paper: #fffcf7` (kem). |
 | **Cỡ hẹp + TB** (≤1023px) | Full **my-safe-viewport**. |
 | **Cỡ rộng** (≥1024px) | **90%** bề rộng viewport, **100%** chiều cao my-safe (căn giữa ngang). |
@@ -342,8 +352,8 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 
 ## D3. Checklist cửa sổ
 
-1. Scrim `rgba(16,28,26,0.5)` + lock scroll trang  
-2. Cửa sổ trong my-safe; hẹp/TB full; rộng 90% × cao 100%  
+1. **D0:** mỗi lần mở = cụm scrim 50% (full viewport cả safe) → khóa scroll trang+con đang hiện → panel trên cùng; đóng = ngược; chồng = đóng trên còn dưới. D0 **không** đụng cỡ panel  
+2. Cỡ panel (D1): hẹp/TB full my-safe; rộng 90% × cao 100% (trừ ngoại lệ)  
 3. Nền `#fffcf7` (`--paper`) trừ ngoại lệ  
 4. Padding nội dung `1ch`  
 5. X phải + focus lúc mở; Escape (+ confirm nếu dirty)  
@@ -484,7 +494,7 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 
 **Overlay / my-safe:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
 
-**Cửa sổ:** scrim `rgba(16,28,26,0.5)` + lock (không ngoại lệ); hẹp/TB full my-safe; rộng 90%; nền `--paper` `#fffcf7`; pad `1ch`; X phải + focus + cascade; Escape (+ confirm dirty). Chi tiết Phần D.
+**Cửa sổ — D0 (scrim+khóa, luôn):** mở = cụm (1) scrim 50% full viewport cả safe → (2) khóa scroll trang+con đang hiện → (3) panel trên cùng; đóng = ngược; chồng thì đóng trên → còn dưới. D0 **không** quy định cỡ panel. Cỡ/màu/pad/X: D1. Chi tiết Phần D.
 
 **Menu:** hẹp/TB = panel dưới header + 2 cột + lock; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Pad safe **cạnh ngắn** (ngang: trái/phải). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
 
