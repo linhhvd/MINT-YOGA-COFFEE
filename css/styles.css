@@ -2771,25 +2771,45 @@ h3 {
   line-height: 1.5;
 }
 
-/* Admin gallery — chỉ hiện công cụ khi đã login GitHub có quyền ghi. */
+/* Admin bar section: viền đỏ, không pad trong; một nút Admin-<login> canh phải. */
 .admin-bar {
   box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem 0.75rem;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 0;
   width: 100%;
   margin: 0 0 0.65rem;
-  padding: 0.55rem 0.65rem;
-  border-top: 1px solid rgba(20, 56, 51, 0.14);
+  padding: 0;
+  border: 2px solid var(--rose);
   font-family: var(--sans);
   font-size: 0.85rem;
   color: var(--muted);
 }
 
-/* Guest: mount #…-admin (Quy tắc 5) giữ DOM; cháu .admin-bar không viền/pad/hở (parity). */
-.admin-bar[data-state="guest"],
-.photo-admin[data-admin-bar][data-state="guest"] {
+.admin-bar .admin__actions {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.admin-bar .admin__btn--manage {
+  border: 0;
+  border-radius: 0;
+  min-height: 0;
+}
+
+.admin-bar .admin__btn--manage:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Guest: mount #…-admin (Quy tắc 5) giữ DOM; cháu .admin-bar không chiếm layout. */
+.admin-bar[data-state="guest"] {
   display: none;
 }
 
