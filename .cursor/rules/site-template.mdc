@@ -10,7 +10,7 @@ Nguồn sự thật duy nhất: **`docs/site-template.md`** (Quy tắc 0–5 · 
 Tóm tắt cứng:
 
 - **Quy tắc 0. Viewport:** nói **viewport** = **my-safe-viewport**; nội dung + scrim/overlay **chỉ trong viewport**; quy tắc sau không vi phạm. Không mô tả vùng ngoài viewport trong các quy tắc khác.
-- **Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = **pad ngang 0**; **khoảng cách dọc giữa các band = 0** (shell không pad/margin dọc). **Không** pad safe lồng. Band trong suốt; nền page theo site; hero không menu. Pad trong band → **Quy tắc 4–5**.
+- **Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = **pad ngang 0**. Template mặc định khoảng dọc band **0**; **Mint: `3ch`** giữa `.section`. **Không** pad safe lồng. Band trong suốt; hero không menu. Pad trong band → **Quy tắc 4–5**.
 - **Quy tắc 3. Ba case màn:** bề ngang **viewport** — hẹp ≤**390** · TB **391–1023** · rộng ≥**1024**. Header/footer cùng cỡ; menu hẹp+TB vs rộng; **chỉ layout trong trang** đổi theo case. Chỉnh UI không nói case → hỏi lại. Layout Mint → `responsive.mdc`.
 - **Quy tắc 4. Pad `.wrap`:** trong band — **`1ch`** trái/phải, **`0`** trên/dưới.
 - **Quy tắc 5. Con `.wrap`:** pad mép wrap mặc định **`0`**; layout full ngang, dọc khít trừ margin/pad từng con. Cháu (card, `.admin-bar`…) không thuộc 5 — `PROJECT.md`.

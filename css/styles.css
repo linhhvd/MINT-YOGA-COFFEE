@@ -528,10 +528,15 @@ h3 {
 }
 
 .section {
-  /* Quy tắc 2: shell pad 0; khoảng cách dọc giữa band = 0. */
+  /* Quy tắc 2: shell pad ngang 0; Mint — khoảng dọc giữa band = 3ch (margin). */
   padding: 0;
+  margin: 0;
   box-sizing: border-box;
   background: transparent;
+}
+
+.section + .section {
+  margin-top: 3ch;
 }
 
 .schedule__head,

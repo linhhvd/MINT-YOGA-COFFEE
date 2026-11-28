@@ -40,7 +40,8 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 **Mint Yoga & Coffee — đã chốt:**
 - Nền page: kem (`--bg` / `#f3efe6`).
 - Band mặc định: trong suốt (bỏ nền section xen kẽ).
-- Ngoại lệ: band **hero** (`#home`, `section--hero`, ảnh); band **liên lạc** (`#contact`, `section--contact`, `#143833`).
+- **Khoảng dọc giữa band:** `3ch` (`margin-top` trên `.section + .section`) — ngoại lệ template mặc định 0.
+- Ngoại lệ band: **hero** (`#home`, `section--hero`, ảnh); band **liên lạc** (`#contact`, `section--contact`, `#143833`).
 
 Code tham chiếu trong repo này:
 
