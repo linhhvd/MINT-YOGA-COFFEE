@@ -847,7 +847,13 @@
     essaySelected = new Set();
     if (window.MintAdmin) window.MintAdmin.setEssayManageOpen(true);
     const overlay = document.querySelector("[data-essay-admin-overlay]");
-    overlay.hidden = false;
+    if (window.MintAdmin && typeof window.MintAdmin.openAdminCluster === "function") {
+      window.MintAdmin.openAdminCluster("admin-essay", "[data-essay-admin-overlay]");
+    } else if (window.MintD0Cluster) {
+      window.MintD0Cluster.open({ id: "admin-essay", panel: overlay });
+    } else {
+      overlay.hidden = false;
+    }
     const body = overlay.querySelector("[data-essay-admin-body]");
     if (body) body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải…</p>`;
     try {

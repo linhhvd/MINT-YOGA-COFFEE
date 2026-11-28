@@ -28,7 +28,7 @@ Mở popup/overlay **phần nào** thì thoát về **section đó** (không nh�
 
 ## Khóa trang khi mở overlay / popup / cửa sổ
 
-**D0** (`docs/site-template.md`): mỗi lần mở = cụm (1) scrim 50% full viewport cả safe → (2) khóa scroll trang + con đang hiện → (3) panel trên cùng. Đóng = ngược. Chồng lớp: mở thêm cũng đủ 3 bước; đóng trên → còn dưới. **Chỉ** scrim+khóa — **không** liên quan cỡ overlay.
+**D0** (`docs/site-template.md` + `js/d0-cluster.js` `MintD0Cluster`): mỗi lần mở = cụm scrim 50% → lock → panel; đóng = ngược; chồng = mỗi overlay một cụm. **Chỉ** scrim+khóa — **không** liên quan cỡ.
 
 ## Admin / guest
 

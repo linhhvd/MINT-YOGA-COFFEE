@@ -360,7 +360,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 6. Cascade focus đúng lớp đỉnh  
 7. Footer (nếu có): Thêm/Lưu xanh, Sửa cam, Xóa/Hủy đỏ, disable xám; nút khối vuông bằng cao footer; không nút Đóng trùng X  
 
-**JS stack:** `js/window-stack.js` (`MintWindowStack`) — `push` / `requestClose` / `remove`; Escape toàn cục (bỏ qua khi `is-admin-busy`). **Lock scroll:** `js/page-scroll-lock.js` (`MintPageScrollLock`) — `lock` / `unlock` / `bindTouchShield`.
+**JS D0 cụm:** `js/d0-cluster.js` (`MintD0Cluster`) — `open({ id, panel, scrim? })` / `close({ id })`: mỗi lần mở = scrim 50% (`.mint-d0-scrim` hoặc scrim trong panel) → `MintPageScrollLock.lock` → hiện panel; đóng ngược; chồng = mỗi `id` một lớp + z-index tăng. **Không** dùng `box-shadow` thay scrim (không bắt pointer). **JS stack:** `js/window-stack.js` (`MintWindowStack`) — Escape / dirty / focus X. **Lock:** `js/page-scroll-lock.js` (`MintPageScrollLock`) — depth `lock` / `unlock` / `bindTouchShield`.
 
 **Không phải cửa sổ:** modal **busy** admin (`data-admin-busy`) — chỉ progress; không áp checklist popup; Escape vẫn bị chặn khi busy chạy. **Menu hẹp/TB** — Phần E (panel dưới header, không khung 90%/`--paper`/X góc cửa sổ).
 
@@ -494,7 +494,7 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 
 **Overlay / my-safe:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
 
-**Cửa sổ — D0 (scrim+khóa, luôn):** mở = cụm (1) scrim 50% full viewport cả safe → (2) khóa scroll trang+con đang hiện → (3) panel trên cùng; đóng = ngược; chồng thì đóng trên → còn dưới. D0 **không** quy định cỡ panel. Cỡ/màu/pad/X: D1. Chi tiết Phần D.
+**Cửa sổ — D0 (scrim+khóa, luôn):** `MintD0Cluster` — mở = cụm scrim 50% full viewport → lock → panel; đóng = ngược; chồng = mỗi overlay một cụm (scrim+depth); đóng trên → còn dưới. D0 **không** quy định cỡ panel. Cỡ/màu/pad/X: D1. Chi tiết Phần D.
 
 **Menu:** hẹp/TB = panel dưới header + 2 cột + lock; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Pad safe **cạnh ngắn** (ngang: trái/phải). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
 
