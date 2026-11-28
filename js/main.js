@@ -2739,41 +2739,41 @@ function photoDisconnectLazyObserver() {
   }
 }
 
-function photoHydrateCardImages(card) {
-  if (!card) return;
-  card.querySelectorAll("img[data-photo-src]").forEach((img) => {
-    const url = img.dataset.photoSrc;
-    if (!url || img.dataset.photoLoaded === "1") return;
-    img.src = url;
-    img.dataset.photoLoaded = "1";
-    img.removeAttribute("data-photo-src");
-  });
-}
-
+/** Rail: lazy từng ô ảnh (không load cả card — tránh năm có hàng trăm ảnh). */
 function photoRailLazyRootMargin() {
   const rail = photoState && photoState.rail;
-  const sample = rail && rail.querySelector(".photo-card");
-  const h = sample && sample.offsetHeight > 0 ? sample.offsetHeight : 320;
-  return `${h}px 0px ${h}px 0px`;
+  const cell = rail && rail.querySelector(".photo-card__cell");
+  const h = cell && cell.offsetHeight > 0 ? cell.offsetHeight : 120;
+  return `${Math.ceil(h * 1.5)}px 0px ${Math.ceil(h * 1.5)}px 0px`;
+}
+
+function photoLazySetThumb(img, load) {
+  const url = img.dataset.photoSrc;
+  if (!url) return;
+  if (load) {
+    if (img.getAttribute("src") !== url) img.src = url;
+  } else {
+    img.removeAttribute("src");
+  }
 }
 
 function photoObserveLazyImages() {
   const rail = photoState && photoState.rail;
   if (!rail) return;
   photoDisconnectLazyObserver();
+  const thumbs = rail.querySelectorAll("img[data-photo-src]");
+  if (!thumbs.length) return;
   if (!("IntersectionObserver" in window)) {
-    rail.querySelectorAll(".photo-card").forEach(photoHydrateCardImages);
+    thumbs.forEach((img) => photoLazySetThumb(img, true));
     return;
   }
   photoLazyObserver = new IntersectionObserver(
     (entries) => {
-      entries.forEach((en) => {
-        if (en.isIntersecting) photoHydrateCardImages(en.target);
-      });
+      entries.forEach((en) => photoLazySetThumb(en.target, en.isIntersecting));
     },
     { root: rail, rootMargin: photoRailLazyRootMargin(), threshold: 0 }
   );
-  rail.querySelectorAll(".photo-card").forEach((card) => photoLazyObserver.observe(card));
+  thumbs.forEach((img) => photoLazyObserver.observe(img));
 }
 
 function isPortraitWindow() {
@@ -2918,7 +2918,7 @@ function paintPhotoCard(entry) {
   paintYearCardThumbs(card, entry, entry.media);
 }
 
-/** Đổi rộng card / viewport → đếm lại cột; lazy ảnh trong rail ±1 card. */
+/** Đổi rộng card / viewport → đếm lại cột; lazy từng thumb trong rail. */
 function refreshPhotoCards() {
   const state = photoState;
   if (!state || !state.years || !state.years.length) return;
