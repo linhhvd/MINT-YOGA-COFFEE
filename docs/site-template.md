@@ -1,8 +1,8 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (**Quy tắc 2** band/pad trang), (**Quy tắc 3** ba case màn), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (**Quy tắc 2–4** band/pad/case màn), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
 
-**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Quy tắc 2** + **Quy tắc 3**, **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
+**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Quy tắc 2–4**, **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
 
 ---
 
@@ -24,7 +24,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 
 # Quy tắc 2. Band / padding trang
 
-**Ưu tiên:** không vi phạm Quy tắc 0. **Phạm vi:** **shell** trang (header, footer, menu popup, band/section) — **không** quy định pad bên trong band (lớp con: `.wrap`, card, lưới — site tự chốt sau).
+**Ưu tiên:** không vi phạm Quy tắc 0. **Phạm vi:** **shell** trang (header, footer, menu popup, band/section). Pad **bên trong** band → **Quy tắc 4**.
 
 | Thuật ngữ | Nghĩa |
 |----------|--------|
@@ -46,6 +46,7 @@ Code tham chiếu trong repo này:
 | Phần | File |
 |------|------|
 | Page kem + band trong suốt | `css/styles.css` (`body`, `.section`) |
+| Pad lớp chứa trong band `1ch` | `css/styles.css` (`--band-inner-pad-x`, `.section > .wrap`…) |
 | Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.activity-overlay`) |
 | Đổi class đứng/ngang overlay | `js/main.js` (`placeActivityOverlay`) |
 | Menu hẹp/TB shell pad 0 | `css/styles.css` (`.site-nav`) |
@@ -91,6 +92,30 @@ Code tham chiếu trong repo này:
 | Popup cửa sổ | Hẹp+TB: full viewport (D1); rộng: 90% ngang (Quy tắc 1/D) |
 
 Site khác có thể đổi số px — ghi rõ trong `PROJECT.md`; template mặc định theo bảng trên (chốt từ Mint Yoga).
+
+---
+
+# Quy tắc 4. Pad lớp chứa trong band
+
+**Ưu tiên:** không vi phạm Quy tắc 0–3. **Phạm vi:** **lớp chứa nội dung** nằm **trong band** (con trực tiếp hoặc lớp bọc chuẩn như `.wrap` trong `<section>`), **không** gồm shell header/footer/menu (Quy tắc 2).
+
+| Cạnh | Chuẩn |
+|------|--------|
+| **Trái / phải** | **`1ch`** (`padding-left` / `padding-right`) |
+| **Trên / dưới** | **`0`** |
+
+**Ngoại lệ (phải liệt kê):** **nút** trong band — pad/ cỡ riêng từng loại nút (site `PROJECT.md` / section UI).
+
+**Không** áp cho: card, band cuộn con, rail, ô admin — trừ khi đó **chính là** lớp chứa gốc của band.
+
+**Mint Yoga & Coffee — triển khai:**
+
+| Band | Lớp chứa | File |
+|------|----------|------|
+| Section + hero + liên lạc | `.section > .wrap`, `.hero > .wrap`, `.contact-band > .wrap` | `css/styles.css` |
+| Biến | `--band-inner-pad-x: 1ch` | `:root` |
+
+Header/footer vẫn dùng `.wrap` riêng (không thuộc band shell).
 
 ---
 
@@ -570,6 +595,8 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 **Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = pad ngang 0; band trong suốt; nền page theo site; hero không menu. Chi tiết trên.
 
 **Quy tắc 3. Ba case màn:** hẹp ≤390 · TB 391–1023 · rộng ≥1024 (viewport); header/footer cùng cỡ; menu hẹp+TB vs rộng; layout trong trang theo case. Chi tiết trên + `responsive.mdc`.
+
+**Quy tắc 4. Pad trong band:** lớp chứa `0` trên/dưới · `1ch` trái/phải; nút trong band = ngoại lệ riêng.
 
 **Overlay / viewport:** `fixed` + pad `env(safe)` **cạnh ngắn** (CSS); không JS px size. Chi tiết Phần A.
 
