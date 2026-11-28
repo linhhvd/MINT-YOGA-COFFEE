@@ -4009,7 +4009,8 @@ body.is-page-scroll-locked {
 }
 
 .schedule__status,
-.notices__status {
+.notices__status,
+.articles__status {
   margin: 0;
   padding: 1.2rem 1rem;
   color: var(--muted);
