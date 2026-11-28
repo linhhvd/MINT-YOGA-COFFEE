@@ -59,16 +59,21 @@ if (toggle && nav) {
   const scrim = document.querySelector("[data-nav-scrim]");
 
   const setMenu = (open) => {
+    /* Quy tắc 1. Overlay-scrim-lock (+ ngoại lệ menu: scrim trong suốt). */
     placeSiteNavSafe();
-    nav.classList.toggle("is-open", open);
-    document.documentElement.classList.toggle("is-nav-open", open);
-    if (scrim) scrim.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
     const lock = window.MintPageScrollLock;
-    if (lock) {
-      if (open) lock.lock();
-      else lock.unlock();
+    if (open) {
+      if (scrim) scrim.hidden = false;
+      if (lock) lock.lock();
+      nav.classList.add("is-open");
+      document.documentElement.classList.add("is-nav-open");
+    } else {
+      nav.classList.remove("is-open");
+      document.documentElement.classList.remove("is-nav-open");
+      if (scrim) scrim.hidden = true;
+      if (lock) lock.unlock();
     }
   };
 
