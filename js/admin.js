@@ -1697,7 +1697,7 @@
     });
   }
 
-  /** D0: scrim → lock → panel (mỗi overlay admin một cụm; chồng = depth+1). */
+  /** Quy tắc 1. Overlay-scrim-lock: scrim → lock → panel (mỗi overlay một cụm). */
   function openAdminCluster(id, overlaySel) {
     const panel = document.querySelector(overlaySel);
     if (!panel) return;
@@ -1902,7 +1902,7 @@
     updateChrome(session);
     placeAdminShell();
     setStatus("");
-    /* ensureOverlay + D0 open trong admin-essays openOverlay. */
+    /* ensureOverlay + Quy tắc 1 open trong admin-essays openOverlay. */
     window.dispatchEvent(new CustomEvent("mint-essay-admin-open", { detail: session }));
   }
 

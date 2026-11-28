@@ -1,6 +1,6 @@
 /**
- * D0 — cụm scrim + khóa khi mở/đóng overlay / popup / cửa sổ
- * (docs/site-template.md Phần D0).
+ * Quy tắc 1. Overlay-scrim-lock
+ * (docs/site-template.md — tên cũ docs: D0).
  *
  * Mở = luôn: (1) scrim 50% full viewport → (2) MintPageScrollLock.lock → (3) hiện panel.
  * Đóng = ngược. Chồng lớp: mỗi `id` một cụm (scrim riêng + depth+1); đóng trên → còn dưới.

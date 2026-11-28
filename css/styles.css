@@ -30,7 +30,7 @@
   --overlay-shell-z: 90000;
   /* Cửa sổ (popup) — docs/site-template.md Phần D */
   --window-scrim: rgba(16, 28, 26, 0.5);
-  /* D0: scrim thật full viewport (MintD0Cluster) — pointer-events; chồng lớp = z riêng. */
+  /* Quy tắc 1. Overlay-scrim-lock: scrim thật (MintD0Cluster); chồng lớp = z riêng. */
   --window-pad: 1ch;
   --window-wide-width: 90%;
 }
@@ -4734,7 +4734,7 @@ body.is-page-scroll-locked {
  * Không gán top/left/width/height bằng JS (Chrome/Edge iOS lệch khác nhau).
  * my-safe = pad safe chỉ cạnh ngắn (class portrait/landscape).
  */
-/* D0 scrim — full viewport kể cả safe; mỗi cụm một lớp (chồng overlay). */
+/* Quy tắc 1. Overlay-scrim-lock — full viewport kể cả safe; mỗi cụm một lớp. */
 .mint-d0-scrim {
   position: fixed;
   inset: 0;
