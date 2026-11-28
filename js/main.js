@@ -66,6 +66,7 @@ if (toggle && nav) {
     const lock = window.MintPageScrollLock;
     if (open) {
       if (scrim) scrim.hidden = false;
+      syncViewportLayers();
       if (lock) lock.lock();
       nav.classList.add("is-open");
       document.documentElement.classList.add("is-nav-open");
