@@ -68,7 +68,7 @@ for f in "${files[@]}"; do
     s/class="news"/class="notices"/g;
 
     s/studio__/intro__/g;
-    s/class="section studio"/class="section"/g;
+    s/class="section studio"/class="section intro"/g;
     s/\.studio\b/.intro/g;
 
     s/contact-band/section--contact/g;
