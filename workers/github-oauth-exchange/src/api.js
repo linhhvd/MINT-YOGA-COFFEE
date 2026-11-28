@@ -75,7 +75,7 @@ async function r2GetText(env, key) {
 }
 
 /** Đọc list/meta: R2 trước (strong); miss → KV cũ (migrate). */
-async function activityTextGet(env, r2Key, kvKey) {
+async function photoTextGet(env, r2Key, kvKey) {
   const r2 = await r2GetText(env, r2Key);
   if (r2.missingBinding) return r2;
   if (r2.value != null) return r2;
@@ -88,7 +88,7 @@ async function activityTextGet(env, r2Key, kvKey) {
   return { missingBinding: false, value: kv.value };
 }
 
-async function activityTextPut(env, r2Key, kvKey, body, contentType) {
+async function photoTextPut(env, r2Key, kvKey, body, contentType) {
   const r2 = await r2PutText(env, r2Key, body, contentType);
   if (r2.missingBinding) return r2;
   /* Dual-write KV (backup); lỗi KV không fail request. */
@@ -231,12 +231,12 @@ export async function handleApiRequest(request, env, cors, path) {
     }
   }
 
-  if (path === "/api/activity/years") {
+  if (path === "/api/photo/years" || path === "/api/activity/years") {
     if (method === "GET") {
-      const { missingBinding, value } = await activityTextGet(
+      const { missingBinding, value } = await photoTextGet(
         env,
-        R2.activityYears,
-        KV.activityYears
+        R2.photoYears,
+        KV.photoYears
       );
       if (missingBinding) return notConfigured(cors);
       if (value == null) return text("", 404, cors);
@@ -244,10 +244,10 @@ export async function handleApiRequest(request, env, cors, path) {
     }
     if (method === "PUT") {
       const body = await readTextBody(request);
-      const { missingBinding } = await activityTextPut(
+      const { missingBinding } = await photoTextPut(
         env,
-        R2.activityYears,
-        KV.activityYears,
+        R2.photoYears,
+        KV.photoYears,
         body
       );
       if (missingBinding) return notConfigured(cors);
@@ -255,14 +255,14 @@ export async function handleApiRequest(request, env, cors, path) {
     }
   }
 
-  const yearList = path.match(/^\/api\/activity\/(\d{4})\/list$/);
+  const yearList = path.match(/^\/api\/(?:photo|activity)\/(\d{4})\/list$/);
   if (yearList) {
     const year = yearList[1];
     if (method === "GET") {
-      const { missingBinding, value } = await activityTextGet(
+      const { missingBinding, value } = await photoTextGet(
         env,
-        R2.activityYearList(year),
-        KV.activityYearList(year)
+        R2.photoYearList(year),
+        KV.photoYearList(year)
       );
       if (missingBinding) return notConfigured(cors);
       if (value == null) return text("", 404, cors);
@@ -270,10 +270,10 @@ export async function handleApiRequest(request, env, cors, path) {
     }
     if (method === "PUT") {
       const body = await readTextBody(request);
-      const { missingBinding } = await activityTextPut(
+      const { missingBinding } = await photoTextPut(
         env,
-        R2.activityYearList(year),
-        KV.activityYearList(year),
+        R2.photoYearList(year),
+        KV.photoYearList(year),
         body
       );
       if (missingBinding) return notConfigured(cors);
@@ -281,14 +281,14 @@ export async function handleApiRequest(request, env, cors, path) {
     }
   }
 
-  const yearMeta = path.match(/^\/api\/activity\/(\d{4})\/meta$/);
+  const yearMeta = path.match(/^\/api\/(?:photo|activity)\/(\d{4})\/meta$/);
   if (yearMeta) {
     const year = yearMeta[1];
     if (method === "GET") {
-      const { missingBinding, value } = await activityTextGet(
+      const { missingBinding, value } = await photoTextGet(
         env,
-        R2.activityYearMeta(year),
-        KV.activityYearMeta(year)
+        R2.photoYearMeta(year),
+        KV.photoYearMeta(year)
       );
       if (missingBinding) return notConfigured(cors);
       if (value == null) return json({ error: "not_found" }, 404, cors);
@@ -296,10 +296,10 @@ export async function handleApiRequest(request, env, cors, path) {
     }
     if (method === "PUT") {
       const body = await readTextBody(request);
-      const { missingBinding } = await activityTextPut(
+      const { missingBinding } = await photoTextPut(
         env,
-        R2.activityYearMeta(year),
-        KV.activityYearMeta(year),
+        R2.photoYearMeta(year),
+        KV.photoYearMeta(year),
         body,
         "application/json; charset=utf-8"
       );
@@ -308,11 +308,11 @@ export async function handleApiRequest(request, env, cors, path) {
     }
   }
 
-  const actMedia = path.match(/^\/api\/media\/activity\/(\d{4})\/([^/]+)$/);
+  const actMedia = path.match(/^\/api\/media\/(?:photo|activity)\/(\d{4})\/([^/]+)$/);
   if (actMedia) {
     const year = actMedia[1];
     const name = decodeURIComponent(actMedia[2]);
-    const key = R2.activityFile(year, name);
+    const key = R2.photoFile(year, name);
     if (method === "HEAD") {
       const { missingBinding, object } = await r2Head(env, key);
       if (missingBinding) return notConfigured(cors);
@@ -363,7 +363,7 @@ export async function handleApiRequest(request, env, cors, path) {
 
   if (path === "/api/essays/index") {
     if (method === "GET") {
-      const { missingBinding, value } = await activityTextGet(
+      const { missingBinding, value } = await photoTextGet(
         env,
         EssayR2.index,
         KV.essaysIndex
@@ -374,7 +374,7 @@ export async function handleApiRequest(request, env, cors, path) {
     }
     if (method === "PUT") {
       const body = await readTextBody(request);
-      const { missingBinding } = await activityTextPut(
+      const { missingBinding } = await photoTextPut(
         env,
         EssayR2.index,
         KV.essaysIndex,
@@ -390,7 +390,7 @@ export async function handleApiRequest(request, env, cors, path) {
   if (essayMeta) {
     const id = essayMeta[1];
     if (method === "GET") {
-      const { missingBinding, value } = await activityTextGet(
+      const { missingBinding, value } = await photoTextGet(
         env,
         EssayR2.meta(id),
         `essays/${id}/meta`
@@ -401,7 +401,7 @@ export async function handleApiRequest(request, env, cors, path) {
     }
     if (method === "PUT") {
       const body = await readTextBody(request);
-      const { missingBinding } = await activityTextPut(
+      const { missingBinding } = await photoTextPut(
         env,
         EssayR2.meta(id),
         `essays/${id}/meta`,
@@ -416,7 +416,7 @@ export async function handleApiRequest(request, env, cors, path) {
   const essayDelete = path.match(/^\/api\/essays\/(\d{3,})$/);
   if (essayDelete && method === "DELETE") {
     const id = essayDelete[1];
-    const metaRes = await activityTextGet(env, EssayR2.meta(id), `essays/${id}/meta`);
+    const metaRes = await photoTextGet(env, EssayR2.meta(id), `essays/${id}/meta`);
     if (metaRes.missingBinding) return notConfigured(cors);
     let parts = [];
     if (metaRes.value) {

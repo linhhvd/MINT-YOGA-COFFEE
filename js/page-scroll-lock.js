@@ -10,7 +10,7 @@
     ".activity-admin-overlay__body, .essay-overlay__layout, .essay-overlay__text, " +
     ".essay-overlay__photos, .event-overlay__panel, " +
     ".event-overlay__main, .essay-admin-parts, .schedule-admin-form, .news-admin-form, " +
-    ".letter-admin-form, .activity-overlay__stage, .mint-bot__log";
+    ".letter-admin-form, .photo-overlay__stage, .mint-bot__log";
 
   function lock() {
     if (depth === 0) {
@@ -42,7 +42,7 @@
     }
     if (
       event.target.closest(
-        "button, a, [data-activity-close], .activity-overlay__nav, " +
+        "button, a, [data-photo-close], .photo-overlay__nav, " +
           "[data-event-dismiss], [data-essay-close]"
       )
     ) {

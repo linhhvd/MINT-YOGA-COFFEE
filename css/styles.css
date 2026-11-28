@@ -1387,7 +1387,7 @@ h3 {
   box-sizing: border-box;
 }
 
-.essay-overlay__chrome .activity-overlay__close {
+.essay-overlay__chrome .photo-overlay__close {
   position: absolute;
   top: 0.65rem;
   right: 0.65rem;
@@ -2203,10 +2203,6 @@ h3 {
   white-space: nowrap;
 }
 
-.callbar {
-  display: none;
-}
-
 .hero__copy {
   position: relative;
   z-index: 1;
@@ -2487,12 +2483,12 @@ h3 {
   --studio-rail-gap: 0rem;
   --studio-grid-gap: 1.2rem;
   --studio-letter-h: 30rem;
-  --studio-activity-h: calc(
+  --studio-photo-h: calc(
     3 * var(--studio-card-h) + var(--studio-rail-gap)
   );
   --studio-band-h: calc(
     var(--studio-letter-h) + var(--studio-grid-gap) + var(--studio-video-h) + var(--studio-media-gap) +
-      var(--studio-activity-h)
+      var(--studio-photo-h)
   );
   padding-top: 1.2rem;
   overflow-x: hidden;
@@ -2538,7 +2534,7 @@ h3 {
        Min thư = video + gap + 1 card — cột media bám thư nên rail hiện ≥ 1 hàng card. */
     --studio-video-h: 17.5rem;
     --studio-card-h: 20rem;
-    --studio-activity-h: calc(
+    --studio-photo-h: calc(
       3 * var(--studio-card-h) + var(--studio-rail-gap)
     );
     --studio-letter-h: auto;
@@ -2679,7 +2675,7 @@ h3 {
     flex: 0 0 var(--studio-video-h);
   }
 
-  .studio__media > .activity-rail {
+  .studio__media > .photo-rail {
     flex: 1 1 auto;
     min-height: 0;
     height: auto;
@@ -3640,12 +3636,12 @@ body.is-page-scroll-locked {
   }
 }
 
-.activity-admin-year {
+.photo-admin-year {
   margin: 0 0 1.1rem;
 }
 
 /* Chỉ sticky tag năm — band trong suốt (không nền/viền/blur). */
-.activity-admin-year__band {
+.photo-admin-year__band {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -3658,11 +3654,11 @@ body.is-page-scroll-locked {
   pointer-events: none;
 }
 
-.activity-admin-year__band .activity-admin-year__badge {
+.photo-admin-year__band .photo-admin-year__badge {
   pointer-events: auto;
 }
 
-.activity-admin-year__badge {
+.photo-admin-year__badge {
   display: inline-block;
   padding: 0.15rem 0.55rem;
   border-radius: 0.25rem;
@@ -3673,25 +3669,25 @@ body.is-page-scroll-locked {
   letter-spacing: 0.02em;
 }
 
-.activity-admin-year__grid {
+.photo-admin-year__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.45rem;
 }
 
 @media (min-width: 391px) and (max-width: 1023px) {
-  .activity-admin-year__grid {
+  .photo-admin-year__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
-  .activity-admin-year__grid {
+  .photo-admin-year__grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-.activity-admin-thumb {
+.photo-admin-thumb {
   position: relative;
   display: block;
   margin: 0;
@@ -3702,12 +3698,12 @@ body.is-page-scroll-locked {
   aspect-ratio: 1;
 }
 
-.activity-admin-thumb.is-selected {
+.photo-admin-thumb.is-selected {
   outline: 2px solid var(--rose);
   outline-offset: -2px;
 }
 
-.activity-admin-thumb input {
+.photo-admin-thumb input {
   position: absolute;
   top: 0.35rem;
   left: 0.35rem;
@@ -3718,14 +3714,14 @@ body.is-page-scroll-locked {
   accent-color: var(--teal);
 }
 
-.activity-admin-thumb img {
+.photo-admin-thumb img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.activity-admin-thumb__name {
+.photo-admin-thumb__name {
   position: absolute;
   left: 0;
   right: 0;
@@ -3810,7 +3806,7 @@ body.is-page-scroll-locked {
 
 /* Rail: mọi case xếp dọc + scroll dọc. Cao theo số năm, trần 3 card.
    overscroll auto — hết mép thì trình duyệt nối scroll trang (như thông báo). */
-.activity-rail {
+.photo-rail {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -3819,7 +3815,7 @@ body.is-page-scroll-locked {
   max-width: 100%;
   min-width: 0;
   height: auto;
-  max-height: var(--studio-activity-h);
+  max-height: var(--studio-photo-h);
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -3829,20 +3825,20 @@ body.is-page-scroll-locked {
   -webkit-overflow-scrolling: touch;
 }
 
-.activity-rail::-webkit-scrollbar {
+.photo-rail::-webkit-scrollbar {
   width: 4px;
 }
 
-.activity-rail::-webkit-scrollbar-thumb {
+.photo-rail::-webkit-scrollbar-thumb {
   background: var(--scrollbar-child);
   border-radius: 999px;
 }
 
-.activity-rail::-webkit-scrollbar-track {
+.photo-rail::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.activity-card {
+.photo-card {
   position: relative;
   box-sizing: border-box;
   display: block;
@@ -3863,20 +3859,20 @@ body.is-page-scroll-locked {
   text-align: left;
 }
 
-.activity-card--inert {
+.photo-card--inert {
   cursor: default;
 }
 
-.activity-card:focus-visible {
+.photo-card:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 3px;
 }
 
-.activity-card--inert:focus {
+.photo-card--inert:focus {
   outline: none;
 }
 
-.activity-rail[hidden] {
+.photo-rail[hidden] {
   display: none !important;
   height: 0;
   max-height: 0;
@@ -3885,7 +3881,7 @@ body.is-page-scroll-locked {
   overflow: hidden;
 }
 
-.activity-card__year {
+.photo-card__year {
   position: absolute;
   z-index: 1;
   top: 0.35rem;
@@ -3900,10 +3896,10 @@ body.is-page-scroll-locked {
   pointer-events: none;
 }
 
-.activity-card__grid {
+.photo-card__grid {
   display: grid;
-  grid-template-columns: repeat(var(--activity-cols, 2), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--activity-rows, 2), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--photo-cols, 2), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--photo-rows, 2), minmax(0, 1fr));
   gap: 1px;
   background: rgba(20, 56, 51, 0.12);
   width: 100%;
@@ -3913,7 +3909,7 @@ body.is-page-scroll-locked {
 }
 
 /* Ô thumb fill lưới; ảnh cover — sát mép card. */
-.activity-card__cell {
+.photo-card__cell {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -3923,13 +3919,13 @@ body.is-page-scroll-locked {
   background: #d7e4df;
 }
 
-.studio .activity-card__cell {
+.studio .photo-card__cell {
   aspect-ratio: auto;
   height: 100%;
 }
 
-.activity-card__cell img,
-.activity-card__cell video {
+.photo-card__cell img,
+.photo-card__cell video {
   display: block;
   width: 100%;
   height: 100%;
@@ -3938,7 +3934,7 @@ body.is-page-scroll-locked {
   pointer-events: none;
 }
 
-.activity-card__grid--status {
+.photo-card__grid--status {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3946,12 +3942,12 @@ body.is-page-scroll-locked {
   grid-template-rows: none;
 }
 
-.activity-card__status {
+.photo-card__status {
   padding: 0.5rem;
   text-align: center;
 }
 
-.activity-card__cell--missing {
+.photo-card__cell--missing {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3959,13 +3955,13 @@ body.is-page-scroll-locked {
   background: rgba(215, 228, 223, 0.55);
 }
 
-.activity-card__cell--missing .missing-file {
+.photo-card__cell--missing .missing-file {
   text-align: center;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
-.activity-card__cell--video {
+.photo-card__cell--video {
   position: relative;
   display: flex;
   align-items: center;
@@ -3973,8 +3969,8 @@ body.is-page-scroll-locked {
   background: #d7e4df;
 }
 
-/* Cụ thể hơn `.activity-card__cell img` (100% cover) — logo nhỏ, không tràn. */
-.activity-card__cell--video .activity-card__video-thumb {
+/* Cụ thể hơn `.photo-card__cell img` (100% cover) — logo nhỏ, không tràn. */
+.photo-card__cell--video .photo-card__video-thumb {
   display: block;
   width: auto;
   height: auto;
@@ -3988,7 +3984,7 @@ body.is-page-scroll-locked {
   pointer-events: none;
 }
 
-.activity-card__cell--video::after {
+.photo-card__cell--video::after {
   content: "";
   position: absolute;
   right: 0.35rem;
@@ -4668,7 +4664,7 @@ body.is-page-scroll-locked {
 
 
 /* TEMP DEBUG hit X — xóa sau khi chốt. Lime = getBoundingClientRect nút; hồng = chỗ chạm. */
-.activity-close-hit-debug {
+.photo-close-hit-debug {
   position: absolute;
   inset: 0;
   z-index: 100;
@@ -4676,14 +4672,14 @@ body.is-page-scroll-locked {
   overflow: hidden;
 }
 
-.activity-close-hit-debug__rect {
+.photo-close-hit-debug__rect {
   position: absolute;
   box-sizing: border-box;
   border: 2px solid #84cc16;
   background: rgba(132, 204, 22, 0.15);
 }
 
-.activity-close-hit-debug__dot {
+.photo-close-hit-debug__dot {
   position: absolute;
   width: 18px;
   height: 18px;
@@ -4694,7 +4690,7 @@ body.is-page-scroll-locked {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 
-.activity-close-hit-debug__hud {
+.photo-close-hit-debug__hud {
   position: absolute;
   left: 0.4rem;
   bottom: 0.4rem;
@@ -4743,12 +4739,12 @@ body.is-page-scroll-locked {
 }
 
 /* Backdrop legacy — không dùng; scrim = .mint-d0-scrim. */
-.activity-overlay-backdrop {
+.photo-overlay-backdrop {
   display: none !important;
 }
 
 /* Guest xem ảnh — cửa sổ Phần D; ngoại lệ: mũi tên duyệt + stage không pad. */
-.activity-overlay {
+.photo-overlay {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -4769,12 +4765,12 @@ body.is-page-scroll-locked {
   overscroll-behavior: none;
 }
 
-.activity-overlay[hidden] {
+.photo-overlay[hidden] {
   display: none !important;
 }
 
 @media (min-width: 1024px) {
-  .activity-overlay {
+  .photo-overlay {
     width: var(--window-wide-width);
     max-width: var(--window-wide-width);
     left: 50%;
@@ -4785,20 +4781,20 @@ body.is-page-scroll-locked {
 }
 
 /* Nút cạnh ngắn; stage phần còn lại — sát cạnh dài. Pad = safe cạnh ngắn. */
-.activity-overlay--portrait {
+.photo-overlay--portrait {
   padding: var(--safe-top) 0 var(--safe-bottom) 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: 1fr;
 }
 
-.activity-overlay--landscape {
+.photo-overlay--landscape {
   padding: 0 var(--safe-right) 0 var(--safe-left);
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
 }
 
 /* Năm folder — cùng kiểu badge góc trái trên như card. */
-.activity-overlay__year {
+.photo-overlay__year {
   position: absolute;
   z-index: 2;
   top: 0.65rem;
@@ -4814,7 +4810,7 @@ body.is-page-scroll-locked {
   pointer-events: none;
 }
 
-.activity-overlay__close {
+.photo-overlay__close {
   position: absolute;
   top: 0.65rem;
   right: 0.65rem;
@@ -4829,8 +4825,8 @@ body.is-page-scroll-locked {
   touch-action: manipulation;
 }
 
-.activity-overlay__close::before,
-.activity-overlay__close::after {
+.photo-overlay__close::before,
+.photo-overlay__close::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -4840,25 +4836,25 @@ body.is-page-scroll-locked {
   background: currentColor;
 }
 
-.activity-overlay__close::before {
+.photo-overlay__close::before {
   transform: translate(-50%, -50%) rotate(45deg);
 }
 
-.activity-overlay__close::after {
+.photo-overlay__close::after {
   transform: translate(-50%, -50%) rotate(-45deg);
 }
 
-.activity-overlay__close:focus-visible {
+.photo-overlay__close:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 2px;
 }
 
-.activity-overlay__close:disabled {
+.photo-overlay__close:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.activity-overlay__stage {
+.photo-overlay__stage {
   position: relative;
   z-index: 0;
   min-width: 0;
@@ -4871,18 +4867,18 @@ body.is-page-scroll-locked {
   -webkit-user-select: none;
 }
 
-.activity-overlay__stage:active {
+.photo-overlay__stage:active {
   cursor: grabbing;
 }
 
-.activity-overlay--portrait .activity-overlay__stage {
+.photo-overlay--portrait .photo-overlay__stage {
   grid-column: 1;
   grid-row: 2;
   width: 100%;
   height: 100%;
 }
 
-.activity-overlay--landscape .activity-overlay__stage {
+.photo-overlay--landscape .photo-overlay__stage {
   grid-column: 2;
   grid-row: 1;
   width: 100%;
@@ -4890,13 +4886,13 @@ body.is-page-scroll-locked {
 }
 
 /* Track full stage; bước 100% — không lộ ảnh lân cận khi đứng yên. */
-.activity-overlay__track {
+.photo-overlay__track {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
 
-.activity-overlay__slide {
+.photo-overlay__slide {
   position: absolute;
   inset: 0;
   box-sizing: border-box;
@@ -4909,19 +4905,19 @@ body.is-page-scroll-locked {
   will-change: transform;
 }
 
-.activity-overlay__track.is-animating .activity-overlay__slide {
+.photo-overlay__track.is-animating .photo-overlay__slide {
   transition: transform 0.35s ease;
 }
 
-.activity-overlay__slide.is-active {
+.photo-overlay__slide.is-active {
   z-index: 2;
 }
 
-.activity-overlay__slide:not(.is-active) {
+.photo-overlay__slide:not(.is-active) {
   z-index: 1;
 }
 
-.activity-overlay__year-gate {
+.photo-overlay__year-gate {
   font-family: var(--sans);
   font-size: clamp(2rem, 8vw, 3.2rem);
   font-weight: 600;
@@ -4930,15 +4926,15 @@ body.is-page-scroll-locked {
   pointer-events: none;
 }
 
-.activity-overlay__slide--missing .missing-file {
+.photo-overlay__slide--missing .missing-file {
   font-size: 0.9rem;
   text-align: center;
   padding: 1rem;
 }
 
 /* Fit cạnh lớn (contain) — như trước khi nhét logo popup. */
-.activity-overlay__img,
-.activity-overlay__video {
+.photo-overlay__img,
+.photo-overlay__video {
   display: block;
   max-width: 100%;
   max-height: 100%;
@@ -4948,21 +4944,21 @@ body.is-page-scroll-locked {
   -webkit-user-drag: none;
 }
 
-.activity-overlay__img {
+.photo-overlay__img {
   pointer-events: none;
 }
 
-.activity-overlay__video {
+.photo-overlay__video {
   pointer-events: auto;
   background: #000;
 }
 
-.activity-overlay__slide:not(.is-active) .activity-overlay__video {
+.photo-overlay__slide:not(.is-active) .photo-overlay__video {
   pointer-events: none;
 }
 
 /* Nút trong grid cạnh ngắn — stage không phủ vùng này. */
-.activity-overlay__nav {
+.photo-overlay__nav {
   box-sizing: border-box;
   width: 2.5rem;
   height: 2.5rem;
@@ -4980,17 +4976,17 @@ body.is-page-scroll-locked {
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 
-.activity-overlay__nav--next {
+.photo-overlay__nav--next {
   color: rgba(92, 107, 102, 0.45);
 }
 
-.activity-overlay__nav.is-unavailable {
+.photo-overlay__nav.is-unavailable {
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
 }
 
-.activity-overlay__nav::before {
+.photo-overlay__nav::before {
   content: "";
   position: absolute;
   left: 50%;
@@ -5002,61 +4998,61 @@ body.is-page-scroll-locked {
 }
 
 @media (hover: hover) {
-  .activity-overlay__nav:hover {
+  .photo-overlay__nav:hover {
     background: rgba(20, 56, 51, 0.12);
   }
 }
 
-.activity-overlay__nav:focus-visible {
+.photo-overlay__nav:focus-visible {
   background: rgba(20, 56, 51, 0.12);
   outline: 2px solid var(--teal);
   outline-offset: 2px;
 }
 
 /* Đứng: nút sát mép trên/dưới overlay (~2 ký tự). */
-.activity-overlay--portrait .activity-overlay__nav--prev {
+.photo-overlay--portrait .photo-overlay__nav--prev {
   margin: 2ch auto 0;
   align-self: start;
 }
 
-.activity-overlay--portrait .activity-overlay__nav--next {
+.photo-overlay--portrait .photo-overlay__nav--next {
   margin: 0 auto 2ch;
   align-self: end;
 }
 
-.activity-overlay--portrait .activity-overlay__nav--prev::before {
+.photo-overlay--portrait .photo-overlay__nav--prev::before {
   transform: translate(-50%, -30%) rotate(45deg);
 }
 
-.activity-overlay--portrait .activity-overlay__nav--next::before {
+.photo-overlay--portrait .photo-overlay__nav--next::before {
   transform: translate(-50%, -70%) rotate(-135deg);
 }
 
 /* Ngang: nút sát mép trái/phải overlay (~2 ký tự), canh giữa dọc. */
-.activity-overlay--landscape .activity-overlay__nav--prev {
+.photo-overlay--landscape .photo-overlay__nav--prev {
   grid-column: 1;
   grid-row: 1;
   margin: 0 0 0 2ch;
   align-self: center;
 }
 
-.activity-overlay--landscape .activity-overlay__nav--next {
+.photo-overlay--landscape .photo-overlay__nav--next {
   grid-column: 3;
   grid-row: 1;
   margin: 0 2ch 0 0;
   align-self: center;
 }
 
-.activity-overlay--landscape .activity-overlay__nav--prev::before {
+.photo-overlay--landscape .photo-overlay__nav--prev::before {
   transform: translate(-30%, -50%) rotate(-45deg);
 }
 
-.activity-overlay--landscape .activity-overlay__nav--next::before {
+.photo-overlay--landscape .photo-overlay__nav--next::before {
   transform: translate(-70%, -50%) rotate(135deg);
 }
 
 /* Số trang dưới badge năm (góc trái trên). */
-.activity-overlay__counter {
+.photo-overlay__counter {
   position: absolute;
   z-index: 2;
   top: 2.15rem;

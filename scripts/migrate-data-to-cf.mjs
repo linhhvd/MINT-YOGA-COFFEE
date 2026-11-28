@@ -194,7 +194,7 @@ function main() {
   }
 
   console.log("\nXong migrate. Kiểm tra:");
-  console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/activity/years");
+  console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/photo/years");
   console.log("  curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/news");
   console.log(
     "  curl -sI https://mint-oauth-exchange.linh-hvd.workers.dev/api/media/intro/portrait.jpg"

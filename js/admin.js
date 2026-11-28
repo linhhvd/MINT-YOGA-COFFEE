@@ -137,7 +137,7 @@
     return new TextDecoder().decode(bytes);
   }
 
-  function activityRel(relPath) {
+  function photoRel(relPath) {
     const prefix = `${ACTIVITY_DIR}/`;
     if (!String(relPath || "").startsWith(prefix)) return null;
     return String(relPath).slice(prefix.length);
@@ -346,10 +346,10 @@
 
   function mediaPublicUrl(year, name) {
     if (useCfData()) {
-      if (window.MintDataApi && typeof window.MintDataApi.mediaActivityUrl === "function") {
-        return window.MintDataApi.mediaActivityUrl(year, name);
+      if (window.MintDataApi && typeof window.MintDataApi.mediaPhotoUrl === "function") {
+        return window.MintDataApi.mediaPhotoUrl(year, name);
       }
-      return `${dataApiBase()}/media/activity/${encodeURIComponent(year)}/${encodeURIComponent(name)}`;
+      return `${dataApiBase()}/media/photo/${encodeURIComponent(year)}/${encodeURIComponent(name)}`;
     }
     const rel = `${ACTIVITY_DIR}/${year}/${name}`
       .split("/")
@@ -825,15 +825,15 @@
     if (relPath === LETTER_ACTIVE_PATH) return window.MintDataApi.introActive();
     if (relPath === LETTER_FILES.about) return window.MintDataApi.introAbout();
     if (relPath === LETTER_FILES.message) return window.MintDataApi.introMessage();
-    if (relPath === rootListPath()) return window.MintDataApi.activityYears();
-    const rest = activityRel(relPath);
+    if (relPath === rootListPath()) return window.MintDataApi.photoYears();
+    const rest = photoRel(relPath);
     if (rest) {
       const parts = rest.split("/");
       if (parts.length === 2 && parts[1] === "_list.txt") {
-        return window.MintDataApi.activityYearList(parts[0]);
+        return window.MintDataApi.photoYearList(parts[0]);
       }
       if (parts.length === 2 && parts[1] === "_meta.json") {
-        const meta = await window.MintDataApi.activityYearMeta(parts[0]);
+        const meta = await window.MintDataApi.photoYearMeta(parts[0]);
         return meta == null ? null : `${JSON.stringify(meta, null, 2)}\n`;
       }
     }
@@ -904,7 +904,7 @@
       if (essay.rest === "_meta.json") return 3;
       return 1;
     }
-    const rest = activityRel(p);
+    const rest = photoRel(p);
     if (rest) {
       const parts = rest.split("/");
       if (parts.length >= 2 && parts[1] !== "_list.txt" && parts[1] !== "_meta.json") return 1; // media
@@ -921,11 +921,11 @@
     for (const file of ordered) {
       const p = String(file.path || "");
       if (file.delete) {
-        const rest = activityRel(p);
+        const rest = photoRel(p);
         if (rest && rest.includes("/") && !rest.endsWith("/_list.txt") && !rest.endsWith("/_meta.json")) {
           const [year, ...nameParts] = rest.split("/");
           const name = nameParts.join("/");
-          await adminApi(`/media/activity/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
+          await adminApi(`/media/photo/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
             method: "DELETE",
             token,
           });
@@ -933,13 +933,13 @@
         continue;
       }
       const raw = file.contentBase64 || "";
-      const rest = activityRel(p);
+      const rest = photoRel(p);
       if (rest) {
         const parts = rest.split("/");
         if (parts.length >= 2 && parts[1] !== "_list.txt" && parts[1] !== "_meta.json") {
           const year = parts[0];
           const name = parts.slice(1).join("/");
-          await adminApi(`/media/activity/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
+          await adminApi(`/media/photo/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
             method: "PUT",
             token,
             body: { contentBase64: raw, contentType: contentTypeForName(name) },
@@ -981,7 +981,7 @@
         continue;
       }
       if (p === rootListPath()) {
-        await adminApi("/activity/years", { method: "PUT", token, body: textVal, rawText: true });
+        await adminApi("/photo/years", { method: "PUT", token, body: textVal, rawText: true });
         continue;
       }
       if (p === "essays/_index.json") {
@@ -1019,7 +1019,7 @@
       if (rest) {
         const parts = rest.split("/");
         if (parts.length === 2 && parts[1] === "_list.txt") {
-          await adminApi(`/activity/${encodeURIComponent(parts[0])}/list`, {
+          await adminApi(`/photo/${encodeURIComponent(parts[0])}/list`, {
             method: "PUT",
             token,
             body: textVal,
@@ -1028,7 +1028,7 @@
           continue;
         }
         if (parts.length === 2 && parts[1] === "_meta.json") {
-          await adminApi(`/activity/${encodeURIComponent(parts[0])}/meta`, {
+          await adminApi(`/photo/${encodeURIComponent(parts[0])}/meta`, {
             method: "PUT",
             token,
             body: textVal,
@@ -1136,14 +1136,14 @@
     let nextId = 1;
     let listOk = false;
     if (useCfData() && window.MintDataApi) {
-      const apiText = await window.MintDataApi.activityYearList(year);
+      const apiText = await window.MintDataApi.photoYearList(year);
       if (apiText != null) {
         listOk = true;
         names = parseListText(apiText).filter(
           (name) => name && name !== "_list.txt" && name !== "_meta.json"
         );
       }
-      const meta = await window.MintDataApi.activityYearMeta(year);
+      const meta = await window.MintDataApi.photoYearMeta(year);
       if (meta && Number.isFinite(meta.nextId) && meta.nextId >= 1) {
         nextId = Math.floor(meta.nextId);
       }
@@ -1390,7 +1390,7 @@
   async function listYears(token) {
     let years = [];
     if (useCfData() && window.MintDataApi) {
-      const apiText = await window.MintDataApi.activityYears();
+      const apiText = await window.MintDataApi.photoYears();
       if (apiText != null && String(apiText).trim()) {
         years = parseListText(apiText).filter((y) => /^\d{4}$/.test(y));
       }
@@ -1420,17 +1420,17 @@
       let total = 0;
       for (const year of years) {
         const section = document.createElement("section");
-        section.className = "activity-admin-year";
+        section.className = "photo-admin-year";
         section.dataset.year = year;
         const band = document.createElement("div");
-        band.className = "activity-admin-year__band";
+        band.className = "photo-admin-year__band";
         const badge = document.createElement("span");
-        badge.className = "activity-admin-year__badge";
+        badge.className = "photo-admin-year__badge";
         badge.textContent = year;
         band.append(badge);
         section.append(band);
         const grid = document.createElement("div");
-        grid.className = "activity-admin-year__grid";
+        grid.className = "photo-admin-year__grid";
         let names = [];
         try {
           const state = await loadYearState(token, year);
@@ -1455,7 +1455,7 @@
           names.forEach((name) => {
             const key = selKey(year, name);
             const cell = document.createElement("label");
-            cell.className = "activity-admin-thumb";
+            cell.className = "photo-admin-thumb";
             cell.dataset.adminThumb = "1";
             const check = document.createElement("input");
             check.type = "checkbox";
@@ -1472,7 +1472,7 @@
             img.decoding = "async";
             img.src = `${mediaPublicUrl(year, name)}?t=${Date.now()}`;
             const cap = document.createElement("span");
-            cap.className = "activity-admin-thumb__name";
+            cap.className = "photo-admin-thumb__name";
             cap.textContent = name;
             cell.append(check, img, cap);
             grid.append(cell);
@@ -1810,7 +1810,7 @@
     }
     /*
      * Chỉ dùng sessionStorage để nhớ section — gỡ hash trước F5.
-     * Hash `#activity-rail` (lần đóng Quản lý ảnh) khiến trình duyệt native-scroll
+     * Hash `#photo-rail` (lần đóng Quản lý ảnh) khiến trình duyệt native-scroll
      * vào rail ảnh dù vừa lưu lịch/thông báo.
      */
     const clean = `${location.pathname}${location.search}`;
@@ -1867,7 +1867,7 @@
   function closeManageToMain() {
     if (busy) return;
     stackRemove("admin-photos");
-    reloadAdminToSection("activity-rail");
+    reloadAdminToSection("photo-rail");
   }
 
   function closeNewsManageToMain() {
@@ -1946,9 +1946,9 @@
     go();
     requestAnimationFrame(go);
     window.addEventListener("load", go, { once: true });
-    const rail = document.getElementById("activity-rail");
+    const rail = document.getElementById("photo-rail");
     let ro = null;
-    if (rail && typeof ResizeObserver !== "undefined" && target !== "activity-rail") {
+    if (rail && typeof ResizeObserver !== "undefined" && target !== "photo-rail") {
       ro = new ResizeObserver(() => go());
       ro.observe(rail);
     }
@@ -2105,7 +2105,7 @@
           const expect = new Set(state.names);
           let okList = false;
           for (let attempt = 0; attempt < 8; attempt += 1) {
-            const text = await window.MintDataApi.activityYearList(year);
+            const text = await window.MintDataApi.photoYearList(year);
             const got = new Set(text != null ? parseListText(text) : []);
             const missing = [...expect].filter((n) => !got.has(n));
             if (!missing.length) {
@@ -2124,7 +2124,7 @@
       if (pagesOk) {
         setBusyProgress(busyDoneStep());
         setStatus(summary);
-        await finishBusyAndReload("activity-rail");
+        await finishBusyAndReload("photo-rail");
         return;
       }
       await renderGallery(session.accessToken);
@@ -2197,7 +2197,7 @@
       );
       selected = new Set();
       if (pagesOk) {
-        await finishBusyAndReload("activity-rail");
+        await finishBusyAndReload("photo-rail");
         return;
       }
       await renderGallery(session.accessToken);
@@ -3516,7 +3516,7 @@
       overlay.setAttribute("aria-modal", "true");
       overlay.setAttribute("aria-label", "Quản lý ảnh");
       overlay.innerHTML = `
-        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý ảnh" data-admin-close></button>
+        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý ảnh" data-admin-close></button>
         <div class="activity-admin-overlay__chrome">
           <div class="activity-admin-overlay__titles">
             <h2 class="activity-admin-overlay__title">Quản lý ảnh</h2>
@@ -3543,7 +3543,7 @@
       overlay.setAttribute("aria-modal", "true");
       overlay.setAttribute("aria-label", "Quản lý thông báo");
       overlay.innerHTML = `
-        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý thông báo" data-news-admin-close></button>
+        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý thông báo" data-news-admin-close></button>
         <div class="activity-admin-overlay__chrome">
           <div class="activity-admin-overlay__titles">
             <h2 class="activity-admin-overlay__title">Quản lý thông báo</h2>
@@ -3572,7 +3572,7 @@
       overlay.setAttribute("aria-modal", "true");
       overlay.setAttribute("aria-label", "Quản lý lịch học");
       overlay.innerHTML = `
-        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý lịch học" data-schedule-admin-close></button>
+        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý lịch học" data-schedule-admin-close></button>
         <div class="activity-admin-overlay__chrome">
           <div class="activity-admin-overlay__titles">
             <h2 class="activity-admin-overlay__title">Quản lý lịch học</h2>
@@ -3596,7 +3596,7 @@
       overlay.setAttribute("aria-modal", "true");
       overlay.setAttribute("aria-label", "Quản lý giới thiệu");
       overlay.innerHTML = `
-        <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý giới thiệu" data-letter-admin-close></button>
+        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý giới thiệu" data-letter-admin-close></button>
         <div class="activity-admin-overlay__chrome">
           <div class="activity-admin-overlay__titles">
             <h2 class="activity-admin-overlay__title">Quản lý giới thiệu</h2>
@@ -3636,10 +3636,10 @@
     maybeScrollAfterReload();
     ensureShell();
 
-    const mount = document.querySelector("#activity-admin");
+    const mount = document.querySelector("#photo-admin");
     if (mount) {
       mount.innerHTML = `
-      <div class="activity-admin" data-admin-bar data-state="guest">
+      <div class="photo-admin" data-admin-bar data-state="guest">
         <p class="activity-admin__who" data-admin-who hidden></p>
         <div class="activity-admin__actions">
           <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-admin-manage hidden aria-label="Admin — ảnh hoạt động">Admin</button>
