@@ -103,7 +103,7 @@ const mqMaxWidth = (px) => window.matchMedia(`(max-width: ${px}px)`);
 const mqMinWidth = (px) => window.matchMedia(`(min-width: ${px}px)`);
 /** Hẹp + TB: nút menu, slogan dock. Rộng: menu hàng chữ. */
 const phoneHeader = mqMaxWidth(BP_TB_MAX_PX);
-const narrowLayout = mqMaxWidth(BP_NARROW_MAX_PX);
+const narrowLayout = window.matchMedia("(max-width: 499.98px)");
 let noticesNarrowLayoutBound = false;
 const wideLayout = mqMinWidth(BP_WIDE_MIN_PX);
 
@@ -623,6 +623,7 @@ function refreshViewportUi() {
   if (typeof fitAllEssayExcerpts === "function") {
     window.requestAnimationFrame(fitAllEssayExcerpts);
   }
+  if (typeof syncNoticesNarrowLayout === "function") syncNoticesNarrowLayout();
   window.dispatchEvent(new Event("viewport-refresh"));
 }
 
@@ -2489,7 +2490,7 @@ function clearNewsNarrowBandLock(root) {
 /** Hẹp ≤499: class gỡ layout 2 cột TB (lead trái / rest absolute phải). */
 function syncNoticesNarrowLayout(root) {
   const el = root || document.querySelector(NOTICES_SECTION.rootSelector);
-  if (!el || !el.classList.contains("notices")) return;
+  if (!el) return;
   el.classList.toggle("notices--narrow", narrowLayout.matches);
   if (!narrowLayout.matches) clearNewsNarrowBandLock(el);
 }
