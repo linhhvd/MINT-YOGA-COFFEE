@@ -34,6 +34,10 @@ Mở popup/overlay **phần nào** thì thoát về **section đó** (không nh�
 
 (`MintD0Cluster`): scrim **trong viewport** → lock → panel; menu = scrim trong suốt. Chỉ scrim+khóa — không liên quan cỡ.
 
+## Quy tắc 2. Band / pad trang
+
+Shell header · footer · menu · band: **pad ngang 0**; band trong suốt; nền page theo site. Không pad safe lồng trên cây trang. Mint: kem + ngoại lệ hero ảnh · liên lạc xanh.
+
 ## Admin / guest
 
 Xem **`.cursor/rules/admin-guest-parity.mdc`**: mặc định UI/action giống nhau; admin chỉ thêm theo danh sách trong `PROJECT.md`. Chỉnh không nói “chỉ admin” → áp dụng chung.

@@ -1,8 +1,8 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (**Quy tắc 2** band/pad trang), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
 
-**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
+**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Quy tắc 2** (nền page + band), **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
 
 ---
 
@@ -16,17 +16,39 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 | **Nội dung trang** | Chữ, nút, ảnh, tương tác — chỉ trong viewport. |
 | **Scrim / overlay / menu panel** | Bám viewport; **không** phủ ra ngoài viewport (Quy tắc 1 scrim = trong viewport). |
 
-**Không mô tả** trong các quy tắc khác vùng ngoài viewport (letterbox / đen). Triển khai kỹ thuật: `env(safe-area-inset-*)`, pad **chỉ cạnh ngắn** — xem Phần A.
+**Không mô tả** trong các quy tắc khác vùng ngoài viewport (letterbox / đen). Triển khai kỹ thuật: `env(safe-area-inset-*)`, pad **chỉ cạnh ngắn** trên **lớp overlay/scrim** (cửa sổ, ảnh…) — xem Phần A. **Cây trang** (header, band, footer): pad shell theo **Quy tắc 2** — không cộng safe lồng nhau.
 
 **Checklist:** `viewport-fit=cover` · lớp fixed inset + pad cạnh ngắn (đứng/ngang) · không đặt UI/scrim ngoài viewport.
+
+---
+
+# Quy tắc 2. Band / padding trang
+
+**Ưu tiên:** không vi phạm Quy tắc 0. **Phạm vi:** **shell** trang (header, footer, menu popup, band/section) — **không** quy định pad bên trong band (lớp con: `.wrap`, card, lưới — site tự chốt sau).
+
+| Thuật ngữ | Nghĩa |
+|----------|--------|
+| **viewport** | Như Quy tắc 0 (= my-safe-viewport). |
+| **pad = 0** | **Padding ngang = 0** trên shell — sát mép trái/phải viewport. Không `padding-left/right` safe lồng trên con/cháu đã nằm trong viewport. |
+| **band** | Một `<section>` (một mục nội dung cuộn). Band shell: pad ngang 0; **mặc định nền trong suốt** (nhìn xuyên thấy **nền page**). |
+| **nền page** | Màu (hoặc ảnh) toàn trang — **không** quy định trong template; ghi trong `PROJECT.md` từng site. |
+| **hero band** | Band đầu (vd. `#home`) — **không** có trong menu nav. |
+
+**Ngoại lệ (phải liệt kê trong `PROJECT.md` site):** band có màu/ảnh riêng (vd. hero ảnh, band liên lạc xanh).
+
+**Mint Yoga & Coffee — đã chốt:**
+- Nền page: kem (`--bg` / `#f3efe6`).
+- Band mặc định: trong suốt (bỏ nền section xen kẽ).
+- Ngoại lệ: band **hero** (ảnh); band **liên lạc** (`#143833`).
 
 Code tham chiếu trong repo này:
 
 | Phần | File |
 |------|------|
+| Page kem + band trong suốt | `css/styles.css` (`body`, `.section`) |
 | Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.activity-overlay`) |
-| Đổi class đứng/ngang | `js/main.js` (`placeActivityOverlay` / `placeSiteNavSafe`) |
-| Menu hẹp/TB + my-safe | `css/styles.css` (`.site-nav`), `js/main.js` (`placeSiteNavSafe`) |
+| Đổi class đứng/ngang overlay | `js/main.js` (`placeActivityOverlay`) |
+| Menu hẹp/TB shell pad 0 | `css/styles.css` (`.site-nav`) |
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
 | Tiêu đề tin/bài (max + «Dư N») | `js/admin.js` (`MintBindTitleRemain`), `js/admin-essays.js`; card view: `css/styles.css` (`.essay-card__title`) |
 | `bindActivate` | `js/pointer-activate.js` |
@@ -398,23 +420,14 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | Mục | Chuẩn |
 |-----|--------|
 | **Mở** | Nút **Menu** trên header → panel; nút thành **X** khi mở. |
-| **Panel** | `position: fixed` sát **dưới header** (`top: header + safe-top`); không full my-safe như overlay A/D. |
+| **Panel** | `position: fixed` sát **dưới header**; không full my-safe như overlay A/D. Shell: **pad ngang 0** (Quy tắc 2). |
 | **Scrim** | Full viewport dưới panel; **trong suốt** (ngoại lệ Quy tắc 1); tap scrim → đóng. |
 | **Lock** | Mở menu → `MintPageScrollLock` (Quy tắc 1). |
 | **Lưới** | **2 cột** (trái / phải); mỗi mục **một dòng**. |
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
 | **Đóng** | X (toggle) / tap scrim / tap mục menu / mở bất kỳ popup·overlay. |
 
-### my-safe / né notch (bắt buộc)
-
-Pad `env(safe)` **chỉ cạnh ngắn** (cùng Phần A); class `site-nav--portrait` / `site-nav--landscape` (JS `placeSiteNavSafe` khi mở + resize/xoay).
-
-| Hướng | Pad panel |
-|-------|-----------|
-| **Đứng** | Trái/phải = pad thiết kế (Mint: `1.2rem`); **không** cộng safe ngang. Safe trên đã nằm trong header. |
-| **Ngang** | `padding-left/right` = pad thiết kế **+** `var(--safe-left)` / `var(--safe-right)` — chữ/link né notch. |
-
-Nền panel có thể kéo sát mép; **chữ và vùng chạm** không vào notch.
+**Pad shell:** Quy tắc 2 — panel menu `padding-left/right: 0` (sát mép viewport); pad dọc / pad trong từng link = lớp con (chưa chuẩn hóa template).
 
 ## E2. Rộng (≥1024px)
 
@@ -517,11 +530,13 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 
 **Quy tắc 0. Viewport:** viewport = my-safe-viewport; nội dung + scrim/overlay chỉ trong viewport; quy tắc sau không vi phạm.
 
+**Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = pad ngang 0; band trong suốt; nền page theo site; hero không menu. Chi tiết trên.
+
 **Overlay / viewport:** `fixed` + pad `env(safe)` **cạnh ngắn** (CSS); không JS px size. Chi tiết Phần A.
 
 **Quy tắc 1. Overlay-scrim-lock:** mở = scrim (trong viewport) → lock → panel; đóng = ngược; chồng = mỗi lớp một cụm. Scrim **50%**; menu = trong suốt; không đụng cỡ panel. Chi tiết Phần D.
 
-**Menu:** hẹp/TB = panel dưới header + 2 cột + lock + scrim trong suốt; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Pad safe **cạnh ngắn** (ngang: trái/phải). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
+**Menu:** hẹp/TB = panel dưới header + 2 cột + lock + scrim trong suốt; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Shell pad ngang 0 (Quy tắc 2). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
 
 **Cuộn section:** đỉnh sát header (`scrollPageToSection`); liên lạc = cuối trang. **Resize/xoay** (đổi bề ngang): neo lại section đang xem. Đổi cao alone / popup lock → không. Chi tiết Phần F.
 

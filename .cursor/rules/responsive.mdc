@@ -18,7 +18,7 @@ UI có **ba** case theo bề ngang viewport. Mốc: **iPhone thường** (dọc)
 - **Hẹp + TB:** nút Menu → panel dưới header + scrim + lock scroll; mở = **2 cột**. Đóng: X / scrim / tap mục / mở overlay khác.
 - **Rộng:** **một hàng chữ** (không nút Menu / không panel).
 - **Chữ mọi case:** 1 dòng (`nowrap`); dài hơn ô → cắt `…` (`ellipsis`).
-- **Né notch:** pad `env(safe)` **chỉ cạnh ngắn** — đứng: safe trên qua header; ngang: `safe-left/right` cộng vào pad panel (`site-nav--portrait` / `--landscape`).
+- **Né notch:** overlay/scrim theo Quy tắc 0/1; **cây trang** pad ngang 0 (Quy tắc 2) — không cộng safe lồng trên header/band/footer.
 
 **Cuộn section** (chi tiết `docs/site-template.md` Phần F):
 

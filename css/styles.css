@@ -58,7 +58,7 @@ html {
   font-size: 115%;
   scroll-behavior: smooth;
   /* Sát đáy header trắng (compact); JS đồng bộ theo chiều cao header đo được. */
-  scroll-padding-top: calc(3.226rem + var(--safe-top));
+  scroll-padding-top: 3.226rem;
   /* Tránh con overflow (rail ảnh) làm trang phình ngang trên iOS → lệch lề. */
   overflow-x: hidden;
   max-width: 100%;
@@ -126,11 +126,9 @@ h3 {
   right: 0;
   z-index: 10;
   box-sizing: border-box;
-  height: calc(var(--header) + var(--safe-top));
-  /* Full bleed nền; chữ/logo né tai thỏ bằng padding. */
-  padding-top: var(--safe-top);
-  padding-left: var(--safe-left);
-  padding-right: var(--safe-right);
+  height: var(--header);
+  /* Quy tắc 2: pad shell ngang 0; không pad safe lồng (viewport đã safe). */
+  padding: 0;
   display: flex;
   align-items: center;
   background: transparent;
@@ -151,7 +149,7 @@ h3 {
 .site-header.is-compact,
 .site-header.is-slogan-docked {
   /* Header trắng (rộng): cao 90% lần trước (3.584 → 3.226). */
-  height: calc(3.226rem + var(--safe-top));
+  height: 3.226rem;
   background: #ffffff;
   color: var(--ink);
   border-bottom-color: var(--line);
@@ -374,8 +372,8 @@ h3 {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  /* Ảnh full-bleed (kể cả tai thỏ); chữ né qua .hero__copy. */
-  padding: calc(var(--header) + var(--safe-top) + 1.5rem) 0 2.8rem;
+  /* Quy tắc 2: band hero — pad ngang 0; ảnh full band. */
+  padding: calc(var(--header) + 1.5rem) 0 2.8rem;
   overflow: hidden;
 }
 
@@ -515,19 +513,16 @@ h3 {
 }
 
 .section {
-  /* Pad trái/phải = safe-area: nền band tô vào tai thỏ, chữ/scroll né. */
-  padding: 4.5rem var(--safe-right) 4.5rem var(--safe-left);
+  /* Quy tắc 2: band shell pad ngang 0; nền trong suốt (nền page kem). */
+  padding: 4.5rem 0;
   box-sizing: border-box;
+  background: transparent;
 }
 
 /* Bài viết / Thông báo: đáy dưới dòng “Xem … cũ…” còn ½ padding section. */
 #bai-viet,
 #thong-bao {
   padding-bottom: 2.25rem;
-}
-
-.section--deep {
-  background: var(--bg-deep);
 }
 
 .section__head {
@@ -2151,9 +2146,9 @@ h3 {
 }
 
 .site-footer {
-  /* Khớp header trắng rộng (3.226rem); nền trắng tràn safe-area đáy/hai bên. */
-  height: calc(3.226rem + var(--safe-bottom));
-  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  /* Quy tắc 2: pad shell ngang 0. */
+  height: 3.226rem;
+  padding: 0;
   background: #ffffff;
   color: var(--muted);
   border-top: 1px solid var(--line);
@@ -2209,13 +2204,11 @@ h3 {
   z-index: 1;
   box-sizing: border-box;
   padding-bottom: 0.4rem;
-  padding-left: var(--safe-left);
-  padding-right: var(--safe-right);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   gap: 1rem;
-  min-height: calc(100vh - var(--header) - var(--safe-top) - 2.4rem);
+  min-height: calc(100vh - var(--header) - 2.4rem);
 }
 
 .hero__slogan {
@@ -2257,24 +2250,12 @@ h3 {
     position: fixed;
     left: 0;
     right: 0;
-    /* Sát dưới header (đã gồm safe-top khi đứng). */
-    top: calc(var(--header) + var(--safe-top));
+    top: var(--header);
     z-index: 15;
     background: rgba(243, 239, 230, 0.98);
     border-bottom: 1px solid var(--line);
-    padding: 0.55rem 1.2rem 1rem;
+    padding: 0.55rem 0 1rem;
     box-sizing: border-box;
-  }
-
-  /* my-safe: pad env(safe) chỉ cạnh ngắn — chữ/nút né notch. */
-  .site-nav.site-nav--portrait {
-    padding-left: 1.2rem;
-    padding-right: 1.2rem;
-  }
-
-  .site-nav.site-nav--landscape {
-    padding-left: calc(1.2rem + var(--safe-left));
-    padding-right: calc(1.2rem + var(--safe-right));
   }
 
   .site-nav.is-open {
@@ -2309,7 +2290,7 @@ h3 {
 
   .hero {
     min-height: 100svh;
-    padding-top: calc(var(--header) + var(--safe-top) + 0.2rem);
+    padding-top: calc(var(--header) + 0.2rem);
     padding-bottom: 2.2rem;
   }
 
@@ -2369,7 +2350,7 @@ h3 {
   .site-header.is-compact .site-nav,
   .site-header.is-scrolled .site-nav,
   .site-header.is-slogan-docked .site-nav {
-    top: calc(3.226rem + var(--safe-top));
+    top: 3.226rem;
   }
 
   .day {
@@ -3003,7 +2984,7 @@ html.is-nav-open {
 
 html.is-page-scroll-locked,
 html.is-admin-overlay-open {
-  background: var(--bg-deep);
+  background: var(--bg);
 }
 
 body.is-page-scroll-locked {
@@ -3014,7 +2995,7 @@ body.is-page-scroll-locked {
   right: 0;
   width: 100%;
   max-width: 100%;
-  background: var(--bg-deep);
+  background: var(--bg);
 }
 
 .activity-admin-overlay {
@@ -4248,7 +4229,7 @@ body.is-page-scroll-locked {
 .contact-band {
   box-sizing: border-box;
   height: calc(20.45rem * 0.75);
-  padding: 1.75rem var(--safe-right) 1.75rem var(--safe-left);
+  padding: 1.75rem 0;
   display: flex;
   flex-direction: column;
   background: #143833;
@@ -4260,7 +4241,7 @@ body.is-page-scroll-locked {
    Padding trên/dưới bằng nhau; JS đặt lề trái/phải ô chat = 1/2 lề đứng. */
 .contact-band.is-tall {
   height: var(--band-tall-h, calc(100svh - 3.226rem));
-  padding: 1.5rem var(--safe-right) 1.5rem var(--safe-left);
+  padding: 1.5rem 0;
 }
 
 .contact-band.is-tall .icon-btn {
