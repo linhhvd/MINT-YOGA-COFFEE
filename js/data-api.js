@@ -36,10 +36,10 @@
     }
   }
 
-  function mediaActivityUrl(year, name) {
+  function mediaPhotoUrl(year, name) {
     const base = apiBase();
     if (!base) return "";
-    return `${base}/media/activity/${encodeURIComponent(year)}/${encodeURIComponent(name)}`;
+    return `${base}/media/photo/${encodeURIComponent(year)}/${encodeURIComponent(name)}`;
   }
 
   function mediaIntroUrl(name) {
@@ -58,7 +58,7 @@
     apiBase,
     getText,
     getJson,
-    mediaActivityUrl,
+    mediaPhotoUrl,
     mediaIntroUrl,
     mediaEssayUrl,
     essaysIndex: () => getText("/essays/index"),
@@ -68,8 +68,8 @@
     introActive: () => getText("/intro/active"),
     introAbout: () => getText("/intro/about"),
     introMessage: () => getText("/intro/message"),
-    activityYears: () => getText("/activity/years"),
-    activityYearList: (year) => getText(`/activity/${year}/list`),
-    activityYearMeta: (year) => getJson(`/activity/${year}/meta`),
+    photoYears: () => getText("/photo/years"),
+    photoYearList: (year) => getText(`/photo/${year}/list`),
+    photoYearMeta: (year) => getJson(`/photo/${year}/meta`),
   };
 })();

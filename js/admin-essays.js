@@ -327,7 +327,7 @@
     overlay.setAttribute("aria-modal", "true");
     overlay.setAttribute("aria-label", "Quản lý bài viết");
     overlay.innerHTML = `
-      <button type="button" class="activity-overlay__close" aria-label="Đóng quản lý bài viết" data-essay-admin-close></button>
+      <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý bài viết" data-essay-admin-close></button>
       <div class="activity-admin-overlay__chrome">
         <div class="activity-admin-overlay__titles">
           <h2 class="activity-admin-overlay__title" data-essay-admin-title>Quản lý bài viết</h2>

@@ -48,8 +48,8 @@ Code tham chiếu trong repo này:
 |------|------|
 | Page kem + band trong suốt | `css/styles.css` (`body`, `.section`) |
 | Pad lớp chứa trong band `1ch` | `css/styles.css` (`--band-inner-pad-x`, `.section > .wrap`…) |
-| Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.activity-overlay`) |
-| Đổi class đứng/ngang overlay | `js/main.js` (`placeActivityOverlay`) |
+| Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.photo-overlay`) |
+| Đổi class đứng/ngang overlay | `js/main.js` (`placePhotoOverlay`) |
 | Menu hẹp/TB shell pad 0 | `css/styles.css` (`.site-nav`) |
 | Ba case màn (media + `matchMedia`) | `css/styles.css` (`390` / `1023` / `1024px`); `js/main.js` (`phoneHeader`, `narrowLayout`) |
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |

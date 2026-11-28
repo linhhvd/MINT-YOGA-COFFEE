@@ -20,7 +20,7 @@ Nếu phát hiện (hoặc nghi) đã có định nghĩa / pattern tương tự:
 
 ## Đóng popup → đúng chỗ
 
-Mở popup/overlay **phần nào** thì thoát về **section đó** (không nhảy chỗ khác). Admin F5: ảnh `#activity-rail`, thông báo `#thong-bao`, lịch `#lich-hoc`. Guest: giữ `returnScroll` lúc mở. Cuộn dùng `scrollPageToSection` khi có.
+Mở popup/overlay **phần nào** thì thoát về **section đó** (không nhảy chỗ khác). Admin F5: ảnh `#photo-rail`, thông báo `#thong-bao`, lịch `#lich-hoc`. Guest: giữ `returnScroll` lúc mở. Cuộn dùng `scrollPageToSection` khi có.
 
 ## Resize / xoay → giữ section
 

@@ -6,9 +6,9 @@ export const KV = {
   introAbout: "intro/about",
   introMessage: "intro/message",
   botPrompt: "bot/prompt",
-  activityYears: "activity/years",
-  activityYearList: (year) => `activity/${year}/list`,
-  activityYearMeta: (year) => `activity/${year}/meta`,
+  photoYears: "activity/years",
+  photoYearList: (year) => `activity/${year}/list`,
+  photoYearMeta: (year) => `activity/${year}/meta`,
   essaysIndex: "essays/index",
 };
 
@@ -21,11 +21,11 @@ export const EssayR2 = {
 
 /** R2 object keys. */
 export const R2 = {
-  activityFile: (year, name) => `activity/${year}/${name}`,
+  photoFile: (year, name) => `activity/${year}/${name}`,
   /** List/meta trên R2 — strong consistency (KV dễ lệch sau upload). */
-  activityYears: "activity/_years.txt",
-  activityYearList: (year) => `activity/${year}/_list.txt`,
-  activityYearMeta: (year) => `activity/${year}/_meta.json`,
+  photoYears: "activity/_years.txt",
+  photoYearList: (year) => `activity/${year}/_list.txt`,
+  photoYearMeta: (year) => `activity/${year}/_meta.json`,
   /** Chân dung: luôn `intro/portrait.jpg` (tránh khoảng trắng trên CLI Win). */
   introPortrait: "intro/portrait.jpg",
   introFile: (name) =>

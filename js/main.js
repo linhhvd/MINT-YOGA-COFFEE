@@ -365,7 +365,7 @@ fitFooterAddress();
 
 let essayOverlayState = null;
 let eventOverlayState = null;
-let activityState = null;
+let photoState = null;
 
 /** Chiều cao vùng nhìn thấy (lấy min để không tràn dưới khi thanh URL/Edge). */
 function viewportHeight() {
@@ -612,7 +612,7 @@ function refreshViewportUi() {
     fillEssayOverlayContent(essayOverlayState.currentItem);
   }
   if (typeof placeEventOverlay === "function") placeEventOverlay();
-  if (typeof placeActivityOverlay === "function") placeActivityOverlay();
+  if (typeof placePhotoOverlay === "function") placePhotoOverlay();
   if (typeof fitAllEssayExcerpts === "function") {
     window.requestAnimationFrame(fitAllEssayExcerpts);
   }
@@ -807,12 +807,12 @@ const ESSAY_SECTION = {
 const TXT_IMAGE_EXT = /\.(jpe?g|png|gif|webp)$/i;
 const ESSAY_VIDEO_EXT = /\.mp4$/i;
 /** Ảnh hoạt động: jpg/png/gif/webp/mp4. */
-const ACTIVITY_MEDIA_EXT = /\.(jpe?g|png|gif|webp|mp4)$/i;
+const PHOTO_MEDIA_EXT = /\.(jpe?g|png|gif|webp|mp4)$/i;
 const TXT_IMAGE_MAX = 5;
 /** Overlay hoạt động: DOM chỉ giữ đang xem ± N. */
-const ACTIVITY_PREFETCH = 3;
+const PHOTO_PREFETCH = 3;
 
-function isActivityVideo(name) {
+function isPhotoVideo(name) {
   return /\.mp4$/i.test(name || "");
 }
 
@@ -2076,7 +2076,7 @@ function ensureEssayOverlay() {
             <span class="essay-overlay__font-btn-mark" aria-hidden="true">A</span>
           </button>
         </div>
-        <button class="activity-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
+        <button class="photo-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
       </header>
       <div class="essay-overlay__layout">
         <div class="essay-overlay__text">
@@ -2380,7 +2380,7 @@ function renderEssaySection(section, items) {
     if (thumbName || item.videoThumb) {
       const img = card.querySelector(".essay-card__thumb img");
       if (item.videoThumb) {
-        img.src = ACTIVITY_VIDEO_THUMB;
+        img.src = PHOTO_VIDEO_THUMB;
         img.classList.add("essay-card__video-thumb");
         window.requestAnimationFrame(() => fitEssayExcerptClamp(excerptEl));
       } else {
@@ -2686,16 +2686,16 @@ async function loadTxtSection(section) {
 
 /* ——— Ảnh hoạt động (trong Về chúng tôi): mỗi năm một card ——— */
 
-const ACTIVITY_DIR = "data/ảnh hoạt động";
-const ACTIVITY_ROTATE_MS = 15000;
+const PHOTO_DIR = "data/ảnh hoạt động";
+const PHOTO_ROTATE_MS = 15000;
 /** Thumb video trên card: logo xám mờ (CSS), không frame video. Popup không dùng logo. */
-const ACTIVITY_VIDEO_THUMB = "img/logo-teal.png";
+const PHOTO_VIDEO_THUMB = "img/logo-teal.png";
 /** true khi list năm lấy từ CF API → media cũng qua /api/media/… */
-let activityMediaFromCf = false;
+let photoMediaFromCf = false;
 
-function activityAssetUrl(year, name) {
-  if (window.MintDataApi && typeof window.MintDataApi.mediaActivityUrl === "function") {
-    return window.MintDataApi.mediaActivityUrl(year, name);
+function photoAssetUrl(year, name) {
+  if (window.MintDataApi && typeof window.MintDataApi.mediaPhotoUrl === "function") {
+    return window.MintDataApi.mediaPhotoUrl(year, name);
   }
   return "";
 }
@@ -2707,14 +2707,14 @@ function layoutTier() {
 
 /** Card luôn 2 hàng; số cột theo bề rộng card.
  * Cỡ thumb mục tiêu ≈ nửa cao card (ô gần vuông như trước); 1fr dao động để fit. */
-const ACTIVITY_THUMB_ROWS = 2;
-const ACTIVITY_THUMB_GAP_PX = 1;
-const ACTIVITY_THUMB_COLS_MIN = 1;
-const ACTIVITY_THUMB_COLS_MAX = 6;
+const PHOTO_THUMB_ROWS = 2;
+const PHOTO_THUMB_GAP_PX = 1;
+const PHOTO_THUMB_COLS_MIN = 1;
+const PHOTO_THUMB_COLS_MAX = 6;
 
-function activityThumbGridForCard(cardEl) {
-  const rows = ACTIVITY_THUMB_ROWS;
-  const gap = ACTIVITY_THUMB_GAP_PX;
+function photoThumbGridForCard(cardEl) {
+  const rows = PHOTO_THUMB_ROWS;
+  const gap = PHOTO_THUMB_GAP_PX;
   const w = cardEl && cardEl.clientWidth;
   const h = cardEl && cardEl.clientHeight;
   if (!(w > 0) || !(h > 0)) {
@@ -2723,7 +2723,7 @@ function activityThumbGridForCard(cardEl) {
   }
   const target = Math.max(1, (h - gap * (rows - 1)) / rows);
   let cols = Math.round((w + gap) / (target + gap));
-  cols = Math.max(ACTIVITY_THUMB_COLS_MIN, Math.min(ACTIVITY_THUMB_COLS_MAX, cols));
+  cols = Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
   return { cols, rows, count: cols * rows };
 }
 
@@ -2743,7 +2743,7 @@ function shuffleCopy(list) {
   return arr;
 }
 
-function parseActivityListText(text) {
+function parsePhotoListText(text) {
   return text
     .replace(/^\uFEFF/, "")
     .split(/\r?\n/)
@@ -2752,45 +2752,45 @@ function parseActivityListText(text) {
 }
 
 /** Năm mới → cũ (số lớn trước). R2/list lệch thứ tự vẫn chuẩn hoá. */
-function sortActivityYearsNewestFirst(years) {
+function sortPhotoYearsNewestFirst(years) {
   return [...years]
     .filter((name) => /^\d{4}$/.test(name))
     .sort((a, b) => Number(b) - Number(a));
 }
 
 /** Id trong tên `0001.webp` — lớn = mới hơn (upload tăng dần). */
-function activityMediaId(name) {
+function photoMediaId(name) {
   const m = String(name || "").match(/^(\d{4,})\./);
   return m ? parseInt(m[1], 10) : 0;
 }
 
-function sortActivityMediaNewestFirst(names) {
-  return [...names].sort((a, b) => activityMediaId(b) - activityMediaId(a));
+function sortPhotoMediaNewestFirst(names) {
+  return [...names].sort((a, b) => photoMediaId(b) - photoMediaId(a));
 }
 
 /** CF list năm (mới → cũ). */
-async function listActivityYears() {
-  activityMediaFromCf = true;
+async function listPhotoYears() {
+  photoMediaFromCf = true;
   if (!window.MintDataApi) throw new Error("no_api");
-  const apiText = await window.MintDataApi.activityYears();
+  const apiText = await window.MintDataApi.photoYears();
   if (apiText == null || !String(apiText).trim()) throw new Error("empty");
-  return sortActivityYearsNewestFirst(parseActivityListText(apiText));
+  return sortPhotoYearsNewestFirst(parsePhotoListText(apiText));
 }
 
 /**
  * CF list file năm. throw nếu không đọc được.
  * File có thể lệch thứ tự; UI sort id lớn → nhỏ (mới trên / cũ dưới).
  */
-async function listActivityYearMedia(year) {
+async function listPhotoYearMedia(year) {
   if (!window.MintDataApi) throw new Error("no_api");
-  const apiText = await window.MintDataApi.activityYearList(year);
+  const apiText = await window.MintDataApi.photoYearList(year);
   if (apiText == null) throw new Error("404");
-  const names = parseActivityListText(apiText).filter((name) => ACTIVITY_MEDIA_EXT.test(name));
-  return sortActivityMediaNewestFirst(names);
+  const names = parsePhotoListText(apiText).filter((name) => PHOTO_MEDIA_EXT.test(name));
+  return sortPhotoMediaNewestFirst(names);
 }
 
-async function activityFileExists(year, name) {
-  const url = `${activityAssetUrl(year, name)}?t=${Date.now()}`;
+async function photoFileExists(year, name) {
+  const url = `${photoAssetUrl(year, name)}?t=${Date.now()}`;
   try {
     const head = await fetch(url, { method: "HEAD" });
     if (head.ok) return true;
@@ -2807,62 +2807,62 @@ async function activityFileExists(year, name) {
   }
 }
 
-function isActivityOpenable(entry) {
+function isPhotoOpenable(entry) {
   return Boolean(entry && entry.status === "media" && entry.media && entry.media.length);
 }
 
-function activityFileMissingLabel(name) {
+function photoFileMissingLabel(name) {
   return `<${name} not found>`;
 }
 
-function paintActivityStatusCard(cardEl, label) {
-  const grid = cardEl.querySelector(".activity-card__grid");
+function paintPhotoStatusCard(cardEl, label) {
+  const grid = cardEl.querySelector(".photo-card__grid");
   if (!grid) return;
   cardEl.dataset.tier = layoutTier();
-  grid.className = "activity-card__grid activity-card__grid--status";
+  grid.className = "photo-card__grid photo-card__grid--status";
   grid.replaceChildren();
   const p = document.createElement("p");
-  p.className = "missing-file activity-card__status";
+  p.className = "missing-file photo-card__status";
   p.textContent = label;
   grid.append(p);
 }
 
-function paintActivityMissingCell(name) {
+function paintPhotoMissingCell(name) {
   const cell = document.createElement("span");
-  cell.className = "activity-card__cell activity-card__cell--missing";
+  cell.className = "photo-card__cell photo-card__cell--missing";
   const p = document.createElement("p");
   p.className = "missing-file missing-file--img";
-  p.textContent = activityFileMissingLabel(name);
+  p.textContent = photoFileMissingLabel(name);
   cell.append(p);
   return cell;
 }
 
 function paintYearCardThumbs(cardEl, entry, items) {
-  const grid = cardEl.querySelector(".activity-card__grid");
+  const grid = cardEl.querySelector(".photo-card__grid");
   if (!grid || !entry) return;
-  const { cols, rows, count } = activityThumbGridForCard(cardEl);
+  const { cols, rows, count } = photoThumbGridForCard(cardEl);
   const picks = (items || []).slice(0, Math.min(count, (items || []).length));
   cardEl.dataset.tier = layoutTier();
-  cardEl.dataset.activityCols = String(cols);
-  grid.className = "activity-card__grid";
-  grid.style.setProperty("--activity-cols", String(cols));
-  grid.style.setProperty("--activity-rows", String(rows));
+  cardEl.dataset.photoCols = String(cols);
+  grid.className = "photo-card__grid";
+  grid.style.setProperty("--photo-cols", String(cols));
+  grid.style.setProperty("--photo-rows", String(rows));
   grid.replaceChildren();
   picks.forEach((item) => {
     const name = typeof item === "string" ? item : item.name;
     const missing = typeof item === "string" ? false : Boolean(item.missing);
     if (missing) {
-      grid.append(paintActivityMissingCell(name));
+      grid.append(paintPhotoMissingCell(name));
       return;
     }
     const cell = document.createElement("span");
-    cell.className = "activity-card__cell";
-    const src = activityAssetUrl(entry.year, name);
-    if (isActivityVideo(name)) {
-      cell.classList.add("activity-card__cell--video");
+    cell.className = "photo-card__cell";
+    const src = photoAssetUrl(entry.year, name);
+    if (isPhotoVideo(name)) {
+      cell.classList.add("photo-card__cell--video");
       const thumb = document.createElement("img");
-      thumb.className = "activity-card__video-thumb";
-      thumb.src = ACTIVITY_VIDEO_THUMB;
+      thumb.className = "photo-card__video-thumb";
+      thumb.src = PHOTO_VIDEO_THUMB;
       thumb.alt = "";
       thumb.loading = "lazy";
       thumb.draggable = false;
@@ -2873,7 +2873,7 @@ function paintYearCardThumbs(cardEl, entry, items) {
       img.alt = "";
       img.loading = "lazy";
       img.addEventListener("error", () => {
-        cell.replaceWith(paintActivityMissingCell(name));
+        cell.replaceWith(paintPhotoMissingCell(name));
       });
       cell.append(img);
     }
@@ -2881,22 +2881,22 @@ function paintYearCardThumbs(cardEl, entry, items) {
   });
 }
 
-function paintActivityCard(entry) {
+function paintPhotoCard(entry) {
   const card = entry.card;
   if (!card) return;
   if (entry.status === "folder-missing") {
-    paintActivityStatusCard(card, "<folder not found>");
+    paintPhotoStatusCard(card, "<folder not found>");
     return;
   }
   if (entry.status === "empty") {
-    paintActivityStatusCard(card, "<empty>");
+    paintPhotoStatusCard(card, "<empty>");
     return;
   }
   paintYearCardThumbs(card, entry, entry.shown || entry.media);
 }
 
 /** Card năm đang lộ: giao viewport và vùng nhìn thấy của rail. */
-function isActivityCardInViewport(card) {
+function isPhotoCardInViewport(card) {
   if (!card || !card.isConnected) return false;
   const rect = card.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return false;
@@ -2908,7 +2908,7 @@ function isActivityCardInViewport(card) {
   if (!(rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right)) {
     return false;
   }
-  const rail = activityState && activityState.rail;
+  const rail = photoState && photoState.rail;
   if (!rail) return true;
   const railRect = rail.getBoundingClientRect();
   return (
@@ -2920,32 +2920,32 @@ function isActivityCardInViewport(card) {
 }
 
 /** Đổi thumb 15s: chỉ card đang trong viewport; không cache-bust URL. */
-function rotateActivityThumbs() {
-  const state = activityState;
+function rotatePhotoThumbs() {
+  const state = photoState;
   if (!state || !state.years || !state.years.length) return;
   state.years.forEach((entry) => {
-    if (!isActivityOpenable(entry)) return;
-    if (!isActivityCardInViewport(entry.card)) return;
+    if (!isPhotoOpenable(entry)) return;
+    if (!isPhotoCardInViewport(entry.card)) return;
     entry.shown = shuffleCopy(entry.media);
-    paintActivityCard(entry);
+    paintPhotoCard(entry);
   });
 }
 
 /** Đổi rộng card / viewport → đếm lại cột (giữ shown, không shuffle). */
-function refreshActivityCards() {
-  const state = activityState;
+function refreshPhotoCards() {
+  const state = photoState;
   if (!state || !state.years || !state.years.length) return;
-  state.years.forEach((entry) => paintActivityCard(entry));
+  state.years.forEach((entry) => paintPhotoCard(entry));
 }
 
 /**
  * Một ảnh giữa ô (không lộ ảnh lân cận). Bước = full khung.
  * Cũ hơn: ngang=phải, đứng=dưới. Ảnh contain (fit cạnh lớn).
  */
-const ACTIVITY_SLIDE_STEP = 1;
+const PHOTO_SLIDE_STEP = 1;
 
 /** Gỡ inline size/position — để CSS inset:0 + pad safe giữ hit/vẽ cùng hệ. */
-function clearActivityOverlayInlineBox(el) {
+function clearPhotoOverlayInlineBox(el) {
   if (!el) return;
   [
     "top",
@@ -2963,34 +2963,34 @@ function clearActivityOverlayInlineBox(el) {
   ].forEach((prop) => el.style.removeProperty(prop));
 }
 
-window.clearOverlayInlineBox = clearActivityOverlayInlineBox;
+window.clearOverlayInlineBox = clearPhotoOverlayInlineBox;
 window.isPortraitWindow = isPortraitWindow;
 
 /** TEMP DEBUG hit X — tắt sau khi chốt (screenshot đã có: insideHit YES nhưng click bị nuốt). */
-const ACTIVITY_CLOSE_HIT_DEBUG = false;
+const PHOTO_CLOSE_HIT_DEBUG = false;
 
-function ensureActivityCloseHitDebug(overlay) {
-  if (!ACTIVITY_CLOSE_HIT_DEBUG || !overlay) return null;
+function ensurePhotoCloseHitDebug(overlay) {
+  if (!PHOTO_CLOSE_HIT_DEBUG || !overlay) return null;
   let layer = overlay.querySelector("[data-close-hit-debug]");
   if (layer) return layer;
   layer = document.createElement("div");
-  layer.className = "activity-close-hit-debug";
+  layer.className = "photo-close-hit-debug";
   layer.setAttribute("data-close-hit-debug", "1");
   layer.setAttribute("aria-hidden", "true");
   layer.innerHTML = `
-    <div class="activity-close-hit-debug__rect" data-close-hit-rect></div>
-    <div class="activity-close-hit-debug__dot" data-close-hit-dot hidden></div>
-    <pre class="activity-close-hit-debug__hud" data-close-hit-hud></pre>
+    <div class="photo-close-hit-debug__rect" data-close-hit-rect></div>
+    <div class="photo-close-hit-debug__dot" data-close-hit-dot hidden></div>
+    <pre class="photo-close-hit-debug__hud" data-close-hit-hud></pre>
   `;
   overlay.append(layer);
   return layer;
 }
 
-function syncActivityCloseHitRect() {
-  if (!ACTIVITY_CLOSE_HIT_DEBUG) return;
-  const state = activityState;
+function syncPhotoCloseHitRect() {
+  if (!PHOTO_CLOSE_HIT_DEBUG) return;
+  const state = photoState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  const closeBtn = state.overlay.querySelector("[data-activity-close]");
+  const closeBtn = state.overlay.querySelector("[data-photo-close]");
   const rectEl = state.overlay.querySelector("[data-close-hit-rect]");
   if (!closeBtn || !rectEl) return;
   const r = closeBtn.getBoundingClientRect();
@@ -3001,13 +3001,13 @@ function syncActivityCloseHitRect() {
   rectEl.style.height = `${r.height}px`;
 }
 
-function reportActivityCloseHitDebug(event) {
-  if (!ACTIVITY_CLOSE_HIT_DEBUG) return;
-  const state = activityState;
+function reportPhotoCloseHitDebug(event) {
+  if (!PHOTO_CLOSE_HIT_DEBUG) return;
+  const state = photoState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  ensureActivityCloseHitDebug(state.overlay);
-  syncActivityCloseHitRect();
-  const closeBtn = state.overlay.querySelector("[data-activity-close]");
+  ensurePhotoCloseHitDebug(state.overlay);
+  syncPhotoCloseHitRect();
+  const closeBtn = state.overlay.querySelector("[data-photo-close]");
   const dot = state.overlay.querySelector("[data-close-hit-dot]");
   const hud = state.overlay.querySelector("[data-close-hit-hud]");
   if (!closeBtn || !dot || !hud) return;
@@ -3033,7 +3033,7 @@ function reportActivityCloseHitDebug(event) {
     `hitRect ${r.left.toFixed(1)},${r.top.toFixed(1)} ${r.width.toFixed(1)}×${r.height.toFixed(1)}`,
     `insideHit ${inside ? "YES" : "NO"}`,
     `elementFromPoint ${underLabel}`,
-    `isClose ${Boolean(under && under.closest && under.closest("[data-activity-close]"))}`,
+    `isClose ${Boolean(under && under.closest && under.closest("[data-photo-close]"))}`,
     `safe L${safe.left.toFixed(1)} R${safe.right.toFixed(1)} T${safe.top.toFixed(1)} B${safe.bottom.toFixed(1)}`,
     `vv ${vv ? `${vv.width.toFixed(1)}×${vv.height.toFixed(1)} @${(vv.offsetLeft || 0).toFixed(1)},${(vv.offsetTop || 0).toFixed(1)}` : "n/a"}`,
     `orient ${isPortraitWindow() ? "portrait" : "landscape"}`,
@@ -3047,33 +3047,33 @@ function reportActivityCloseHitDebug(event) {
   }
 }
 
-function onActivityCloseHitDebugPointer(event) {
-  if (!ACTIVITY_CLOSE_HIT_DEBUG) return;
+function onPhotoCloseHitDebugPointer(event) {
+  if (!PHOTO_CLOSE_HIT_DEBUG) return;
   if (event.isPrimary === false) return;
-  reportActivityCloseHitDebug(event);
+  reportPhotoCloseHitDebug(event);
 }
 
-function placeActivityOverlay() {
-  const state = activityState;
+function placePhotoOverlay() {
+  const state = photoState;
   if (!state || !state.overlay || state.overlay.hidden) return;
   const el = state.overlay;
   el.style.removeProperty("--essay-overlay-top");
   el.style.removeProperty("--essay-overlay-height");
   el.style.removeProperty("--essay-overlay-bottom");
   // Không applyMySafeViewport bằng px — Chrome/Edge lệch hit khác nhau.
-  clearActivityOverlayInlineBox(el);
+  clearPhotoOverlayInlineBox(el);
   /* Scrim = MintD0Cluster (.mint-d0-scrim); backdrop legacy không dùng. */
-  state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
-  state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
-  layoutActivityTrack(false);
-  if (ACTIVITY_CLOSE_HIT_DEBUG) {
-    ensureActivityCloseHitDebug(state.overlay);
-    syncActivityCloseHitRect();
+  state.overlay.classList.toggle("photo-overlay--portrait", isPortraitWindow());
+  state.overlay.classList.toggle("photo-overlay--landscape", !isPortraitWindow());
+  layoutPhotoTrack(false);
+  if (PHOTO_CLOSE_HIT_DEBUG) {
+    ensurePhotoCloseHitDebug(state.overlay);
+    syncPhotoCloseHitRect();
   }
 }
 
-function pauseActivityOverlayVideos() {
-  const state = activityState;
+function pausePhotoOverlayVideos() {
+  const state = photoState;
   if (!state || !state.track) return;
   state.track.querySelectorAll("video").forEach((video) => {
     try {
@@ -3085,22 +3085,22 @@ function pauseActivityOverlayVideos() {
 }
 
 /** Năm mở được gần nhất theo hướng (bỏ folder-missing / empty). */
-function findOpenableActivityYear(fromIndex, dir) {
-  const years = (activityState && activityState.years) || [];
+function findOpenablePhotoYear(fromIndex, dir) {
+  const years = (photoState && photoState.years) || [];
   for (let i = fromIndex + dir; i >= 0 && i < years.length; i += dir) {
-    if (isActivityOpenable(years[i])) return years[i];
+    if (isPhotoOpenable(years[i])) return years[i];
   }
   return null;
 }
 
 /** List: gate năm mở được trước/sau + media năm này (kể cả file missing). */
-function buildActivitySlides(year) {
-  const years = (activityState && activityState.years) || [];
+function buildPhotoSlides(year) {
+  const years = (photoState && photoState.years) || [];
   const yi = years.findIndex((entry) => entry.year === year);
   const entry = yi >= 0 ? years[yi] : null;
   const media = entry && entry.media ? entry.media : [];
   const slides = [];
-  const prev = findOpenableActivityYear(yi, -1);
+  const prev = findOpenablePhotoYear(yi, -1);
   if (prev) slides.push({ type: "year-gate", year: prev.year, side: "prev" });
   media.forEach((item, mediaIndex) => {
     slides.push({
@@ -3112,49 +3112,49 @@ function buildActivitySlides(year) {
       mediaTotal: media.length,
     });
   });
-  const next = findOpenableActivityYear(yi, 1);
+  const next = findOpenablePhotoYear(yi, 1);
   if (next) slides.push({ type: "year-gate", year: next.year, side: "next" });
   return slides;
 }
 
-function activityMediaSrc(year, name) {
-  return `${activityAssetUrl(year, name)}?t=${Date.now()}`;
+function photoMediaSrc(year, name) {
+  return `${photoAssetUrl(year, name)}?t=${Date.now()}`;
 }
 
-function fillActivityMissingSlide(el, name) {
-  el.classList.add("activity-overlay__slide--missing");
+function fillPhotoMissingSlide(el, name) {
+  el.classList.add("photo-overlay__slide--missing");
   el.replaceChildren();
   const p = document.createElement("p");
   p.className = "missing-file";
-  p.textContent = activityFileMissingLabel(name);
+  p.textContent = photoFileMissingLabel(name);
   el.append(p);
 }
 
-function createActivitySlideEl(slide) {
+function createPhotoSlideEl(slide) {
   const el = document.createElement("div");
-  el.className = "activity-overlay__slide";
+  el.className = "photo-overlay__slide";
   el.dataset.type = slide.type;
   if (slide.type === "year-gate") {
-    el.classList.add("activity-overlay__slide--year");
+    el.classList.add("photo-overlay__slide--year");
     el.dataset.year = slide.year;
     el.dataset.side = slide.side;
     const label = document.createElement("span");
-    label.className = "activity-overlay__year-gate";
+    label.className = "photo-overlay__year-gate";
     label.textContent = slide.year;
     el.append(label);
     return el;
   }
   el.dataset.year = slide.year;
   if (slide.missing) {
-    fillActivityMissingSlide(el, slide.name);
+    fillPhotoMissingSlide(el, slide.name);
     return el;
   }
-  const src = activityMediaSrc(slide.year, slide.name);
+  const src = photoMediaSrc(slide.year, slide.name);
   const label = `${slide.year} · ${slide.mediaIndex + 1} / ${slide.mediaTotal}`;
-  if (isActivityVideo(slide.name)) {
-    el.classList.add("activity-overlay__slide--video");
+  if (isPhotoVideo(slide.name)) {
+    el.classList.add("photo-overlay__slide--video");
     const video = document.createElement("video");
-    video.className = "activity-overlay__video";
+    video.className = "photo-overlay__video";
     video.src = src;
     video.muted = true;
     video.playsInline = true;
@@ -3162,21 +3162,21 @@ function createActivitySlideEl(slide) {
     video.preload = "metadata";
     video.setAttribute("aria-label", label);
     video.addEventListener("pointerdown", (event) => event.stopPropagation());
-    video.addEventListener("error", () => fillActivityMissingSlide(el, slide.name));
+    video.addEventListener("error", () => fillPhotoMissingSlide(el, slide.name));
     el.append(video);
   } else {
     const img = document.createElement("img");
-    img.className = "activity-overlay__img";
+    img.className = "photo-overlay__img";
     img.src = src;
     img.alt = label;
     img.draggable = false;
-    img.addEventListener("error", () => fillActivityMissingSlide(el, slide.name));
+    img.addEventListener("error", () => fillPhotoMissingSlide(el, slide.name));
     el.append(img);
   }
   return el;
 }
 
-function pauseActivitySlideEl(el) {
+function pausePhotoSlideEl(el) {
   if (!el) return;
   el.querySelectorAll("video").forEach((video) => {
     try {
@@ -3187,25 +3187,25 @@ function pauseActivitySlideEl(el) {
   });
 }
 
-/** Chỉ giữ DOM đang xem ± ACTIVITY_PREFETCH; timeline state.slides vẫn đủ. */
-function syncActivityTrackWindow() {
-  const state = activityState;
+/** Chỉ giữ DOM đang xem ± PHOTO_PREFETCH; timeline state.slides vẫn đủ. */
+function syncPhotoTrackWindow() {
+  const state = photoState;
   if (!state || !state.track || !state.slides || !state.slides.length) return;
   const total = state.slides.length;
   const index = Math.max(0, Math.min(state.index || 0, total - 1));
-  const lo = Math.max(0, index - ACTIVITY_PREFETCH);
-  const hi = Math.min(total - 1, index + ACTIVITY_PREFETCH);
+  const lo = Math.max(0, index - PHOTO_PREFETCH);
+  const hi = Math.min(total - 1, index + PHOTO_PREFETCH);
   const kept = new Map();
   (state.slideEls || []).forEach((el) => {
     const i = Number(el.dataset.slideIndex);
     if (Number.isFinite(i) && i >= lo && i <= hi) kept.set(i, el);
-    else pauseActivitySlideEl(el);
+    else pausePhotoSlideEl(el);
   });
   const nextEls = [];
   for (let i = lo; i <= hi; i += 1) {
     let el = kept.get(i);
     if (!el) {
-      el = createActivitySlideEl(state.slides[i]);
+      el = createPhotoSlideEl(state.slides[i]);
       el.dataset.slideIndex = String(i);
     }
     nextEls.push(el);
@@ -3216,29 +3216,29 @@ function syncActivityTrackWindow() {
   state.windowHi = hi;
 }
 
-function renderActivityTrack(slides) {
-  const state = activityState;
+function renderPhotoTrack(slides) {
+  const state = photoState;
   if (!state || !state.track) return;
-  pauseActivityOverlayVideos();
+  pausePhotoOverlayVideos();
   state.slides = slides;
   state.slideEls = [];
   state.track.replaceChildren();
-  syncActivityTrackWindow();
+  syncPhotoTrackWindow();
 }
 
-function activityStepPx(state) {
+function photoStepPx(state) {
   const stage = state.stage;
   if (!stage) return 0;
   const portrait = isPortraitWindow();
   const size = portrait ? stage.clientHeight : stage.clientWidth;
-  return size * ACTIVITY_SLIDE_STEP;
+  return size * PHOTO_SLIDE_STEP;
 }
 
-function layoutActivityTrack(animate) {
-  const state = activityState;
+function layoutPhotoTrack(animate) {
+  const state = photoState;
   if (!state || !state.track || !state.slideEls || !state.slideEls.length) return;
   const portrait = isPortraitWindow();
-  const step = activityStepPx(state);
+  const step = photoStepPx(state);
   const drag = state.dragOffset || 0;
   state.track.classList.toggle("is-animating", Boolean(animate));
   state.slideEls.forEach((el) => {
@@ -3252,8 +3252,8 @@ function layoutActivityTrack(animate) {
 }
 
 /** Ẩn nút khi hết hướng: đầu → ẩn mới hơn; cuối → ẩn cũ hơn (ô năm vẫn cho bấm vào năm). */
-function syncActivityNavButtons() {
-  const state = activityState;
+function syncPhotoNavButtons() {
+  const state = photoState;
   if (!state || !state.slides || !state.slides.length) return;
   const total = state.slides.length;
   const slide = state.slides[state.index];
@@ -3274,11 +3274,11 @@ function syncActivityNavButtons() {
   }
 }
 
-function syncActivityActiveMedia() {
-  const state = activityState;
+function syncPhotoActiveMedia() {
+  const state = photoState;
   if (!state || !state.slides || !state.slideEls) return;
   const slide = state.slides[state.index];
-  pauseActivityOverlayVideos();
+  pausePhotoOverlayVideos();
   state.slideEls.forEach((el) => {
     const video = el.querySelector("video");
     if (!video) return;
@@ -3294,7 +3294,7 @@ function syncActivityActiveMedia() {
       }
     }
   });
-  syncActivityNavButtons();
+  syncPhotoNavButtons();
   if (!slide) return;
   if (slide.type === "year-gate") {
     if (state.yearLabel) state.yearLabel.textContent = slide.year;
@@ -3307,14 +3307,14 @@ function syncActivityActiveMedia() {
   }
 }
 
-function enterActivityYearFromGate(slide) {
+function enterPhotoYearFromGate(slide) {
   if (!slide || slide.type !== "year-gate") return;
   const atEnd = slide.side === "next";
-  openActivityOverlay(slide.year, atEnd ? "start" : "end");
+  openPhotoOverlay(slide.year, atEnd ? "start" : "end");
 }
 
-function showActivitySlide(index, options = {}) {
-  const state = activityState;
+function showPhotoSlide(index, options = {}) {
+  const state = photoState;
   if (!state || !state.slides || !state.slides.length) return;
   const animate = options.animate !== false;
   const total = state.slides.length;
@@ -3323,11 +3323,11 @@ function showActivitySlide(index, options = {}) {
   // (kể cả khi index vượt biên list hiện tại).
   if (current && current.type === "year-gate") {
     if (index > state.index && current.side === "next") {
-      enterActivityYearFromGate(current);
+      enterPhotoYearFromGate(current);
       return;
     }
     if (index < state.index && current.side === "prev") {
-      enterActivityYearFromGate(current);
+      enterPhotoYearFromGate(current);
       return;
     }
   }
@@ -3335,26 +3335,26 @@ function showActivitySlide(index, options = {}) {
 
   state.index = index;
   state.dragOffset = 0;
-  syncActivityTrackWindow();
-  layoutActivityTrack(animate);
-  syncActivityActiveMedia();
+  syncPhotoTrackWindow();
+  layoutPhotoTrack(animate);
+  syncPhotoActiveMedia();
 }
 
-function stepActivitySlide(dir) {
-  const state = activityState;
+function stepPhotoSlide(dir) {
+  const state = photoState;
   if (!state) return;
-  showActivitySlide(state.index + dir);
+  showPhotoSlide(state.index + dir);
 }
 
 /** Khóa scroll trang — legacy fallback nếu chưa có MintD0Cluster. */
-function lockActivityBodyScroll() {
-  const state = activityState;
+function lockPhotoBodyScroll() {
+  const state = photoState;
   const lock = window.MintPageScrollLock;
   const y = lock ? lock.lock() : window.scrollY || 0;
   if (state) state.returnScroll = y;
 }
 
-function unlockActivityBodyScroll() {
+function unlockPhotoBodyScroll() {
   if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
 }
 
@@ -3362,7 +3362,7 @@ function unlockActivityBodyScroll() {
  * Quẹt trên cả panel (kể cả nền kem): đứng = dọc; ngang = ngang.
  * Khóa trục theo hướng màn ngay từ pointerdown — tránh đơ / xuyên xuống trang.
  */
-function bindActivitySwipe(panel) {
+function bindPhotoSwipe(panel) {
   if (!panel) return;
   const THRESH = 48;
   let startX = 0;
@@ -3373,9 +3373,9 @@ function bindActivitySwipe(panel) {
 
   const onDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    if (event.target.closest("[data-activity-close], .activity-overlay__nav")) return;
+    if (event.target.closest("[data-photo-close], .photo-overlay__nav")) return;
     if (event.target.closest("video") && event.target.controls) return;
-    const state = activityState;
+    const state = photoState;
     if (!state) return;
     tracking = true;
     // Khóa trục theo hướng cửa sổ ngay — không đợi 8px rồi sai trục thì chết.
@@ -3394,13 +3394,13 @@ function bindActivitySwipe(panel) {
 
   const onMove = (event) => {
     if (!tracking || (pointerId != null && event.pointerId !== pointerId)) return;
-    const state = activityState;
+    const state = photoState;
     if (!state || !axis) return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
     if (event.cancelable) event.preventDefault();
     state.dragOffset = axis === "y" ? dy : dx;
-    layoutActivityTrack(false);
+    layoutPhotoTrack(false);
   };
 
   const onUp = (event) => {
@@ -3409,18 +3409,18 @@ function bindActivitySwipe(panel) {
     const locked = axis;
     pointerId = null;
     axis = null;
-    const state = activityState;
+    const state = photoState;
     if (!state) return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
     const delta = locked === "y" ? dy : dx;
     state.dragOffset = 0;
     if (Math.abs(delta) < THRESH) {
-      layoutActivityTrack(true);
+      layoutPhotoTrack(true);
       return;
     }
     // Vuốt lên/trái = cũ hơn (+1, phải/dưới); xuống/phải = mới hơn (−1).
-    stepActivitySlide(delta < 0 ? 1 : -1);
+    stepPhotoSlide(delta < 0 ? 1 : -1);
   };
 
   const onCancel = (event) => {
@@ -3428,9 +3428,9 @@ function bindActivitySwipe(panel) {
     tracking = false;
     pointerId = null;
     axis = null;
-    if (activityState) {
-      activityState.dragOffset = 0;
-      layoutActivityTrack(true);
+    if (photoState) {
+      photoState.dragOffset = 0;
+      layoutPhotoTrack(true);
     }
   };
 
@@ -3440,30 +3440,30 @@ function bindActivitySwipe(panel) {
   panel.addEventListener("pointercancel", onCancel);
 }
 
-function ensureActivityOverlay() {
-  if (activityState && activityState.overlay) return activityState;
+function ensurePhotoOverlay() {
+  if (photoState && photoState.overlay) return photoState;
 
   const backdrop = document.createElement("div");
-  backdrop.className = "activity-overlay-backdrop";
+  backdrop.className = "photo-overlay-backdrop";
   backdrop.hidden = true;
   backdrop.setAttribute("aria-hidden", "true");
 
   const overlay = document.createElement("div");
-  overlay.className = "activity-overlay";
+  overlay.className = "photo-overlay";
   overlay.hidden = true;
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-label", "Ảnh hoạt động");
   /* Không panel: stage + nút trực tiếp trên overlay (= my-safe-viewport). */
   overlay.innerHTML = `
-    <p class="activity-overlay__year" aria-hidden="true"></p>
-    <button class="activity-overlay__close" type="button" aria-label="Đóng ảnh hoạt động" data-activity-close="1"></button>
-    <button class="activity-overlay__nav activity-overlay__nav--prev" type="button" aria-label="Ảnh mới hơn"></button>
-    <div class="activity-overlay__stage">
-      <div class="activity-overlay__track"></div>
+    <p class="photo-overlay__year" aria-hidden="true"></p>
+    <button class="photo-overlay__close" type="button" aria-label="Đóng ảnh hoạt động" data-photo-close="1"></button>
+    <button class="photo-overlay__nav photo-overlay__nav--prev" type="button" aria-label="Ảnh mới hơn"></button>
+    <div class="photo-overlay__stage">
+      <div class="photo-overlay__track"></div>
     </div>
-    <button class="activity-overlay__nav activity-overlay__nav--next" type="button" aria-label="Ảnh cũ hơn"></button>
-    <p class="activity-overlay__counter" aria-live="polite"></p>
+    <button class="photo-overlay__nav photo-overlay__nav--next" type="button" aria-label="Ảnh cũ hơn"></button>
+    <p class="photo-overlay__counter" aria-live="polite"></p>
   `;
   document.documentElement.append(backdrop, overlay);
   if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(overlay);
@@ -3472,43 +3472,43 @@ function ensureActivityOverlay() {
     if (event.key === "Escape") return; /* MintWindowStack */
     if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
       event.preventDefault();
-      stepActivitySlide(-1);
+      stepPhotoSlide(-1);
     }
     if (event.key === "ArrowDown" || event.key === "ArrowRight") {
       event.preventDefault();
-      stepActivitySlide(1);
+      stepPhotoSlide(1);
     }
   };
 
-  const closeBtn = overlay.querySelector(".activity-overlay__close");
+  const closeBtn = overlay.querySelector(".photo-overlay__close");
   bindActivate(closeBtn, (event) => {
     event.preventDefault();
     event.stopPropagation();
-    if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-activity");
-    else closeActivityOverlay();
+    if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-photo");
+    else closePhotoOverlay();
   });
-  const navPrev = overlay.querySelector(".activity-overlay__nav--prev");
-  const navNext = overlay.querySelector(".activity-overlay__nav--next");
+  const navPrev = overlay.querySelector(".photo-overlay__nav--prev");
+  const navNext = overlay.querySelector(".photo-overlay__nav--next");
   bindActivate(navPrev, (event) => {
     event.preventDefault();
-    stepActivitySlide(-1);
+    stepPhotoSlide(-1);
   });
   bindActivate(navNext, (event) => {
     event.preventDefault();
-    stepActivitySlide(1);
+    stepPhotoSlide(1);
   });
-  if (ACTIVITY_CLOSE_HIT_DEBUG) {
-    ensureActivityCloseHitDebug(overlay);
-    overlay.addEventListener("pointerdown", onActivityCloseHitDebugPointer, true);
-    overlay.addEventListener("pointerup", onActivityCloseHitDebugPointer, true);
+  if (PHOTO_CLOSE_HIT_DEBUG) {
+    ensurePhotoCloseHitDebug(overlay);
+    overlay.addEventListener("pointerdown", onPhotoCloseHitDebugPointer, true);
+    overlay.addEventListener("pointerup", onPhotoCloseHitDebugPointer, true);
   }
 
-  const stage = overlay.querySelector(".activity-overlay__stage");
-  const track = overlay.querySelector(".activity-overlay__track");
-  bindActivitySwipe(overlay);
+  const stage = overlay.querySelector(".photo-overlay__stage");
+  const track = overlay.querySelector(".photo-overlay__track");
+  bindPhotoSwipe(overlay);
 
-  if (!activityState) activityState = {};
-  Object.assign(activityState, {
+  if (!photoState) photoState = {};
+  Object.assign(photoState, {
     overlay,
     backdrop,
     panel: overlay,
@@ -3516,25 +3516,25 @@ function ensureActivityOverlay() {
     track,
     slideEls: [],
     slides: [],
-    navPrev: overlay.querySelector(".activity-overlay__nav--prev"),
-    navNext: overlay.querySelector(".activity-overlay__nav--next"),
-    counter: overlay.querySelector(".activity-overlay__counter"),
-    yearLabel: overlay.querySelector(".activity-overlay__year"),
+    navPrev: overlay.querySelector(".photo-overlay__nav--prev"),
+    navNext: overlay.querySelector(".photo-overlay__nav--next"),
+    counter: overlay.querySelector(".photo-overlay__counter"),
+    yearLabel: overlay.querySelector(".photo-overlay__year"),
     onKey,
     index: 0,
     dragOffset: 0,
     returnScroll: 0,
   });
-  return activityState;
+  return photoState;
 }
 
 /** position: "start" = ảnh đầu; "end" = ảnh cuối (sau khi qua ô năm). */
-function openActivityOverlay(year, position = "start") {
-  const state = ensureActivityOverlay();
+function openPhotoOverlay(year, position = "start") {
+  const state = ensurePhotoOverlay();
   const entry = (state.years || []).find((item) => item.year === year);
-  if (!isActivityOpenable(entry)) return;
+  if (!isPhotoOpenable(entry)) return;
   closeSiteNav();
-  const slides = buildActivitySlides(year);
+  const slides = buildPhotoSlides(year);
   if (!slides.length) return;
   const wasOpen = !state.overlay.hidden;
   const mediaIndexes = slides
@@ -3544,57 +3544,57 @@ function openActivityOverlay(year, position = "start") {
     position === "end" ? mediaIndexes[mediaIndexes.length - 1] : mediaIndexes[0];
   state.index = Number.isFinite(startIndex) ? startIndex : 0;
   state.dragOffset = 0;
-  renderActivityTrack(slides);
+  renderPhotoTrack(slides);
   if (state.yearLabel) state.yearLabel.textContent = year;
   if (!wasOpen) {
     if (window.MintD0Cluster) {
-      window.MintD0Cluster.open({ id: "guest-activity", panel: state.overlay });
+      window.MintD0Cluster.open({ id: "guest-photo", panel: state.overlay });
     } else {
       state.overlay.hidden = false;
-      lockActivityBodyScroll();
+      lockPhotoBodyScroll();
     }
     document.addEventListener("keydown", state.onKey);
   } else {
     state.overlay.hidden = false;
   }
-  placeActivityOverlay();
-  layoutActivityTrack(false);
-  syncActivityActiveMedia();
+  placePhotoOverlay();
+  layoutPhotoTrack(false);
+  syncPhotoActiveMedia();
   if (window.MintWindowStack) {
     window.MintWindowStack.push({
-      id: "guest-activity",
+      id: "guest-photo",
       getElement: () => state.overlay,
-      getCloseButton: () => state.overlay.querySelector(".activity-overlay__close"),
-      onClose: () => closeActivityOverlay(),
+      getCloseButton: () => state.overlay.querySelector(".photo-overlay__close"),
+      onClose: () => closePhotoOverlay(),
     });
   } else {
-    const closeBtn = state.overlay.querySelector(".activity-overlay__close");
+    const closeBtn = state.overlay.querySelector(".photo-overlay__close");
     if (closeBtn) closeBtn.focus();
   }
 }
 
-function closeActivityOverlay() {
-  const state = activityState;
+function closePhotoOverlay() {
+  const state = photoState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  if (window.MintWindowStack) window.MintWindowStack.remove("guest-activity");
-  pauseActivityOverlayVideos();
+  if (window.MintWindowStack) window.MintWindowStack.remove("guest-photo");
+  pausePhotoOverlayVideos();
   if (state.track) state.track.replaceChildren();
   state.slideEls = [];
   state.slides = [];
   document.removeEventListener("keydown", state.onKey);
-  if (window.MintD0Cluster) window.MintD0Cluster.close({ id: "guest-activity" });
+  if (window.MintD0Cluster) window.MintD0Cluster.close({ id: "guest-photo" });
   else {
     state.overlay.hidden = true;
     if (state.backdrop) state.backdrop.hidden = true;
-    unlockActivityBodyScroll();
+    unlockPhotoBodyScroll();
   }
 }
 
-async function initActivityGallery() {
-  const rail = document.querySelector("#activity-rail");
+async function initPhotoGallery() {
+  const rail = document.querySelector("#photo-rail");
   if (!rail) return;
 
-  activityState = {
+  photoState = {
     rail,
     years: [],
     overlayMedia: [],
@@ -3603,7 +3603,7 @@ async function initActivityGallery() {
 
   let yearIds = [];
   try {
-    yearIds = await listActivityYears();
+    yearIds = await listPhotoYears();
   } catch (error) {
     // Không list năm → không card, band cao 0.
     rail.replaceChildren();
@@ -3620,7 +3620,7 @@ async function initActivityGallery() {
     yearIds.map(async (year) => {
       let names;
       try {
-        names = await listActivityYearMedia(year);
+        names = await listPhotoYearMedia(year);
       } catch (error) {
         return { year, status: "folder-missing", media: [] };
       }
@@ -3630,21 +3630,21 @@ async function initActivityGallery() {
       const media = await Promise.all(
         names.map(async (name) => ({
           name,
-          missing: !(await activityFileExists(year, name)),
+          missing: !(await photoFileExists(year, name)),
         }))
       );
       return { year, status: "media", media };
     })
   );
 
-  activityState.years = loaded;
+  photoState.years = loaded;
   rail.hidden = false;
   rail.replaceChildren();
-  activityState.years.forEach((entry) => {
-    const openable = isActivityOpenable(entry);
+  photoState.years.forEach((entry) => {
+    const openable = isPhotoOpenable(entry);
     const card = document.createElement(openable ? "button" : "div");
     if (openable) card.type = "button";
-    card.className = openable ? "activity-card" : "activity-card activity-card--inert";
+    card.className = openable ? "photo-card" : "photo-card photo-card--inert";
     card.dataset.year = entry.year;
     card.dataset.status = entry.status;
     if (openable) {
@@ -3657,37 +3657,37 @@ async function initActivityGallery() {
       );
     }
     const label = document.createElement("span");
-    label.className = "activity-card__year";
+    label.className = "photo-card__year";
     label.textContent = entry.year;
     const grid = document.createElement("div");
-    grid.className = "activity-card__grid";
+    grid.className = "photo-card__grid";
     card.append(label, grid);
     if (openable) {
-      bindActivate(card, () => openActivityOverlay(entry.year));
+      bindActivate(card, () => openPhotoOverlay(entry.year));
       entry.shown = shuffleCopy(entry.media);
     }
     rail.append(card);
     entry.card = card;
-    paintActivityCard(entry);
+    paintPhotoCard(entry);
   });
   /* Lần đầu có thể clientWidth=0 — vẽ lại sau layout để số cột đúng bề rộng. */
-  window.requestAnimationFrame(() => refreshActivityCards());
+  window.requestAnimationFrame(() => refreshPhotoCards());
 
-  activityState.rotateTimer = window.setInterval(rotateActivityThumbs, ACTIVITY_ROTATE_MS);
+  photoState.rotateTimer = window.setInterval(rotatePhotoThumbs, PHOTO_ROTATE_MS);
 
   if (header) {
     bindActivate(header, () => {
-      if (!activityState || !activityState.overlay || activityState.overlay.hidden) return;
-      if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-activity");
-      else closeActivityOverlay();
+      if (!photoState || !photoState.overlay || photoState.overlay.hidden) return;
+      if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-photo");
+      else closePhotoOverlay();
     });
   }
 
   window.addEventListener("viewport-refresh", () => {
-    if (!activityState || !activityState.years.length) return;
-    refreshActivityCards();
-    placeActivityOverlay();
+    if (!photoState || !photoState.years.length) return;
+    refreshPhotoCards();
+    placePhotoOverlay();
   });
 }
 
-initActivityGallery();
+initPhotoGallery();
