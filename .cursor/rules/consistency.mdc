@@ -36,7 +36,7 @@ Mở popup/overlay **phần nào** thì thoát về **section đó** (không nh�
 
 ## Quy tắc 2. Band / pad trang
 
-Shell header · footer · menu · band: **pad ngang 0**; band trong suốt; nền page theo site. Không pad safe lồng trên cây trang. Mint: kem + ngoại lệ hero ảnh · liên lạc xanh.
+Shell header · footer · menu · band: **pad ngang 0**; **khoảng cách dọc giữa band = 0**; band trong suốt; nền page theo site. Không pad safe lồng. Mint: kem + ngoại lệ hero · liên lạc xanh.
 
 ## Quy tắc 3. Ba case màn
 
