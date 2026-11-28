@@ -582,6 +582,16 @@ function placeSiteNavSafe() {
   nav.classList.toggle("site-nav--landscape", !portrait);
 }
 
+/** Quy tắc 0/1: scrim (.mint-d0-scrim, .site-nav-scrim) khớp viewport. */
+function syncViewportLayers() {
+  const portrait = typeof isPortraitWindow === "function" ? isPortraitWindow() : true;
+  document.querySelectorAll(".mint-d0-scrim, .site-nav-scrim").forEach((el) => {
+    el.classList.toggle("mint-viewport-layer--portrait", portrait);
+    el.classList.toggle("mint-viewport-layer--landscape", !portrait);
+  });
+}
+window.syncViewportLayers = syncViewportLayers;
+
 /** Tính lại header, slogan, overlay và báo UI khác (bot…) sau resize/xoay. */
 function refreshViewportUi() {
   document.documentElement.style.setProperty("--app-height", `${Math.round(viewportHeight())}px`);
@@ -589,6 +599,7 @@ function refreshViewportUi() {
   onScroll();
   fitFooterAddress();
   placeSiteNavSafe();
+  syncViewportLayers();
   placeEssayOverlay();
   if (
     essayOverlayState &&

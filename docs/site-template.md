@@ -1,8 +1,24 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
 
-**Đầu mỗi site mới:** bàn với chủ site và chốt **Phần 0** (và danh sách lệch admin ở Phần C nếu có quản lý) trước khi scaffold.
+**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
+
+---
+
+# Quy tắc 0. Viewport (my-safe-viewport)
+
+**Ưu tiên tuyệt đối:** mọi quy tắc sau **không được vi phạm** Quy tắc 0.
+
+| Thuật ngữ | Nghĩa |
+|----------|--------|
+| **viewport** | Trong toàn bộ quy tắc/template, nói **viewport** = **my-safe-viewport** (hình chữ nhật né notch / safe **cạnh ngắn**, kể cả xoay ngang). Không dùng “viewport” theo nghĩa full màn hình API. |
+| **Nội dung trang** | Chữ, nút, ảnh, tương tác — chỉ trong viewport. |
+| **Scrim / overlay / menu panel** | Bám viewport; **không** phủ ra ngoài viewport (Quy tắc 1 scrim = trong viewport). |
+
+**Không mô tả** trong các quy tắc khác vùng ngoài viewport (letterbox / đen). Triển khai kỹ thuật: `env(safe-area-inset-*)`, pad **chỉ cạnh ngắn** — xem Phần A.
+
+**Checklist:** `viewport-fit=cover` · lớp fixed inset + pad cạnh ngắn (đứng/ngang) · không đặt UI/scrim ngoài viewport.
 
 Code tham chiếu trong repo này:
 
@@ -53,15 +69,16 @@ Cursor/agent code trên **repo Git** (thường GitHub). Cloudflare **không** c
 
 # Phần A — Vùng màn hình & overlay (my-safe-viewport)
 
+**Thuật ngữ:** **viewport** = **my-safe-viewport** (Quy tắc 0). Phần A là **cách làm** (CSS/JS); quy tắc gốc nằm ở Quy tắc 0.
+
 ## A1. Mục tiêu bố trí
 
 | Lớp | Việc cần làm |
 |-----|----------------|
-| **Trang** (`html`/`body`) | Nền trang bình thường; khi overlay mở có thể lộ ra **ngoài** vùng đo được (xem A6). |
-| **rawViewport** | Hộp lớn nhất đo được từ API trình duyệt (layout ∪ visual). |
-| **Vùng safe (cạnh ngắn)** | Notch / tai thỏ / Dynamic Island trên **cạnh ngắn** — không đặt nút/chữ quan trọng. |
-| **my-safe-viewport** | `rawViewport` trừ safe **chỉ trên cạnh ngắn**. |
-| **Overlay** | `position: fixed`, đúng bằng my-safe-viewport — không panel bọc thêm. |
+| **Trang** | Nội dung tương tác trong **viewport**. |
+| **Vùng safe (cạnh ngắn)** | Notch / tai thỏ / Dynamic Island — không đặt nút/chữ quan trọng. |
+| **my-safe-viewport (= viewport)** | Hình chữ nhật làm việc: `fixed` full khung + pad `env(safe)` **chỉ cạnh ngắn** (A4). |
+| **Overlay / scrim** | Khớp viewport — không tràn ra ngoài (Quy tắc 0, Quy tắc 1). |
 | **Stage + nút** | Nút trên **cạnh ngắn** của overlay; stage phần còn lại, sát **cạnh dài**. |
 
 Không overscan (đoán px ngoài rawViewport) — đã thử, bỏ.
@@ -317,7 +334,7 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 **Mở = luôn một cụm 3 bước tuần tự** (mọi lần mở — kể cả đã có lớp dưới):
 
-1. **Scrim 50%** — `rgba(16, 28, 26, 0.5)` che **toàn viewport** (cả vùng safe / notch).  
+1. **Scrim 50%** — `rgba(16, 28, 26, 0.5)` che **viewport** (Quy tắc 0 — my-safe; **không** tràn ra ngoài viewport).  
 2. **Khóa scroll trang + phần tử con đang hiện** (dưới cụm mới) — scrim một mình không đủ chặn scroll xuyên. Helper: `MintPageScrollLock`. **Không** khóa vùng cuộn **trong** panel của cụm này (`overscroll-behavior: contain`).  
 3. **Mở panel trên cùng** — z-index trên scrim của cụm.
 
@@ -325,7 +342,7 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 **Chồng lớp:** đang có cụm A, mở thêm overlay B → lại chạy đủ 3 bước cho B (scrim B + khóa thêm / depth + panel B). Đóng B → còn A.
 
-**Ngoại lệ — menu popup (hẹp/TB):** vẫn đủ 3 bước (scrim → khóa → panel) và đóng ngược; **chỉ khác** bước 1: scrim **trong suốt** (vẫn full viewport, vẫn bắt tap để đóng). Mọi overlay/popup/cửa sổ khác → scrim **50%** như trên.
+**Ngoại lệ — menu popup (hẹp/TB):** vẫn đủ 3 bước (scrim → khóa → panel) và đóng ngược; **chỉ khác** bước 1: scrim **trong suốt**, vẫn **chỉ trong viewport**, vẫn bắt tap để đóng. Mọi overlay/popup/cửa sổ khác → scrim **50%** như trên.
 
 **JS:** `js/d0-cluster.js` (`MintD0Cluster`) — cửa sổ/overlay; menu dùng `[data-nav-scrim]` / `.site-nav-scrim` (trong suốt). Không dùng `box-shadow` thay scrim.
 
@@ -334,7 +351,7 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 | Mục | Chuẩn |
 |-----|--------|
 | **Lock** | Mọi overlay/popup/cửa sổ (và menu hẹp/TB): theo **Quy tắc 1** (menu = ngoại lệ scrim trong suốt). Kỹ thuật: `MintD0Cluster` + `MintPageScrollLock` (depth); trong panel: `overscroll-behavior: contain`. **Quy tắc 1 ≠ cỡ panel** (cỡ ở D1). |
-| **Scrim** | Mặc định `rgba(16, 28, 26, 0.5)` — 50%, full viewport cả safe. **Ngoại lệ:** menu hẹp/TB = trong suốt. |
+| **Scrim** | Mặc định `rgba(16, 28, 26, 0.5)` — 50%, **trong viewport** (Quy tắc 0). **Ngoại lệ:** menu hẹp/TB = trong suốt. |
 | **Nền cửa sổ** | `--paper: #fffcf7` (kem). |
 | **Cỡ hẹp + TB** (≤1023px) | Full **my-safe-viewport**. |
 | **Cỡ rộng** (≥1024px) | **90%** bề rộng viewport, **100%** chiều cao my-safe (căn giữa ngang). |
@@ -498,9 +515,11 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 
 **Admin:** guest ≈ admin; chỉ thêm viền đỏ + các mục quản lý liệt kê riêng từng site.
 
-**Overlay / my-safe:** `fixed; inset:0` + pad `env(safe)` cạnh ngắn (CSS); không JS tọa độ. Cam Edge/Chrome ngoài đo → chấp nhận.
+**Quy tắc 0. Viewport:** viewport = my-safe-viewport; nội dung + scrim/overlay chỉ trong viewport; quy tắc sau không vi phạm.
 
-**Quy tắc 1. Overlay-scrim-lock:** mở = scrim → lock → panel; đóng = ngược; chồng = mỗi lớp một cụm. Scrim mặc định **50%**; **ngoại lệ menu** hẹp/TB = scrim **trong suốt**. Không đụng cỡ panel. Chi tiết Phần D.
+**Overlay / viewport:** `fixed` + pad `env(safe)` **cạnh ngắn** (CSS); không JS px size. Chi tiết Phần A.
+
+**Quy tắc 1. Overlay-scrim-lock:** mở = scrim (trong viewport) → lock → panel; đóng = ngược; chồng = mỗi lớp một cụm. Scrim **50%**; menu = trong suốt; không đụng cỡ panel. Chi tiết Phần D.
 
 **Menu:** hẹp/TB = panel dưới header + 2 cột + lock + scrim trong suốt; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Pad safe **cạnh ngắn** (ngang: trái/phải). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
 

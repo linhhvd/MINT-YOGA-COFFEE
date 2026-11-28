@@ -5,15 +5,16 @@ alwaysApply: true
 
 # site-template
 
-Nguồn sự thật duy nhất: **`docs/site-template.md`** (Phần 0 kiến trúc · A my-safe-viewport · B `bindActivate` · C admin ≈ guest · D cửa sổ/popup · E menu · F cuộn section · G tiêu đề).
+Nguồn sự thật duy nhất: **`docs/site-template.md`** (Quy tắc 0 viewport · Phần 0 kiến trúc · A–G).
 
 Tóm tắt cứng:
 
+- **Quy tắc 0. Viewport:** nói **viewport** = **my-safe-viewport**; nội dung + scrim/overlay **chỉ trong viewport**; quy tắc sau không vi phạm. Không mô tả vùng ngoài viewport trong các quy tắc khác.
 - **Kiến trúc (đầu site):** nhẹ + ít Lưu/upload → code/host/data GitHub; nặng hoặc hay tương tác data / media lớn → code GitHub, host+data Cloudflare (R2 cho ảnh/video). Bàn Phần 0 trước khi scaffold.
 - **Admin / guest:** UI giống nhau; admin chỉ thêm viền đỏ + **các mục quản lý liệt kê cụ thể riêng** từng site (không hard-code tên nút trong template). Chi tiết site này: `.cursor/rules/admin-guest-parity.mdc` + `PROJECT.md`.
 - `viewport-fit=cover`; overlay `fixed; inset:0` + pad `env(safe)` **chỉ cạnh ngắn**; không JS px size.
 - Không trừ safe cạnh dài; cam Edge/Chrome ngoài đo → chấp nhận, không overscan.
-- **Quy tắc 1. Overlay-scrim-lock:** mỗi lần mở = (1) scrim → (2) lock → (3) panel; đóng = ngược; chồng = mỗi `id` một cụm. Scrim mặc định **50%** (`.mint-d0-scrim`); **ngoại lệ menu** hẹp/TB = scrim **trong suốt** (`.site-nav-scrim`). **Không** box-shadow thay scrim. **Không** đụng cỡ panel. Busy ≠ cửa sổ.
+- **Quy tắc 1. Overlay-scrim-lock:** (1) scrim **trong viewport** → (2) lock → (3) panel. Scrim **50%** hoặc menu **trong suốt**; **không** tràn ngoài viewport. **Không** box-shadow thay scrim. Busy ≠ cửa sổ.
 - **Menu:** hẹp/TB = nút Menu → panel dưới header + scrim + lock + **2 cột**; rộng = hàng chữ (không nút). Mục **1 dòng** (`nowrap`); dài → `ellipsis`. Pad safe **cạnh ngắn** (ngang: `safe-left/right` trên panel). Menu **≠** cửa sổ D. Chi tiết Phần E.
 - **Cuộn section:** `scrollPageToSection` — đỉnh sát header; liên lạc = cuối. **Resize/xoay** đổi bề ngang → neo lại section đang xem (`auto`). Chỉ đổi cao (URL/bàn phím) hoặc đang lock popup → không neo. Chi tiết Phần F.
 - **Tiêu đề tin/bài:** mốc **90** ký tự; ô **không** `maxlength`; «Dư N» = số ký tự **lố** (ẩn nếu N=0; **đỏ** nếu N>0); Lưu lố → chặn. Card bài view: title ≤ **2 dòng** + `…`. Chi tiết Phần G.
