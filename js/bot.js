@@ -151,15 +151,15 @@ async function askBot(question) {
 }
 
 function setupBotToggle() {
-  const toggle = document.querySelector(".reach__bot");
-  const mid = document.querySelector(".reach__mid");
-  const reach = document.querySelector(".reach");
+  const toggle = document.querySelector(".contact__bot");
+  const mid = document.querySelector(".contact__mid");
+  const reach = document.querySelector(".contact__reach");
   const panel = document.querySelector("#mint-bot");
   const chat = panel?.querySelector(".mint-bot__chat");
   const labelBtn = panel?.querySelector(".mint-bot__label");
   // Chỉ đo kích thước nút; không gắn handler vào nút điện thoại.
-  const icon = document.querySelector(".reach__side .icon-btn--phone")
-    || document.querySelector(".reach__side .icon-btn");
+  const icon = document.querySelector(".contact__side .icon-btn--phone")
+    || document.querySelector(".contact__side .icon-btn");
   if (!toggle || !mid || !reach || !panel || !chat || !icon) return;
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -188,7 +188,7 @@ function setupBotToggle() {
   };
 
   const applyTallBandVar = () => {
-    const band = reach.closest(".contact-band");
+    const band = reach.closest(".section--contact");
     if (!band) return measureTallBand();
     const tallH = measureTallBand();
     band.style.setProperty("--band-tall-h", `${tallH}px`);
@@ -199,7 +199,7 @@ function setupBotToggle() {
     if (tall) return applyTallBandVar();
     const probe = document.createElement("div");
     probe.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;box-sizing:border-box;";
-    /* Band thu: cùng cao mọi màn (khớp CSS .contact-band). */
+    /* Band thu: cùng cao mọi màn (khớp CSS .section--contact). */
     probe.style.height = "calc(20.45rem * 0.75)";
     document.body.appendChild(probe);
     const height = probe.offsetHeight;
@@ -238,7 +238,7 @@ function setupBotToggle() {
     const padLeft = Number.parseFloat(style.paddingLeft) || 0;
     const padRight = Number.parseFloat(style.paddingRight) || 0;
     const phone = window.matchMedia("(max-width: 390px)").matches;
-    const band = reach.closest(".contact-band");
+    const band = reach.closest(".section--contact");
     const bandStyle = getComputedStyle(band);
     const reachBox = reach.getBoundingClientRect();
     const fontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -337,7 +337,7 @@ function setupBotToggle() {
     if (busy) return;
     busy = true;
     layoutBot();
-    const band = reach.closest(".contact-band");
+    const band = reach.closest(".section--contact");
     if (!open) {
       if (typeof window.closeSiteNav === "function") window.closeSiteNav();
       toggle.setAttribute("aria-expanded", "true");

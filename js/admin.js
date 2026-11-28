@@ -221,7 +221,7 @@
         /* Bước 1–3 xong: tick xanh thay ... */
         li.className = "is-done";
         const tick = document.createElement("span");
-        tick.className = "activity-admin-busy__tick";
+        tick.className = "admin-busy__tick";
         tick.setAttribute("aria-hidden", "true");
         tick.textContent = "✓";
         li.append(document.createTextNode(" "), tick);
@@ -280,17 +280,17 @@
     document.documentElement.classList.toggle("is-admin-busy", busy);
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) overlay.setAttribute("aria-busy", busy ? "true" : "false");
-    const newsOverlay = document.querySelector("[data-news-admin-overlay]");
+    const newsOverlay = document.querySelector("[data-notices-admin-overlay]");
     if (newsOverlay) newsOverlay.setAttribute("aria-busy", busy ? "true" : "false");
     const scheduleOverlay = document.querySelector("[data-schedule-admin-overlay]");
     if (scheduleOverlay) scheduleOverlay.setAttribute("aria-busy", busy ? "true" : "false");
-    const letterOverlay = document.querySelector("[data-letter-admin-overlay]");
+    const letterOverlay = document.querySelector("[data-intro-admin-overlay]");
     if (letterOverlay) letterOverlay.setAttribute("aria-busy", busy ? "true" : "false");
-    const essayOverlay = document.querySelector("[data-essay-admin-overlay]");
+    const essayOverlay = document.querySelector("[data-articles-admin-overlay]");
     if (essayOverlay) essayOverlay.setAttribute("aria-busy", busy ? "true" : "false");
     document
       .querySelectorAll(
-        "[data-admin-close], [data-news-admin-close], [data-schedule-admin-close], [data-letter-admin-close], [data-essay-admin-close]"
+        "[data-admin-close], [data-notices-admin-close], [data-schedule-admin-close], [data-intro-admin-close], [data-articles-admin-close]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -300,7 +300,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-news-admin-add], [data-news-admin-edit-selected], [data-news-admin-delete], [data-news-admin-save], [data-news-admin-cancel], [data-news-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-letter-admin-save], [data-letter-admin-cancel], [data-essay-admin-add], [data-essay-admin-edit-selected], [data-essay-admin-delete], [data-essay-admin-add-text], [data-essay-admin-add-img], [data-essay-admin-save]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -308,10 +308,10 @@
     document.querySelectorAll("[data-admin-thumb] input[type=checkbox]").forEach((el) => {
       el.disabled = busy;
     });
-    document.querySelectorAll("[data-news-admin-row] input[type=checkbox]").forEach((el) => {
+    document.querySelectorAll("[data-notices-admin-row] input[type=checkbox]").forEach((el) => {
       el.disabled = busy;
     });
-    document.querySelectorAll("[data-essay-admin-row] input[type=checkbox]").forEach((el) => {
+    document.querySelectorAll("[data-articles-admin-row] input[type=checkbox]").forEach((el) => {
       el.disabled = busy;
     });
     document
@@ -320,7 +320,7 @@
         el.disabled = busy;
       });
     document
-      .querySelectorAll("[data-letter-admin-form] input, [data-letter-admin-form] textarea")
+      .querySelectorAll("[data-intro-admin-form] input, [data-intro-admin-form] textarea")
       .forEach((el) => {
         el.disabled = busy;
       });
@@ -585,11 +585,11 @@
         }
       }
     }
-    const newsBar = document.querySelector("[data-news-admin-bar]");
+    const newsBar = document.querySelector("[data-notices-admin-bar]");
     if (newsBar) {
       newsBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-      const newsBtn = newsBar.querySelector("[data-news-admin-manage]");
-      const newsWho = newsBar.querySelector("[data-news-admin-who]");
+      const newsBtn = newsBar.querySelector("[data-notices-admin-manage]");
+      const newsWho = newsBar.querySelector("[data-notices-admin-who]");
       if (newsBtn) {
         newsBtn.hidden = !canWrite || anyAdminOverlayOpen();
         newsBtn.disabled = !canWrite || busy;
@@ -623,11 +623,11 @@
         }
       }
     }
-    const letterBar = document.querySelector("[data-letter-admin-bar]");
+    const letterBar = document.querySelector("[data-intro-admin-bar]");
     if (letterBar) {
       letterBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-      const letterBtn = letterBar.querySelector("[data-letter-admin-manage]");
-      const letterWho = letterBar.querySelector("[data-letter-admin-who]");
+      const letterBtn = letterBar.querySelector("[data-intro-admin-manage]");
+      const letterWho = letterBar.querySelector("[data-intro-admin-who]");
       if (letterBtn) {
         letterBtn.hidden = !canWrite || anyAdminOverlayOpen();
         letterBtn.disabled = !canWrite || busy;
@@ -642,11 +642,11 @@
         }
       }
     }
-    const essayBar = document.querySelector("[data-essay-admin-bar]");
+    const essayBar = document.querySelector("[data-articles-admin-bar]");
     if (essayBar) {
       essayBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-      const essayBtn = essayBar.querySelector("[data-essay-admin-manage]");
-      const essayWho = essayBar.querySelector("[data-essay-admin-who]");
+      const essayBtn = essayBar.querySelector("[data-articles-admin-manage]");
+      const essayWho = essayBar.querySelector("[data-articles-admin-who]");
       if (essayBtn) {
         essayBtn.hidden = !canWrite || anyAdminOverlayOpen();
         essayBtn.disabled = !canWrite || busy;
@@ -669,10 +669,10 @@
         overlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
       }
     }
-    const newsOverlay = document.querySelector("[data-news-admin-overlay]");
+    const newsOverlay = document.querySelector("[data-notices-admin-overlay]");
     if (newsOverlay) {
       newsOverlay.hidden = !(canWrite && newsManageOpen);
-      const newsOverlayWho = newsOverlay.querySelector("[data-news-admin-overlay-who]");
+      const newsOverlayWho = newsOverlay.querySelector("[data-notices-admin-overlay-who]");
       if (newsOverlayWho) {
         newsOverlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
       }
@@ -688,21 +688,21 @@
           session && session.login ? `Admin · ${session.login}` : "";
       }
     }
-    const letterOverlay = document.querySelector("[data-letter-admin-overlay]");
+    const letterOverlay = document.querySelector("[data-intro-admin-overlay]");
     if (letterOverlay) {
       letterOverlay.hidden = !(canWrite && letterManageOpen);
       const letterOverlayWho = letterOverlay.querySelector(
-        "[data-letter-admin-overlay-who]"
+        "[data-intro-admin-overlay-who]"
       );
       if (letterOverlayWho) {
         letterOverlayWho.textContent =
           session && session.login ? `Admin · ${session.login}` : "";
       }
     }
-    const essayOverlay = document.querySelector("[data-essay-admin-overlay]");
+    const essayOverlay = document.querySelector("[data-articles-admin-overlay]");
     if (essayOverlay) {
       essayOverlay.hidden = !(canWrite && essayManageOpen);
-      const essayOverlayWho = essayOverlay.querySelector("[data-essay-admin-overlay-who]");
+      const essayOverlayWho = essayOverlay.querySelector("[data-articles-admin-overlay-who]");
       if (essayOverlayWho) {
         essayOverlayWho.textContent =
           session && session.login ? `Admin · ${session.login}` : "";
@@ -1408,7 +1408,7 @@
   async function renderGallery(token) {
     const gallery = document.querySelector("[data-admin-gallery]");
     if (!gallery) return;
-    gallery.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải gallery…</p>`;
+    gallery.innerHTML = `<p class="admin-overlay__muted">Đang tải gallery…</p>`;
     selected = new Set();
     updateDeleteSelectedBtn();
     try {
@@ -1438,7 +1438,7 @@
           names = sortNamesNewestFirst(state.names);
         } catch (yearErr) {
           const err = document.createElement("p");
-          err.className = "activity-admin-overlay__muted is-error";
+          err.className = "admin-overlay__muted is-error";
           err.textContent = `Lỗi năm ${year}: ${(yearErr && yearErr.message) || yearErr}`;
           grid.append(err);
           section.append(grid);
@@ -1448,7 +1448,7 @@
         total += names.length;
         if (!names.length) {
           const empty = document.createElement("p");
-          empty.className = "activity-admin-overlay__muted";
+          empty.className = "admin-overlay__muted";
           empty.textContent = "Chưa có ảnh.";
           grid.append(empty);
         } else {
@@ -1483,7 +1483,7 @@
       }
       setStatus(`Gallery: ${total} ảnh · ${years.length} năm`);
     } catch (error) {
-      gallery.innerHTML = `<p class="activity-admin-overlay__muted is-error">Không tải gallery: ${error.message}</p>`;
+      gallery.innerHTML = `<p class="admin-overlay__muted is-error">Không tải gallery: ${error.message}</p>`;
     }
     updateDeleteSelectedBtn();
   }
@@ -1524,38 +1524,38 @@
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay && !overlay.hidden) {
       clearAdminShellInline(overlay);
-      overlay.classList.toggle("activity-admin-overlay--portrait", portrait);
-      overlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+      overlay.classList.toggle("admin-overlay--portrait", portrait);
+      overlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
-    const newsOverlay = document.querySelector("[data-news-admin-overlay]");
+    const newsOverlay = document.querySelector("[data-notices-admin-overlay]");
     if (newsOverlay && !newsOverlay.hidden) {
       clearAdminShellInline(newsOverlay);
-      newsOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
-      newsOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+      newsOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      newsOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
     const scheduleOverlay = document.querySelector("[data-schedule-admin-overlay]");
     if (scheduleOverlay && !scheduleOverlay.hidden) {
       clearAdminShellInline(scheduleOverlay);
-      scheduleOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
-      scheduleOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+      scheduleOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      scheduleOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
-    const letterOverlay = document.querySelector("[data-letter-admin-overlay]");
+    const letterOverlay = document.querySelector("[data-intro-admin-overlay]");
     if (letterOverlay && !letterOverlay.hidden) {
       clearAdminShellInline(letterOverlay);
-      letterOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
-      letterOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+      letterOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      letterOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
-    const essayOverlay = document.querySelector("[data-essay-admin-overlay]");
+    const essayOverlay = document.querySelector("[data-articles-admin-overlay]");
     if (essayOverlay && !essayOverlay.hidden) {
       clearAdminShellInline(essayOverlay);
-      essayOverlay.classList.toggle("activity-admin-overlay--portrait", portrait);
-      essayOverlay.classList.toggle("activity-admin-overlay--landscape", !portrait);
+      essayOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      essayOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
     const busyEl = document.querySelector("[data-admin-busy]");
     if (busyEl && !busyEl.hidden) {
       clearAdminShellInline(busyEl);
-      busyEl.classList.toggle("activity-admin-busy--portrait", portrait);
-      busyEl.classList.toggle("activity-admin-busy--landscape", !portrait);
+      busyEl.classList.toggle("admin-busy--portrait", portrait);
+      busyEl.classList.toggle("admin-busy--landscape", !portrait);
     }
   }
 
@@ -1583,7 +1583,7 @@
     newsEditIndex = null;
     newsEditorBaseline = "";
     closeAdminCluster("admin-news");
-    const overlay = document.querySelector("[data-news-admin-overlay]");
+    const overlay = document.querySelector("[data-notices-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-news");
   }
@@ -1605,7 +1605,7 @@
     letterKind = "about";
     letterActiveBaseline = "about";
     closeAdminCluster("admin-letter");
-    const overlay = document.querySelector("[data-letter-admin-overlay]");
+    const overlay = document.querySelector("[data-intro-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-letter");
   }
@@ -1613,7 +1613,7 @@
   function softCloseEssayOverlay() {
     essayManageOpen = false;
     closeAdminCluster("admin-essay");
-    const overlay = document.querySelector("[data-essay-admin-overlay]");
+    const overlay = document.querySelector("[data-articles-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-essay");
   }
@@ -1832,7 +1832,7 @@
       setBusyProgress(1);
       setStatus(useCfData() ? "Đang lưu bài viết lên host…" : "Đang commit bài viết…");
       await commitFiles(token, files, message);
-      await finishBusyAndReload("bai-viet");
+      await finishBusyAndReload("articles");
       return true;
     } catch (error) {
       const msg = String((error && error.message) || "Lưu thất bại.");
@@ -1873,13 +1873,13 @@
   function closeNewsManageToMain() {
     if (busy) return;
     stackRemove("admin-news");
-    reloadAdminToSection("thong-bao");
+    reloadAdminToSection("notices");
   }
 
   function closeEssayManageToMain() {
     if (busy) return;
     stackRemove("admin-essay");
-    reloadAdminToSection("bai-viet");
+    reloadAdminToSection("articles");
   }
 
   function requestAdminClose(id) {
@@ -1903,7 +1903,7 @@
     placeAdminShell();
     setStatus("");
     /* ensureOverlay + Quy tắc 1 open trong admin-essays openOverlay. */
-    window.dispatchEvent(new CustomEvent("mint-essay-admin-open", { detail: session }));
+    window.dispatchEvent(new CustomEvent("mint-articles-admin-open", { detail: session }));
   }
 
   function scrollToAdminReturnTarget(target) {
@@ -2246,7 +2246,7 @@
   function updateNewsListActions() {
     const editing = newsEditIndex !== null;
     const n = newsSelected.size;
-    const deleteBtn = document.querySelector("[data-news-admin-delete]");
+    const deleteBtn = document.querySelector("[data-notices-admin-delete]");
     if (deleteBtn) {
       const empty = n === 0;
       deleteBtn.hidden = editing;
@@ -2254,7 +2254,7 @@
       deleteBtn.disabled = busy || empty;
       deleteBtn.classList.toggle("is-empty", empty);
     }
-    const editSelectedBtn = document.querySelector("[data-news-admin-edit-selected]");
+    const editSelectedBtn = document.querySelector("[data-notices-admin-edit-selected]");
     if (editSelectedBtn) {
       const one = n === 1;
       editSelectedBtn.hidden = editing;
@@ -2282,7 +2282,7 @@
 
   function setNewsOverlayTitle(text) {
     const titleEl = document.querySelector(
-      "[data-news-admin-overlay] .activity-admin-overlay__title"
+      "[data-notices-admin-overlay] .admin-overlay__title"
     );
     if (titleEl) titleEl.textContent = text;
   }
@@ -2417,8 +2417,8 @@
   }
 
   function newsFootMode() {
-    const listFoot = document.querySelector("[data-news-admin-foot-list]");
-    const formFoot = document.querySelector("[data-news-admin-foot-form]");
+    const listFoot = document.querySelector("[data-notices-admin-foot-list]");
+    const formFoot = document.querySelector("[data-notices-admin-foot-form]");
     const editing = newsEditIndex !== null;
     if (listFoot) listFoot.hidden = editing;
     if (formFoot) formFoot.hidden = !editing;
@@ -2426,26 +2426,26 @@
   }
 
   function renderNewsList() {
-    const body = document.querySelector("[data-news-admin-body]");
+    const body = document.querySelector("[data-notices-admin-body]");
     if (!body) return;
     setNewsOverlayTitle("Quản lý thông báo");
     body.replaceChildren();
     if (!newsItems.length) {
       const empty = document.createElement("p");
-      empty.className = "activity-admin-overlay__muted";
+      empty.className = "admin-overlay__muted";
       empty.textContent = "Chưa có thông báo.";
       body.append(empty);
       newsFootMode();
-      focusAdminClose("[data-news-admin-close]");
+      focusAdminClose("[data-notices-admin-close]");
       return;
     }
     const list = document.createElement("div");
-    list.className = "news-admin-list";
+    list.className = "notices-admin-list";
     newsItems.forEach((item) => {
       /* label = tap cả hàng giống chọn ảnh. */
       const row = document.createElement("label");
-      row.className = "news-admin-row";
-      row.setAttribute("data-news-admin-row", item.id);
+      row.className = "notices-admin-row";
+      row.setAttribute("data-notices-admin-row", item.id);
       const check = document.createElement("input");
       check.type = "checkbox";
       check.checked = newsSelected.has(item.id);
@@ -2458,22 +2458,22 @@
         updateNewsListActions();
       });
       const main = document.createElement("span");
-      main.className = "news-admin-row__main";
+      main.className = "notices-admin-row__main";
       const title = document.createElement("span");
-      title.className = "news-admin-row__title";
+      title.className = "notices-admin-row__title";
       title.textContent = item.title;
       const dates = document.createElement("span");
-      dates.className = "news-admin-row__meta";
+      dates.className = "notices-admin-row__meta";
       const expiresText = item.expires || "—";
       const expiredTag = item.expires && isNewsItemExpired(item) ? " (hết hạn)" : "";
       dates.textContent = `${item.date} – ${expiresText}${expiredTag}`;
       const kind = document.createElement("span");
-      kind.className = "news-admin-row__kind";
+      kind.className = "notices-admin-row__kind";
       const color = String(item.color || "").toUpperCase();
       if (color === "G" || color === "P" || color === "O") {
         kind.append(document.createTextNode("Sự kiện"));
         const swatch = document.createElement("span");
-        swatch.className = `news-admin-row__swatch news-admin-row__swatch--${color.toLowerCase()}`;
+        swatch.className = `notices-admin-row__swatch notices-admin-row__swatch--${color.toLowerCase()}`;
         swatch.setAttribute("aria-hidden", "true");
         kind.append(swatch);
       } else {
@@ -2486,7 +2486,7 @@
     });
     body.append(list);
     newsFootMode();
-    focusAdminClose("[data-news-admin-close]");
+    focusAdminClose("[data-notices-admin-close]");
   }
 
   function openNewsEditor(index) {
@@ -2495,7 +2495,7 @@
     newsEditIndex = index;
     newsSelected = new Set();
     setStatus("");
-    const body = document.querySelector("[data-news-admin-body]");
+    const body = document.querySelector("[data-notices-admin-body]");
     if (!body) return;
     const isNew = index === -1;
     const item = isNew
@@ -2504,9 +2504,9 @@
     setNewsOverlayTitle(isNew ? "Thêm thông báo" : "Sửa thông báo");
     body.replaceChildren();
     const form = document.createElement("form");
-    form.className = "news-admin-form";
-    form.setAttribute("data-news-admin-form", "1");
-    form.setAttribute("data-news-admin-mode", isNew ? "add" : "edit");
+    form.className = "notices-admin-form";
+    form.setAttribute("data-notices-admin-form", "1");
+    form.setAttribute("data-notices-admin-mode", isNew ? "add" : "edit");
     const colorVal =
       item.color === "G" || item.color === "P" || item.color === "O" ? item.color : "";
     const creamOn = colorVal === "";
@@ -2514,53 +2514,53 @@
     const pOn = colorVal === "P";
     const oOn = colorVal === "O";
     form.innerHTML = `
-      <label class="news-admin-form__field">
+      <label class="notices-admin-form__field">
         <span>Tiêu đề</span>
         <input type="text" name="title" required autocomplete="off" data-title-max="90">
-        <span class="news-admin-form__title-remain" data-title-remain aria-live="polite"></span>
+        <span class="notices-admin-form__title-remain" data-title-remain aria-live="polite"></span>
       </label>
-      <label class="news-admin-form__field">
+      <label class="notices-admin-form__field">
         <span>Ngày đăng (d/m/y)</span>
         <input type="text" name="date" required inputmode="text" placeholder="20/11/2026" autocomplete="off">
       </label>
-      <label class="news-admin-form__field">
+      <label class="notices-admin-form__field">
         <span>Ngày hết hạn (d/m/y)</span>
         <input type="text" name="expires" required inputmode="text" placeholder="26/11/2026" autocomplete="off">
       </label>
-      <fieldset class="news-admin-form__field news-admin-form__colors">
+      <fieldset class="notices-admin-form__field notices-admin-form__colors">
         <legend>Loại thông báo</legend>
-        <div class="news-admin-form__color-block">
-          <p class="news-admin-form__color-caption">Thông báo thường</p>
-          <div class="news-admin-form__color-row" role="radiogroup" aria-label="Thông báo thường">
-            <label class="news-admin-form__swatch-label" title="Kem">
+        <div class="notices-admin-form__color-block">
+          <p class="notices-admin-form__color-caption">Thông báo thường</p>
+          <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Thông báo thường">
+            <label class="notices-admin-form__swatch-label" title="Kem">
               <input type="radio" name="color" value="" ${creamOn ? "checked" : ""}>
-              <span class="news-admin-form__swatch news-admin-form__swatch--cream" aria-hidden="true"></span>
+              <span class="notices-admin-form__swatch notices-admin-form__swatch--cream" aria-hidden="true"></span>
               <span class="sr-only">Kem</span>
             </label>
           </div>
         </div>
-        <div class="news-admin-form__color-block">
-          <p class="news-admin-form__color-caption">Sự kiện</p>
-          <div class="news-admin-form__color-row" role="radiogroup" aria-label="Sự kiện">
-            <label class="news-admin-form__swatch-label" title="Xanh mint">
+        <div class="notices-admin-form__color-block">
+          <p class="notices-admin-form__color-caption">Sự kiện</p>
+          <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Sự kiện">
+            <label class="notices-admin-form__swatch-label" title="Xanh mint">
               <input type="radio" name="color" value="G" ${gOn ? "checked" : ""}>
-              <span class="news-admin-form__swatch news-admin-form__swatch--g" aria-hidden="true"></span>
+              <span class="notices-admin-form__swatch notices-admin-form__swatch--g" aria-hidden="true"></span>
               <span class="sr-only">Xanh</span>
             </label>
-            <label class="news-admin-form__swatch-label" title="Tím">
+            <label class="notices-admin-form__swatch-label" title="Tím">
               <input type="radio" name="color" value="P" ${pOn ? "checked" : ""}>
-              <span class="news-admin-form__swatch news-admin-form__swatch--p" aria-hidden="true"></span>
+              <span class="notices-admin-form__swatch notices-admin-form__swatch--p" aria-hidden="true"></span>
               <span class="sr-only">Tím</span>
             </label>
-            <label class="news-admin-form__swatch-label" title="Cam">
+            <label class="notices-admin-form__swatch-label" title="Cam">
               <input type="radio" name="color" value="O" ${oOn ? "checked" : ""}>
-              <span class="news-admin-form__swatch news-admin-form__swatch--o" aria-hidden="true"></span>
+              <span class="notices-admin-form__swatch notices-admin-form__swatch--o" aria-hidden="true"></span>
               <span class="sr-only">Cam</span>
             </label>
           </div>
         </div>
       </fieldset>
-      <label class="news-admin-form__field">
+      <label class="notices-admin-form__field">
         <span>Nội dung (Markdown)</span>
         <textarea name="body" rows="12" maxlength="20000" spellcheck="true"></textarea>
       </label>
@@ -2577,11 +2577,11 @@
     body.append(form);
     newsFootMode();
     newsEditorBaseline = newsEditorSnapshot();
-    focusAdminClose("[data-news-admin-close]");
+    focusAdminClose("[data-notices-admin-close]");
   }
 
   function newsEditorSnapshot() {
-    const form = document.querySelector("[data-news-admin-form]");
+    const form = document.querySelector("[data-notices-admin-form]");
     if (!form) return "";
     const colorEl = form.querySelector('input[name="color"]:checked');
     return JSON.stringify({
@@ -2595,12 +2595,12 @@
 
   function newsIsDirty() {
     if (newsEditIndex === null) return false;
-    if (!document.querySelector("[data-news-admin-form]")) return false;
+    if (!document.querySelector("[data-notices-admin-form]")) return false;
     return newsEditorSnapshot() !== newsEditorBaseline;
   }
 
   function readNewsForm() {
-    const form = document.querySelector("[data-news-admin-form]");
+    const form = document.querySelector("[data-notices-admin-form]");
     if (!form) return null;
     const title = String(form.title.value || "").trim();
     const dateRaw = String(form.date.value || "").trim();
@@ -2681,7 +2681,7 @@
         setBusy(false);
         return false;
       }
-      await finishBusyAndReload("thong-bao");
+      await finishBusyAndReload("notices");
       return true;
     } catch (error) {
       const msg = String((error && error.message) || "Lưu thất bại.");
@@ -2766,24 +2766,24 @@
     newsSelected = new Set();
     newsEditIndex = null;
     activeBusySteps = NEWS_BUSY_STEPS;
-    openAdminCluster("admin-news", "[data-news-admin-overlay]");
+    openAdminCluster("admin-news", "[data-notices-admin-overlay]");
     updateChrome(session);
     placeAdminShell();
     setStatus("");
-    const body = document.querySelector("[data-news-admin-body]");
-    if (body) body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải thông báo…</p>`;
+    const body = document.querySelector("[data-notices-admin-body]");
+    if (body) body.innerHTML = `<p class="admin-overlay__muted">Đang tải thông báo…</p>`;
     try {
       await loadNewsItems(session.accessToken);
       renderNewsList();
     } catch (error) {
       if (body) {
-        body.innerHTML = `<p class="activity-admin-overlay__muted is-error">Không tải được: ${
+        body.innerHTML = `<p class="admin-overlay__muted is-error">Không tải được: ${
           error.message || "lỗi"
         }</p>`;
       }
       setStatus(error.message || "Không mở được quản lý thông báo.", true);
     }
-    pushAdminWindow("admin-news", "[data-news-admin-overlay]", "[data-news-admin-close]", {
+    pushAdminWindow("admin-news", "[data-notices-admin-overlay]", "[data-notices-admin-close]", {
       isDirty: newsIsDirty,
       confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
       onClose: () => closeNewsManageToMain(),
@@ -2791,12 +2791,12 @@
   }
 
   function bindNewsOverlay() {
-    const closeBtn = document.querySelector("[data-news-admin-close]");
-    const addBtn = document.querySelector("[data-news-admin-add]");
-    const editSelectedBtn = document.querySelector("[data-news-admin-edit-selected]");
-    const deleteBtn = document.querySelector("[data-news-admin-delete]");
-    const saveBtn = document.querySelector("[data-news-admin-save]");
-    const cancelBtn = document.querySelector("[data-news-admin-cancel]");
+    const closeBtn = document.querySelector("[data-notices-admin-close]");
+    const addBtn = document.querySelector("[data-notices-admin-add]");
+    const editSelectedBtn = document.querySelector("[data-notices-admin-edit-selected]");
+    const deleteBtn = document.querySelector("[data-notices-admin-delete]");
+    const saveBtn = document.querySelector("[data-notices-admin-save]");
+    const cancelBtn = document.querySelector("[data-notices-admin-cancel]");
     if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-news"));
     if (addBtn) bindActivate(addBtn, () => addNewsItem());
     if (editSelectedBtn) bindActivate(editSelectedBtn, () => editSelectedNews());
@@ -3034,7 +3034,7 @@
       day.append(title);
       classes.forEach((row, rowIndex) => {
         const field = document.createElement("label");
-        field.className = "news-admin-form__field schedule-admin-day__field";
+        field.className = "notices-admin-form__field schedule-admin-day__field";
         const span = document.createElement("span");
         span.textContent = row.label;
         const input = document.createElement("input");
@@ -3062,7 +3062,7 @@
       const index = scheduleTimeNoteIndex(notes, spec);
       const note = index >= 0 ? notes[index] : { label: spec.label, value: "" };
       const field = document.createElement("label");
-      field.className = "news-admin-form__field";
+      field.className = "notices-admin-form__field";
       const span = document.createElement("span");
       span.textContent = note.label || spec.label;
       const input = document.createElement("input");
@@ -3117,7 +3117,7 @@
         setBusy(false);
         return false;
       }
-      await finishBusyAndReload("lich-hoc");
+      await finishBusyAndReload("schedule");
       return true;
     } catch (error) {
       const msg = String((error && error.message) || "Lưu thất bại.");
@@ -3163,14 +3163,14 @@
     setStatus("");
     const body = document.querySelector("[data-schedule-admin-body]");
     if (body) {
-      body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải lịch học…</p>`;
+      body.innerHTML = `<p class="admin-overlay__muted">Đang tải lịch học…</p>`;
     }
     try {
       await loadScheduleData(session.accessToken);
       renderScheduleEditor();
     } catch (error) {
       if (body) {
-        body.innerHTML = `<p class="activity-admin-overlay__muted is-error">Không tải được: ${
+        body.innerHTML = `<p class="admin-overlay__muted is-error">Không tải được: ${
           error.message || "lỗi"
         }</p>`;
       }
@@ -3191,7 +3191,7 @@
   function closeScheduleManageToMain() {
     if (busy) return;
     stackRemove("admin-schedule");
-    reloadAdminToSection("lich-hoc");
+    reloadAdminToSection("schedule");
   }
 
   function scheduleIsDirty() {
@@ -3247,7 +3247,7 @@
   }
 
   function syncLetterDraftFromForm() {
-    const form = document.querySelector("[data-letter-admin-form]");
+    const form = document.querySelector("[data-intro-admin-form]");
     if (!form || !form.body) return;
     letterTexts[letterKind] = String(form.body.value || "").replace(/\r\n/g, "\n");
   }
@@ -3268,9 +3268,9 @@
   }
 
   function updateLetterSaveState() {
-    const saveBtn = document.querySelector("[data-letter-admin-save]");
+    const saveBtn = document.querySelector("[data-intro-admin-save]");
     if (!saveBtn) return;
-    const form = document.querySelector("[data-letter-admin-form]");
+    const form = document.querySelector("[data-intro-admin-form]");
     if (form && form.body) {
       letterTexts[letterKind] = String(form.body.value || "").replace(/\r\n/g, "\n");
     }
@@ -3308,28 +3308,28 @@
   }
 
   function renderLetterEditor() {
-    const body = document.querySelector("[data-letter-admin-body]");
+    const body = document.querySelector("[data-intro-admin-body]");
     if (!body) return;
     body.replaceChildren();
     const form = document.createElement("form");
-    form.className = "news-admin-form letter-admin-form";
-    form.setAttribute("data-letter-admin-form", "1");
+    form.className = "notices-admin-form intro-admin-form";
+    form.setAttribute("data-intro-admin-form", "1");
     const aboutOn = letterKind === "about";
     form.innerHTML = `
-      <fieldset class="news-admin-form__field letter-admin-form__kinds">
+      <fieldset class="notices-admin-form__field intro-admin-form__kinds">
         <legend class="sr-only">Chọn nội dung menu</legend>
-        <div class="letter-admin-form__kind-row" role="group" aria-label="Loại nội dung">
-          <label class="letter-admin-form__kind">
+        <div class="intro-admin-form__kind-row" role="group" aria-label="Loại nội dung">
+          <label class="intro-admin-form__kind">
             <input type="checkbox" name="letter-kind" value="about" ${aboutOn ? "checked" : ""}>
             <span>Về chúng tôi</span>
           </label>
-          <label class="letter-admin-form__kind">
+          <label class="intro-admin-form__kind">
             <input type="checkbox" name="letter-kind" value="message" ${aboutOn ? "" : "checked"}>
             <span>Thông điệp</span>
           </label>
         </div>
       </fieldset>
-      <label class="news-admin-form__field letter-admin-form__body">
+      <label class="notices-admin-form__field intro-admin-form__body">
         <span class="sr-only">Nội dung file</span>
         <textarea name="body" rows="18" maxlength="50000" spellcheck="true"></textarea>
       </label>
@@ -3364,7 +3364,7 @@
     form.addEventListener("input", () => updateLetterSaveState());
     body.append(form);
     updateLetterSaveState();
-    focusAdminClose("[data-letter-admin-close]");
+    focusAdminClose("[data-intro-admin-close]");
   }
 
   function letterTextOut(kind) {
@@ -3417,7 +3417,7 @@
         setBusy(false);
         return false;
       }
-      await finishBusyAndReload("gioi-thieu");
+      await finishBusyAndReload("intro");
       return true;
     } catch (error) {
       const msg = String((error && error.message) || "Lưu thất bại.");
@@ -3464,13 +3464,13 @@
     if (!softCloseOthersFor("admin-letter")) return;
     letterManageOpen = true;
     activeBusySteps = LETTER_BUSY_STEPS;
-    openAdminCluster("admin-letter", "[data-letter-admin-overlay]");
+    openAdminCluster("admin-letter", "[data-intro-admin-overlay]");
     updateChrome(session);
     placeAdminShell();
     setStatus("");
-    const body = document.querySelector("[data-letter-admin-body]");
+    const body = document.querySelector("[data-intro-admin-body]");
     if (body) {
-      body.innerHTML = `<p class="activity-admin-overlay__muted">Đang tải…</p>`;
+      body.innerHTML = `<p class="admin-overlay__muted">Đang tải…</p>`;
     }
     try {
       await loadLetterData(session.accessToken);
@@ -3478,13 +3478,13 @@
       renderLetterEditor();
     } catch (error) {
       if (body) {
-        body.innerHTML = `<p class="activity-admin-overlay__muted is-error">${
+        body.innerHTML = `<p class="admin-overlay__muted is-error">${
           error.message || "Không tải được."
         }</p>`;
       }
       setStatus(error.message || "Không mở được quản lý giới thiệu.", true);
     }
-    pushAdminWindow("admin-letter", "[data-letter-admin-overlay]", "[data-letter-admin-close]", {
+    pushAdminWindow("admin-letter", "[data-intro-admin-overlay]", "[data-intro-admin-close]", {
       isDirty: letterIsDirty,
       confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
       onClose: () => closeLetterManageToMain(),
@@ -3494,13 +3494,13 @@
   function closeLetterManageToMain() {
     if (busy) return;
     stackRemove("admin-letter");
-    reloadAdminToSection("gioi-thieu");
+    reloadAdminToSection("intro");
   }
 
   function bindLetterOverlay() {
-    const closeBtn = document.querySelector("[data-letter-admin-close]");
-    const saveBtn = document.querySelector("[data-letter-admin-save]");
-    const cancelBtn = document.querySelector("[data-letter-admin-cancel]");
+    const closeBtn = document.querySelector("[data-intro-admin-close]");
+    const saveBtn = document.querySelector("[data-intro-admin-save]");
+    const cancelBtn = document.querySelector("[data-intro-admin-cancel]");
     if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-letter"));
     if (saveBtn) bindActivate(saveBtn, () => saveLetterEditor());
     if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-letter"));
@@ -3509,7 +3509,7 @@
   function ensureShell() {
     if (!document.querySelector("[data-admin-overlay]")) {
       const overlay = document.createElement("div");
-      overlay.className = "activity-admin-overlay";
+      overlay.className = "admin-overlay";
       overlay.hidden = true;
       overlay.setAttribute("data-admin-overlay", "1");
       overlay.setAttribute("role", "dialog");
@@ -3517,55 +3517,55 @@
       overlay.setAttribute("aria-label", "Quản lý ảnh");
       overlay.innerHTML = `
         <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý ảnh" data-admin-close></button>
-        <div class="activity-admin-overlay__chrome">
-          <div class="activity-admin-overlay__titles">
-            <h2 class="activity-admin-overlay__title">Quản lý ảnh</h2>
-            <p class="activity-admin-overlay__who" data-admin-overlay-who></p>
+        <div class="admin-overlay__chrome">
+          <div class="admin-overlay__titles">
+            <h2 class="admin-overlay__title">Quản lý ảnh</h2>
+            <p class="admin-overlay__who" data-admin-overlay-who></p>
           </div>
         </div>
-        <div class="activity-admin-overlay__body" data-admin-gallery></div>
-        <div class="activity-admin-overlay__foot">
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa (0)</button>
+        <div class="admin-overlay__body" data-admin-gallery></div>
+        <div class="admin-overlay__foot">
+          <button type="button" class="admin__btn admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
+          <button type="button" class="admin__btn admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa (0)</button>
           <input type="file" data-admin-file accept="image/*" multiple hidden>
-          <p class="activity-admin__status activity-admin-overlay__status" data-admin-status hidden></p>
+          <p class="admin__status admin-overlay__status" data-admin-status hidden></p>
         </div>
       `;
       /* Cùng popup ảnh: ngoài body → fixed bám viewport (tránh khe --bg). */
       document.documentElement.append(overlay);
     }
-    if (!document.querySelector("[data-news-admin-overlay]")) {
+    if (!document.querySelector("[data-notices-admin-overlay]")) {
       const overlay = document.createElement("div");
-      overlay.className = "activity-admin-overlay news-admin-overlay";
+      overlay.className = "admin-overlay notices-admin-overlay";
       overlay.hidden = true;
-      overlay.setAttribute("data-news-admin-overlay", "1");
+      overlay.setAttribute("data-notices-admin-overlay", "1");
       overlay.setAttribute("role", "dialog");
       overlay.setAttribute("aria-modal", "true");
       overlay.setAttribute("aria-label", "Quản lý thông báo");
       overlay.innerHTML = `
-        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý thông báo" data-news-admin-close></button>
-        <div class="activity-admin-overlay__chrome">
-          <div class="activity-admin-overlay__titles">
-            <h2 class="activity-admin-overlay__title">Quản lý thông báo</h2>
-            <p class="activity-admin-overlay__who" data-news-admin-overlay-who></p>
+        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý thông báo" data-notices-admin-close></button>
+        <div class="admin-overlay__chrome">
+          <div class="admin-overlay__titles">
+            <h2 class="admin-overlay__title">Quản lý thông báo</h2>
+            <p class="admin-overlay__who" data-notices-admin-overlay-who></p>
           </div>
         </div>
-        <div class="activity-admin-overlay__body" data-news-admin-body></div>
-        <div class="activity-admin-overlay__foot" data-news-admin-foot-list>
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-add>Thêm tin</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--clay is-empty" data-news-admin-edit-selected disabled>Sửa</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--danger is-empty" data-news-admin-delete disabled>Xóa (0)</button>
+        <div class="admin-overlay__body" data-notices-admin-body></div>
+        <div class="admin-overlay__foot" data-notices-admin-foot-list>
+          <button type="button" class="admin__btn admin__btn--primary" data-notices-admin-add>Thêm tin</button>
+          <button type="button" class="admin__btn admin__btn--clay is-empty" data-notices-admin-edit-selected disabled>Sửa</button>
+          <button type="button" class="admin__btn admin__btn--danger is-empty" data-notices-admin-delete disabled>Xóa (0)</button>
         </div>
-        <div class="activity-admin-overlay__foot" data-news-admin-foot-form hidden>
-          <button type="button" class="activity-admin__btn activity-admin__btn--cancel" data-news-admin-cancel>Hủy</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary" data-news-admin-save>Lưu</button>
+        <div class="admin-overlay__foot" data-notices-admin-foot-form hidden>
+          <button type="button" class="admin__btn admin__btn--cancel" data-notices-admin-cancel>Hủy</button>
+          <button type="button" class="admin__btn admin__btn--primary" data-notices-admin-save>Lưu</button>
         </div>
       `;
       document.documentElement.append(overlay);
     }
     if (!document.querySelector("[data-schedule-admin-overlay]")) {
       const overlay = document.createElement("div");
-      overlay.className = "activity-admin-overlay schedule-admin-overlay";
+      overlay.className = "admin-overlay schedule-admin-overlay";
       overlay.hidden = true;
       overlay.setAttribute("data-schedule-admin-overlay", "1");
       overlay.setAttribute("role", "dialog");
@@ -3573,61 +3573,61 @@
       overlay.setAttribute("aria-label", "Quản lý lịch học");
       overlay.innerHTML = `
         <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý lịch học" data-schedule-admin-close></button>
-        <div class="activity-admin-overlay__chrome">
-          <div class="activity-admin-overlay__titles">
-            <h2 class="activity-admin-overlay__title">Quản lý lịch học</h2>
-            <p class="activity-admin-overlay__who" data-schedule-admin-overlay-who></p>
+        <div class="admin-overlay__chrome">
+          <div class="admin-overlay__titles">
+            <h2 class="admin-overlay__title">Quản lý lịch học</h2>
+            <p class="admin-overlay__who" data-schedule-admin-overlay-who></p>
           </div>
         </div>
-        <div class="activity-admin-overlay__body" data-schedule-admin-body></div>
-        <div class="activity-admin-overlay__foot" data-schedule-admin-foot>
-          <button type="button" class="activity-admin__btn activity-admin__btn--cancel" data-schedule-admin-cancel>Hủy</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary is-empty" data-schedule-admin-save disabled>Lưu</button>
+        <div class="admin-overlay__body" data-schedule-admin-body></div>
+        <div class="admin-overlay__foot" data-schedule-admin-foot>
+          <button type="button" class="admin__btn admin__btn--cancel" data-schedule-admin-cancel>Hủy</button>
+          <button type="button" class="admin__btn admin__btn--primary is-empty" data-schedule-admin-save disabled>Lưu</button>
         </div>
       `;
       document.documentElement.append(overlay);
     }
-    if (!document.querySelector("[data-letter-admin-overlay]")) {
+    if (!document.querySelector("[data-intro-admin-overlay]")) {
       const overlay = document.createElement("div");
-      overlay.className = "activity-admin-overlay letter-admin-overlay";
+      overlay.className = "admin-overlay intro-admin-overlay";
       overlay.hidden = true;
-      overlay.setAttribute("data-letter-admin-overlay", "1");
+      overlay.setAttribute("data-intro-admin-overlay", "1");
       overlay.setAttribute("role", "dialog");
       overlay.setAttribute("aria-modal", "true");
       overlay.setAttribute("aria-label", "Quản lý giới thiệu");
       overlay.innerHTML = `
-        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý giới thiệu" data-letter-admin-close></button>
-        <div class="activity-admin-overlay__chrome">
-          <div class="activity-admin-overlay__titles">
-            <h2 class="activity-admin-overlay__title">Quản lý giới thiệu</h2>
-            <p class="activity-admin-overlay__who" data-letter-admin-overlay-who></p>
+        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý giới thiệu" data-intro-admin-close></button>
+        <div class="admin-overlay__chrome">
+          <div class="admin-overlay__titles">
+            <h2 class="admin-overlay__title">Quản lý giới thiệu</h2>
+            <p class="admin-overlay__who" data-intro-admin-overlay-who></p>
           </div>
         </div>
-        <div class="activity-admin-overlay__body" data-letter-admin-body></div>
-        <div class="activity-admin-overlay__foot" data-letter-admin-foot>
-          <button type="button" class="activity-admin__btn activity-admin__btn--cancel" data-letter-admin-cancel>Hủy</button>
-          <button type="button" class="activity-admin__btn activity-admin__btn--primary is-empty" data-letter-admin-save disabled>Lưu</button>
+        <div class="admin-overlay__body" data-intro-admin-body></div>
+        <div class="admin-overlay__foot" data-intro-admin-foot>
+          <button type="button" class="admin__btn admin__btn--cancel" data-intro-admin-cancel>Hủy</button>
+          <button type="button" class="admin__btn admin__btn--primary is-empty" data-intro-admin-save disabled>Lưu</button>
         </div>
       `;
       document.documentElement.append(overlay);
     }
     if (!document.querySelector("[data-admin-busy]")) {
       const busyEl = document.createElement("div");
-      busyEl.className = "activity-admin-busy";
+      busyEl.className = "admin-busy";
       busyEl.hidden = true;
       busyEl.setAttribute("data-admin-busy", "1");
       busyEl.setAttribute("role", "alertdialog");
       busyEl.setAttribute("aria-modal", "true");
       busyEl.setAttribute("aria-label", "Đang xử lý");
       busyEl.innerHTML = `
-        <div class="activity-admin-busy__card">
-          <p class="activity-admin-busy__title" data-admin-busy-title>Đang xử lý…</p>
-          <ol class="activity-admin-busy__steps" data-admin-busy-steps></ol>
+        <div class="admin-busy__card">
+          <p class="admin-busy__title" data-admin-busy-title>Đang xử lý…</p>
+          <ol class="admin-busy__steps" data-admin-busy-steps></ol>
         </div>
       `;
       document.documentElement.append(busyEl);
     }
-    document.querySelectorAll(".activity-admin-overlay").forEach((el) => {
+    document.querySelectorAll(".admin-overlay").forEach((el) => {
       if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(el);
     });
   }
@@ -3640,39 +3640,39 @@
     if (mount) {
       mount.innerHTML = `
       <div class="photo-admin" data-admin-bar data-state="guest">
-        <p class="activity-admin__who" data-admin-who hidden></p>
-        <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-admin-manage hidden aria-label="Admin — ảnh hoạt động">Admin</button>
+        <p class="admin__who" data-admin-who hidden></p>
+        <div class="admin__actions">
+          <button type="button" class="admin__btn admin__btn--manage" data-admin-manage hidden aria-label="Admin — ảnh hoạt động">Admin</button>
         </div>
-        <p class="activity-admin__status" data-admin-status hidden></p>
+        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
       bindActivate(mount.querySelector("[data-admin-manage]"), openManage);
     }
 
-    const newsMount = document.querySelector("#news-admin");
+    const newsMount = document.querySelector("#notices-admin");
     if (newsMount) {
       newsMount.innerHTML = `
-      <div class="activity-admin news-admin" data-news-admin-bar data-state="guest">
-        <p class="activity-admin__who" data-news-admin-who hidden></p>
-        <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-news-admin-manage hidden aria-label="Admin — thông báo">Admin</button>
+      <div class="admin-bar notices-admin" data-notices-admin-bar data-state="guest">
+        <p class="admin__who" data-notices-admin-who hidden></p>
+        <div class="admin__actions">
+          <button type="button" class="admin__btn admin__btn--manage" data-notices-admin-manage hidden aria-label="Admin — thông báo">Admin</button>
         </div>
-        <p class="activity-admin__status" data-admin-status hidden></p>
+        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
-      bindActivate(newsMount.querySelector("[data-news-admin-manage]"), openNewsManage);
+      bindActivate(newsMount.querySelector("[data-notices-admin-manage]"), openNewsManage);
     }
 
     const scheduleMount = document.querySelector("#schedule-admin");
     if (scheduleMount) {
       scheduleMount.innerHTML = `
-      <div class="activity-admin schedule-admin" data-schedule-admin-bar data-state="guest">
-        <p class="activity-admin__who" data-schedule-admin-who hidden></p>
-        <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-schedule-admin-manage hidden aria-label="Admin — lịch học">Admin</button>
+      <div class="admin-bar schedule-admin" data-schedule-admin-bar data-state="guest">
+        <p class="admin__who" data-schedule-admin-who hidden></p>
+        <div class="admin__actions">
+          <button type="button" class="admin__btn admin__btn--manage" data-schedule-admin-manage hidden aria-label="Admin — lịch học">Admin</button>
         </div>
-        <p class="activity-admin__status" data-admin-status hidden></p>
+        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
       bindActivate(
@@ -3681,19 +3681,19 @@
       );
     }
 
-    const letterMount = document.querySelector("#letter-admin");
+    const letterMount = document.querySelector("#intro-admin");
     if (letterMount) {
       letterMount.innerHTML = `
-      <div class="activity-admin letter-admin" data-letter-admin-bar data-state="guest">
-        <p class="activity-admin__who" data-letter-admin-who hidden></p>
-        <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-letter-admin-manage hidden aria-label="Admin — giới thiệu">Admin</button>
+      <div class="admin-bar intro-admin" data-intro-admin-bar data-state="guest">
+        <p class="admin__who" data-intro-admin-who hidden></p>
+        <div class="admin__actions">
+          <button type="button" class="admin__btn admin__btn--manage" data-intro-admin-manage hidden aria-label="Admin — giới thiệu">Admin</button>
         </div>
-        <p class="activity-admin__status" data-admin-status hidden></p>
+        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
       bindActivate(
-        letterMount.querySelector("[data-letter-admin-manage]"),
+        letterMount.querySelector("[data-intro-admin-manage]"),
         openLetterManage
       );
     }
@@ -3715,17 +3715,17 @@
     bindScheduleOverlay();
     bindLetterOverlay();
 
-    const essayMount = document.querySelector("#essay-admin");
+    const essayMount = document.querySelector("#articles-admin");
     if (essayMount) {
       essayMount.innerHTML = `
-      <div class="activity-admin essay-admin" data-essay-admin-bar data-state="guest">
-        <p class="activity-admin__who" data-essay-admin-who hidden></p>
-        <div class="activity-admin__actions">
-          <button type="button" class="activity-admin__btn activity-admin__btn--manage" data-essay-admin-manage hidden aria-label="Admin — bài viết">Admin</button>
+      <div class="admin-bar articles-admin" data-articles-admin-bar data-state="guest">
+        <p class="admin__who" data-articles-admin-who hidden></p>
+        <div class="admin__actions">
+          <button type="button" class="admin__btn admin__btn--manage" data-articles-admin-manage hidden aria-label="Admin — bài viết">Admin</button>
         </div>
       </div>
     `;
-      bindActivate(essayMount.querySelector("[data-essay-admin-manage]"), openEssayManage);
+      bindActivate(essayMount.querySelector("[data-articles-admin-manage]"), openEssayManage);
     }
 
     let session = readSession();
