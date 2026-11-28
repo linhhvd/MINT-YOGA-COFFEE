@@ -95,6 +95,7 @@ const header = document.querySelector(".site-header");
 const heroSlogan = document.querySelector(".hero__slogan");
 const headerSlogan = document.querySelector(".brand__slogan");
 /** Hẹp + trung bình: nút menu, slogan dock. Rộng ≥1024: menu hàng chữ. */
+/** Quy tắc 3: hẹp+TB ≤1023 (menu nút); hẹp ≤390. */
 const phoneHeader = window.matchMedia("(max-width: 1023px)");
 const narrowLayout = window.matchMedia("(max-width: 390px)");
 const wideLayout = window.matchMedia("(min-width: 1024px)");

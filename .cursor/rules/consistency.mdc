@@ -38,6 +38,10 @@ Mở popup/overlay **phần nào** thì thoát về **section đó** (không nh�
 
 Shell header · footer · menu · band: **pad ngang 0**; band trong suốt; nền page theo site. Không pad safe lồng trên cây trang. Mint: kem + ngoại lệ hero ảnh · liên lạc xanh.
 
+## Quy tắc 3. Ba case màn
+
+Hẹp ≤390 · TB 391–1023 · rộng ≥1024 (viewport). Header/footer giống nhau; menu hẹp+TB vs rộng. Layout section → `responsive.mdc`. Chỉnh UI không nói case → hỏi user.
+
 ## Admin / guest
 
 Xem **`.cursor/rules/admin-guest-parity.mdc`**: mặc định UI/action giống nhau; admin chỉ thêm theo danh sách trong `PROJECT.md`. Chỉnh không nói “chỉ admin” → áp dụng chung.

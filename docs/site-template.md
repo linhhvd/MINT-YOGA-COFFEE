@@ -1,8 +1,8 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (**Quy tắc 2** band/pad trang), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (**Quy tắc 2** band/pad trang), (**Quy tắc 3** ba case màn), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
 
-**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Quy tắc 2** (nền page + band), **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
+**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Quy tắc 2** + **Quy tắc 3**, **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
 
 ---
 
@@ -49,11 +49,48 @@ Code tham chiếu trong repo này:
 | Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.activity-overlay`) |
 | Đổi class đứng/ngang overlay | `js/main.js` (`placeActivityOverlay`) |
 | Menu hẹp/TB shell pad 0 | `css/styles.css` (`.site-nav`) |
+| Ba case màn (media + `matchMedia`) | `css/styles.css` (`390` / `1023` / `1024px`); `js/main.js` (`phoneHeader`, `narrowLayout`) |
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
 | Tiêu đề tin/bài (max + «Dư N») | `js/admin.js` (`MintBindTitleRemain`), `js/admin-essays.js`; card view: `css/styles.css` (`.essay-card__title`) |
 | `bindActivate` | `js/pointer-activate.js` |
 | Meta viewport | `index.html` (`viewport-fit=cover`) |
 | Worker mẫu (OAuth + bot) | `workers/github-oauth-exchange/` |
+
+---
+
+# Quy tắc 3. Ba case màn hình (hẹp / trung bình / rộng)
+
+**Ưu tiên:** không vi phạm Quy tắc 0. Đo **bề ngang viewport** (= my-safe-viewport), không theo kích thước physical màn nếu khác viewport.
+
+| Case | Bề ngang viewport | Gợi ý (Mint) |
+|------|-------------------|--------------|
+| **Hẹp** | **≤ 390px** | iPhone thường **dọc** |
+| **Trung bình (TB)** | **391px – 1023px** | iPad dọc, phone ngang trong khung, tablet |
+| **Rộng** | **≥ 1024px** | iPad **ngang**, laptop |
+
+**Giống nhau trên cả 3 case (Mint):**
+
+| Thành phần | Chuẩn |
+|------------|--------|
+| **Header / footer** | Logo, slogan, kích thước **cùng cỡ** mọi case. Header trong suốt đầu trang; slogan dock giữ như hiện tại. |
+| **Menu** | **Hẹp + TB:** nút Menu → panel (Phần E). **Rộng:** một hàng chữ, không panel. Mục menu: **1 dòng** + `…` nếu dài. |
+| **Chrome trang** | Quy tắc 2 (pad shell, band trong suốt…) — **không** đổi theo case trừ khi site ghi ngoại lệ. |
+
+**Khác theo case:** chỉ **layout bên trong** từng band/section (lưới, cột, bảng lịch, v.v.). Chi tiết layout Mint → `.cursor/rules/responsive.mdc` + `PROJECT.md` (không nhét hết vào template).
+
+**Khi chỉnh UI:** user **không** nói rõ hẹp / TB / rộng → **hỏi lại** trước khi sửa.
+
+**Kiểm tra (Mint):** `390px` (hẹp), `768px` / `820px` (TB), `1024px` và `1280px` (rộng). Trang **không** kéo ngang.
+
+**Triển khai (Mint — giữ mốc này):**
+
+| Công cụ | Mốc |
+|---------|-----|
+| CSS | `(max-width: 390px)` hẹp; `(max-width: 1023px)` hẹp+TB chung (menu…); `(min-width: 391px) and (max-width: 1023px)` chỉ TB; `(min-width: 1024px)` rộng |
+| JS | `matchMedia("(max-width: 390px)")` (`narrowLayout`); `matchMedia("(max-width: 1023px)")` (`phoneHeader`) |
+| Popup cửa sổ | Hẹp+TB: full viewport (D1); rộng: 90% ngang (Quy tắc 1/D) |
+
+Site khác có thể đổi số px — ghi rõ trong `PROJECT.md`; template mặc định theo bảng trên (chốt từ Mint Yoga).
 
 ---
 
@@ -531,6 +568,8 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 **Quy tắc 0. Viewport:** viewport = my-safe-viewport; nội dung + scrim/overlay chỉ trong viewport; quy tắc sau không vi phạm.
 
 **Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = pad ngang 0; band trong suốt; nền page theo site; hero không menu. Chi tiết trên.
+
+**Quy tắc 3. Ba case màn:** hẹp ≤390 · TB 391–1023 · rộng ≥1024 (viewport); header/footer cùng cỡ; menu hẹp+TB vs rộng; layout trong trang theo case. Chi tiết trên + `responsive.mdc`.
 
 **Overlay / viewport:** `fixed` + pad `env(safe)` **cạnh ngắn** (CSS); không JS px size. Chi tiết Phần A.
 
