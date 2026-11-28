@@ -143,7 +143,7 @@ Header/footer vẫn dùng `.wrap` riêng (không thuộc Quy tắc 4 band — l�
 | `#…-admin` | **Mount** admin; dù rỗng vẫn là con `.wrap` → Quy tắc 5. Mount thường **không** pad; `#intro-admin` có `margin-bottom` riêng. |
 | **Nút** trong band (`btn`, `icon-btn`, …) | Pad/ cỡ theo UI — không đổi Quy tắc 4. |
 
-**Cháu của `.wrap`** (vd. `.admin-bar` trong `#…-admin`): **không** thuộc Quy tắc 5. Chrome admin → Phần C + số pad/viền trong `PROJECT.md` (Mint: `.admin-bar` `padding` ~`0.55rem`/`0.65rem`, `border-top`, `margin-bottom` ~`0.65rem`).
+**Cháu của `.wrap`** (vd. `.admin-bar` trong `#…-admin`): **không** thuộc Quy tắc 5. Chrome admin → Phần C + `PROJECT.md` (Mint: viền đỏ `2px`, **pad trong `0`**, một nút đỏ canh phải `Admin-<login>`; guest `display:none`).
 
 **Mint — mount admin:** `#intro-admin`, `#photo-admin`, `#schedule-admin`, `#notices-admin`, `#articles-admin`.
 

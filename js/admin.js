@@ -80,8 +80,29 @@
   const NEWS_BUSY_STEPS = BUSY_STEPS;
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
   const LETTER_BUSY_STEPS = BUSY_STEPS;
-  /** Nút mở popup admin từng section — chữ giống nhau; aria-label phân biệt. */
-  const ADMIN_MANAGE_BTN = "Admin";
+  /** Nút bar section: `Admin-<login>`; aria-label phân biệt mục. */
+  function adminBarManageLabel(session) {
+    if (!session || !session.login) return "Admin";
+    return `Admin-${session.login}`;
+  }
+
+  function syncSectionAdminBar(bar, session, manageSelector) {
+    if (!bar) return;
+    const canWrite = Boolean(session && session.canWrite);
+    const loggedIn = Boolean(session && session.accessToken);
+    bar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
+    const manageBtn = bar.querySelector(manageSelector);
+    const who = bar.querySelector(".admin__who");
+    if (who) {
+      who.hidden = true;
+      who.textContent = "";
+    }
+    if (manageBtn) {
+      manageBtn.hidden = !loggedIn || anyAdminOverlayOpen();
+      manageBtn.disabled = !canWrite || busy;
+      manageBtn.textContent = adminBarManageLabel(session);
+    }
+  }
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   /** Chỉ CF (KV/R2) — git `data/` đã gỡ. */
@@ -565,102 +586,31 @@
         el.setAttribute("aria-label", "Login");
       }
     });
-    const root = document.querySelector("[data-admin-bar]");
-    if (root) {
-      root.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-      const manageBtn = root.querySelector("[data-admin-manage]");
-      const who = root.querySelector("[data-admin-who]");
-      if (manageBtn) {
-        manageBtn.hidden = !canWrite || anyAdminOverlayOpen();
-        manageBtn.disabled = !canWrite || busy;
-        manageBtn.textContent = ADMIN_MANAGE_BTN;
-      }
-      if (who) {
-        if (loggedIn && !anyAdminOverlayOpen()) {
-          who.hidden = false;
-          who.textContent = adminWhoText(session);
-        } else {
-          who.hidden = true;
-          who.textContent = "";
-        }
-      }
-    }
-    const newsBar = document.querySelector("[data-notices-admin-bar]");
-    if (newsBar) {
-      newsBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-      const newsBtn = newsBar.querySelector("[data-notices-admin-manage]");
-      const newsWho = newsBar.querySelector("[data-notices-admin-who]");
-      if (newsBtn) {
-        newsBtn.hidden = !canWrite || anyAdminOverlayOpen();
-        newsBtn.disabled = !canWrite || busy;
-      }
-      if (newsWho) {
-        if (loggedIn && !anyAdminOverlayOpen()) {
-          newsWho.hidden = false;
-          newsWho.textContent = adminWhoText(session);
-        } else {
-          newsWho.hidden = true;
-          newsWho.textContent = "";
-        }
-      }
-    }
-    const scheduleBar = document.querySelector("[data-schedule-admin-bar]");
-    if (scheduleBar) {
-      scheduleBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-      const scheduleBtn = scheduleBar.querySelector("[data-schedule-admin-manage]");
-      const scheduleWho = scheduleBar.querySelector("[data-schedule-admin-who]");
-      if (scheduleBtn) {
-        scheduleBtn.hidden = !canWrite || anyAdminOverlayOpen();
-        scheduleBtn.disabled = !canWrite || busy;
-      }
-      if (scheduleWho) {
-        if (loggedIn && !anyAdminOverlayOpen()) {
-          scheduleWho.hidden = false;
-          scheduleWho.textContent = adminWhoText(session);
-        } else {
-          scheduleWho.hidden = true;
-          scheduleWho.textContent = "";
-        }
-      }
-    }
-    const letterBar = document.querySelector("[data-intro-admin-bar]");
-    if (letterBar) {
-      letterBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-      const letterBtn = letterBar.querySelector("[data-intro-admin-manage]");
-      const letterWho = letterBar.querySelector("[data-intro-admin-who]");
-      if (letterBtn) {
-        letterBtn.hidden = !canWrite || anyAdminOverlayOpen();
-        letterBtn.disabled = !canWrite || busy;
-      }
-      if (letterWho) {
-        if (loggedIn && !anyAdminOverlayOpen()) {
-          letterWho.hidden = false;
-          letterWho.textContent = adminWhoText(session);
-        } else {
-          letterWho.hidden = true;
-          letterWho.textContent = "";
-        }
-      }
-    }
-    const essayBar = document.querySelector("[data-articles-admin-bar]");
-    if (essayBar) {
-      essayBar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-      const essayBtn = essayBar.querySelector("[data-articles-admin-manage]");
-      const essayWho = essayBar.querySelector("[data-articles-admin-who]");
-      if (essayBtn) {
-        essayBtn.hidden = !canWrite || anyAdminOverlayOpen();
-        essayBtn.disabled = !canWrite || busy;
-      }
-      if (essayWho) {
-        if (loggedIn && !anyAdminOverlayOpen()) {
-          essayWho.hidden = false;
-          essayWho.textContent = adminWhoText(session);
-        } else {
-          essayWho.hidden = true;
-          essayWho.textContent = "";
-        }
-      }
-    }
+    syncSectionAdminBar(
+      document.querySelector("[data-admin-bar]"),
+      session,
+      "[data-admin-manage]"
+    );
+    syncSectionAdminBar(
+      document.querySelector("[data-notices-admin-bar]"),
+      session,
+      "[data-notices-admin-manage]"
+    );
+    syncSectionAdminBar(
+      document.querySelector("[data-schedule-admin-bar]"),
+      session,
+      "[data-schedule-admin-manage]"
+    );
+    syncSectionAdminBar(
+      document.querySelector("[data-intro-admin-bar]"),
+      session,
+      "[data-intro-admin-manage]"
+    );
+    syncSectionAdminBar(
+      document.querySelector("[data-articles-admin-bar]"),
+      session,
+      "[data-articles-admin-manage]"
+    );
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
       overlay.hidden = !(canWrite && manageOpen);
@@ -3639,8 +3589,7 @@
     const mount = document.querySelector("#photo-admin");
     if (mount) {
       mount.innerHTML = `
-      <div class="photo-admin" data-admin-bar data-state="guest">
-        <p class="admin__who" data-admin-who hidden></p>
+      <div class="admin-bar photo-admin" data-admin-bar data-state="guest">
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-admin-manage hidden aria-label="Admin — ảnh hoạt động">Admin</button>
         </div>
@@ -3654,7 +3603,6 @@
     if (newsMount) {
       newsMount.innerHTML = `
       <div class="admin-bar notices-admin" data-notices-admin-bar data-state="guest">
-        <p class="admin__who" data-notices-admin-who hidden></p>
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-notices-admin-manage hidden aria-label="Admin — thông báo">Admin</button>
         </div>
@@ -3668,7 +3616,6 @@
     if (scheduleMount) {
       scheduleMount.innerHTML = `
       <div class="admin-bar schedule-admin" data-schedule-admin-bar data-state="guest">
-        <p class="admin__who" data-schedule-admin-who hidden></p>
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-schedule-admin-manage hidden aria-label="Admin — lịch học">Admin</button>
         </div>
@@ -3685,7 +3632,6 @@
     if (letterMount) {
       letterMount.innerHTML = `
       <div class="admin-bar intro-admin" data-intro-admin-bar data-state="guest">
-        <p class="admin__who" data-intro-admin-who hidden></p>
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-intro-admin-manage hidden aria-label="Admin — giới thiệu">Admin</button>
         </div>
@@ -3719,7 +3665,6 @@
     if (essayMount) {
       essayMount.innerHTML = `
       <div class="admin-bar articles-admin" data-articles-admin-bar data-state="guest">
-        <p class="admin__who" data-articles-admin-who hidden></p>
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-articles-admin-manage hidden aria-label="Admin — bài viết">Admin</button>
         </div>
