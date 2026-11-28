@@ -30,7 +30,8 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 |----------|--------|
 | **viewport** | Như Quy tắc 0 (= my-safe-viewport). |
 | **pad = 0** | **Padding ngang = 0** trên shell — sát mép trái/phải viewport. Không `padding-left/right` safe lồng trên con/cháu đã nằm trong viewport. |
-| **band** | Một `<section>` (một mục nội dung cuộn). Band shell: pad ngang 0; **mặc định nền trong suốt** (nhìn xuyên thấy **nền page**). |
+| **khoảng cách band (dọc)** | **0** giữa các band liền kề — shell band **không** `padding`/`margin` dọc tạo hở giữa hai `<section>` (nội dung bên trong / `.wrap` / ngoại lệ band có thể vẫn có khoảng thở riêng). |
+| **band** | Một `<section>` (một mục nội dung cuộn). Band shell: pad ngang **0**, pad dọc shell **0** (mặc định); **mặc định nền trong suốt** (nhìn xuyên thấy **nền page**). |
 | **nền page** | Màu (hoặc ảnh) toàn trang — **không** quy định trong template; ghi trong `PROJECT.md` từng site. |
 | **hero band** | Band đầu (vd. `#home`) — **không** có trong menu nav. |
 
@@ -592,7 +593,7 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 
 **Quy tắc 0. Viewport:** viewport = my-safe-viewport; nội dung + scrim/overlay chỉ trong viewport; quy tắc sau không vi phạm.
 
-**Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = pad ngang 0; band trong suốt; nền page theo site; hero không menu. Chi tiết trên.
+**Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = pad ngang 0; **khoảng cách dọc giữa band = 0**; band trong suốt; nền page theo site; hero không menu. Chi tiết trên.
 
 **Quy tắc 3. Ba case màn:** hẹp ≤390 · TB 391–1023 · rộng ≥1024 (viewport); header/footer cùng cỡ; menu hẹp+TB vs rộng; layout trong trang theo case. Chi tiết trên + `responsive.mdc`.
 

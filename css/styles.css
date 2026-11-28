@@ -527,16 +527,10 @@ h3 {
 }
 
 .section {
-  /* Quy tắc 2: band shell pad ngang 0; nền trong suốt (nền page kem). */
-  padding: 4.5rem 0;
+  /* Quy tắc 2: shell pad 0; khoảng cách dọc giữa band = 0. */
+  padding: 0;
   box-sizing: border-box;
   background: transparent;
-}
-
-/* Bài viết / Thông báo: đáy dưới dòng “Xem … cũ…” còn ½ padding section. */
-#bai-viet,
-#thong-bao {
-  padding-bottom: 2.25rem;
 }
 
 .section__head {
