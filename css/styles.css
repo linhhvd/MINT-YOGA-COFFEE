@@ -705,7 +705,7 @@ h3 {
   color: var(--muted);
 }
 
-.legend {
+.schedule__legend {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -714,11 +714,11 @@ h3 {
   font-size: 1rem;
 }
 
-.legend p {
+.schedule__legend p {
   margin: 0;
 }
 
-.legend .time {
+.schedule__legend .time {
   color: var(--teal);
   font-weight: 600;
 }
@@ -4009,27 +4009,27 @@ body.is-page-scroll-locked {
 }
 
 .schedule__status,
-.notices-status {
+.notices__status {
   margin: 0;
   padding: 1.2rem 1rem;
   color: var(--muted);
 }
 
-.board {
+.schedule__board {
   overflow-x: auto;
   border-radius: 1.2rem;
   background: var(--paper);
   box-shadow: var(--shadow);
 }
 
-.timetable {
+.schedule__table {
   width: 100%;
   min-width: 760px;
   border-collapse: collapse;
 }
 
-.timetable th,
-.timetable td {
+.schedule__table th,
+.schedule__table td {
   padding: 0.85rem 0.7rem;
   text-align: left;
   vertical-align: top;
@@ -4038,20 +4038,20 @@ body.is-page-scroll-locked {
   line-height: 1.35;
 }
 
-.timetable thead th {
+.schedule__table thead th {
   font-size: 0.82rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.timetable tbody th {
+.schedule__table tbody th {
   width: 6.2rem;
   background: #143833;
   color: #f6f1e6;
   border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
-.timetable tbody th small {
+.schedule__table tbody th small {
   display: block;
   margin-top: 0.2rem;
   font-weight: 400;
@@ -4060,15 +4060,15 @@ body.is-page-scroll-locked {
   color: #b7e4da;
 }
 
-.timetable .off {
+.schedule__table .off {
   color: var(--muted);
 }
 
-.timetable .is-today {
+.schedule__table .is-today {
   background: #e7f6f2;
 }
 
-.timetable thead .is-today {
+.schedule__table thead .is-today {
   color: var(--teal);
 }
 
@@ -4611,29 +4611,29 @@ body.is-page-scroll-locked {
 
 /* Hẹp + trung bình: lịch xếp từng ngày (1 cột nội dung). */
 @media (max-width: 1023px) {
-  .board {
+  .schedule__board {
     overflow-x: visible;
   }
 
-  .timetable {
+  .schedule__table {
     width: 100%;
     min-width: 0;
   }
 
-  .timetable thead {
+  .schedule__table thead {
     display: none;
   }
 
-  .timetable,
-  .timetable tbody,
-  .timetable tr,
-  .timetable th,
-  .timetable td {
+  .schedule__table,
+  .schedule__table tbody,
+  .schedule__table tr,
+  .schedule__table th,
+  .schedule__table td {
     display: block;
     width: auto;
   }
 
-  .timetable tr {
+  .schedule__table tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.7rem 1rem;
@@ -4641,7 +4641,7 @@ body.is-page-scroll-locked {
     border-bottom: 1px solid var(--line);
   }
 
-  .timetable tbody th {
+  .schedule__table tbody th {
     grid-column: 1 / -1;
     justify-self: start;
     width: auto;
@@ -4652,13 +4652,13 @@ body.is-page-scroll-locked {
     padding: 0.12rem 0.5rem;
   }
 
-  .timetable td {
+  .schedule__table td {
     min-width: 0;
     padding: 0;
     border: 0;
   }
 
-  .timetable td::before {
+  .schedule__table td::before {
     content: attr(data-day);
     display: block;
     margin-bottom: 0.1rem;
