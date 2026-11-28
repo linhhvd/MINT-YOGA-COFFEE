@@ -2787,6 +2787,12 @@ h3 {
   color: var(--muted);
 }
 
+/* Guest: mount #…-admin (Quy tắc 5) giữ DOM; cháu .admin-bar không viền/pad/hở (parity). */
+.admin-bar[data-state="guest"],
+.photo-admin[data-admin-bar][data-state="guest"] {
+  display: none;
+}
+
 .admin__who {
   margin: 0;
   flex: 1 1 auto;
