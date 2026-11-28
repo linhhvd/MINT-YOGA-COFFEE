@@ -2687,7 +2687,6 @@ async function loadTxtSection(section) {
 /* ——— Ảnh hoạt động (trong Về chúng tôi): mỗi năm một card ——— */
 
 const PHOTO_DIR = "data/ảnh hoạt động";
-const PHOTO_ROTATE_MS = 15000;
 /** Thumb video trên card: logo xám mờ (CSS), không frame video. Popup không dùng logo. */
 const PHOTO_VIDEO_THUMB = "img/logo-teal.png";
 /** true khi list năm lấy từ CF API → media cũng qua /api/media/… */
@@ -2705,26 +2704,76 @@ function layoutTier() {
   return "medium";
 }
 
-/** Card luôn 2 hàng; số cột theo bề rộng card.
- * Cỡ thumb mục tiêu ≈ nửa cao card (ô gần vuông như trước); 1fr dao động để fit. */
-const PHOTO_THUMB_ROWS = 2;
+/** Card hiện hết ảnh trong năm; số hàng = ceil(n / cột). */
 const PHOTO_THUMB_GAP_PX = 1;
 const PHOTO_THUMB_COLS_MIN = 1;
 const PHOTO_THUMB_COLS_MAX = 6;
 
-function photoThumbGridForCard(cardEl) {
-  const rows = PHOTO_THUMB_ROWS;
+function photoThumbGridForCard(cardEl, itemCount) {
   const gap = PHOTO_THUMB_GAP_PX;
+  const n = Math.max(0, Number(itemCount) || 0);
   const w = cardEl && cardEl.clientWidth;
-  const h = cardEl && cardEl.clientHeight;
-  if (!(w > 0) || !(h > 0)) {
-    const cols = layoutTier() === "narrow" ? 2 : 3;
-    return { cols, rows, count: cols * rows };
+  let cols;
+  if (!(w > 0)) {
+    cols = layoutTier() === "narrow" ? 2 : 3;
+  } else {
+    const tier = layoutTier();
+    const targetThumb =
+      tier === "narrow"
+        ? Math.max(72, Math.min(160, w / 2))
+        : Math.max(80, Math.min(200, w / 3));
+    cols = Math.round((w + gap) / (targetThumb + gap));
+    cols = Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
   }
-  const target = Math.max(1, (h - gap * (rows - 1)) / rows);
-  let cols = Math.round((w + gap) / (target + gap));
-  cols = Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
-  return { cols, rows, count: cols * rows };
+  const shown = n;
+  const rows = shown ? Math.max(1, Math.ceil(shown / cols)) : 1;
+  return { cols, rows, count: shown };
+}
+
+let photoLazyObserver = null;
+
+function photoDisconnectLazyObserver() {
+  if (photoLazyObserver) {
+    photoLazyObserver.disconnect();
+    photoLazyObserver = null;
+  }
+}
+
+/** Rail: lazy từng ô ảnh (không load cả card — tránh năm có hàng trăm ảnh). */
+function photoRailLazyRootMargin() {
+  const rail = photoState && photoState.rail;
+  const cell = rail && rail.querySelector(".photo-card__cell");
+  const h = cell && cell.offsetHeight > 0 ? cell.offsetHeight : 120;
+  return `${Math.ceil(h * 2)}px 0px ${Math.ceil(h * 2)}px 0px`;
+}
+
+function photoLazySetThumb(img, load) {
+  const url = img.dataset.photoSrc;
+  if (!url) return;
+  if (load) {
+    if (img.getAttribute("src") !== url) img.src = url;
+  } else {
+    img.removeAttribute("src");
+  }
+}
+
+function photoObserveLazyImages() {
+  const rail = photoState && photoState.rail;
+  if (!rail) return;
+  photoDisconnectLazyObserver();
+  const thumbs = rail.querySelectorAll("img[data-photo-src]");
+  if (!thumbs.length) return;
+  if (!("IntersectionObserver" in window)) {
+    thumbs.forEach((img) => photoLazySetThumb(img, true));
+    return;
+  }
+  photoLazyObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((en) => photoLazySetThumb(en.target, en.isIntersecting));
+    },
+    { root: rail, rootMargin: photoRailLazyRootMargin(), threshold: 0 }
+  );
+  thumbs.forEach((img) => photoLazyObserver.observe(img));
 }
 
 function isPortraitWindow() {
@@ -2732,15 +2781,6 @@ function isPortraitWindow() {
   const w = vv && Number.isFinite(vv.width) ? vv.width : window.innerWidth;
   const h = vv && Number.isFinite(vv.height) ? vv.height : window.innerHeight;
   return h > w;
-}
-
-function shuffleCopy(list) {
-  const arr = [...list];
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
 }
 
 function parsePhotoListText(text) {
@@ -2789,24 +2829,6 @@ async function listPhotoYearMedia(year) {
   return sortPhotoMediaNewestFirst(names);
 }
 
-async function photoFileExists(year, name) {
-  const url = `${photoAssetUrl(year, name)}?t=${Date.now()}`;
-  try {
-    const head = await fetch(url, { method: "HEAD" });
-    if (head.ok) return true;
-    /* Worker cũ chưa hỗ trợ HEAD media → 404; vẫn thử GET. */
-    if (head.status !== 404 && head.status !== 405 && head.status !== 501) return false;
-  } catch (error) {
-    /* fall through */
-  }
-  try {
-    const res = await fetch(url, { method: "GET" });
-    return res.ok;
-  } catch (error) {
-    return false;
-  }
-}
-
 function isPhotoOpenable(entry) {
   return Boolean(entry && entry.status === "media" && entry.media && entry.media.length);
 }
@@ -2840,8 +2862,9 @@ function paintPhotoMissingCell(name) {
 function paintYearCardThumbs(cardEl, entry, items) {
   const grid = cardEl.querySelector(".photo-card__grid");
   if (!grid || !entry) return;
-  const { cols, rows, count } = photoThumbGridForCard(cardEl);
-  const picks = (items || []).slice(0, Math.min(count, (items || []).length));
+  const list = items || [];
+  const { cols, rows, count } = photoThumbGridForCard(cardEl, list.length);
+  const picks = list.slice(0, Math.min(count, list.length));
   cardEl.dataset.tier = layoutTier();
   cardEl.dataset.photoCols = String(cols);
   grid.className = "photo-card__grid";
@@ -2869,9 +2892,9 @@ function paintYearCardThumbs(cardEl, entry, items) {
       cell.append(thumb);
     } else {
       const img = document.createElement("img");
-      img.src = src;
+      img.dataset.photoSrc = src;
       img.alt = "";
-      img.loading = "lazy";
+      img.decoding = "async";
       img.addEventListener("error", () => {
         cell.replaceWith(paintPhotoMissingCell(name));
       });
@@ -2892,50 +2915,15 @@ function paintPhotoCard(entry) {
     paintPhotoStatusCard(card, "<empty>");
     return;
   }
-  paintYearCardThumbs(card, entry, entry.shown || entry.media);
+  paintYearCardThumbs(card, entry, entry.media);
 }
 
-/** Card năm đang lộ: giao viewport và vùng nhìn thấy của rail. */
-function isPhotoCardInViewport(card) {
-  if (!card || !card.isConnected) return false;
-  const rect = card.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return false;
-  const vv = window.visualViewport;
-  const top = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-  const left = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
-  const bottom = top + (vv && Number.isFinite(vv.height) ? vv.height : window.innerHeight);
-  const right = left + (vv && Number.isFinite(vv.width) ? vv.width : window.innerWidth);
-  if (!(rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right)) {
-    return false;
-  }
-  const rail = photoState && photoState.rail;
-  if (!rail) return true;
-  const railRect = rail.getBoundingClientRect();
-  return (
-    rect.bottom > railRect.top &&
-    rect.top < railRect.bottom &&
-    rect.right > railRect.left &&
-    rect.left < railRect.right
-  );
-}
-
-/** Đổi thumb 15s: chỉ card đang trong viewport; không cache-bust URL. */
-function rotatePhotoThumbs() {
-  const state = photoState;
-  if (!state || !state.years || !state.years.length) return;
-  state.years.forEach((entry) => {
-    if (!isPhotoOpenable(entry)) return;
-    if (!isPhotoCardInViewport(entry.card)) return;
-    entry.shown = shuffleCopy(entry.media);
-    paintPhotoCard(entry);
-  });
-}
-
-/** Đổi rộng card / viewport → đếm lại cột (giữ shown, không shuffle). */
+/** Đổi rộng card / viewport → đếm lại cột; lazy từng thumb trong rail. */
 function refreshPhotoCards() {
   const state = photoState;
   if (!state || !state.years || !state.years.length) return;
   state.years.forEach((entry) => paintPhotoCard(entry));
+  photoObserveLazyImages();
 }
 
 /**
@@ -3598,7 +3586,6 @@ async function initPhotoGallery() {
     rail,
     years: [],
     overlayMedia: [],
-    rotateTimer: 0,
   };
 
   let yearIds = [];
@@ -3627,12 +3614,7 @@ async function initPhotoGallery() {
       if (!names.length) {
         return { year, status: "empty", media: [] };
       }
-      const media = await Promise.all(
-        names.map(async (name) => ({
-          name,
-          missing: !(await photoFileExists(year, name)),
-        }))
-      );
+      const media = names.map((name) => ({ name, missing: false }));
       return { year, status: "media", media };
     })
   );
@@ -3664,7 +3646,6 @@ async function initPhotoGallery() {
     card.append(label, grid);
     if (openable) {
       bindActivate(card, () => openPhotoOverlay(entry.year));
-      entry.shown = shuffleCopy(entry.media);
     }
     rail.append(card);
     entry.card = card;
@@ -3672,8 +3653,6 @@ async function initPhotoGallery() {
   });
   /* Lần đầu có thể clientWidth=0 — vẽ lại sau layout để số cột đúng bề rộng. */
   window.requestAnimationFrame(() => refreshPhotoCards());
-
-  photoState.rotateTimer = window.setInterval(rotatePhotoThumbs, PHOTO_ROTATE_MS);
 
   if (header) {
     bindActivate(header, () => {
