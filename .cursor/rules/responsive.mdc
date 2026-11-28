@@ -5,11 +5,13 @@ alwaysApply: true
 
 # Ba case màn hình
 
-UI có **ba** case theo bề ngang viewport. Mốc: **iPhone thường** (dọc) và **iPad thường** (ngang).
+**Mốc chung:** **Quy tắc 3** trong `docs/site-template.md` (bề ngang **viewport**).
 
 - **Hẹp**: ≤ **390px**
-- **Trung bình**: **391px–1023px**
+- **Trung bình (TB)**: **391px–1023px**
 - **Rộng**: ≥ **1024px**
+
+Phần dưới = **layout Mint Yoga đã chốt** theo ba case (không copy nguyên sang site khác trừ khi `PROJECT.md` ghi tương tự).
 
 **Header / footer:** logo, slogan, kích thước giống nhau trên cả 3 case. Header trong suốt đầu trang và slogan dock giữ như hiện tại.
 

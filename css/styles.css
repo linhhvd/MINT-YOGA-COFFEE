@@ -33,6 +33,7 @@
   /* Quy tắc 1. Overlay-scrim-lock: scrim thật (MintD0Cluster); chồng lớp = z riêng. */
   --window-pad: 1ch;
   --window-wide-width: 90%;
+  /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤390; TB 391–1023; rộng ≥1024. */
 }
 
 *,
