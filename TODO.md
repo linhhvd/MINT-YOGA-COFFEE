@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Quy tắc 1. Overlay-scrim-lock: `MintD0Cluster` + áp dụng guest/admin (chồng lớp); bỏ box-shadow scrim
 - [x] Resize/xoay: giữ section đang xem — re-scroll sau đổi bề ngang (`js/main.js`)
 - [x] Escape / dirty confirm / cascade focus — `js/window-stack.js` + wire admin/guest/event
 - [x] Popup tin + form Sửa: focus X theo Phần D

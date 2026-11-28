@@ -30,6 +30,7 @@
   --overlay-shell-z: 90000;
   /* Cửa sổ (popup) — docs/site-template.md Phần D */
   --window-scrim: rgba(16, 28, 26, 0.5);
+  /* Quy tắc 1. Overlay-scrim-lock: scrim thật (MintD0Cluster); chồng lớp = z riêng. */
   --window-pad: 1ch;
   --window-wide-width: 90%;
 }
@@ -1342,7 +1343,7 @@ h3 {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    box-shadow: 0 0 0 100vmax var(--window-scrim);
+    /* Scrim = .mint-d0-scrim (D0), không box-shadow. */
   }
 }
 
@@ -2239,11 +2240,13 @@ h3 {
     z-index: 16;
   }
 
+  /* Quy tắc 1 ngoại lệ: menu — scrim trong suốt (vẫn bắt tap / chặn xuyên). */
   .site-nav-scrim {
     position: fixed;
     inset: 0;
     z-index: 14;
-    background: rgba(16, 28, 26, 0.28);
+    background: transparent;
+    pointer-events: auto;
   }
 
   .site-nav-scrim[hidden] {
@@ -3028,7 +3031,7 @@ body.is-page-scroll-locked {
   z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
-  /* Nền cửa sổ kem; rộng: scrim quanh panel qua box-shadow (Phần D). */
+  /* Nền cửa sổ kem; scrim = .mint-d0-scrim (D0). */
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
@@ -3051,8 +3054,8 @@ body.is-page-scroll-locked {
 }
 
 /*
- * Cửa sổ admin: hẹp+TB = full my-safe; rộng ≥1024 → 90% ngang × cao full (Phần D).
- * Scrim: box-shadow 100vmax = phủ vùng ngoài panel.
+ * Cửa sổ admin: hẹp+TB = full my-safe; rộng ≥1024 → 90% ngang × cao full (Phần D / D1).
+ * Scrim hit-test: .mint-d0-scrim (D0), không box-shadow.
  */
 @media (min-width: 1024px) {
   .activity-admin-overlay {
@@ -3061,7 +3064,6 @@ body.is-page-scroll-locked {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    box-shadow: 0 0 0 100vmax var(--window-scrim);
   }
 }
 
@@ -4734,19 +4736,26 @@ body.is-page-scroll-locked {
  * Không gán top/left/width/height bằng JS (Chrome/Edge iOS lệch khác nhau).
  * my-safe = pad safe chỉ cạnh ngắn (class portrait/landscape).
  */
-/* Backdrop cũ: ẩn — rộng dùng box-shadow scrim Phần D. */
-.activity-overlay-backdrop {
+/* Quy tắc 1. Overlay-scrim-lock — full viewport kể cả safe; mỗi cụm một lớp. */
+.mint-d0-scrim {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   height: 100dvh;
-  z-index: calc(var(--overlay-shell-z) - 1);
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: var(--window-scrim, rgba(16, 28, 26, 0.5));
-  pointer-events: none;
+  pointer-events: auto;
 }
 
-.activity-overlay-backdrop[hidden] {
+.mint-d0-scrim[hidden] {
+  display: none !important;
+}
+
+/* Backdrop legacy — không dùng; scrim = .mint-d0-scrim. */
+.activity-overlay-backdrop {
   display: none !important;
 }
 
@@ -4783,7 +4792,7 @@ body.is-page-scroll-locked {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    box-shadow: 0 0 0 100vmax var(--window-scrim);
+    /* Scrim = .mint-d0-scrim (D0). */
   }
 }
 

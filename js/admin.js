@@ -1571,6 +1571,7 @@
   function softClosePhotosOverlay() {
     manageOpen = false;
     selected = new Set();
+    closeAdminCluster("admin-photos");
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-photos");
@@ -1581,6 +1582,7 @@
     newsSelected = new Set();
     newsEditIndex = null;
     newsEditorBaseline = "";
+    closeAdminCluster("admin-news");
     const overlay = document.querySelector("[data-news-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-news");
@@ -1590,6 +1592,7 @@
     scheduleManageOpen = false;
     scheduleData = null;
     scheduleBaseline = "";
+    closeAdminCluster("admin-schedule");
     const overlay = document.querySelector("[data-schedule-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-schedule");
@@ -1601,6 +1604,7 @@
     letterBaselines = { about: "", message: "" };
     letterKind = "about";
     letterActiveBaseline = "about";
+    closeAdminCluster("admin-letter");
     const overlay = document.querySelector("[data-letter-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-letter");
@@ -1608,6 +1612,7 @@
 
   function softCloseEssayOverlay() {
     essayManageOpen = false;
+    closeAdminCluster("admin-essay");
     const overlay = document.querySelector("[data-essay-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-essay");
@@ -1692,7 +1697,43 @@
     });
   }
 
+  /** Quy tắc 1. Overlay-scrim-lock: scrim → lock → panel (mỗi overlay một cụm). */
+  function openAdminCluster(id, overlaySel) {
+    const panel = document.querySelector(overlaySel);
+    if (!panel) return;
+    if (window.MintD0Cluster) {
+      window.MintD0Cluster.open({ id, panel });
+      adminScrollLocked = window.MintD0Cluster.size() > 0;
+      adminReturnScroll =
+        (window.MintPageScrollLock && window.MintPageScrollLock.savedY()) ||
+        adminReturnScroll ||
+        window.scrollY ||
+        0;
+      return;
+    }
+    if (adminScrollLocked) {
+      panel.hidden = false;
+      return;
+    }
+    const lock = window.MintPageScrollLock;
+    adminReturnScroll = lock ? lock.lock() : window.scrollY || 0;
+    adminScrollLocked = true;
+    panel.hidden = false;
+  }
+
+  function closeAdminCluster(id) {
+    if (window.MintD0Cluster) {
+      if (window.MintD0Cluster.isOpen(id)) window.MintD0Cluster.close({ id });
+      adminScrollLocked = window.MintD0Cluster.size() > 0;
+      return;
+    }
+    if (!adminScrollLocked) return;
+    if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+    adminScrollLocked = false;
+  }
+
   function lockAdminPageScroll() {
+    /* Legacy: ưu tiên openAdminCluster. Giữ khi fallback không có panel. */
     if (adminScrollLocked) return;
     const lock = window.MintPageScrollLock;
     adminReturnScroll = lock ? lock.lock() : window.scrollY || 0;
@@ -1700,6 +1741,15 @@
   }
 
   function unlockAdminPageScroll() {
+    if (window.MintD0Cluster && window.MintD0Cluster.size() > 0) {
+      ["admin-photos", "admin-news", "admin-schedule", "admin-letter", "admin-essay"].forEach(
+        (id) => {
+          if (window.MintD0Cluster.isOpen(id)) window.MintD0Cluster.close({ id });
+        }
+      );
+      adminScrollLocked = false;
+      return;
+    }
     if (!adminScrollLocked) return;
     if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
     adminScrollLocked = false;
@@ -1713,8 +1763,8 @@
     manageOpen = true;
     selected = new Set();
     activeBusySteps = BUSY_STEPS;
+    openAdminCluster("admin-photos", "[data-admin-overlay]");
     updateChrome(session);
-    lockAdminPageScroll();
     placeAdminShell();
     setStatus("");
     try {
@@ -1850,11 +1900,10 @@
     essayManageOpen = true;
     activeBusySteps = BUSY_STEPS;
     updateChrome(session);
-    lockAdminPageScroll();
     placeAdminShell();
     setStatus("");
+    /* ensureOverlay + Quy tắc 1 open trong admin-essays openOverlay. */
     window.dispatchEvent(new CustomEvent("mint-essay-admin-open", { detail: session }));
-    /* Stack đăng ký trong admin-essays (sau ensure overlay). */
   }
 
   function scrollToAdminReturnTarget(target) {
@@ -2717,8 +2766,8 @@
     newsSelected = new Set();
     newsEditIndex = null;
     activeBusySteps = NEWS_BUSY_STEPS;
+    openAdminCluster("admin-news", "[data-news-admin-overlay]");
     updateChrome(session);
-    lockAdminPageScroll();
     placeAdminShell();
     setStatus("");
     const body = document.querySelector("[data-news-admin-body]");
@@ -3108,8 +3157,8 @@
     scheduleManageOpen = true;
     scheduleData = null;
     activeBusySteps = SCHEDULE_BUSY_STEPS;
+    openAdminCluster("admin-schedule", "[data-schedule-admin-overlay]");
     updateChrome(session);
-    lockAdminPageScroll();
     placeAdminShell();
     setStatus("");
     const body = document.querySelector("[data-schedule-admin-body]");
@@ -3415,8 +3464,8 @@
     if (!softCloseOthersFor("admin-letter")) return;
     letterManageOpen = true;
     activeBusySteps = LETTER_BUSY_STEPS;
+    openAdminCluster("admin-letter", "[data-letter-admin-overlay]");
     updateChrome(session);
-    lockAdminPageScroll();
     placeAdminShell();
     setStatus("");
     const body = document.querySelector("[data-letter-admin-body]");
@@ -3704,6 +3753,8 @@
     finishBusyAndReload,
     persistEssayFiles,
     closeEssayManageToMain,
+    openAdminCluster,
+    closeAdminCluster,
     setEssayManageOpen(open) {
       essayManageOpen = Boolean(open);
       updateChrome(readSession());

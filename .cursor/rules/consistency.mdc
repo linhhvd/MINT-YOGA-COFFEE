@@ -26,9 +26,9 @@ Mở popup/overlay **phần nào** thì thoát về **section đó** (không nh�
 
 Đổi **bề ngang** hoặc xoay → neo lại section đang xem (`scrollPageToSection(..., "auto")`). Chỉ đổi cao (URL/bàn phím) hoặc scroll đang lock → không. Chi tiết `docs/site-template.md` Phần F.
 
-## Khóa trang khi mở overlay / popup / cửa sổ
+## Quy tắc 1. Overlay-scrim-lock
 
-**D0** (`docs/site-template.md`): mỗi lần mở = cụm (1) scrim 50% full viewport cả safe → (2) khóa scroll trang + con đang hiện → (3) panel trên cùng. Đóng = ngược. Chồng lớp: mở thêm cũng đủ 3 bước; đóng trên → còn dưới. **Chỉ** scrim+khóa — **không** liên quan cỡ overlay.
+(`docs/site-template.md` + `MintD0Cluster`): mỗi lần mở = scrim → lock → panel; đóng = ngược; chồng = mỗi overlay một cụm. Scrim mặc định **50%**; **ngoại lệ menu** = scrim **trong suốt**. **Chỉ** scrim+khóa — **không** liên quan cỡ.
 
 ## Admin / guest
 

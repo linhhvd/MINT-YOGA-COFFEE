@@ -59,16 +59,21 @@ if (toggle && nav) {
   const scrim = document.querySelector("[data-nav-scrim]");
 
   const setMenu = (open) => {
+    /* Quy tắc 1. Overlay-scrim-lock (+ ngoại lệ menu: scrim trong suốt). */
     placeSiteNavSafe();
-    nav.classList.toggle("is-open", open);
-    document.documentElement.classList.toggle("is-nav-open", open);
-    if (scrim) scrim.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
     const lock = window.MintPageScrollLock;
-    if (lock) {
-      if (open) lock.lock();
-      else lock.unlock();
+    if (open) {
+      if (scrim) scrim.hidden = false;
+      if (lock) lock.lock();
+      nav.classList.add("is-open");
+      document.documentElement.classList.add("is-nav-open");
+    } else {
+      nav.classList.remove("is-open");
+      document.documentElement.classList.remove("is-nav-open");
+      if (scrim) scrim.hidden = true;
+      if (lock) lock.unlock();
     }
   };
 
@@ -1570,11 +1575,14 @@ function closeEventOverlay() {
   window.clearTimeout(eventOverlayDelayTimer);
   eventOverlayDelayTimer = 0;
   if (window.MintWindowStack) window.MintWindowStack.remove(EVENT_WINDOW_ID);
-  state.overlay.hidden = true;
   state.overlay.style.height = "";
   state.overlay.style.maxHeight = "";
   state.overlay.style.top = "";
-  if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+  if (window.MintD0Cluster) window.MintD0Cluster.close({ id: EVENT_WINDOW_ID });
+  else {
+    state.overlay.hidden = true;
+    if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+  }
   if (state.stack) {
     state.stack.replaceChildren();
     state.stack.dataset.count = "0";
@@ -1630,8 +1638,16 @@ function openEventOverlays(items) {
     state.stack.append(buildEventPanel(item, index));
   });
   reindexEventCascade();
-  state.overlay.hidden = false;
-  if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
+  if (window.MintD0Cluster) {
+    window.MintD0Cluster.open({
+      id: EVENT_WINDOW_ID,
+      panel: state.overlay,
+      scrim: state.overlay.querySelector(".event-overlay__scrim"),
+    });
+  } else {
+    state.overlay.hidden = false;
+    if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
+  }
   refreshViewportUi();
   window.requestAnimationFrame(() => {
     reindexEventCascade();
@@ -2177,8 +2193,12 @@ function openEssayOverlay(item, section) {
     state.fontScaleIndex = ESSAY_FONT_DEFAULT_INDEX;
   }
   syncEssayFontControls();
-  state.overlay.hidden = false;
-  if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
+  if (window.MintD0Cluster) {
+    window.MintD0Cluster.open({ id: "guest-essay", panel: state.overlay });
+  } else {
+    state.overlay.hidden = false;
+    if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
+  }
   refreshViewportUi();
   if (window.MintWindowStack) {
     window.MintWindowStack.push({
@@ -2197,7 +2217,6 @@ function closeEssayOverlay() {
   const state = essayOverlayState;
   if (!state || state.overlay.hidden) return;
   if (window.MintWindowStack) window.MintWindowStack.remove("guest-essay");
-  state.overlay.hidden = true;
   state.overlay.classList.remove(
     "essay-overlay--has-images",
     "essay-overlay--text-only",
@@ -2208,7 +2227,11 @@ function closeEssayOverlay() {
   state.photos.replaceChildren();
   state.photos.hidden = true;
   state.currentItem = null;
-  if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+  if (window.MintD0Cluster) window.MintD0Cluster.close({ id: "guest-essay" });
+  else {
+    state.overlay.hidden = true;
+    if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+  }
 }
 
 // Tap header (logo, slogan, menu, nav) cũng đóng overlay.
@@ -3026,11 +3049,7 @@ function placeActivityOverlay() {
   el.style.removeProperty("--essay-overlay-bottom");
   // Không applyMySafeViewport bằng px — Chrome/Edge lệch hit khác nhau.
   clearActivityOverlayInlineBox(el);
-  /* Scrim rộng = box-shadow cửa sổ; backdrop không cần hiện. */
-  if (state.backdrop) {
-    state.backdrop.hidden = true;
-    clearActivityOverlayInlineBox(state.backdrop);
-  }
+  /* Scrim = MintD0Cluster (.mint-d0-scrim); backdrop legacy không dùng. */
   state.overlay.classList.toggle("activity-overlay--portrait", isPortraitWindow());
   state.overlay.classList.toggle("activity-overlay--landscape", !isPortraitWindow());
   layoutActivityTrack(false);
@@ -3314,7 +3333,7 @@ function stepActivitySlide(dir) {
   showActivitySlide(state.index + dir);
 }
 
-/** Khóa scroll trang — MintPageScrollLock (Phần D). */
+/** Khóa scroll trang — legacy fallback nếu chưa có MintD0Cluster. */
 function lockActivityBodyScroll() {
   const state = activityState;
   const lock = window.MintPageScrollLock;
@@ -3514,10 +3533,16 @@ function openActivityOverlay(year, position = "start") {
   state.dragOffset = 0;
   renderActivityTrack(slides);
   if (state.yearLabel) state.yearLabel.textContent = year;
-  state.overlay.hidden = false;
   if (!wasOpen) {
-    lockActivityBodyScroll();
+    if (window.MintD0Cluster) {
+      window.MintD0Cluster.open({ id: "guest-activity", panel: state.overlay });
+    } else {
+      state.overlay.hidden = false;
+      lockActivityBodyScroll();
+    }
     document.addEventListener("keydown", state.onKey);
+  } else {
+    state.overlay.hidden = false;
   }
   placeActivityOverlay();
   layoutActivityTrack(false);
@@ -3543,10 +3568,13 @@ function closeActivityOverlay() {
   if (state.track) state.track.replaceChildren();
   state.slideEls = [];
   state.slides = [];
-  state.overlay.hidden = true;
-  if (state.backdrop) state.backdrop.hidden = true;
   document.removeEventListener("keydown", state.onKey);
-  unlockActivityBodyScroll();
+  if (window.MintD0Cluster) window.MintD0Cluster.close({ id: "guest-activity" });
+  else {
+    state.overlay.hidden = true;
+    if (state.backdrop) state.backdrop.hidden = true;
+    unlockActivityBodyScroll();
+  }
 }
 
 async function initActivityGallery() {
