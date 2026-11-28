@@ -52,7 +52,7 @@ Code tham chiếu trong repo này:
 | Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.photo-overlay`) |
 | Đổi class đứng/ngang overlay | `js/main.js` (`placePhotoOverlay`) |
 | Menu hẹp/TB shell pad 0 | `css/styles.css` (`.site-nav`) |
-| Ba case màn (media + `matchMedia`) | `css/styles.css` (`390` / `1023` / `1024px`); `js/main.js` (`phoneHeader`, `narrowLayout`) |
+| Ba case màn (media + `matchMedia`) | `css/styles.css` (`499` / `800` / `801px`); `js/main.js` (`BP_*`, `phoneHeader`, `narrowLayout`, `wideLayout`) |
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
 | Tiêu đề tin/bài (max + «Dư N») | `js/admin.js` (`MintBindTitleRemain`), `js/admin-essays.js`; card view: `css/styles.css` (`.article-card__title`) |
 | `bindActivate` | `js/pointer-activate.js` |
@@ -67,9 +67,9 @@ Code tham chiếu trong repo này:
 
 | Case | Bề ngang viewport | Gợi ý (Mint) |
 |------|-------------------|--------------|
-| **Hẹp** | **≤ 390px** | iPhone thường **dọc** |
-| **Trung bình (TB)** | **391px – 1023px** | iPad dọc, phone ngang trong khung, tablet |
-| **Rộng** | **≥ 1024px** | iPad **ngang**, laptop |
+| **Hẹp** | **≤ 499px** | Phone dọc hẹp |
+| **Trung bình (TB)** | **500px – 800px** | Phone rộng / tablet nhỏ |
+| **Rộng** | **≥ 801px** | Tablet ngang, laptop |
 
 **Giống nhau trên cả 3 case (Mint):**
 
@@ -83,14 +83,14 @@ Code tham chiếu trong repo này:
 
 **Khi chỉnh UI:** user **không** nói rõ hẹp / TB / rộng → **hỏi lại** trước khi sửa.
 
-**Kiểm tra (Mint):** `390px` (hẹp), `768px` / `820px` (TB), `1024px` và `1280px` (rộng). Trang **không** kéo ngang.
+**Kiểm tra (Mint):** `499px` (hẹp), `650px` / `768px` (TB), `801px` và `1280px` (rộng). Trang **không** kéo ngang.
 
 **Triển khai (Mint — giữ mốc này):**
 
 | Công cụ | Mốc |
 |---------|-----|
-| CSS | `(max-width: 390px)` hẹp; `(max-width: 1023px)` hẹp+TB chung (menu…); `(min-width: 391px) and (max-width: 1023px)` chỉ TB; `(min-width: 1024px)` rộng |
-| JS | `matchMedia("(max-width: 390px)")` (`narrowLayout`); `matchMedia("(max-width: 1023px)")` (`phoneHeader`) |
+| CSS | `(max-width: 499px)` hẹp; `(max-width: 800px)` hẹp+TB chung (menu…); `(min-width: 500px) and (max-width: 800px)` chỉ TB; `(min-width: 801px)` rộng |
+| JS | `BP_NARROW_MAX_PX` 499 (`narrowLayout`); `BP_TB_MAX_PX` 800 (`phoneHeader`); `BP_WIDE_MIN_PX` 801 (`wideLayout`) |
 | Popup cửa sổ | Hẹp+TB: full viewport (D1); rộng: 90% ngang (Quy tắc 1/D) |
 
 Site khác có thể đổi số px — ghi rõ trong `PROJECT.md`; template mặc định theo bảng trên (chốt từ Mint Yoga).
@@ -487,8 +487,8 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 | **Lock** | Mọi overlay/popup/cửa sổ (và menu hẹp/TB): theo **Quy tắc 1** (menu = ngoại lệ scrim trong suốt). Kỹ thuật: `MintD0Cluster` + `MintPageScrollLock` (depth); trong panel: `overscroll-behavior: contain`. **Quy tắc 1 ≠ cỡ panel** (cỡ ở D1). |
 | **Scrim** | Mặc định `rgba(16, 28, 26, 0.5)` — 50%, **trong viewport** (Quy tắc 0). **Ngoại lệ:** menu hẹp/TB = trong suốt. |
 | **Nền cửa sổ** | `--paper: #fffcf7` (kem). |
-| **Cỡ hẹp + TB** (≤1023px) | Full **my-safe-viewport**. |
-| **Cỡ rộng** (≥1024px) | **90%** bề rộng viewport, **100%** chiều cao my-safe (căn giữa ngang). |
+| **Cỡ hẹp + TB** (≤800px) | Full **my-safe-viewport**. |
+| **Cỡ rộng** (≥801px) | **90%** bề rộng viewport, **100%** chiều cao my-safe (căn giữa ngang). |
 | **Padding nội dung** | **`1ch` cả 4 cạnh** (lề trong tới viền cửa sổ). |
 | **X close** | Nút tròn góc **trên phải**; mở cửa sổ → **focus** X (Enter đóng nếu còn focus). |
 | **Escape** | Luôn đóng cửa sổ đỉnh. Nếu nội dung **dirty** (text đổi / block thêm·xóa·đổi thứ tự…) → `confirm` native trước khi đóng (X hoặc Escape). |
@@ -527,7 +527,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 
 Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/responsive.mdc`).
 
-## E1. Hẹp + TB (≤1023px)
+## E1. Hẹp + TB (≤800px)
 
 | Mục | Chuẩn |
 |-----|--------|
@@ -541,7 +541,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 
 **Pad shell:** Quy tắc 2 — panel menu `padding-left/right: 0` (sát mép viewport); pad dọc / pad trong từng link = lớp con (chưa chuẩn hóa template).
 
-## E2. Rộng (≥1024px)
+## E2. Rộng (≥801px)
 
 | Mục | Chuẩn |
 |-----|--------|
@@ -644,7 +644,7 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 
 **Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = pad ngang 0; **khoảng cách dọc giữa band = 0**; band trong suốt; nền page theo site; hero không menu. Chi tiết trên.
 
-**Quy tắc 3. Ba case màn:** hẹp ≤390 · TB 391–1023 · rộng ≥1024 (viewport); header/footer cùng cỡ; menu hẹp+TB vs rộng; layout trong trang theo case. Chi tiết trên + `responsive.mdc`.
+**Quy tắc 3. Ba case màn:** hẹp ≤499 · TB 500–800 · rộng ≥801 (viewport); header/footer cùng cỡ; menu hẹp+TB vs rộng; layout trong trang theo case. Chi tiết trên + `responsive.mdc`.
 
 **Quy tắc 4. Pad `.wrap`:** `0` trên/dưới · `1ch` trái/phải. **Quy tắc 5. Con `.wrap`:** pad mép wrap mặc định `0` + layout khít; ngoại lệ/`PROJECT.md`. Cháu (`.admin-bar`, card…) không thuộc 5.
 

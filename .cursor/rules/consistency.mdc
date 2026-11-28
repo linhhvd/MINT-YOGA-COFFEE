@@ -40,7 +40,7 @@ Shell header · footer · menu · band: **pad ngang 0**; **khoảng cách dọc 
 
 ## Quy tắc 3. Ba case màn
 
-Hẹp ≤390 · TB 391–1023 · rộng ≥1024 (viewport). Header/footer giống nhau; menu hẹp+TB vs rộng. Layout section → `responsive.mdc`. Chỉnh UI không nói case → hỏi user.
+Hẹp ≤499 · TB 500–800 · rộng ≥801 (viewport). Header/footer giống nhau; menu hẹp+TB vs rộng. Layout section → `responsive.mdc`. Chỉnh UI không nói case → hỏi user.
 
 ## Quy tắc 4. Pad `.wrap`
 

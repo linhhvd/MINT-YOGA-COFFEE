@@ -171,8 +171,8 @@ function setupBotToggle() {
     window.setTimeout(resolve, reduceMotion ? 0 : ms);
   });
 
-  // Chat: hẹp ≤390 đóng thấp hơn; mọi màn khi nở cao tới sát header trắng.
-  const phoneLayout = () => window.matchMedia("(max-width: 390px)").matches;
+  // Chat: hẹp ≤499 đóng thấp hơn; mọi màn khi nở cao tới sát header trắng.
+  const phoneLayout = () => window.matchMedia("(max-width: 499px)").matches;
   const scroller = document.scrollingElement || document.documentElement;
   let returnScroll = 0;
 
@@ -237,7 +237,7 @@ function setupBotToggle() {
     const style = getComputedStyle(panel);
     const padLeft = Number.parseFloat(style.paddingLeft) || 0;
     const padRight = Number.parseFloat(style.paddingRight) || 0;
-    const phone = window.matchMedia("(max-width: 390px)").matches;
+    const phone = window.matchMedia("(max-width: 499px)").matches;
     const band = reach.closest(".section--contact");
     const bandStyle = getComputedStyle(band);
     const reachBox = reach.getBoundingClientRect();
