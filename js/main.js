@@ -2744,7 +2744,7 @@ function photoRailLazyRootMargin() {
   const rail = photoState && photoState.rail;
   const cell = rail && rail.querySelector(".photo-card__cell");
   const h = cell && cell.offsetHeight > 0 ? cell.offsetHeight : 120;
-  return `${Math.ceil(h * 1.5)}px 0px ${Math.ceil(h * 1.5)}px 0px`;
+  return `${Math.ceil(h * 2)}px 0px ${Math.ceil(h * 2)}px 0px`;
 }
 
 function photoLazySetThumb(img, load) {
