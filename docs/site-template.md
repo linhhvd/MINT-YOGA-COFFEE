@@ -109,6 +109,28 @@ Site khác có thể đổi số px — ghi rõ trong `PROJECT.md`; template m�
 
 **Không** áp cho: card, band cuộn con, rail, ô admin — trừ khi đó **chính là** lớp chứa gốc của band.
 
+## Con trong `.wrap` (mặc định layout)
+
+Pad Quy tắc 4 **chỉ** trên **`.wrap`** — **không** cộng `1ch` (hay pad dọc) cho từng con trực tiếp.
+
+| Hướng | Mặc định |
+|-------|-----------|
+| **Ngang** | Con full **bề ngang ô nội dung** của `.wrap` (đã lùi `1ch` so với band). Không khe chung giữa con và mép trong wrap. |
+| **Dọc** | `.wrap` **không** `padding-top/bottom`. **Không** `gap` chung giữa các con. Hai khối liền nhau **khít** (như lát gạch) nếu **không** margin/pad/border riêng; **có khe** nếu từng khối tự đặt (vd. `*__head` `margin-bottom`, `.admin-bar`). |
+
+**Ghi ngoại lệ** trong `PROJECT.md` khi một khối cố ý lùi thêm so với cột `.wrap` (pad nội bộ, không phải thêm lớp chứa `1ch`).
+
+## Admin mount / `.admin-bar` (không thuộc Quy tắc 4)
+
+| Lớp | Vai trò |
+|-----|---------|
+| `#…-admin` | **Mount** trong `.wrap` (sibling `*__head`, nội dung band). **Không** là lớp chứa gốc band — **không** mang pad `1ch` riêng. |
+| `.admin-bar` (trong mount) | **Chrome admin** (Phần C): nút Quản lý, who, status. Template **loại trừ** khỏi Quy tắc 4 (cùng nhóm card/rail — *ô admin*). |
+
+**Vì sao không theo Quy tắc 4:** Quy tắc 4 chỉ chốt **một** lớp chứa band (`.wrap`). Admin bar là **toolbar** — pad/viền/margin **riêng** (tách tiêu đề section và hàng nút); guest vẫn có DOM mount nhưng nút `hidden` (parity: không đổi layout guest ngoài danh sách admin trong Phần C).
+
+**Mint Yoga — đã chốt:** `.admin-bar` — `border-top`, `padding` ~`0.55rem`/`0.65rem`, `margin-bottom` ~`0.65rem` (`css/styles.css`). Mount: `#intro-admin`, `#photo-admin`, `#schedule-admin`, `#notices-admin`, `#articles-admin`. Chi tiết parity → Phần C.
+
 **Mint Yoga & Coffee — triển khai:**
 
 | Band | Lớp chứa | File |
