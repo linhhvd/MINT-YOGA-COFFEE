@@ -98,6 +98,7 @@ const headerSlogan = document.querySelector(".brand__slogan");
 /** Quy tắc 3: hẹp+TB ≤1023 (menu nút); hẹp ≤390. */
 const phoneHeader = window.matchMedia("(max-width: 1023px)");
 const narrowLayout = window.matchMedia("(max-width: 390px)");
+let noticesNarrowLayoutBound = false;
 const wideLayout = window.matchMedia("(min-width: 1024px)");
 
 function measureSloganLines(el, fontSizePx) {
@@ -2429,8 +2430,7 @@ function renderEssaySection(section, items) {
 
 window.addEventListener("viewport-refresh", () => {
   syncArticlesBandMore(ARTICLES_SECTION);
-  const newsRoot = document.querySelector(NOTICES_SECTION.rootSelector);
-  if (newsRoot && !narrowLayout.matches) clearNewsNarrowBandLock(newsRoot);
+  syncNoticesNarrowLayout();
 });
 
 function collapseTxtCard(card) {
@@ -2478,6 +2478,14 @@ function clearNewsNarrowBandLock(root) {
   band.style.height = "";
   band.style.maxHeight = "";
   band.style.minHeight = "";
+}
+
+/** Hẹp ≤390: class gỡ layout 2 cột TB (lead trái / rest absolute phải). */
+function syncNoticesNarrowLayout(root) {
+  const el = root || document.querySelector(NOTICES_SECTION.rootSelector);
+  if (!el || !el.classList.contains("notices")) return;
+  el.classList.toggle("notices--narrow", narrowLayout.matches);
+  if (!narrowLayout.matches) clearNewsNarrowBandLock(el);
 }
 
 /** Hẹp + thu gọn / load: mở lại lead, khóa cao band gỡ. */
@@ -2643,6 +2651,11 @@ function renderTxtSection(section, items) {
   }
 
   bindAccordion(root, `.${section.restClass} .card`);
+  syncNoticesNarrowLayout(root);
+  if (!noticesNarrowLayoutBound) {
+    noticesNarrowLayoutBound = true;
+    narrowLayout.addEventListener("change", () => syncNoticesNarrowLayout());
+  }
 }
 
 async function loadTxtSection(section) {
