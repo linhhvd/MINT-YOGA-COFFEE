@@ -2699,11 +2699,6 @@ h3 {
   }
 }
 
-/* Admin thông điệp: ngoài ô xanh thư, giống lịch/thông báo. */
-.intro > .wrap > #intro-admin {
-  margin: 0 0 0.85rem;
-}
-
 .intro-admin-form {
   max-width: none;
   height: 100%;
@@ -2769,6 +2764,29 @@ h3 {
   min-height: 18rem;
   font-family: var(--sans);
   line-height: 1.5;
+}
+
+/* Mount admin (cha .admin-bar): viền vàng khi bar hiện (đã login). */
+#intro-admin,
+#photo-admin,
+#schedule-admin,
+#notices-admin,
+#articles-admin {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+#intro-admin:has(.admin-bar:not([data-state="guest"])),
+#photo-admin:has(.admin-bar:not([data-state="guest"])),
+#schedule-admin:has(.admin-bar:not([data-state="guest"])),
+#notices-admin:has(.admin-bar:not([data-state="guest"])),
+#articles-admin:has(.admin-bar:not([data-state="guest"])) {
+  border: 2px solid #ca8a04;
+}
+
+.intro > .wrap > #intro-admin {
+  margin: 0 0 0.85rem;
 }
 
 /* Admin bar section: viền đỏ, không pad trong; một nút Admin-<login> canh phải. */
