@@ -2,7 +2,7 @@
  * Quy tắc 1. Overlay-scrim-lock
  * (docs/site-template.md — tên cũ docs: D0).
  *
- * Mở = luôn: (1) scrim 50% full viewport → (2) MintPageScrollLock.lock → (3) hiện panel.
+ * Mở = luôn: (1) scrim trong viewport (Quy tắc 0) → (2) lock → (3) panel.
  * Đóng = ngược. Chồng lớp: mỗi `id` một cụm (scrim riêng + depth+1); đóng trên → còn dưới.
  * Chỉ scrim+khóa — không đụng kích thước panel.
  */
@@ -57,6 +57,7 @@
       scrim = ensureExternalScrim(id);
       scrim.style.zIndex = String(z);
       scrim.hidden = false;
+      if (typeof global.syncViewportLayers === "function") global.syncViewportLayers();
       panel.style.zIndex = String(z + 1);
     } else {
       panel.style.zIndex = String(z);
