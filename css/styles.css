@@ -2240,11 +2240,12 @@ h3 {
     z-index: 16;
   }
 
+  /* Quy tắc 1 ngoại lệ: menu — scrim trong suốt (vẫn bắt tap). */
   .site-nav-scrim {
     position: fixed;
     inset: 0;
     z-index: 14;
-    background: rgba(16, 28, 26, 0.28);
+    background: transparent;
   }
 
   .site-nav-scrim[hidden] {
