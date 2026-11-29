@@ -411,20 +411,9 @@ window.addEventListener("scroll", onScroll, { passive: true });
 phoneHeader.addEventListener("change", onScroll);
 wideLayout.addEventListener("change", onScroll);
 
-/** Hero: R2 `site/hero.webp` nếu có; không thì giữ `img/hero.jpg` trong HTML. */
-async function loadHeroImageFromCf() {
-  const img = document.querySelector("[data-hero-image]");
-  if (!img || !window.MintDataApi || typeof window.MintDataApi.mediaHeroUrl !== "function") return;
-  const url = window.MintDataApi.mediaHeroUrl();
-  if (!url) return;
-  try {
-    const res = await fetch(url, { method: "HEAD", cache: "no-store" });
-    if (res.ok) img.src = `${url}?t=${Date.now()}`;
-  } catch (error) {
-    /* fallback static */
-  }
+if (window.MintHeroImage && typeof window.MintHeroImage.loadFromCf === "function") {
+  window.MintHeroImage.loadFromCf();
 }
-loadHeroImageFromCf();
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => {
     fitHeaderSlogan();

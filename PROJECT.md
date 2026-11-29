@@ -22,6 +22,7 @@ Mở http://127.0.0.1:5500/
 - `docs/site-template.md` — **template duy nhất**: **Quy tắc 0–3**; Phần 0 kiến trúc GH/CF; A–G; **Quy tắc 1. Overlay-scrim-lock**. Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/d0-cluster.js`, `js/window-stack.js`. Layout 3 case Mint: `.cursor/rules/responsive.mdc`.
 - `index.html` — toàn bộ nội dung
 - `css/styles.css` — giao diện
+- `js/hero-image.js` — `MintHeroImage.loadFromCf` / `applyFromBlob` / `applyFromApi` (đổi src `[data-hero-image]`)
 - `js/main.js` — menu, lịch/tin/bài/ảnh/thư qua `MintDataApi` (KV/R2)
 - `js/bot.js` — Mint bot UI; Worker `GET /bot`; lịch client qua API
 - `workers/github-oauth-exchange/` — Worker: `/exchange` + `/bot` + `/api/*` (`gemini-3.1-flash-lite`; knowledge **chỉ** KV `bot/prompt` + `schedule/csv`). README deploy + `wrangler secret`.

@@ -1977,18 +1977,32 @@
     try {
       setBusyProgress(0, "Đang xử lý ảnh hero…");
       const webp = await fileToHeroWebpBytes(file);
+      const heroBlob = new Blob([webp], { type: "image/webp" });
+      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
+        await window.MintHeroImage.applyFromBlob(heroBlob);
+      }
       setBusyProgress(1, "Đang gửi lên host…");
       await adminApi("/media/hero", {
         method: "PUT",
         token: session.accessToken,
         body: { contentBase64: bytesToBase64(webp), contentType: "image/webp" },
       });
+      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
+        await window.MintHeroImage.applyFromApi();
+      }
       const heroUrl =
+        (window.MintHeroImage && typeof window.MintHeroImage.apiUrl === "function"
+          ? window.MintHeroImage.apiUrl()
+          : "") ||
         (window.MintDataApi && typeof window.MintDataApi.mediaHeroUrl === "function"
           ? window.MintDataApi.mediaHeroUrl()
-          : "") || `${dataApiBase()}/media/hero`;
+          : "") ||
+        `${dataApiBase()}/media/hero`;
       const ok = await waitPagesPoll(heroUrl, true, "Ảnh hero");
       if (!ok) throw new Error("Host chưa phục vụ ảnh hero.");
+      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
+        await window.MintHeroImage.applyFromApi();
+      }
       setStatus("");
       await finishBusyAndReload("home");
     } catch (error) {
