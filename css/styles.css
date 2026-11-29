@@ -72,19 +72,21 @@ html {
   /* Tránh con overflow (rail ảnh) làm trang phình ngang trên iOS → lệch lề. */
   overflow-x: hidden;
   max-width: 100%;
-  /* viewport-fit=cover: tô vùng tai thỏ — tránh nền đen mặc định trình duyệt. */
-  background: var(--bg);
+  /* Quy tắc 0: vùng ngoài my-safe = đen; kem chỉ trong my-safe (body + background-clip). */
+  background: #000;
   min-height: 100%;
 }
 
 /* Quy tắc 0 — trang cuộn: UI trong my-safe (safe chỉ cạnh ngắn; class từ syncPageViewportOrientation). */
 html.viewport--portrait body {
   padding-bottom: var(--safe-bottom);
+  background-clip: content-box;
 }
 
 html.viewport--landscape body {
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
+  background-clip: content-box;
 }
 
 html.viewport--portrait .site-header {
