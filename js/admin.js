@@ -445,6 +445,40 @@
     return false;
   }
 
+  /** Poll API Worker/KV/R2 (phản hồi ngay), không chờ Pages CDN. */
+  async function waitCfHostPoll(url, label, method = "GET") {
+    const start = Date.now();
+    const timeoutMs = 90 * 1000;
+    const intervalMs = 1500;
+    let n = 0;
+    const pagesStep = busyPagesStep();
+    const doneStep = busyDoneStep();
+    const tag = label || "Host";
+    setBusyProgress(pagesStep, `Đang chờ ${tag}…`);
+    while (Date.now() - start < timeoutMs) {
+      n += 1;
+      const sec = Math.round((Date.now() - start) / 1000);
+      setBusyProgress(pagesStep, `${tag}… (${sec}s, lần ${n})`);
+      setStatus(`${tag}… (${sec}s)`);
+      try {
+        const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
+          method,
+          cache: "no-store",
+        });
+        if (res.ok) {
+          setBusyProgress(doneStep);
+          setStatus(`${tag} đã sẵn sàng.`);
+          return true;
+        }
+      } catch (error) {
+        /* thử lại */
+      }
+      await sleep(intervalMs);
+    }
+    setStatus(`${tag}: hết thời gian chờ host — vẫn tải lại trang.`, true);
+    return false;
+  }
+
   function pathPublicUrl(path) {
     const rel = String(path || "")
       .split("/")
@@ -1837,6 +1871,28 @@
    * Đóng mọi overlay admin + F5 đầy đủ về đúng section
    * (cần F5 để trang public đọc lại data Pages — không soft/nửa refresh).
    */
+  function teardownAdminShellBeforeReload() {
+    [
+      "admin-photos",
+      "admin-news",
+      "admin-schedule",
+      "admin-letter",
+      "admin-home",
+      "admin-essay",
+    ].forEach((id) => {
+      closeAdminCluster(id);
+      stackRemove(id);
+    });
+    document
+      .querySelectorAll(
+        "[data-admin-overlay],[data-notices-admin-overlay],[data-schedule-admin-overlay],[data-intro-admin-overlay],[data-hero-admin-overlay],[data-articles-admin-overlay]"
+      )
+      .forEach((el) => {
+        el.hidden = true;
+      });
+    setBusy(false);
+  }
+
   function reloadAdminToSection(sectionId) {
     manageOpen = false;
     newsManageOpen = false;
@@ -1844,6 +1900,7 @@
     letterManageOpen = false;
     homeManageOpen = false;
     essayManageOpen = false;
+    teardownAdminShellBeforeReload();
     selected = new Set();
     newsSelected = new Set();
     newsEditIndex = null;
@@ -1917,6 +1974,7 @@
       busyDoneRemainSec = remain;
       paintBusySteps();
     }
+    setBusy(false);
     reloadAdminToSection(sectionId);
   }
 
@@ -2090,8 +2148,7 @@
           ? window.MintDataApi.mediaHeroUrl()
           : "") ||
         `${dataApiBase()}/media/hero`;
-      const ok = await waitPagesPoll(heroUrl, true, "Ảnh hero");
-      if (!ok) throw new Error("Host chưa phục vụ ảnh hero.");
+      await waitCfHostPoll(heroUrl, "Ảnh hero", "HEAD");
       if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
         await window.MintHeroImage.applyFromApi();
       }
@@ -2100,6 +2157,8 @@
     } catch (error) {
       setStatus(error.message || "Không đổi được ảnh hero.", true);
       setBusy(false);
+      const session = readSession();
+      if (session) updateChrome(session);
     }
   }
 
@@ -3667,14 +3726,14 @@
         body: next,
       });
       const url = appearancePublicUrl();
-      const ok = await waitPagesPoll(url, true, "Giao diện hero");
-      if (!ok) throw new Error("Host chưa phục vụ giao diện hero.");
+      await waitCfHostPoll(url, "Giao diện hero", "GET");
       Object.assign(appearanceBaseline, next);
       setStatus("");
       await finishBusyAndReload("home");
     } catch (error) {
       setStatus(error.message || "Không lưu được giao diện.", true);
       setBusy(false);
+      if (session) updateChrome(session);
     }
   }
 
