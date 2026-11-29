@@ -174,6 +174,8 @@
   const appearanceDraft = { logo: "white", nav: "white", slogan: "white" };
   /** @type {File|null} ảnh hero chọn nhưng chưa Lưu */
   let heroPendingFile = null;
+  /** Chọn lại ảnh nhanh — bỏ preview cũ nếu đã lỗi thời. */
+  let heroStageToken = 0;
   /** @type {Set<string>} keys `${year}/${name}` */
   let selected = new Set();
   /** @type {Set<string>} id thông báo */
@@ -491,6 +493,36 @@
       await sleep(400);
     }
     throw new Error(`${tag}: không xác nhận được sau khi lưu — thử F5.`);
+  }
+
+  /** R2 hero: HEAD vài lần sau PUT — không poll 90s (laptop/điện thoại cùng luồng). */
+  async function confirmCfHeroReady(url) {
+    const pagesStep = busyPagesStep();
+    const doneStep = busyDoneStep();
+    const heroUrl = String(url || "").replace(/\?$/, "");
+    if (!heroUrl) {
+      setBusyProgress(doneStep);
+      return false;
+    }
+    setBusyProgress(pagesStep, "Đang xác nhận ảnh hero…");
+    for (let n = 0; n < 6; n += 1) {
+      setBusyProgress(pagesStep, `Ảnh hero… (lần ${n + 1})`);
+      try {
+        const res = await fetch(`${heroUrl}?t=${Date.now()}`, {
+          method: "HEAD",
+          cache: "no-store",
+        });
+        if (res.ok) {
+          setBusyProgress(doneStep);
+          return true;
+        }
+      } catch (error) {
+        /* thử lại */
+      }
+      await sleep(500);
+    }
+    setBusyProgress(doneStep);
+    return false;
   }
 
   /** Poll API Worker/KV/R2 (phản hồi ngay), không chờ Pages CDN. */
@@ -2079,6 +2111,16 @@
 
   /** Sau «Hoàn thành»: hiện (3s)→(2s)→(1s) rồi F5 + cuộn đúng section. */
   async function finishBusyAndReload(sectionId) {
+    if (sectionId === "home") {
+      homeManageOpen = false;
+      heroPendingFile = null;
+      closeAdminCluster("admin-home");
+      const homeOverlay = document.querySelector("[data-hero-admin-overlay]");
+      if (homeOverlay) homeOverlay.hidden = true;
+      stackRemove("admin-home");
+      const session = readSession();
+      if (session) updateChrome(session);
+    }
     stopBusyDots();
     busyStepIndex = busyDoneStep();
     let remain = Math.max(1, Math.round(BUSY_DONE_HOLD_MS / 1000));
@@ -2202,12 +2244,20 @@
   }
 
   const HERO_MAX_EDGE = 2400;
+  const HERO_MAX_EDGE_NARROW = 1600;
+
+  function heroMaxEdgePx() {
+    const vv = window.visualViewport;
+    const w = vv && Number.isFinite(vv.width) ? vv.width : window.innerWidth;
+    return w > 0 && w <= 500 ? HERO_MAX_EDGE_NARROW : HERO_MAX_EDGE;
+  }
 
   async function fileToHeroWebpBytes(file) {
+    const maxEdge = heroMaxEdgePx();
     const img = await loadImageFromFile(file);
     const w0 = img.naturalWidth || img.width;
     const h0 = img.naturalHeight || img.height;
-    const scale = Math.min(1, HERO_MAX_EDGE / Math.max(w0, h0));
+    const scale = Math.min(1, maxEdge / Math.max(w0, h0));
     const w = Math.max(1, Math.round(w0 * scale));
     const h = Math.max(1, Math.round(h0 * scale));
     const canvas = document.createElement("canvas");
@@ -2215,8 +2265,22 @@
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0, w, h);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
-    if (!blob) throw new Error("Trình duyệt không encode được WebP");
+    const blob = await new Promise((resolve) => {
+      let settled = false;
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(value);
+      };
+      const timer = window.setTimeout(() => finish(null), 90000);
+      try {
+        canvas.toBlob((b) => finish(b), "image/webp", WEBP_QUALITY);
+      } catch (error) {
+        finish(null);
+      }
+    });
+    if (!blob) throw new Error("Trình duyệt không encode được WebP (thử ảnh nhỏ hơn hoặc JPG).");
     const buf = await blob.arrayBuffer();
     return new Uint8Array(buf);
   }
@@ -2242,7 +2306,7 @@
         ? window.MintDataApi.mediaHeroUrl()
         : "") ||
       `${dataApiBase()}/media/hero`;
-    await waitCfHostPoll(heroUrl, "Ảnh hero", "HEAD");
+    await confirmCfHeroReady(heroUrl);
     if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
       await window.MintHeroImage.applyFromApi();
     }
@@ -2258,16 +2322,19 @@
       );
       return;
     }
+    const stageId = ++heroStageToken;
     heroPendingFile = file;
     updateHeroPickUi();
     updateHomeAppearanceSaveState();
-    /* Preview = file gốc; nén WebP chỉ khi Lưu (một lần, nhẹ trên điện thoại). */
+    /* Preview = file gốc; nén WebP chỉ khi Lưu (một lần — laptop/điện thoại). */
     try {
       if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
         await window.MintHeroImage.applyFromBlob(file);
       }
+      if (stageId !== heroStageToken) return;
       setStatus("");
     } catch (error) {
+      if (stageId !== heroStageToken) return;
       setStatus(error.message || "Không xem trước được ảnh hero.", true);
     }
   }
@@ -3831,6 +3898,8 @@
     setBusy(true);
     activeBusySteps = BUSY_STEPS;
     setBusyProgress(0, "Chuẩn bị…");
+    const heroDirtySaved = heroDirty;
+    let appearanceWarn = "";
     try {
       if (heroDirty) {
         await persistHeroWebpFromFile(heroPendingFile, session.accessToken);
@@ -3838,20 +3907,26 @@
         updateHeroPickUi();
       }
       if (colorsDirty) {
-        const next = normalizeAppearance(appearanceDraft);
-        setBusyProgress(1, "Đang gửi giao diện…");
-        await adminApi("/site/appearance", {
-          method: "PUT",
-          token: session.accessToken,
-          body: next,
-        });
-        Object.assign(appearanceBaseline, next);
-        Object.assign(appearanceDraft, { ...next });
-        const url = appearancePublicUrl();
-        await confirmCfKvReady(url, "Giao diện hero");
+        try {
+          const next = normalizeAppearance(appearanceDraft);
+          setBusyProgress(1, "Đang gửi giao diện…");
+          await adminApi("/site/appearance", {
+            method: "PUT",
+            token: session.accessToken,
+            body: next,
+          });
+          Object.assign(appearanceBaseline, next);
+          Object.assign(appearanceDraft, { ...next });
+          const url = appearancePublicUrl();
+          await confirmCfKvReady(url, "Giao diện hero");
+        } catch (error) {
+          appearanceWarn = appearanceSaveErrorMessage(error);
+          if (!heroDirtySaved) throw error;
+        }
       }
-      if (heroDirty) {
-        setStatus("");
+      if (heroDirtySaved) {
+        if (appearanceWarn) setStatus(appearanceWarn, true);
+        else setStatus("");
         await finishBusyAndReload("home");
         return;
       }
