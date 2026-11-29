@@ -60,6 +60,12 @@
     return `${base}/media/essay/${encodeURIComponent(essayId)}/${encodeURIComponent(name)}`;
   }
 
+  function siteAppearanceUrl() {
+    const base = apiBase();
+    if (!base) return "";
+    return `${base}/site/appearance`;
+  }
+
   window.MintDataApi = {
     apiBase,
     getText,
@@ -68,6 +74,8 @@
     mediaIntroUrl,
     mediaHeroUrl,
     mediaEssayUrl,
+    siteAppearance: () => getJson("/site/appearance"),
+    siteAppearanceUrl,
     essaysIndex: () => getText("/essays/index"),
     essayMeta: (id) => getText(`/essays/${encodeURIComponent(id)}/meta`),
     news: () => getText("/news"),

@@ -7,7 +7,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
 - **Backend mỏng:** Worker — OAuth + bot + `/api/*` **đọc/ghi** KV/R2. Không còn thư mục `data/` trên git; client/bot **chỉ CF**. Token GitHub chỉ chứng minh `ADMIN_GITHUB_LOGIN`. Migrate (từ bản local): `scripts/migrate-data-to-cf.mjs`. Kế hoạch: `docs/cf-data-plan.md`.
-- **Admin:** GitHub OAuth + Worker. Login → viền đỏ 2px. Quản lý ảnh / thông báo / lịch / giới thiệu / bài viết / **ảnh hero** — Lưu → API CF. Cấu hình: `js/admin-config.js`.
+- **Admin:** GitHub OAuth + Worker. Login → viền đỏ 2px. Quản lý ảnh / thông báo / lịch / giới thiệu / bài viết / **ảnh nền** (popup) — Lưu → API CF. Cấu hình: `js/admin-config.js`.
 
 ## Chạy / xem
 
@@ -22,6 +22,7 @@ Mở http://127.0.0.1:5500/
 - `docs/site-template.md` — **template duy nhất**: **Quy tắc 0–3**; Phần 0 kiến trúc GH/CF; A–G; **Quy tắc 1. Overlay-scrim-lock**. Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/d0-cluster.js`, `js/window-stack.js`. Layout 3 case Mint: `.cursor/rules/responsive.mdc`.
 - `index.html` — toàn bộ nội dung
 - `css/styles.css` — giao diện
+- `js/site-appearance.js` — KV giao diện hero/header (`MintSiteAppearance`)
 - `js/hero-image.js` — `MintHeroImage.loadFromCf` / `applyFromBlob` / `applyFromApi` (đổi src `[data-hero-image]`)
 - `js/main.js` — menu, lịch/tin/bài/ảnh/thư qua `MintDataApi` (KV/R2)
 - `js/bot.js` — Mint bot UI; Worker `GET /bot`; lịch client qua API

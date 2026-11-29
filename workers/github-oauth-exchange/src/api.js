@@ -532,6 +532,46 @@ export async function handleApiRequest(request, env, cors, path) {
     }
   }
 
+  const SITE_APPEARANCE_DEFAULT = {
+    logo: "white",
+    nav: "white",
+    slogan: "white",
+  };
+
+  function normalizeSiteAppearance(raw) {
+    const o = raw && typeof raw === "object" ? raw : {};
+    const logo = ["white", "mint", "black"].includes(o.logo) ? o.logo : SITE_APPEARANCE_DEFAULT.logo;
+    const nav = ["white", "black"].includes(o.nav) ? o.nav : SITE_APPEARANCE_DEFAULT.nav;
+    const slogan = ["mint", "black", "white"].includes(o.slogan)
+      ? o.slogan
+      : SITE_APPEARANCE_DEFAULT.slogan;
+    return { logo, nav, slogan };
+  }
+
+  if (path === "/api/site/appearance") {
+    const key = KV.siteAppearance;
+    if (method === "GET") {
+      const { missingBinding, value } = await kvGet(env, key);
+      if (missingBinding) return notConfigured(cors);
+      if (value == null) {
+        return text(JSON.stringify(SITE_APPEARANCE_DEFAULT), 200, cors, "application/json; charset=utf-8");
+      }
+      try {
+        const parsed = normalizeSiteAppearance(JSON.parse(value));
+        return text(JSON.stringify(parsed), 200, cors, "application/json; charset=utf-8");
+      } catch (error) {
+        return text(JSON.stringify(SITE_APPEARANCE_DEFAULT), 200, cors, "application/json; charset=utf-8");
+      }
+    }
+    if (method === "PUT") {
+      const body = await readJsonBody(request);
+      const next = normalizeSiteAppearance(body);
+      const { missingBinding } = await kvPut(env, key, JSON.stringify(next));
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true, key, appearance: next }, 200, cors);
+    }
+  }
+
   const introMedia = path.match(/^\/api\/media\/intro\/([^/]+)$/);
   if (introMedia) {
     const name = decodeURIComponent(introMedia[1]);

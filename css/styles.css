@@ -177,17 +177,7 @@ h3 {
   height: 2.938rem;
 }
 
-.site-header.is-scrolled .brand__logo--light,
-.site-header.is-compact .brand__logo--light,
-.site-header.is-slogan-docked .brand__logo--light {
-  display: none;
-}
-
-.site-header.is-scrolled .brand__logo--teal,
-.site-header.is-compact .brand__logo--teal,
-.site-header.is-slogan-docked .brand__logo--teal {
-  display: block;
-}
+/* Logo theo KV — không ép đổi light/teal khi header trắng. */
 
 .site-header.is-scrolled .site-nav a,
 .site-header.is-compact .site-nav a,
@@ -238,12 +228,7 @@ h3 {
   white-space: nowrap;
 }
 
-.site-header.is-scrolled .brand__slogan,
-.site-header.is-compact .brand__slogan,
-.site-header.is-slogan-docked .brand__slogan {
-  color: var(--teal);
-  text-shadow: none;
-}
+/* Màu slogan header trắng: theo `data-site-slogan` (site-appearance). */
 
 .brand__logo {
   height: 5.1rem;
@@ -255,8 +240,111 @@ h3 {
   filter: drop-shadow(0 1px 2px rgba(12, 28, 24, 0.55));
 }
 
+.brand__logo--mint,
 .brand__logo--teal {
   display: none;
+}
+
+/* Giao diện hero/header (KV) — mặc định = logo trắng, menu trắng, slogan kem. */
+html:not([data-site-logo]) .brand__logo--light {
+  display: block;
+}
+html:not([data-site-logo]) .brand__logo--mint,
+html:not([data-site-logo]) .brand__logo--teal {
+  display: none;
+}
+
+html[data-site-logo="white"] .brand__logo--light {
+  display: block;
+}
+html[data-site-logo="white"] .brand__logo--mint,
+html[data-site-logo="white"] .brand__logo--teal {
+  display: none;
+}
+
+html[data-site-logo="mint"] .brand__logo--mint {
+  display: block;
+}
+html[data-site-logo="mint"] .brand__logo--light,
+html[data-site-logo="mint"] .brand__logo--teal {
+  display: none;
+}
+
+html[data-site-logo="black"] .brand__logo--light {
+  display: block;
+  filter: brightness(0);
+}
+html[data-site-logo="black"] .brand__logo--mint,
+html[data-site-logo="black"] .brand__logo--teal {
+  display: none;
+}
+
+html[data-site-nav="white"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) {
+  color: #f6f1e6;
+}
+html[data-site-nav="white"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .site-nav
+  a {
+  color: #f6f1e6;
+}
+html[data-site-nav="white"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .site-nav
+  a:hover,
+html[data-site-nav="white"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .site-nav
+  a:focus-visible {
+  color: #ffffff;
+}
+
+html[data-site-nav="black"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) {
+  color: var(--ink);
+}
+html[data-site-nav="black"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .site-nav
+  a {
+  color: var(--ink);
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.55);
+}
+html[data-site-nav="black"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .site-nav
+  a:hover,
+html[data-site-nav="black"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .site-nav
+  a:focus-visible {
+  color: #0f172a;
+}
+
+html[data-site-slogan="white"] .hero__slogan,
+html[data-site-slogan="white"] .site-header .brand__slogan {
+  color: #f6f1e6;
+  text-shadow: 0 1px 6px rgba(12, 28, 24, 0.45);
+}
+html[data-site-slogan="black"] .hero__slogan,
+html[data-site-slogan="black"] .site-header .brand__slogan {
+  color: var(--ink);
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.45);
+}
+html[data-site-slogan="mint"] .hero__slogan,
+html[data-site-slogan="mint"] .site-header .brand__slogan {
+  color: var(--teal);
+  text-shadow: none;
+}
+html[data-site-slogan="white"] .site-header.is-scrolled .brand__slogan,
+html[data-site-slogan="white"] .site-header.is-compact .brand__slogan,
+html[data-site-slogan="white"] .site-header.is-slogan-docked .brand__slogan,
+html[data-site-slogan="black"] .site-header.is-scrolled .brand__slogan,
+html[data-site-slogan="black"] .site-header.is-compact .brand__slogan,
+html[data-site-slogan="black"] .site-header.is-slogan-docked .brand__slogan,
+html[data-site-slogan="mint"] .site-header.is-scrolled .brand__slogan,
+html[data-site-slogan="mint"] .site-header.is-compact .brand__slogan,
+html[data-site-slogan="mint"] .site-header.is-slogan-docked .brand__slogan {
+  text-shadow: none;
 }
 
 .nav-toggle {
@@ -2486,6 +2574,27 @@ h3 {
 
 
 
+/* TB+rộng (≥500px): slogan header trắng canh trái, gần logo. */
+@media (min-width: 500px) {
+  .site-header.is-scrolled .brand-lockup,
+  .site-header.is-compact .brand-lockup,
+  .site-header.is-slogan-docked .brand-lockup {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: 0.85rem;
+  }
+
+  .site-header.is-scrolled .brand__slogan,
+  .site-header.is-compact .brand__slogan,
+  .site-header.is-slogan-docked .brand__slogan {
+    text-align: left;
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
 /* Rộng (≥901px): slogan ở hero khi header lớn; vào header khi header trắng (JS + is-scrolled / is-slogan-docked). */
 @media (min-width: 901px) {
   .brand__slogan {
@@ -2493,7 +2602,7 @@ h3 {
     max-width: none;
     flex: 1 1 auto;
     min-width: 0;
-    text-align: center;
+    text-align: left;
     font-weight: 400;
   }
 
@@ -2805,6 +2914,15 @@ h3 {
   min-height: 18rem;
   font-family: var(--sans);
   line-height: 1.5;
+}
+
+.home-appearance-form .notices-admin-form__color-row {
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+}
+
+.home-appearance-form [data-hero-admin-pick] {
+  margin-top: 0.35rem;
 }
 
 /* Mount admin (cha .admin-bar): viền vàng khi bar hiện (đã login). */

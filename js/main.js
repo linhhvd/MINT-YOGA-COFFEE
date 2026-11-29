@@ -411,6 +411,9 @@ window.addEventListener("scroll", onScroll, { passive: true });
 phoneHeader.addEventListener("change", onScroll);
 wideLayout.addEventListener("change", onScroll);
 
+if (window.MintSiteAppearance && typeof window.MintSiteAppearance.loadFromCf === "function") {
+  window.MintSiteAppearance.loadFromCf();
+}
 if (window.MintHeroImage && typeof window.MintHeroImage.loadFromCf === "function") {
   window.MintHeroImage.loadFromCf();
 }
