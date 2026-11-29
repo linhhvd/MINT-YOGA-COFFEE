@@ -191,15 +191,7 @@ Site có thể map `--window-inset` theo `min-width: 901px` cùng mốc Quy tắ
 
 Các cửa sổ guest (xem bài / ảnh) **cỡ panel** theo bảng inset trên; **ngoại lệ** bố cục trong (stage ảnh không pad, header bài viết…) → Phần D2 + `PROJECT.md`.
 
-**Mint Yoga & Coffee — trạng thái code (chưa migrate Quy tắc 6 cỡ):**
-
-| Mục | Code hiện tại | Template mới |
-|-----|----------------|---------------|
-| Hẹp+TB | Panel full my-safe (inset 0) | Inset **`1ch`** |
-| Rộng | ~**90%** ngang, cao full | Inset **`2ch`** mọi cạnh |
-| Pad trong | `--window-pad: 1ch` + `admin-overlay__*` | **Giữ** — đã khớp mẫu |
-
-Ghi ngoại lệ / lộ trình migrate trong `PROJECT.md` khi chủ động đổi CSS; **lần này chỉ cập nhật template.**
+**Mint Yoga & Coffee — triển khai cỡ:** `--window-inset` (`1ch` / `2ch` tại `901px`); `.admin-overlay`, `.article-overlay`, `.photo-overlay` — `top/right/bottom/left` + safe cạnh ngắn qua class portrait/landscape (`css/styles.css`). Pad trong: `--window-pad` + `admin-overlay__*`.
 
 ---
 
