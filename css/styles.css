@@ -364,6 +364,7 @@ h3 {
 
   .site-nav ul {
     flex-wrap: nowrap;
+    gap: 2ch;
   }
 
   .site-nav li {
@@ -2485,23 +2486,28 @@ h3 {
 
 
 
-/* Rộng (≥901px): slogan hero ẩn (đã có trong header). */
+/* Rộng (≥901px): slogan ở hero khi header lớn; vào header khi header trắng (JS + is-scrolled / is-slogan-docked). */
 @media (min-width: 901px) {
-  .hero__slogan {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+  .brand__slogan {
+    display: none;
+    max-width: none;
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: center;
+    font-weight: 400;
   }
 
-  .hero__copy {
-    min-height: 0;
-    justify-content: flex-end;
+  .site-header.is-scrolled .brand__slogan,
+  .site-header.is-slogan-docked .brand__slogan {
+    display: block;
+  }
+
+  .hero__slogan {
+    transition: opacity 0.18s ease;
+  }
+
+  .hero__slogan.is-docked {
+    opacity: 0;
   }
 }
 

@@ -160,20 +160,34 @@ function measureSloganLines(el, fontSizePx) {
   return max || 1;
 }
 
+function headerSloganShouldShow() {
+  if (!header) return false;
+  if (phoneHeader.matches) return header.classList.contains("is-slogan-docked");
+  if (wideLayout.matches) {
+    return header.classList.contains("is-scrolled") || header.classList.contains("is-slogan-docked");
+  }
+  return false;
+}
+
 function fitHeaderSlogan() {
   if (!header || !headerSlogan) return;
-  if (!phoneHeader.matches || !header.classList.contains("is-slogan-docked")) {
+  if (!headerSloganShouldShow()) {
     headerSlogan.style.fontSize = "";
     return;
   }
   const logo = header.querySelector(".brand__logo--teal") || header.querySelector(".brand__logo");
   const menu = header.querySelector(".nav-toggle");
+  const nav = header.querySelector(".site-nav");
   const lockup = header.querySelector(".brand-lockup");
-  if (!logo || !menu || !lockup) return;
+  if (!logo || !lockup) return;
 
-  // Khoảng trống giữa mép phải logo và mép trái nút menu (slogan canh giữa).
-  const avail =
-    menu.getBoundingClientRect().left - logo.getBoundingClientRect().right - 12;
+  const rightEdge = phoneHeader.matches
+    ? menu && menu.getBoundingClientRect().left
+    : nav && nav.getBoundingClientRect().left;
+  if (rightEdge == null) return;
+
+  // Khoảng trống giữa mép phải logo và mép trái menu / nav (slogan canh giữa).
+  const avail = rightEdge - logo.getBoundingClientRect().right - 12;
   if (avail < 48) return;
 
   const logoH = logo.getBoundingClientRect().height || 32;
@@ -373,16 +387,20 @@ const onScroll = () => {
   }
   if (!header) return;
   const phone = phoneHeader.matches;
+  const wide = wideLayout.matches;
   header.classList.toggle("is-scrolled", window.scrollY > 80);
   header.classList.toggle("is-compact", phone && window.scrollY > 24);
 
   let docked = false;
-  if (phone && heroSlogan) {
+  if ((phone || wide) && heroSlogan) {
     const headerBottom = header.getBoundingClientRect().bottom;
     docked = heroSlogan.getBoundingClientRect().top <= headerBottom + 2;
   }
   header.classList.toggle("is-slogan-docked", docked);
-  if (heroSlogan) heroSlogan.classList.toggle("is-docked", docked);
+  if (heroSlogan) {
+    const hideHeroSlogan = phone ? docked : wide && (docked || window.scrollY > 80);
+    heroSlogan.classList.toggle("is-docked", !!hideHeroSlogan);
+  }
   // Bản trong header chỉ là bản nhìn; h1 thật nằm ở hero.
   if (headerSlogan) headerSlogan.setAttribute("aria-hidden", "true");
   fitHeaderSlogan();
@@ -391,6 +409,7 @@ const onScroll = () => {
 onScroll();
 window.addEventListener("scroll", onScroll, { passive: true });
 phoneHeader.addEventListener("change", onScroll);
+wideLayout.addEventListener("change", onScroll);
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => {
     fitHeaderSlogan();
