@@ -15,6 +15,7 @@
 - [x] **CF phase 2:** API đọc + migrate (KV/R2 có data)
 - [x] **CF phase 4:** admin Lưu → API
 - [x] **CF host:** `mint-yoga-coffee.linh-hvd.workers.dev` + OAuth
+- [ ] Deploy Worker sau merge PR hero: `PUT/GET /api/media/hero`
 - [ ] Fix upload ảnh: list/meta → R2 (tránh KV lệch) — user redeploy Worker
 - [x] Ảnh hoạt động: sort năm + id mới→cũ (view + admin; R2 years từng lệch cũ→mới)
 - [x] **Quản lý bài viết** — ánc C + API + admin sửa/xóa (Thêm sau; user migrate + deploy Worker)

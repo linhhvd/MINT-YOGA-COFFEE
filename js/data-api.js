@@ -48,6 +48,12 @@
     return `${base}/media/intro/${encodeURIComponent(name)}`;
   }
 
+  function mediaHeroUrl() {
+    const base = apiBase();
+    if (!base) return "";
+    return `${base}/media/hero`;
+  }
+
   function mediaEssayUrl(essayId, name) {
     const base = apiBase();
     if (!base) return "";
@@ -60,6 +66,7 @@
     getJson,
     mediaPhotoUrl,
     mediaIntroUrl,
+    mediaHeroUrl,
     mediaEssayUrl,
     essaysIndex: () => getText("/essays/index"),
     essayMeta: (id) => getText(`/essays/${encodeURIComponent(id)}/meta`),
