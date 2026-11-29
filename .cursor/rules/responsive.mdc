@@ -13,7 +13,7 @@ alwaysApply: true
 
 Phần dưới = **layout Mint Yoga đã chốt** theo ba case (không copy nguyên sang site khác trừ khi `PROJECT.md` ghi tương tự).
 
-**Header / footer:** logo, slogan, kích thước giống nhau trên cả 3 case. Header trong suốt đầu trang. **Hẹp+TB:** slogan dock hero→header khi hero chạm header. **Rộng:** slogan ở hero khi header lớn; vào header khi header trắng (`is-scrolled` / dock); menu hàng chữ gap **2ch**.
+**Header / footer:** logo, slogan, kích thước giống nhau trên cả 3 case. Header trong suốt đầu trang. **Hẹp+TB:** slogan dock hero→header khi hero chạm header. **Rộng:** slogan ở hero (canh giữa) khi header lớn; vào header khi header trắng (`is-scrolled` / dock); menu hàng chữ gap **1ch**.
 
 **Menu** (chi tiết `docs/site-template.md` Phần E — menu ≠ cửa sổ D):
 

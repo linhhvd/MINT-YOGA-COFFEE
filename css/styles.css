@@ -364,7 +364,7 @@ h3 {
 
   .site-nav ul {
     flex-wrap: nowrap;
-    gap: 2ch;
+    gap: 1ch;
   }
 
   .site-nav li {
@@ -2503,6 +2503,10 @@ h3 {
   }
 
   .hero__slogan {
+    max-width: none;
+    width: 100%;
+    align-self: center;
+    text-align: center;
     transition: opacity 0.18s ease;
   }
 
