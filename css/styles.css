@@ -325,45 +325,50 @@ html[data-site-logo="black"]
   display: none;
 }
 
-html[data-site-nav="white"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) {
-  color: #f6f1e6;
-}
-html[data-site-nav="white"]
-  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
-  .site-nav
-  a {
-  color: #f6f1e6;
-}
-html[data-site-nav="white"]
-  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
-  .site-nav
-  a:hover,
-html[data-site-nav="white"]
-  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
-  .site-nav
-  a:focus-visible {
-  color: #ffffff;
-}
+/* KV `nav`: chỉ menu hàng chữ (rộng ≥901px), header trong suốt — không popup 2 cột. */
+@media (min-width: 901px) {
+  html[data-site-nav="white"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) {
+    color: #f6f1e6;
+  }
+  html[data-site-nav="white"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+    .site-nav
+    a {
+    color: #f6f1e6;
+  }
+  html[data-site-nav="white"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+    .site-nav
+    a:hover,
+  html[data-site-nav="white"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+    .site-nav
+    a:focus-visible {
+    color: #ffffff;
+  }
 
-html[data-site-nav="black"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) {
-  color: var(--ink);
-}
-html[data-site-nav="black"]
-  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
-  .site-nav
-  a {
-  color: var(--ink);
-  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.55);
-}
-html[data-site-nav="black"]
-  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
-  .site-nav
-  a:hover,
-html[data-site-nav="black"]
-  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
-  .site-nav
-  a:focus-visible {
-  color: #0f172a;
+  html[data-site-nav="black"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) {
+    color: var(--ink);
+  }
+  html[data-site-nav="black"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+    .site-nav
+    a {
+    color: var(--ink);
+    text-shadow: 0 1px 3px rgba(255, 255, 255, 0.55);
+  }
+  html[data-site-nav="black"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+    .site-nav
+    a:hover,
+  html[data-site-nav="black"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+    .site-nav
+    a:focus-visible {
+    color: #0f172a;
+  }
 }
 
 html[data-site-slogan="white"] .hero__slogan,
