@@ -4320,6 +4320,7 @@
     closeEssayManageToMain,
     openAdminCluster,
     closeAdminCluster,
+    placeAdminShell,
     setEssayManageOpen(open) {
       essayManageOpen = Boolean(open);
       updateChrome(readSession());

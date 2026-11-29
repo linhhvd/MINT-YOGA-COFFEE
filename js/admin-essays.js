@@ -854,6 +854,11 @@
     } else {
       overlay.hidden = false;
     }
+    if (window.MintAdmin && typeof window.MintAdmin.placeAdminShell === "function") {
+      window.MintAdmin.placeAdminShell();
+    } else {
+      window.dispatchEvent(new Event("viewport-refresh"));
+    }
     const body = overlay.querySelector("[data-articles-admin-body]");
     if (body) body.innerHTML = `<p class="admin-overlay__muted">Đang tải…</p>`;
     try {
