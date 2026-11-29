@@ -172,6 +172,8 @@
   let busy = false;
   const appearanceBaseline = { logo: "white", nav: "white", slogan: "white" };
   const appearanceDraft = { logo: "white", nav: "white", slogan: "white" };
+  /** @type {File|null} ảnh hero chọn nhưng chưa Lưu */
+  let heroPendingFile = null;
   /** @type {Set<string>} keys `${year}/${name}` */
   let selected = new Set();
   /** @type {Set<string>} id thông báo */
@@ -1688,6 +1690,32 @@
     return appearanceSnapshot() !== JSON.stringify(normalizeAppearance(appearanceBaseline));
   }
 
+  function homeManageIsDirty() {
+    return appearanceIsDirty() || Boolean(heroPendingFile);
+  }
+
+  const HERO_PICK_HINT =
+    "JPG, PNG, WebP, GIF — lưu WebP trên host (R2 site/hero.webp).";
+
+  function updateHeroPickUi() {
+    const hint = document.querySelector("[data-hero-admin-file-hint]");
+    if (!hint) return;
+    hint.textContent = heroPendingFile
+      ? `${heroPendingFile.name} (đã chọn)`
+      : HERO_PICK_HINT;
+  }
+
+  function clearHeroPendingPreview() {
+    heroPendingFile = null;
+    if (window.MintHeroImage && typeof window.MintHeroImage.revokePreviewUrl === "function") {
+      window.MintHeroImage.revokePreviewUrl();
+    }
+    if (window.MintHeroImage && typeof window.MintHeroImage.loadFromCf === "function") {
+      window.MintHeroImage.loadFromCf();
+    }
+    updateHeroPickUi();
+  }
+
   function syncAppearanceDraftFromForm() {
     const form = document.querySelector("[data-hero-admin-form]");
     if (!form) return;
@@ -1708,7 +1736,7 @@
     const saveBtn = document.querySelector("[data-hero-admin-save]");
     if (!saveBtn) return;
     syncAppearanceDraftFromForm();
-    const dirty = appearanceIsDirty();
+    const dirty = homeManageIsDirty();
     saveBtn.disabled = busy || !dirty;
     saveBtn.classList.toggle("is-empty", !dirty);
   }
@@ -1746,6 +1774,7 @@
 
   function softCloseHomeOverlay() {
     homeManageOpen = false;
+    clearHeroPendingPreview();
     Object.assign(appearanceDraft, normalizeAppearance(appearanceBaseline));
     if (window.MintSiteAppearance && typeof window.MintSiteAppearance.apply === "function") {
       window.MintSiteAppearance.apply(appearanceBaseline);
@@ -1800,7 +1829,7 @@
       {
         id: "admin-home",
         open: () => homeManageOpen,
-        isDirty: () => appearanceIsDirty(),
+        isDirty: () => homeManageIsDirty(),
         soft: softCloseHomeOverlay,
       },
     ];
@@ -2192,60 +2221,55 @@
     return new Uint8Array(buf);
   }
 
-  async function uploadHeroImage(file) {
-    const session = readSession();
-    if (!session || !session.accessToken) {
-      setStatus("Chưa đăng nhập — bấm Login trên menu.", true);
-      return;
+  async function persistHeroWebpFromFile(file, token) {
+    setBusyProgress(0, "Đang xử lý ảnh hero…");
+    const webp = await fileToHeroWebpBytes(file);
+    const heroBlob = new Blob([webp], { type: "image/webp" });
+    if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
+      await window.MintHeroImage.applyFromBlob(heroBlob);
     }
-    if (!session.canWrite) {
-      setStatus(adminWhoText(session), true);
-      return;
+    setBusyProgress(1, "Đang gửi ảnh hero…");
+    await adminApi("/media/hero", {
+      method: "PUT",
+      token,
+      body: { contentBase64: bytesToBase64(webp), contentType: "image/webp" },
+    });
+    const heroUrl =
+      (window.MintHeroImage && typeof window.MintHeroImage.apiUrl === "function"
+        ? window.MintHeroImage.apiUrl()
+        : "") ||
+      (window.MintDataApi && typeof window.MintDataApi.mediaHeroUrl === "function"
+        ? window.MintDataApi.mediaHeroUrl()
+        : "") ||
+      `${dataApiBase()}/media/hero`;
+    await waitCfHostPoll(heroUrl, "Ảnh hero", "HEAD");
+    if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
+      await window.MintHeroImage.applyFromApi();
     }
-    if (busy) return;
+  }
+
+  async function stageHeroPendingFile(file) {
     if (!file || !isAcceptableImageFile(file)) {
-      setStatus(isHeicLike(file) ? "Ảnh HEIC không dùng được trên web — chọn JPG/PNG/WebP." : "Chỉ nhận jpg/png/gif/webp.", true);
+      setStatus(
+        isHeicLike(file)
+          ? "Ảnh HEIC không dùng được trên web — chọn JPG/PNG/WebP."
+          : "Chỉ nhận jpg/png/gif/webp.",
+        true
+      );
       return;
     }
-    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
-    setBusy(true);
-    activeBusySteps = BUSY_STEPS;
-    setBusyProgress(0, "Chuẩn bị…");
+    heroPendingFile = file;
+    updateHeroPickUi();
+    updateHomeAppearanceSaveState();
     try {
-      setBusyProgress(0, "Đang xử lý ảnh hero…");
       const webp = await fileToHeroWebpBytes(file);
       const heroBlob = new Blob([webp], { type: "image/webp" });
       if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
         await window.MintHeroImage.applyFromBlob(heroBlob);
       }
-      setBusyProgress(1, "Đang gửi lên host…");
-      await adminApi("/media/hero", {
-        method: "PUT",
-        token: session.accessToken,
-        body: { contentBase64: bytesToBase64(webp), contentType: "image/webp" },
-      });
-      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
-        await window.MintHeroImage.applyFromApi();
-      }
-      const heroUrl =
-        (window.MintHeroImage && typeof window.MintHeroImage.apiUrl === "function"
-          ? window.MintHeroImage.apiUrl()
-          : "") ||
-        (window.MintDataApi && typeof window.MintDataApi.mediaHeroUrl === "function"
-          ? window.MintDataApi.mediaHeroUrl()
-          : "") ||
-        `${dataApiBase()}/media/hero`;
-      await waitCfHostPoll(heroUrl, "Ảnh hero", "HEAD");
-      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
-        await window.MintHeroImage.applyFromApi();
-      }
       setStatus("");
-      await finishBusyAndReload("home");
     } catch (error) {
-      setStatus(error.message || "Không đổi được ảnh hero.", true);
-      setBusy(false);
-      const session = readSession();
-      if (session) updateChrome(session);
+      setStatus(error.message || "Không xem trước được ảnh hero.", true);
     }
   }
 
@@ -3748,9 +3772,11 @@
     form.innerHTML = `
       <fieldset class="notices-admin-form__field">
         <legend class="notices-admin-form__label">Ảnh nền hero</legend>
-        <p class="admin-overlay__muted">JPG, PNG, WebP, GIF — lưu WebP trên host.</p>
-        <button type="button" class="admin__btn admin__btn--primary" data-hero-admin-pick>Đổi ảnh nền</button>
-        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-hero-admin-file>
+        <div class="home-appearance-form__hero-row">
+          <p class="admin-overlay__muted home-appearance-form__hero-hint" data-hero-admin-file-hint>${HERO_PICK_HINT}</p>
+          <button type="button" class="admin__btn admin__btn--clay" data-hero-admin-pick>Đổi ảnh</button>
+          <input type="file" accept="image/*" hidden data-hero-admin-file>
+        </div>
       </fieldset>
       <fieldset class="notices-admin-form__field">
         <legend class="notices-admin-form__label">Logo</legend>
@@ -3788,9 +3814,10 @@
       fileInput.addEventListener("change", () => {
         const chosen = fileInput.files && fileInput.files[0];
         fileInput.value = "";
-        if (chosen) uploadHeroImage(chosen);
+        if (chosen) stageHeroPendingFile(chosen);
       });
     }
+    updateHeroPickUi();
     updateHomeAppearanceSaveState();
   }
 
@@ -3798,26 +3825,43 @@
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
     syncAppearanceDraftFromForm();
-    if (!appearanceIsDirty()) return;
+    const colorsDirty = appearanceIsDirty();
+    const heroDirty = Boolean(heroPendingFile);
+    if (!colorsDirty && !heroDirty) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     setBusy(true);
     activeBusySteps = BUSY_STEPS;
     setBusyProgress(0, "Chuẩn bị…");
-    const next = normalizeAppearance(appearanceDraft);
     try {
-      setBusyProgress(1, "Đang gửi giao diện…");
-      await adminApi("/site/appearance", {
-        method: "PUT",
-        token: session.accessToken,
-        body: next,
-      });
-      Object.assign(appearanceBaseline, next);
-      Object.assign(appearanceDraft, { ...next });
-      const url = appearancePublicUrl();
-      await confirmCfKvReady(url, "Giao diện hero");
+      if (heroDirty) {
+        await persistHeroWebpFromFile(heroPendingFile, session.accessToken);
+        heroPendingFile = null;
+        updateHeroPickUi();
+      }
+      if (colorsDirty) {
+        const next = normalizeAppearance(appearanceDraft);
+        setBusyProgress(1, "Đang gửi giao diện…");
+        await adminApi("/site/appearance", {
+          method: "PUT",
+          token: session.accessToken,
+          body: next,
+        });
+        Object.assign(appearanceBaseline, next);
+        Object.assign(appearanceDraft, { ...next });
+        const url = appearancePublicUrl();
+        await confirmCfKvReady(url, "Giao diện hero");
+      }
+      if (heroDirty) {
+        setStatus("");
+        await finishBusyAndReload("home");
+        return;
+      }
       await finishHomeAppearanceSave();
     } catch (error) {
-      setStatus(appearanceSaveErrorMessage(error), true);
+      const msg = /media\/hero|ảnh hero/i.test(String(error && error.message))
+        ? error.message || "Không lưu được ảnh hero."
+        : appearanceSaveErrorMessage(error);
+      setStatus(msg, true);
       setBusy(false);
       if (session) updateChrome(session);
     }
@@ -3828,6 +3872,7 @@
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-home")) return;
+    heroPendingFile = null;
     homeManageOpen = true;
     activeBusySteps = BUSY_STEPS;
     openAdminCluster("admin-home", "[data-hero-admin-overlay]");
@@ -3846,7 +3891,7 @@
       setStatus(error.message || "Không mở được quản lý ảnh nền.", true);
     }
     pushAdminWindow("admin-home", "[data-hero-admin-overlay]", "[data-hero-admin-close]", {
-      isDirty: appearanceIsDirty,
+      isDirty: homeManageIsDirty,
       confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
       onClose: () => closeHomeManageToMain(),
     });
