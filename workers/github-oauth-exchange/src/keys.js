@@ -10,6 +10,8 @@ export const KV = {
   photoYearList: (year) => `activity/${year}/list`,
   photoYearMeta: (year) => `activity/${year}/meta`,
   essaysIndex: "essays/index",
+  /** Hero / header: logo, menu, slogan (JSON). */
+  siteAppearance: "site/appearance.json",
 };
 
 /** Bài viết — R2 (ảnc C: meta + parts). */

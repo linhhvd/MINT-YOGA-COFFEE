@@ -86,21 +86,6 @@
     return `Admin-${session.login}`;
   }
 
-  function syncHeroAdminBar(session) {
-    const bar = document.querySelector("[data-hero-admin-bar]");
-    if (!bar) return;
-    const canWrite = Boolean(session && session.canWrite);
-    const loggedIn = Boolean(session && session.accessToken);
-    bar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
-    const btn = bar.querySelector("[data-hero-admin-change]");
-    const fileInput = bar.querySelector("[data-hero-admin-file]");
-    if (btn) {
-      btn.hidden = !loggedIn || anyAdminOverlayOpen();
-      btn.disabled = !canWrite || busy;
-    }
-    if (fileInput) fileInput.disabled = !canWrite || busy;
-  }
-
   function syncSectionAdminBar(bar, session, manageSelector) {
     if (!bar) return;
     const canWrite = Boolean(session && session.canWrite);
@@ -183,7 +168,10 @@
   let essayManageOpen = false;
   let scheduleManageOpen = false;
   let letterManageOpen = false;
+  let homeManageOpen = false;
   let busy = false;
+  const appearanceBaseline = { logo: "white", nav: "white", slogan: "white" };
+  const appearanceDraft = { logo: "white", nav: "white", slogan: "white" };
   /** @type {Set<string>} keys `${year}/${name}` */
   let selected = new Set();
   /** @type {Set<string>} id thông báo */
@@ -324,9 +312,11 @@
     if (letterOverlay) letterOverlay.setAttribute("aria-busy", busy ? "true" : "false");
     const essayOverlay = document.querySelector("[data-articles-admin-overlay]");
     if (essayOverlay) essayOverlay.setAttribute("aria-busy", busy ? "true" : "false");
+    const homeOverlayBusy = document.querySelector("[data-hero-admin-overlay]");
+    if (homeOverlayBusy) homeOverlayBusy.setAttribute("aria-busy", busy ? "true" : "false");
     document
       .querySelectorAll(
-        "[data-admin-close], [data-notices-admin-close], [data-schedule-admin-close], [data-intro-admin-close], [data-articles-admin-close]"
+        "[data-admin-close], [data-notices-admin-close], [data-schedule-admin-close], [data-intro-admin-close], [data-articles-admin-close], [data-hero-admin-close]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -336,7 +326,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-change]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-manage], [data-hero-admin-pick], [data-hero-admin-save], [data-hero-admin-cancel]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -583,6 +573,7 @@
       newsManageOpen ||
       scheduleManageOpen ||
       letterManageOpen ||
+      homeManageOpen ||
       essayManageOpen
     );
   }
@@ -626,7 +617,11 @@
       session,
       "[data-articles-admin-manage]"
     );
-    syncHeroAdminBar(session);
+    syncSectionAdminBar(
+      document.querySelector("[data-hero-admin-bar]"),
+      session,
+      "[data-hero-admin-manage]"
+    );
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
       overlay.hidden = !(canWrite && manageOpen);
@@ -672,6 +667,14 @@
       if (essayOverlayWho) {
         essayOverlayWho.textContent =
           session && session.login ? `Admin · ${session.login}` : "";
+      }
+    }
+    const homeOverlay = document.querySelector("[data-hero-admin-overlay]");
+    if (homeOverlay) {
+      homeOverlay.hidden = !(canWrite && homeManageOpen);
+      const homeOverlayWho = homeOverlay.querySelector("[data-hero-admin-overlay-who]");
+      if (homeOverlayWho) {
+        homeOverlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
       }
     }
     updateDeleteSelectedBtn();
@@ -1511,6 +1514,12 @@
       letterOverlay.classList.toggle("admin-overlay--portrait", portrait);
       letterOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
+    const homeOverlay = document.querySelector("[data-hero-admin-overlay]");
+    if (homeOverlay && !homeOverlay.hidden) {
+      clearAdminShellInline(homeOverlay);
+      homeOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      homeOverlay.classList.toggle("admin-overlay--landscape", !portrait);
+    }
     const essayOverlay = document.querySelector("[data-articles-admin-overlay]");
     if (essayOverlay && !essayOverlay.hidden) {
       clearAdminShellInline(essayOverlay);
@@ -1584,6 +1593,76 @@
     stackRemove("admin-essay");
   }
 
+  function normalizeAppearance(obj) {
+    if (window.MintSiteAppearance && typeof window.MintSiteAppearance.normalize === "function") {
+      return window.MintSiteAppearance.normalize(obj);
+    }
+    return { logo: "white", nav: "white", slogan: "white" };
+  }
+
+  function appearanceSnapshot() {
+    return JSON.stringify(normalizeAppearance(appearanceDraft));
+  }
+
+  function appearanceIsDirty() {
+    return appearanceSnapshot() !== JSON.stringify(normalizeAppearance(appearanceBaseline));
+  }
+
+  function syncAppearanceDraftFromForm() {
+    const form = document.querySelector("[data-hero-admin-form]");
+    if (!form) return;
+    const logo = form.querySelector('input[name="home-logo"]:checked');
+    const nav = form.querySelector('input[name="home-nav"]:checked');
+    const slogan = form.querySelector('input[name="home-slogan"]:checked');
+    if (logo) appearanceDraft.logo = logo.value;
+    if (nav) appearanceDraft.nav = nav.value;
+    if (slogan) appearanceDraft.slogan = slogan.value;
+    const norm = normalizeAppearance(appearanceDraft);
+    Object.assign(appearanceDraft, norm);
+    if (window.MintSiteAppearance && typeof window.MintSiteAppearance.apply === "function") {
+      window.MintSiteAppearance.apply(norm);
+    }
+  }
+
+  function updateHomeAppearanceSaveState() {
+    const saveBtn = document.querySelector("[data-hero-admin-save]");
+    if (!saveBtn) return;
+    syncAppearanceDraftFromForm();
+    const dirty = appearanceIsDirty();
+    saveBtn.disabled = busy || !dirty;
+    saveBtn.classList.toggle("is-empty", !dirty);
+  }
+
+  async function loadAppearanceData() {
+    const pub =
+      window.MintDataApi && typeof window.MintDataApi.siteAppearance === "function"
+        ? await window.MintDataApi.siteAppearance()
+        : null;
+    const norm = normalizeAppearance(pub || appearanceBaseline);
+    Object.assign(appearanceBaseline, norm);
+    Object.assign(appearanceDraft, { ...norm });
+  }
+
+  function appearancePublicUrl() {
+    if (useCfData()) {
+      const fn = window.MintDataApi && window.MintDataApi.siteAppearanceUrl;
+      return typeof fn === "function" ? fn() : `${dataApiBase()}/site/appearance`;
+    }
+    return `${dataApiBase()}/site/appearance`;
+  }
+
+  function softCloseHomeOverlay() {
+    homeManageOpen = false;
+    Object.assign(appearanceDraft, normalizeAppearance(appearanceBaseline));
+    if (window.MintSiteAppearance && typeof window.MintSiteAppearance.apply === "function") {
+      window.MintSiteAppearance.apply(appearanceBaseline);
+    }
+    closeAdminCluster("admin-home");
+    const overlay = document.querySelector("[data-hero-admin-overlay]");
+    if (overlay) overlay.hidden = true;
+    stackRemove("admin-home");
+  }
+
   /**
    * Đóng overlay admin khác trước khi mở một overlay mới.
    * Dirty → confirm; user hủy → không mở overlay mới.
@@ -1624,6 +1703,12 @@
             ? window.MintEssayAdminIsDirty()
             : false,
         soft: softCloseEssayOverlay,
+      },
+      {
+        id: "admin-home",
+        open: () => homeManageOpen,
+        isDirty: () => appearanceIsDirty(),
+        soft: softCloseHomeOverlay,
       },
     ];
     for (const slot of slots) {
@@ -1708,11 +1793,16 @@
 
   function unlockAdminPageScroll() {
     if (window.MintD0Cluster && window.MintD0Cluster.size() > 0) {
-      ["admin-photos", "admin-news", "admin-schedule", "admin-letter", "admin-essay"].forEach(
-        (id) => {
-          if (window.MintD0Cluster.isOpen(id)) window.MintD0Cluster.close({ id });
-        }
-      );
+      [
+        "admin-photos",
+        "admin-news",
+        "admin-schedule",
+        "admin-letter",
+        "admin-home",
+        "admin-essay",
+      ].forEach((id) => {
+        if (window.MintD0Cluster.isOpen(id)) window.MintD0Cluster.close({ id });
+      });
       adminScrollLocked = false;
       return;
     }
@@ -1752,6 +1842,7 @@
     newsManageOpen = false;
     scheduleManageOpen = false;
     letterManageOpen = false;
+    homeManageOpen = false;
     essayManageOpen = false;
     selected = new Set();
     newsSelected = new Set();
@@ -1856,6 +1947,7 @@
     else if (id === "admin-essay") closeEssayManageToMain();
     else if (id === "admin-schedule") closeScheduleManageToMain();
     else if (id === "admin-letter") closeLetterManageToMain();
+    else if (id === "admin-home") closeHomeManageToMain();
   }
 
   async function openEssayManage() {
@@ -3499,6 +3591,137 @@
     }
   }
 
+  function renderHomeAppearanceEditor() {
+    const body = document.querySelector("[data-hero-admin-body]");
+    if (!body) return;
+    const a = normalizeAppearance(appearanceDraft);
+    body.replaceChildren();
+    const form = document.createElement("form");
+    form.className = "notices-admin-form home-appearance-form";
+    form.setAttribute("data-hero-admin-form", "1");
+    form.innerHTML = `
+      <fieldset class="notices-admin-form__field">
+        <legend class="notices-admin-form__label">Ảnh nền hero</legend>
+        <p class="admin-overlay__muted">JPG, PNG, WebP, GIF — lưu WebP trên host.</p>
+        <button type="button" class="admin__btn admin__btn--primary" data-hero-admin-pick>Đổi ảnh nền</button>
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-hero-admin-file>
+      </fieldset>
+      <fieldset class="notices-admin-form__field">
+        <legend class="notices-admin-form__label">Logo</legend>
+        <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Màu logo">
+          <label class="notices-admin-form__color"><input type="radio" name="home-logo" value="white" ${a.logo === "white" ? "checked" : ""}><span>Trắng</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-logo" value="mint" ${a.logo === "mint" ? "checked" : ""}><span>Xanh mint</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-logo" value="black" ${a.logo === "black" ? "checked" : ""}><span>Đen</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="notices-admin-form__field">
+        <legend class="notices-admin-form__label">Chữ menu (header lớn)</legend>
+        <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Màu menu">
+          <label class="notices-admin-form__color"><input type="radio" name="home-nav" value="white" ${a.nav === "white" ? "checked" : ""}><span>Trắng</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-nav" value="black" ${a.nav === "black" ? "checked" : ""}><span>Đen</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="notices-admin-form__field">
+        <legend class="notices-admin-form__label">Slogan</legend>
+        <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Màu slogan">
+          <label class="notices-admin-form__color"><input type="radio" name="home-slogan" value="mint" ${a.slogan === "mint" ? "checked" : ""}><span>Xanh mint</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-slogan" value="black" ${a.slogan === "black" ? "checked" : ""}><span>Đen</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-slogan" value="white" ${a.slogan === "white" ? "checked" : ""}><span>Trắng</span></label>
+        </div>
+      </fieldset>
+    `;
+    body.append(form);
+    form.addEventListener("change", () => updateHomeAppearanceSaveState());
+    const pick = form.querySelector("[data-hero-admin-pick]");
+    const fileInput = form.querySelector("[data-hero-admin-file]");
+    if (pick && fileInput) {
+      bindActivate(pick, () => {
+        if (busy) return;
+        fileInput.click();
+      });
+      fileInput.addEventListener("change", () => {
+        const chosen = fileInput.files && fileInput.files[0];
+        fileInput.value = "";
+        if (chosen) uploadHeroImage(chosen);
+      });
+    }
+    updateHomeAppearanceSaveState();
+  }
+
+  async function saveHomeAppearance() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    syncAppearanceDraftFromForm();
+    if (!appearanceIsDirty()) return;
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    setBusy(true);
+    activeBusySteps = BUSY_STEPS;
+    setBusyProgress(0, "Chuẩn bị…");
+    const next = normalizeAppearance(appearanceDraft);
+    const stamp = JSON.stringify(next);
+    try {
+      setBusyProgress(1, "Đang gửi giao diện…");
+      await adminApi("/site/appearance", {
+        method: "PUT",
+        token: session.accessToken,
+        body: next,
+      });
+      const url = appearancePublicUrl();
+      const ok = await waitPagesPoll(url, true, "Giao diện hero");
+      if (!ok) throw new Error("Host chưa phục vụ giao diện hero.");
+      Object.assign(appearanceBaseline, next);
+      setStatus("");
+      await finishBusyAndReload("home");
+    } catch (error) {
+      setStatus(error.message || "Không lưu được giao diện.", true);
+      setBusy(false);
+    }
+  }
+
+  async function openHomeManage() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    if (!softCloseOthersFor("admin-home")) return;
+    homeManageOpen = true;
+    activeBusySteps = BUSY_STEPS;
+    openAdminCluster("admin-home", "[data-hero-admin-overlay]");
+    updateChrome(session);
+    placeAdminShell();
+    setStatus("");
+    const body = document.querySelector("[data-hero-admin-body]");
+    if (body) body.innerHTML = `<p class="admin-overlay__muted">Đang tải…</p>`;
+    try {
+      await loadAppearanceData();
+      renderHomeAppearanceEditor();
+    } catch (error) {
+      if (body) {
+        body.innerHTML = `<p class="admin-overlay__muted is-error">${error.message || "Không tải được."}</p>`;
+      }
+      setStatus(error.message || "Không mở được quản lý ảnh nền.", true);
+    }
+    pushAdminWindow("admin-home", "[data-hero-admin-overlay]", "[data-hero-admin-close]", {
+      isDirty: appearanceIsDirty,
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      onClose: () => closeHomeManageToMain(),
+    });
+  }
+
+  function closeHomeManageToMain() {
+    if (busy) return;
+    stackRemove("admin-home");
+    reloadAdminToSection("home");
+  }
+
+  function bindHomeOverlay() {
+    const closeBtn = document.querySelector("[data-hero-admin-close]");
+    const saveBtn = document.querySelector("[data-hero-admin-save]");
+    const cancelBtn = document.querySelector("[data-hero-admin-cancel]");
+    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-home"));
+    if (saveBtn) bindActivate(saveBtn, () => saveHomeAppearance());
+    if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-home"));
+  }
+
   async function openLetterManage() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
@@ -3629,6 +3852,30 @@
       `;
       document.documentElement.append(overlay);
     }
+    if (!document.querySelector("[data-hero-admin-overlay]")) {
+      const overlay = document.createElement("div");
+      overlay.className = "admin-overlay home-admin-overlay";
+      overlay.hidden = true;
+      overlay.setAttribute("data-hero-admin-overlay", "1");
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", "Quản lý ảnh nền");
+      overlay.innerHTML = `
+        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý ảnh nền" data-hero-admin-close></button>
+        <div class="admin-overlay__chrome">
+          <div class="admin-overlay__titles">
+            <h2 class="admin-overlay__title">Quản lý ảnh nền</h2>
+            <p class="admin-overlay__who" data-hero-admin-overlay-who></p>
+          </div>
+        </div>
+        <div class="admin-overlay__body" data-hero-admin-body></div>
+        <div class="admin-overlay__foot" data-hero-admin-foot>
+          <button type="button" class="admin__btn admin__btn--cancel" data-hero-admin-cancel>Hủy</button>
+          <button type="button" class="admin__btn admin__btn--primary is-empty" data-hero-admin-save disabled>Lưu</button>
+        </div>
+      `;
+      document.documentElement.append(overlay);
+    }
     if (!document.querySelector("[data-intro-admin-overlay]")) {
       const overlay = document.createElement("div");
       overlay.className = "admin-overlay intro-admin-overlay";
@@ -3752,30 +3999,19 @@
     bindNewsOverlay();
     bindScheduleOverlay();
     bindLetterOverlay();
+    bindHomeOverlay();
 
     const homeMount = document.querySelector("#home-admin");
     if (homeMount) {
       homeMount.innerHTML = `
       <div class="admin-bar hero-admin" data-hero-admin-bar data-state="guest">
         <div class="admin__actions">
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-hero-admin-file>
-          <button type="button" class="admin__btn admin__btn--manage" data-hero-admin-change hidden>Đổi ảnh hero</button>
+          <button type="button" class="admin__btn admin__btn--manage" data-hero-admin-manage hidden aria-label="Admin — ảnh nền">Admin</button>
         </div>
+        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
-      const heroFile = homeMount.querySelector("[data-hero-admin-file]");
-      const heroBtn = homeMount.querySelector("[data-hero-admin-change]");
-      bindActivate(heroBtn, () => {
-        if (busy || !heroFile) return;
-        heroFile.click();
-      });
-      if (heroFile) {
-        heroFile.addEventListener("change", () => {
-          const chosen = heroFile.files && heroFile.files[0];
-          heroFile.value = "";
-          if (chosen) uploadHeroImage(chosen);
-        });
-      }
+      bindActivate(homeMount.querySelector("[data-hero-admin-manage]"), openHomeManage);
     }
 
     const essayMount = document.querySelector("#articles-admin");
