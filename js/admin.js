@@ -3947,6 +3947,7 @@
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-home")) return;
     heroPendingFile = null;
+    heroStageToken += 1;
     homeManageOpen = true;
     activeBusySteps = BUSY_STEPS;
     openAdminCluster("admin-home", "[data-hero-admin-overlay]");
