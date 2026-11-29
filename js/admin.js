@@ -2143,8 +2143,34 @@
     reloadAdminToSection("photo-rail");
   }
 
+  const EDIT_DISCARD_MSG = "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+
+  /** Thoát form sửa tin → list; không đóng overlay quản lý. */
+  function leaveNewsEditor(opts) {
+    const skipConfirm = Boolean(opts && opts.skipConfirm);
+    if (newsEditIndex === null) return "not-editing";
+    if (!skipConfirm && newsIsDirty() && !window.confirm(EDIT_DISCARD_MSG)) {
+      return "stay";
+    }
+    newsEditIndex = null;
+    newsEditorBaseline = "";
+    setStatus("");
+    renderNewsList();
+    return "left-edit";
+  }
+
+  /** X / Escape: đang sửa → về list; đang list → đóng overlay (Quy tắc 1 + Phần D). */
+  function onNewsOverlayClose() {
+    if (busy) return false;
+    const left = leaveNewsEditor({ skipConfirm: true });
+    if (left === "left-edit" || left === "stay") return false;
+    closeNewsManageToMain();
+  }
+
   function closeNewsManageToMain() {
     if (busy) return;
+    newsEditIndex = null;
+    newsEditorBaseline = "";
     stackRemove("admin-news");
     reloadAdminToSection("notices");
   }
@@ -3095,13 +3121,7 @@
 
   function cancelNewsEditor() {
     if (busy) return;
-    if (newsIsDirty()) {
-      if (!window.confirm("Có thay đổi chưa lưu. Hủy và bỏ các thay đổi?")) return;
-    }
-    newsEditIndex = null;
-    newsEditorBaseline = "";
-    setStatus("");
-    renderNewsList();
+    leaveNewsEditor({ skipConfirm: false });
   }
 
   async function addNewsItem() {
@@ -3155,8 +3175,8 @@
     }
     pushAdminWindow("admin-news", "[data-notices-admin-overlay]", "[data-notices-admin-close]", {
       isDirty: newsIsDirty,
-      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
-      onClose: () => closeNewsManageToMain(),
+      confirmMessage: EDIT_DISCARD_MSG,
+      onClose: () => onNewsOverlayClose(),
     });
   }
 

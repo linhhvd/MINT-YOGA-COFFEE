@@ -341,6 +341,7 @@
         <button type="button" class="admin__btn admin__btn--danger is-empty" data-articles-admin-delete disabled>Xóa (0)</button>
       </div>
       <div class="admin-overlay__foot" data-articles-admin-foot-form hidden>
+        <button type="button" class="admin__btn admin__btn--cancel" data-articles-admin-cancel>Hủy</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-text>Thêm text</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-img>Thêm ảnh</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-save>Lưu</button>
@@ -357,7 +358,34 @@
     bindActivate(overlay.querySelector("[data-articles-admin-add-text]"), appendTextBlock);
     bindActivate(overlay.querySelector("[data-articles-admin-add-img]"), pickAndAppendImage);
     bindActivate(overlay.querySelector("[data-articles-admin-save]"), saveEdit);
+    const cancelBtn = overlay.querySelector("[data-articles-admin-cancel]");
+    if (cancelBtn) bindActivate(cancelBtn, requestCancelEssayEdit);
     return overlay;
+  }
+
+  const EDIT_DISCARD_MSG = "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+
+  function leaveEssayEdit(skipConfirm) {
+    if (editingId === null) return "not-editing";
+    if (
+      !skipConfirm &&
+      essayIsDirty() &&
+      !window.confirm(EDIT_DISCARD_MSG)
+    ) {
+      return "stay";
+    }
+    editingId = null;
+    editIsNew = false;
+    editDraft = null;
+    editBaseline = "";
+    renderList();
+    focusEssayClose();
+    return "left-edit";
+  }
+
+  function requestCancelEssayEdit() {
+    if (isBusy()) return;
+    leaveEssayEdit(false);
   }
 
   function setEssayOverlayTitle(text) {
@@ -498,13 +526,7 @@
   }
 
   function cancelEdit() {
-    if (isBusy()) return;
-    editingId = null;
-    editIsNew = false;
-    editDraft = null;
-    editBaseline = "";
-    renderList();
-    focusEssayClose();
+    leaveEssayEdit(true);
   }
 
   async function openEdit(id) {
@@ -650,11 +672,8 @@
 
   function onEssayOverlayClose() {
     if (isBusy()) return false;
-    if (editingId !== null) {
-      /* Dirty đã confirm ở MintWindowStack.requestClose (nếu qua stack). */
-      cancelEdit();
-      return false;
-    }
+    const left = leaveEssayEdit(true);
+    if (left === "left-edit" || left === "stay") return false;
     closeOverlay();
   }
 
@@ -663,10 +682,12 @@
       window.MintWindowStack.requestClose(ESSAY_WINDOW_ID);
       return;
     }
-    if (essayIsDirty() && !window.confirm("Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?")) {
+    if (editingId !== null) {
+      if (leaveEssayEdit(false) === "stay") return;
       return;
     }
-    onEssayOverlayClose();
+    if (essayIsDirty() && !window.confirm(EDIT_DISCARD_MSG)) return;
+    closeOverlay();
   }
 
   function registerEssayWindow() {
@@ -676,7 +697,7 @@
       getElement: () => document.querySelector("[data-articles-admin-overlay]"),
       getCloseButton: () => document.querySelector("[data-articles-admin-close]"),
       isDirty: essayIsDirty,
-      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      confirmMessage: EDIT_DISCARD_MSG,
       onClose: () => onEssayOverlayClose(),
     });
   }
@@ -699,6 +720,7 @@
   }
 
   async function saveEdit() {
+    if (isBusy()) return;
     const s = session();
     if (!s || !s.accessToken || !editDraft || !editingId) return;
     const form = document.querySelector(".articles-admin-form");
