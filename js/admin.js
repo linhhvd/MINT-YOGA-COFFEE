@@ -1896,9 +1896,8 @@
       getCloseButton: () => document.querySelector(closeSel),
       isDirty: options.isDirty,
       confirmMessage: options.confirmMessage,
-      onClose: () => {
-        if (typeof options.onClose === "function") options.onClose();
-      },
+      onClose: () =>
+        typeof options.onClose === "function" ? options.onClose() : undefined,
     });
   }
 
