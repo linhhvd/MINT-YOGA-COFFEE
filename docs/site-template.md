@@ -15,8 +15,9 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 | **viewport** | Trong toàn bộ quy tắc/template, nói **viewport** = **my-safe-viewport** (hình chữ nhật né notch / safe **cạnh ngắn**, kể cả xoay ngang). Không dùng “viewport” theo nghĩa full màn hình API. |
 | **Nội dung trang** | Chữ, nút, ảnh, tương tác — chỉ trong viewport. |
 | **Scrim / overlay / menu panel** | Bám viewport; **không** phủ ra ngoài viewport (Quy tắc 1 scrim = trong viewport). |
+| **Vùng ngoài my-safe** (tai thỏ, mép notch, letterbox ngoài pad cạnh ngắn) | **Đen hoàn toàn** `#000` — nền `html` / full-bleed; **không** kem, không UI. |
 
-**Không mô tả** trong các quy tắc khác vùng ngoài viewport (letterbox / đen). Triển khai kỹ thuật: `env(safe-area-inset-*)`, pad **chỉ cạnh ngắn** trên **lớp overlay/scrim** (cửa sổ, ảnh…) — xem Phần A. **Cây trang** (header, band, footer): pad shell theo **Quy tắc 2** — không cộng safe lồng nhau.
+**Không quy định thêm** chi tiết letterbox trong Quy tắc 2–6 (chỉ nền đen chuẩn trên). Triển khai kỹ thuật: `env(safe-area-inset-*)`, pad **chỉ cạnh ngắn** trên **lớp overlay/scrim** (cửa sổ, ảnh…) — xem Phần A. **Cây trang** (header, band, footer): pad shell theo **Quy tắc 2** — không cộng safe lồng nhau.
 
 **Checklist:** `viewport-fit=cover` · lớp fixed inset + pad cạnh ngắn (đứng/ngang) · không đặt UI/scrim ngoài viewport.
 
