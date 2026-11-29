@@ -107,6 +107,35 @@ const narrowLayout = window.matchMedia("(max-width: 499.98px)");
 let noticesNarrowLayoutBound = false;
 const wideLayout = mqMinWidth(BP_WIDE_MIN_PX);
 
+const NOTICES_SECTION = {
+  /** JSON `{ nextId, items }` hoặc mảng cũ. Mỗi tin: id, title, date, expires, body; color? (G|P|O = sự kiện; không = kem). */
+  file: "data/thông báo/thông báo.json",
+  rootSelector: "#notices-root",
+  statusId: "notices-status",
+  emptyText: "Chưa có thông báo.",
+  failText: "Chưa tải được thông báo.",
+  moreText: "Xem thông báo cũ hơn...",
+  restClass: "notices__rest",
+  moreCardClass: "notices__card--more",
+  moreBtnClass: "notices__more",
+  idPrefix: "tb",
+};
+
+const ARTICLES_SECTION = {
+  dir: "data/bài viết",
+  listFile: "_list.csv",
+  rootSelector: "#articles-root",
+  statusId: "articles-status",
+  emptyText: "Chưa có bài viết.",
+  failText: "Chưa tải được bài viết.",
+  moreText: "Xem thêm bài viết...",
+  moreCardClass: "articles__card--more",
+  moreBtnClass: "articles__more",
+  idPrefix: "bv",
+  withImages: true,
+  layout: "articles-grid",
+};
+
 function measureSloganLines(el, fontSizePx) {
   const cs = getComputedStyle(el);
   const parts = el.innerHTML.split(/<br\s*\/?>/i);
@@ -781,35 +810,6 @@ function syncEssayBandHeight(root) {
   const rows = Math.min(3, Math.max(1, Math.ceil(cards.length / articleCols())));
   band.style.setProperty("--essay-rows", String(cards.length ? rows : 1));
 }
-
-const NOTICES_SECTION = {
-  /** JSON `{ nextId, items }` hoặc mảng cũ. Mỗi tin: id, title, date, expires, body; color? (G|P|O = sự kiện; không = kem). */
-  file: "data/thông báo/thông báo.json",
-  rootSelector: "#notices-root",
-  statusId: "notices-status",
-  emptyText: "Chưa có thông báo.",
-  failText: "Chưa tải được thông báo.",
-  moreText: "Xem thông báo cũ hơn...",
-  restClass: "notices__rest",
-  moreCardClass: "notices__card--more",
-  moreBtnClass: "notices__more",
-  idPrefix: "tb",
-};
-
-const ARTICLES_SECTION = {
-  dir: "data/bài viết",
-  listFile: "_list.csv",
-  rootSelector: "#articles-root",
-  statusId: "articles-status",
-  emptyText: "Chưa có bài viết.",
-  failText: "Chưa tải được bài viết.",
-  moreText: "Xem thêm bài viết...",
-  moreCardClass: "articles__card--more",
-  moreBtnClass: "articles__more",
-  idPrefix: "bv",
-  withImages: true,
-  layout: "articles-grid",
-};
 
 /** Ảnh bài viết / tin (legacy folder): jpg/png/gif/webp. */
 const TXT_IMAGE_EXT = /\.(jpe?g|png|gif|webp)$/i;
