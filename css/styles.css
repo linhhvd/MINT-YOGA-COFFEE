@@ -177,7 +177,28 @@ h3 {
   height: 2.938rem;
 }
 
-/* Logo theo KV — không ép đổi light/teal khi header trắng. */
+/* Header nền trắng: logo teal + slogan teal (như trước KV; KV chỉ header trong suốt). */
+.site-header.is-scrolled .brand__logo--light,
+.site-header.is-compact .brand__logo--light,
+.site-header.is-slogan-docked .brand__logo--light,
+.site-header.is-scrolled .brand__logo--mint,
+.site-header.is-compact .brand__logo--mint,
+.site-header.is-slogan-docked .brand__logo--mint {
+  display: none;
+}
+
+.site-header.is-scrolled .brand__logo--teal,
+.site-header.is-compact .brand__logo--teal,
+.site-header.is-slogan-docked .brand__logo--teal {
+  display: block;
+}
+
+.site-header.is-scrolled .brand__slogan,
+.site-header.is-compact .brand__slogan,
+.site-header.is-slogan-docked .brand__slogan {
+  color: var(--teal);
+  text-shadow: none;
+}
 
 .site-header.is-scrolled .site-nav a,
 .site-header.is-compact .site-nav a,
@@ -245,37 +266,62 @@ h3 {
   display: none;
 }
 
-/* Giao diện hero/header (KV) — mặc định = logo trắng, menu trắng, slogan kem. */
-html:not([data-site-logo]) .brand__logo--light {
+/* Giao diện hero/header (KV) — logo/menu/slogan header trong suốt; hero slogan theo KV. */
+html:not([data-site-logo])
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--light {
   display: block;
 }
-html:not([data-site-logo]) .brand__logo--mint,
-html:not([data-site-logo]) .brand__logo--teal {
+html:not([data-site-logo])
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--mint,
+html:not([data-site-logo])
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--teal {
   display: none;
 }
 
-html[data-site-logo="white"] .brand__logo--light {
+html[data-site-logo="white"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--light {
   display: block;
+  filter: none;
 }
-html[data-site-logo="white"] .brand__logo--mint,
-html[data-site-logo="white"] .brand__logo--teal {
+html[data-site-logo="white"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--mint,
+html[data-site-logo="white"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--teal {
   display: none;
 }
 
-html[data-site-logo="mint"] .brand__logo--mint {
+html[data-site-logo="mint"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--mint {
   display: block;
 }
-html[data-site-logo="mint"] .brand__logo--light,
-html[data-site-logo="mint"] .brand__logo--teal {
+html[data-site-logo="mint"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--light,
+html[data-site-logo="mint"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--teal {
   display: none;
 }
 
-html[data-site-logo="black"] .brand__logo--light {
+html[data-site-logo="black"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--light {
   display: block;
   filter: brightness(0);
 }
-html[data-site-logo="black"] .brand__logo--mint,
-html[data-site-logo="black"] .brand__logo--teal {
+html[data-site-logo="black"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--mint,
+html[data-site-logo="black"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__logo--teal {
   display: none;
 }
 
@@ -321,29 +367,24 @@ html[data-site-nav="black"]
 }
 
 html[data-site-slogan="white"] .hero__slogan,
-html[data-site-slogan="white"] .site-header .brand__slogan {
+html[data-site-slogan="white"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__slogan {
   color: #f6f1e6;
   text-shadow: 0 1px 6px rgba(12, 28, 24, 0.45);
 }
 html[data-site-slogan="black"] .hero__slogan,
-html[data-site-slogan="black"] .site-header .brand__slogan {
+html[data-site-slogan="black"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__slogan {
   color: var(--ink);
   text-shadow: 0 1px 3px rgba(255, 255, 255, 0.45);
 }
 html[data-site-slogan="mint"] .hero__slogan,
-html[data-site-slogan="mint"] .site-header .brand__slogan {
+html[data-site-slogan="mint"]
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+  .brand__slogan {
   color: var(--teal);
-  text-shadow: none;
-}
-html[data-site-slogan="white"] .site-header.is-scrolled .brand__slogan,
-html[data-site-slogan="white"] .site-header.is-compact .brand__slogan,
-html[data-site-slogan="white"] .site-header.is-slogan-docked .brand__slogan,
-html[data-site-slogan="black"] .site-header.is-scrolled .brand__slogan,
-html[data-site-slogan="black"] .site-header.is-compact .brand__slogan,
-html[data-site-slogan="black"] .site-header.is-slogan-docked .brand__slogan,
-html[data-site-slogan="mint"] .site-header.is-scrolled .brand__slogan,
-html[data-site-slogan="mint"] .site-header.is-compact .brand__slogan,
-html[data-site-slogan="mint"] .site-header.is-slogan-docked .brand__slogan {
   text-shadow: none;
 }
 
