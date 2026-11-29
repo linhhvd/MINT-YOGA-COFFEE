@@ -86,6 +86,21 @@
     return `Admin-${session.login}`;
   }
 
+  function syncHeroAdminBar(session) {
+    const bar = document.querySelector("[data-hero-admin-bar]");
+    if (!bar) return;
+    const canWrite = Boolean(session && session.canWrite);
+    const loggedIn = Boolean(session && session.accessToken);
+    bar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
+    const btn = bar.querySelector("[data-hero-admin-change]");
+    const fileInput = bar.querySelector("[data-hero-admin-file]");
+    if (btn) {
+      btn.hidden = !loggedIn || anyAdminOverlayOpen();
+      btn.disabled = !canWrite || busy;
+    }
+    if (fileInput) fileInput.disabled = !canWrite || busy;
+  }
+
   function syncSectionAdminBar(bar, session, manageSelector) {
     if (!bar) return;
     const canWrite = Boolean(session && session.canWrite);
@@ -321,7 +336,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-change]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -611,6 +626,7 @@
       session,
       "[data-articles-admin-manage]"
     );
+    syncHeroAdminBar(session);
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
       overlay.hidden = !(canWrite && manageOpen);
@@ -1917,6 +1933,68 @@
       },
       { once: true }
     );
+  }
+
+  const HERO_MAX_EDGE = 2400;
+
+  async function fileToHeroWebpBytes(file) {
+    const img = await loadImageFromFile(file);
+    const w0 = img.naturalWidth || img.width;
+    const h0 = img.naturalHeight || img.height;
+    const scale = Math.min(1, HERO_MAX_EDGE / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
+    if (!blob) throw new Error("Trình duyệt không encode được WebP");
+    const buf = await blob.arrayBuffer();
+    return new Uint8Array(buf);
+  }
+
+  async function uploadHeroImage(file) {
+    const session = readSession();
+    if (!session || !session.accessToken) {
+      setStatus("Chưa đăng nhập — bấm Login trên menu.", true);
+      return;
+    }
+    if (!session.canWrite) {
+      setStatus(adminWhoText(session), true);
+      return;
+    }
+    if (busy) return;
+    if (!file || !isAcceptableImageFile(file)) {
+      setStatus(isHeicLike(file) ? "Ảnh HEIC không dùng được trên web — chọn JPG/PNG/WebP." : "Chỉ nhận jpg/png/gif/webp.", true);
+      return;
+    }
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    setBusy(true);
+    activeBusySteps = BUSY_STEPS;
+    setBusyProgress(0, "Chuẩn bị…");
+    try {
+      setBusyProgress(0, "Đang xử lý ảnh hero…");
+      const webp = await fileToHeroWebpBytes(file);
+      setBusyProgress(1, "Đang gửi lên host…");
+      await adminApi("/media/hero", {
+        method: "PUT",
+        token: session.accessToken,
+        body: { contentBase64: bytesToBase64(webp), contentType: "image/webp" },
+      });
+      const heroUrl =
+        (window.MintDataApi && typeof window.MintDataApi.mediaHeroUrl === "function"
+          ? window.MintDataApi.mediaHeroUrl()
+          : "") || `${dataApiBase()}/media/hero`;
+      const ok = await waitPagesPoll(heroUrl, true, "Ảnh hero");
+      if (!ok) throw new Error("Host chưa phục vụ ảnh hero.");
+      setStatus("");
+      await finishBusyAndReload("home");
+    } catch (error) {
+      setStatus(error.message || "Không đổi được ảnh hero.", true);
+      setBusy(false);
+    }
   }
 
   async function uploadFiles(fileList) {
@@ -3660,6 +3738,31 @@
     bindNewsOverlay();
     bindScheduleOverlay();
     bindLetterOverlay();
+
+    const homeMount = document.querySelector("#home-admin");
+    if (homeMount) {
+      homeMount.innerHTML = `
+      <div class="admin-bar hero-admin" data-hero-admin-bar data-state="guest">
+        <div class="admin__actions">
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden data-hero-admin-file>
+          <button type="button" class="admin__btn admin__btn--manage" data-hero-admin-change hidden>Đổi ảnh hero</button>
+        </div>
+      </div>
+    `;
+      const heroFile = homeMount.querySelector("[data-hero-admin-file]");
+      const heroBtn = homeMount.querySelector("[data-hero-admin-change]");
+      bindActivate(heroBtn, () => {
+        if (busy || !heroFile) return;
+        heroFile.click();
+      });
+      if (heroFile) {
+        heroFile.addEventListener("change", () => {
+          const chosen = heroFile.files && heroFile.files[0];
+          heroFile.value = "";
+          if (chosen) uploadHeroImage(chosen);
+        });
+      }
+    }
 
     const essayMount = document.querySelector("#articles-admin");
     if (essayMount) {

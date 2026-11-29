@@ -487,6 +487,51 @@ export async function handleApiRequest(request, env, cors, path) {
     }
   }
 
+  if (path === "/api/media/hero") {
+    const key = R2.heroImage;
+    if (method === "HEAD") {
+      const { missingBinding, object } = await r2Head(env, key);
+      if (missingBinding) return notConfigured(cors);
+      if (!object) return new Response(null, { status: 404, headers: cors });
+      return new Response(null, {
+        status: 200,
+        headers: {
+          ...cors,
+          "Content-Type": object.httpMetadata?.contentType || contentTypeForName(key),
+          "Content-Length": String(object.size || 0),
+          "Cache-Control": "public, max-age=60",
+        },
+      });
+    }
+    if (method === "GET") {
+      const { missingBinding, object } = await r2Get(env, key);
+      if (missingBinding) return notConfigured(cors);
+      if (!object) return json({ error: "not_found", key }, 404, cors);
+      return new Response(object.body, {
+        status: 200,
+        headers: {
+          ...cors,
+          "Content-Type": object.httpMetadata?.contentType || contentTypeForName(key),
+          "Cache-Control": "public, max-age=60",
+        },
+      });
+    }
+    if (method === "PUT") {
+      const body = await readJsonBody(request);
+      if (!body || !body.contentBase64) {
+        return json({ error: "missing_contentBase64" }, 400, cors);
+      }
+      const { missingBinding } = await r2PutBase64(
+        env,
+        key,
+        body.contentBase64,
+        body.contentType || contentTypeForName(key)
+      );
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true, key }, 200, cors);
+    }
+  }
+
   const introMedia = path.match(/^\/api\/media\/intro\/([^/]+)$/);
   if (introMedia) {
     const name = decodeURIComponent(introMedia[1]);

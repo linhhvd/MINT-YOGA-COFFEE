@@ -26,6 +26,8 @@ export const R2 = {
   photoYears: "activity/_years.txt",
   photoYearList: (year) => `activity/${year}/_list.txt`,
   photoYearMeta: (year) => `activity/${year}/_meta.json`,
+  /** Ảnh hero đầu trang (admin upload, luôn ghi đè). */
+  heroImage: "site/hero.webp",
   /** Chân dung: luôn `intro/portrait.jpg` (tránh khoảng trắng trên CLI Win). */
   introPortrait: "intro/portrait.jpg",
   introFile: (name) =>

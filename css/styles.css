@@ -2507,7 +2507,12 @@ h3 {
     width: 100%;
     align-self: center;
     text-align: center;
+    white-space: nowrap;
     transition: opacity 0.18s ease;
+  }
+
+  .hero__slogan br {
+    display: none;
   }
 
   .hero__slogan.is-docked {
@@ -2803,6 +2808,7 @@ h3 {
 }
 
 /* Mount admin (cha .admin-bar): viền vàng khi bar hiện (đã login). */
+#home-admin,
 #intro-admin,
 #photo-admin,
 #schedule-admin,
@@ -2813,12 +2819,18 @@ h3 {
   padding: 0;
 }
 
+#home-admin:has(.admin-bar:not([data-state="guest"])),
 #intro-admin:has(.admin-bar:not([data-state="guest"])),
 #photo-admin:has(.admin-bar:not([data-state="guest"])),
 #schedule-admin:has(.admin-bar:not([data-state="guest"])),
 #notices-admin:has(.admin-bar:not([data-state="guest"])),
 #articles-admin:has(.admin-bar:not([data-state="guest"])) {
   border: 2px solid #ca8a04;
+}
+
+.hero > .wrap > #home-admin {
+  margin: 0 0 0.85rem;
+  width: 100%;
 }
 
 .intro > .wrap > #intro-admin {

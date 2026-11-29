@@ -15,6 +15,7 @@ alwaysApply: true
 4. Nút **Quản lý lịch học** → mở popup sửa `data/lịch học/lịch học.csv` (format cố định: chỉ ô ngày theo ca + giờ Lớp sáng/Lớp chiều; chi tiết `PROJECT.md`) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
 5. Nút **Quản lý giới thiệu** → popup sửa `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt` (menu/panel theo checkbox; bar ngoài ô thư)
 6. Nút **Quản lý bài viết** → popup thêm / sửa / xóa bài (CF: `essays/_index.json` + `essays/{id}/_meta.json` + parts)
+7. Nút **Đổi ảnh hero** (band `#home`) → upload 1 ảnh → R2 `site/hero.webp`; guest vẫn thấy ảnh qua API hoặc fallback `img/hero.jpg`
 
 (Menu **Login** / **Logout** chỉ để vào/ra phiên — không được làm lệch UI trang/guest.)
 
