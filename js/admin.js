@@ -2261,11 +2261,10 @@
     heroPendingFile = file;
     updateHeroPickUi();
     updateHomeAppearanceSaveState();
+    /* Preview = file gốc; nén WebP chỉ khi Lưu (một lần, nhẹ trên điện thoại). */
     try {
-      const webp = await fileToHeroWebpBytes(file);
-      const heroBlob = new Blob([webp], { type: "image/webp" });
       if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
-        await window.MintHeroImage.applyFromBlob(heroBlob);
+        await window.MintHeroImage.applyFromBlob(file);
       }
       setStatus("");
     } catch (error) {
