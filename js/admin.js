@@ -445,6 +445,52 @@
     return false;
   }
 
+  function appearanceApiUnavailableError() {
+    const err = new Error(
+      "Worker chưa có API giao diện (/api/site/appearance). Redeploy workers/github-oauth-exchange (wrangler deploy) — xem docs/cf-pages-host.md."
+    );
+    err.status = 404;
+    return err;
+  }
+
+  function appearanceSaveErrorMessage(error) {
+    const status = error && error.status;
+    const raw = String((error && error.message) || "");
+    if (status === 404 || /not_found.*site\/appearance/i.test(raw) || /api_404/.test(raw)) {
+      return appearanceApiUnavailableError().message;
+    }
+    return raw || "Không lưu được giao diện.";
+  }
+
+  /** KV/R2: vài lần GET ngay sau PUT — không poll Pages 90s. */
+  async function confirmCfKvReady(url, label) {
+    const pagesStep = busyPagesStep();
+    const doneStep = busyDoneStep();
+    const tag = label || "Host";
+    setBusyProgress(pagesStep, `Đang xác nhận ${tag}…`);
+    for (let n = 0; n < 8; n += 1) {
+      setBusyProgress(pagesStep, `${tag}… (lần ${n + 1})`);
+      try {
+        const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
+          method: "GET",
+          cache: "no-store",
+        });
+        if (res.ok) {
+          setBusyProgress(doneStep);
+          setStatus(`${tag} đã sẵn sàng.`);
+          return true;
+        }
+        if (res.status === 404) {
+          throw appearanceApiUnavailableError();
+        }
+      } catch (error) {
+        if (error && error.status === 404) throw error;
+      }
+      await sleep(400);
+    }
+    throw new Error(`${tag}: không xác nhận được sau khi lưu — thử F5.`);
+  }
+
   /** Poll API Worker/KV/R2 (phản hồi ngay), không chờ Pages CDN. */
   async function waitCfHostPoll(url, label, method = "GET") {
     const start = Date.now();
@@ -1668,10 +1714,23 @@
   }
 
   async function loadAppearanceData() {
-    const pub =
-      window.MintDataApi && typeof window.MintDataApi.siteAppearance === "function"
-        ? await window.MintDataApi.siteAppearance()
-        : null;
+    const url = appearancePublicUrl();
+    if (!url) throw new Error("Thiếu cấu hình dataApiBase.");
+    const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+    if (res.status === 404) {
+      throw appearanceApiUnavailableError();
+    }
+    let pub = null;
+    if (res.ok) {
+      try {
+        pub = await res.json();
+      } catch (error) {
+        pub = null;
+      }
+    }
     const norm = normalizeAppearance(pub || appearanceBaseline);
     Object.assign(appearanceBaseline, norm);
     Object.assign(appearanceDraft, { ...norm });
@@ -1975,11 +2034,7 @@
       paintBusySteps();
     }
     setBusy(false);
-    homeManageOpen = false;
-    closeAdminCluster("admin-home");
-    const overlay = document.querySelector("[data-hero-admin-overlay]");
-    if (overlay) overlay.hidden = true;
-    stackRemove("admin-home");
+    softCloseHomeOverlay();
     const session = readSession();
     if (session) updateChrome(session);
     if (window.MintSiteAppearance && typeof window.MintSiteAppearance.loadFromCf === "function") {
@@ -3759,10 +3814,10 @@
       Object.assign(appearanceBaseline, next);
       Object.assign(appearanceDraft, { ...next });
       const url = appearancePublicUrl();
-      await waitCfHostPoll(url, "Giao diện hero", "GET");
+      await confirmCfKvReady(url, "Giao diện hero");
       await finishHomeAppearanceSave();
     } catch (error) {
-      setStatus(error.message || "Không lưu được giao diện.", true);
+      setStatus(appearanceSaveErrorMessage(error), true);
       setBusy(false);
       if (session) updateChrome(session);
     }

@@ -22,10 +22,20 @@ npx.cmd wrangler deploy
 
 ## Redeploy Worker API (OAuth + bot + data)
 
+Cần mỗi khi `main` thêm/sửa route trong `workers/github-oauth-exchange/` (vd. `GET/PUT /api/media/hero`, `GET/PUT /api/site/appearance` cho màu logo/menu/slogan). Site tự deploy khi push `main`; **Worker API không** — phải deploy tay (hoặc nối Git Worker riêng).
+
 ```powershell
 cd workers\github-oauth-exchange
 npx.cmd wrangler deploy
 ```
+
+Kiểm tra nhanh sau deploy:
+
+```bash
+curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/site/appearance
+```
+
+Kỳ vọng JSON `{"logo":"white","nav":"white","slogan":"white"}` — không phải `{"error":"not_found",...}`.
 
 ## Workers Builds trên PR (check đỏ)
 
