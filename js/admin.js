@@ -2142,28 +2142,46 @@
     reloadAdminToSection("photo-rail");
   }
 
-  const EDIT_DISCARD_MSG = "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
-
-  /** Thoát form sửa tin → list; không đóng overlay quản lý. */
-  function leaveNewsEditor(opts) {
-    const skipConfirm = Boolean(opts && opts.skipConfirm);
-    if (newsEditIndex === null) return "not-editing";
-    if (!skipConfirm && newsIsDirty() && !window.confirm(EDIT_DISCARD_MSG)) {
-      return "stay";
-    }
+  function exitNewsEditorToList() {
     newsEditIndex = null;
     newsEditorBaseline = "";
     setStatus("");
     renderNewsList();
-    return "left-edit";
   }
 
-  /** X / Escape: đang sửa → về list; đang list → đóng overlay (Quy tắc 1 + Phần D). */
+  function newsEditInOverlayOpts() {
+    const api = window.MintAdminEditInOverlay;
+    const msg = api ? api.DEFAULT_DISCARD_MSG : "";
+    return {
+      isEditing: () => newsEditIndex !== null,
+      isDirty: newsIsDirty,
+      onBackToList: exitNewsEditorToList,
+      confirmMessage: msg,
+    };
+  }
+
+  /** Thoát form sửa tin → list (`MintAdminEditInOverlay`). */
+  function leaveNewsEditor(opts) {
+    const api = window.MintAdminEditInOverlay;
+    if (!api) return "not-editing";
+    return api.leaveAdminSubform({
+      ...newsEditInOverlayOpts(),
+      skipConfirm: Boolean(opts && opts.skipConfirm),
+    });
+  }
+
+  /** X / Escape: đang sửa → về list; đang list → đóng overlay. */
   function onNewsOverlayClose() {
-    if (busy) return false;
-    const left = leaveNewsEditor({ skipConfirm: true });
-    if (left === "left-edit" || left === "stay") return false;
-    closeNewsManageToMain();
+    const api = window.MintAdminEditInOverlay;
+    if (!api) {
+      closeNewsManageToMain();
+      return;
+    }
+    return api.onAdminManageOverlayClose({
+      ...newsEditInOverlayOpts(),
+      isBusy: () => busy,
+      closeManage: closeNewsManageToMain,
+    });
   }
 
   function closeNewsManageToMain() {
@@ -3119,7 +3137,14 @@
   }
 
   function cancelNewsEditor() {
-    if (busy) return;
+    const api = window.MintAdminEditInOverlay;
+    if (api) {
+      api.requestCancelAdminSubform({
+        ...newsEditInOverlayOpts(),
+        isBusy: () => busy,
+      });
+      return;
+    }
     leaveNewsEditor({ skipConfirm: false });
   }
 
@@ -3174,7 +3199,9 @@
     }
     pushAdminWindow("admin-news", "[data-notices-admin-overlay]", "[data-notices-admin-close]", {
       isDirty: newsIsDirty,
-      confirmMessage: EDIT_DISCARD_MSG,
+      confirmMessage: window.MintAdminEditInOverlay
+        ? window.MintAdminEditInOverlay.DEFAULT_DISCARD_MSG
+        : "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
       onClose: () => onNewsOverlayClose(),
     });
   }
@@ -4340,6 +4367,7 @@
     openAdminCluster,
     closeAdminCluster,
     placeAdminShell,
+    pushAdminWindow,
     setEssayManageOpen(open) {
       essayManageOpen = Boolean(open);
       updateChrome(readSession());

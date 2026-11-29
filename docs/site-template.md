@@ -56,6 +56,7 @@ Code tham chiếu trong repo này:
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
 | Tiêu đề tin/bài (max + «Dư N») | `js/admin.js` (`MintBindTitleRemain`), `js/admin-essays.js`; card view: `css/styles.css` (`.article-card__title`) |
 | `bindActivate` | `js/pointer-activate.js` |
+| Admin list ↔ form sửa trong overlay | `js/admin-edit-in-overlay.js` (`MintAdminEditInOverlay`) |
 | Meta viewport | `index.html` (`viewport-fit=cover`) |
 | Worker mẫu (OAuth + bot) | `workers/github-oauth-exchange/` |
 
@@ -543,6 +544,27 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 | **Header** (ngoài X) | Cao = đường kính nút X; hình tròn / chữ nhật / icon / chữ — theo mô tả từng cửa sổ. |
 
 **Dirty:** bất kỳ thay đổi form/nội dung chưa Lưu so với lúc mở (hoặc baseline sau Lưu).
+
+### D1.1 — Admin: một overlay, list rồi form sửa (mẫu chung)
+
+**Một cụm Quy tắc 1** (một `MintWindowStack` id, một `MintD0Cluster` id) — **không** mở overlay thứ hai cho form sửa. Trong panel: **list** ↔ **form sửa** (đổi body + foot).
+
+| Hành động | Đang **list** | Đang **sửa** |
+|-----------|---------------|----------------|
+| **X / Escape** | Đóng overlay quản lý (`onClose` không trả `false`) | Dirty → `confirm` native; Cancel → ở lại form; OK → **về list**, `onClose` trả **`false`** (giữ stack) |
+| **Hủy** (foot form) | — | Cùng confirm dirty như trên; OK → về list |
+| **Lưu** | — | Validate → busy → commit (site); xong về list hoặc đóng (ghi trong `PROJECT.md`) |
+
+**JS (Mint — tái dùng khi thêm quản lý mới có form sửa):**
+
+| Việc | API |
+|------|-----|
+| Thoát form / Hủy | `MintAdminEditInOverlay.leaveAdminSubform`, `requestCancelAdminSubform` |
+| `onClose` stack khi X/Escape | `MintAdminEditInOverlay.onAdminManageOverlayClose` |
+| Đăng ký stack | `MintAdmin.pushAdminWindow` (truyền **`return`** từ `onClose` — không bọc mất `false`) |
+| Dirty + confirm | `MintWindowStack` + `isDirty` chỉ **khi đang sửa** |
+
+**Mẫu trong repo:** quản lý **thông báo** (`js/admin.js`), **bài viết** (`js/admin-essays.js`). Copy `*EditInOverlayOpts()` + `exit*ToList()` + wiring `pushAdminWindow`.
 
 ## D2. Ngoại lệ phải liệt kê (từng site)
 
