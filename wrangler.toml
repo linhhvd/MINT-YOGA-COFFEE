@@ -3,6 +3,9 @@
 name = "mint-yoga-coffee"
 compatibility_date = "2024-11-01"
 
+# Workers Builds preview (PR): `npx wrangler preview` — block có thể rỗng.
+[previews]
+
 # Workers Builds chạy lệnh này trước deploy
 [build]
 command = "bash scripts/prepare-cf-assets.sh"
