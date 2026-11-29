@@ -32,10 +32,17 @@
   --window-scrim: rgba(16, 28, 26, 0.5);
   /* Quy tắc 1. Overlay-scrim-lock: scrim thật (MintD0Cluster); chồng lớp = z riêng. */
   --window-pad: 1ch;
-  --window-wide-width: 90%;
+  /* Quy tắc 6 — thụt panel so với my-safe (cạnh ngắn + class portrait/landscape). */
+  --window-inset: 1ch;
   /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤499; TB 500–900; rộng ≥901. */
   /* Quy tắc 4 — lớp chứa trong band */
   --band-inner-pad-x: 1ch;
+}
+
+@media (min-width: 901px) {
+  :root {
+    --window-inset: 2ch;
+  }
 }
 
 *,
@@ -1449,17 +1456,10 @@ html[data-site-slogan="mint"]
   opacity: 0.42;
 }
 
-/* Guest xem bài — cửa sổ Phần D (như admin): my-safe; rộng 90% + scrim. */
+/* Guest xem bài — Quy tắc 6 (cỡ panel) + scrim D0. */
 .article-overlay {
   --essay-font-scale: 1;
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
-  max-height: none;
-  min-height: 100%;
-  min-height: 100dvh;
   z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
@@ -1473,26 +1473,21 @@ html[data-site-slogan="mint"]
 }
 
 .article-overlay--portrait {
-  padding: var(--safe-top) 0 var(--safe-bottom) 0;
+  top: calc(var(--safe-top) + var(--window-inset));
+  right: var(--window-inset);
+  bottom: calc(var(--safe-bottom) + var(--window-inset));
+  left: var(--window-inset);
 }
 
 .article-overlay--landscape {
-  padding: 0 var(--safe-right) 0 var(--safe-left);
+  top: var(--window-inset);
+  right: calc(var(--safe-right) + var(--window-inset));
+  bottom: var(--window-inset);
+  left: calc(var(--safe-left) + var(--window-inset));
 }
 
 .article-overlay[hidden] {
   display: none !important;
-}
-
-@media (min-width: 901px) {
-  .article-overlay {
-    width: var(--window-wide-width);
-    max-width: var(--window-wide-width);
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    /* Scrim = .mint-d0-scrim (D0), không box-shadow. */
-  }
 }
 
 .article-overlay__panel {
@@ -3279,13 +3274,6 @@ body.is-page-scroll-locked {
 .admin-overlay {
   --admin-btn-height: calc(0.35rem * 2 + 1.25em);
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
-  max-height: none;
-  min-height: 100%;
-  min-height: 100dvh;
   z-index: var(--overlay-shell-z);
   display: flex;
   flex-direction: column;
@@ -3300,30 +3288,24 @@ body.is-page-scroll-locked {
 }
 
 .admin-overlay--portrait {
-  padding: var(--safe-top) 0 var(--safe-bottom) 0;
+  top: calc(var(--safe-top) + var(--window-inset));
+  right: var(--window-inset);
+  bottom: calc(var(--safe-bottom) + var(--window-inset));
+  left: var(--window-inset);
 }
 
 .admin-overlay--landscape {
-  padding: 0 var(--safe-right) 0 var(--safe-left);
+  top: var(--window-inset);
+  right: calc(var(--safe-right) + var(--window-inset));
+  bottom: var(--window-inset);
+  left: calc(var(--safe-left) + var(--window-inset));
 }
 
 .admin-overlay[hidden] {
   display: none !important;
 }
 
-/*
- * Cửa sổ admin: hẹp+TB = full my-safe; rộng ≥901 → 90% ngang × cao full (Phần D / D1).
- * Scrim hit-test: .mint-d0-scrim (D0), không box-shadow.
- */
-@media (min-width: 901px) {
-  .admin-overlay {
-    width: var(--window-wide-width);
-    max-width: var(--window-wide-width);
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-  }
-}
+/* Quy tắc 6: cỡ panel — scrim = .mint-d0-scrim (D0), không box-shadow. */
 
 .admin-overlay[data-notices-admin-overlay] .notices-admin-form,
 .admin-overlay[data-intro-admin-overlay] .intro-admin-form,
@@ -5064,13 +5046,6 @@ body.is-page-scroll-locked {
 /* Guest xem ảnh — cửa sổ Phần D; ngoại lệ: mũi tên duyệt + stage không pad. */
 .photo-overlay {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
-  max-height: none;
-  min-height: 100%;
-  min-height: 100dvh;
   z-index: var(--overlay-shell-z);
   display: grid;
   overflow: hidden;
@@ -5087,26 +5062,21 @@ body.is-page-scroll-locked {
   display: none !important;
 }
 
-@media (min-width: 901px) {
-  .photo-overlay {
-    width: var(--window-wide-width);
-    max-width: var(--window-wide-width);
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    /* Scrim = .mint-d0-scrim (D0). */
-  }
-}
-
-/* Nút cạnh ngắn; stage phần còn lại — sát cạnh dài. Pad = safe cạnh ngắn. */
+/* Quy tắc 6 — safe cạnh ngắn gộp vào top/left/right/bottom; stage phần còn lại. */
 .photo-overlay--portrait {
-  padding: var(--safe-top) 0 var(--safe-bottom) 0;
+  top: calc(var(--safe-top) + var(--window-inset));
+  right: var(--window-inset);
+  bottom: calc(var(--safe-bottom) + var(--window-inset));
+  left: var(--window-inset);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: 1fr;
 }
 
 .photo-overlay--landscape {
-  padding: 0 var(--safe-right) 0 var(--safe-left);
+  top: var(--window-inset);
+  right: calc(var(--safe-right) + var(--window-inset));
+  bottom: var(--window-inset);
+  left: calc(var(--safe-left) + var(--window-inset));
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
 }
