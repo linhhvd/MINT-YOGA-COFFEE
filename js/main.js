@@ -94,11 +94,11 @@ if (toggle && nav) {
 const header = document.querySelector(".site-header");
 const heroSlogan = document.querySelector(".hero__slogan");
 const headerSlogan = document.querySelector(".brand__slogan");
-/** Quy tắc 3: hẹp ≤499 · TB 500–800 · rộng ≥801. */
+/** Quy tắc 3: hẹp ≤499 · TB 500–900 · rộng ≥901. */
 const BP_NARROW_MAX_PX = 499;
 const BP_TB_MIN_PX = 500;
-const BP_TB_MAX_PX = 800;
-const BP_WIDE_MIN_PX = 801;
+const BP_TB_MAX_PX = 900;
+const BP_WIDE_MIN_PX = 901;
 const mqMaxWidth = (px) => window.matchMedia(`(max-width: ${px}px)`);
 const mqMinWidth = (px) => window.matchMedia(`(min-width: ${px}px)`);
 /** Hẹp + TB: nút menu, slogan dock. Rộng: menu hàng chữ. */
