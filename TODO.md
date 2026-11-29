@@ -4,7 +4,7 @@
 
 - [x] Quy tắc 0. Viewport (= my-safe); Quy tắc 1 scrim trong viewport
 - [x] Quy tắc 2. Band/pad trang (kem, band trong suốt, hero + liên lạc ngoại lệ)
-- [x] Quy tắc 3. Ba case màn (499 / 500–800 / 801+ viewport)
+- [x] Quy tắc 3. Ba case màn (499 / 500–900 / 901+ viewport)
 - [x] Quy tắc 4. Pad `.wrap` · Quy tắc 5. Con `.wrap` (tách trong `docs/site-template.md`)
 - [x] Quy tắc 1. Overlay-scrim-lock: `MintD0Cluster` + guest/admin (chồng lớp)
 - [x] Resize/xoay: giữ section đang xem — re-scroll sau đổi bề ngang (`js/main.js`)
