@@ -1,8 +1,8 @@
 # Template site (iOS Safari / Edge / Chrome) — một file mẫu duy nhất
 
-Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (**Quy tắc 2–5** band/pad/case màn), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
+Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác: (**Quy tắc 0** viewport), (**Quy tắc 2–6** band/pad/case màn/cửa sổ), (0) kiến trúc host/data, (A) overlay / né notch, (B) chạm nút, (C) admin ≈ guest, (D) cửa sổ / popup, (E) menu, (F) cuộn section, (G) tiêu đề.
 
-**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Quy tắc 2–5**, **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
+**Đầu mỗi site mới:** chốt **Quy tắc 0**, rồi **Quy tắc 2–6**, **Phần 0** kiến trúc (và admin lệch Phần C nếu có) trước khi scaffold.
 
 ---
 
@@ -24,7 +24,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 
 # Quy tắc 2. Band / padding trang
 
-**Ưu tiên:** không vi phạm Quy tắc 0. **Phạm vi:** **shell** trang (header, footer, menu popup, band/section). Pad **bên trong** band → **Quy tắc 4–5**.
+**Ưu tiên:** không vi phạm Quy tắc 0. **Phạm vi:** **shell** trang (header, footer, menu popup, band/section). Pad **bên trong** band → **Quy tắc 4–6**.
 
 | Thuật ngữ | Nghĩa |
 |----------|--------|
@@ -91,7 +91,7 @@ Code tham chiếu trong repo này:
 |---------|-----|
 | CSS | `(max-width: 499px)` hẹp; `(max-width: 900px)` hẹp+TB chung (menu…); `(min-width: 500px) and (max-width: 900px)` chỉ TB; `(min-width: 901px)` rộng |
 | JS | `BP_NARROW_MAX_PX` 499 (`narrowLayout`); `BP_TB_MAX_PX` 900 (`phoneHeader`); `BP_WIDE_MIN_PX` 901 (`wideLayout`) |
-| Popup cửa sổ | Hẹp+TB: full viewport (D1); rộng: 90% ngang (Quy tắc 1/D) |
+| Popup cửa sổ | Cỡ panel: **Quy tắc 6**; scrim/lock: **Quy tắc 1** + Phần D |
 
 Site khác có thể đổi số px — ghi rõ trong `PROJECT.md`; template mặc định theo bảng trên (chốt từ Mint Yoga).
 
@@ -150,6 +150,59 @@ Header/footer vẫn dùng `.wrap` riêng (không thuộc Quy tắc 4 band — l�
 
 ---
 
+# Quy tắc 6. Cửa sổ / overlay mẫu — cỡ panel và chrome trong
+
+**Ưu tiên:** không vi phạm Quy tắc 0–5. **Phạm vi:** **cửa sổ / popup / window** dùng shell chung (admin, guest theo khung D…) — sau **Quy tắc 1** (scrim → lock → panel). **Không** gồm: menu hẹp/TB (Phần E), modal **busy** admin, popup site ghi ngoại lệ trong `PROJECT.md`.
+
+**Thuật ngữ:** **viewport** = my-safe-viewport (Quy tắc 0). **Scrim** (Quy tắc 1) vẫn phủ đủ viewport; **panel kem** (`--paper`) là khối nằm **bên trong** my-safe, **thụt đều** so với **bốn mép** my-safe như bảng dưới (không “full sát” my-safe).
+
+## Cỡ panel (bên ngoài — khoảng hở tới my-safe)
+
+Đo theo **Quy tắc 3** (bề ngang viewport):
+
+| Case | Bề ngang viewport | Thụt mỗi cạnh (trên / phải / dưới / trái) so với my-safe |
+|------|-------------------|----------------------------------------------------------|
+| **Hẹp + TB** | ≤ 900px | **`1ch`** |
+| **Rộng** | ≥ 901px | **`2ch`** |
+
+**Triển khai gợi ý:** `position: fixed`; `top/right/bottom/left` (hoặc `inset`) = `1ch` hoặc `2ch` **trong** lớp đã pad safe cạnh ngắn (Phần A); **không** gán `width`/`height` bằng JS px. Panel **căn không bắt buộc** — mặc định ô còn lại sau inset (thường gần full ô, có viền scrim quanh).
+
+**Biến CSS (mẫu):**
+
+| Biến | Hẹp+TB | Rộng |
+|------|--------|------|
+| `--window-inset` | `1ch` | `2ch` |
+
+Site có thể map `--window-inset` theo `min-width: 901px` cùng mốc Quy tắc 3.
+
+## Chrome trong panel (mẫu chung — tham chiếu form quản lý Mint)
+
+**Nguồn sự thật UI (Mint, chỉ đọc khi scaffold site khác):** shell `admin-overlay` + BEM `admin-overlay__*` / `admin__btn` trong `css/styles.css`. Quy tắc 6 **không** bắt đổi code Mint cho đến khi site chủ động migrate.
+
+| Vùng | Chuẩn |
+|------|--------|
+| **Shell panel** | `display: flex; flex-direction: column`; nền `--paper`; `overscroll-behavior: contain` trên shell; vùng cuộn chỉ ở **body**. |
+| **Pad nội dung** | `--window-pad: 1ch` (`:root`). |
+| **Header** `…__chrome` | Pad **`1ch`** trên / trái / dưới; **phải** `calc(1ch + 2.75rem)` chừa nút **X** tròn góc trên phải; `border-bottom` nhạt; title + dòng «who» (nếu có). |
+| **Body** `…__body` | `flex: 1; min-height: 0; overflow: auto`; pad **`1ch`** cả bốn cạnh; form/list con **không** pad ngang thêm (lề = body). |
+| **Footer** `…__foot` | Pad **`1ch`**; `border-top` nhạt; nút chữ canh giữa; gap `clamp(2ch, 0.5rem, 7ch)`; `flex-wrap` khi hẹp. Màu nút: **Thêm… / Lưu** → `--teal`; **Sửa…** → `--clay`; **Xóa… / Hủy** → `--rose`; disable → xám mờ. **Không** nút «Đóng» chữ nếu đã có X. |
+| **Nút khối (form)** | Vuông; cạnh = chiều cao nút footer; nền xám; icon theo Phần D1. |
+| **Nút X** | Tròn, góc trên phải panel; focus khi mở; Escape / dirty → Phần D1 + `MintWindowStack`. |
+
+Các cửa sổ guest (xem bài / ảnh) **cỡ panel** theo bảng inset trên; **ngoại lệ** bố cục trong (stage ảnh không pad, header bài viết…) → Phần D2 + `PROJECT.md`.
+
+**Mint Yoga & Coffee — trạng thái code (chưa migrate Quy tắc 6 cỡ):**
+
+| Mục | Code hiện tại | Template mới |
+|-----|----------------|---------------|
+| Hẹp+TB | Panel full my-safe (inset 0) | Inset **`1ch`** |
+| Rộng | ~**90%** ngang, cao full | Inset **`2ch`** mọi cạnh |
+| Pad trong | `--window-pad: 1ch` + `admin-overlay__*` | **Giữ** — đã khớp mẫu |
+
+Ghi ngoại lệ / lộ trình migrate trong `PROJECT.md` khi chủ động đổi CSS; **lần này chỉ cập nhật template.**
+
+---
+
 ## Đặt tên DOM (Mint — English)
 
 | Thuật ngữ | Chuẩn |
@@ -160,6 +213,7 @@ Header/footer vẫn dùng `.wrap` riêng (không thuộc Quy tắc 4 band — l�
 | **`main`** | `#main-content` (skip link); không dùng làm mục menu. |
 | **Band `id`** | `#home` (`section--hero`), `#intro`, `#schedule`, `#notices`, `#articles`, `#contact` (`section--contact`). |
 | **Lớp chứa band** | Mỗi band **một** `.wrap` (Quy tắc 4); con trong wrap (Quy tắc 5). |
+| **Cửa sổ mẫu** | Cỡ + chrome trong: **Quy tắc 6**; scrim/lock: **Quy tắc 1** + Phần D. |
 | **Admin shell chung** | `admin-overlay`, `admin__btn`, `admin-busy` — dùng mọi popup admin. |
 | **Admin mount** | `#intro-admin`, `#photo-admin`, `#schedule-admin`, `#notices-admin`, `#articles-admin`. |
 | **Ảnh hoạt động** | `photo-rail`, `photo-card`, `photo-overlay` (không `activity`). |
@@ -464,7 +518,7 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 *(Tên cũ trong docs: D0 — cùng nghĩa.)*
 
-**Phạm vi:** chỉ **scrim + khóa** tương tác/scroll với lớp dưới khi mở/đóng overlay · popup · cửa sổ. **Không** quy định kích thước / cỡ panel (cỡ = D1 và các mục khác — rà soát riêng).
+**Phạm vi:** chỉ **scrim + khóa** tương tác/scroll với lớp dưới khi mở/đóng overlay · popup · cửa sổ. **Không** quy định kích thước / cỡ panel (**cỡ + pad trong** = **Quy tắc 6**; hành vi X/Escape/footer = Phần D).
 
 **Mở = luôn một cụm 3 bước tuần tự** (mọi lần mở — kể cả đã có lớp dưới):
 
@@ -484,12 +538,11 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 | Mục | Chuẩn |
 |-----|--------|
-| **Lock** | Mọi overlay/popup/cửa sổ (và menu hẹp/TB): theo **Quy tắc 1** (menu = ngoại lệ scrim trong suốt). Kỹ thuật: `MintD0Cluster` + `MintPageScrollLock` (depth); trong panel: `overscroll-behavior: contain`. **Quy tắc 1 ≠ cỡ panel** (cỡ ở D1). |
+| **Lock** | Mọi overlay/popup/cửa sổ (và menu hẹp/TB): theo **Quy tắc 1** (menu = ngoại lệ scrim trong suốt). Kỹ thuật: `MintD0Cluster` + `MintPageScrollLock` (depth); trong panel: `overscroll-behavior: contain`. **Quy tắc 1 ≠ cỡ panel** (cỡ ở **Quy tắc 6**). |
 | **Scrim** | Mặc định `rgba(16, 28, 26, 0.5)` — 50%, **trong viewport** (Quy tắc 0). **Ngoại lệ:** menu hẹp/TB = trong suốt. |
 | **Nền cửa sổ** | `--paper: #fffcf7` (kem). |
-| **Cỡ hẹp + TB** (≤900px) | Full **my-safe-viewport**. |
-| **Cỡ rộng** (≥901px) | **90%** bề rộng viewport, **100%** chiều cao my-safe (căn giữa ngang). |
-| **Padding nội dung** | **`1ch` cả 4 cạnh** (lề trong tới viền cửa sổ). |
+| **Cỡ panel** | **Quy tắc 6** — hẹp+TB: inset **`1ch`** mỗi cạnh my-safe; rộng: **`2ch`**. |
+| **Padding nội dung / header / footer** | **Quy tắc 6** — `--window-pad: 1ch`; chrome `admin-overlay__*` (mẫu Mint). |
 | **X close** | Nút tròn góc **trên phải**; mở cửa sổ → **focus** X (Enter đóng nếu còn focus). |
 | **Escape** | Luôn đóng cửa sổ đỉnh. Nếu nội dung **dirty** (text đổi / block thêm·xóa·đổi thứ tự…) → `confirm` native trước khi đóng (X hoặc Escape). |
 | **Cascade** | Nhiều cửa sổ chồng: như stack tin — cái trên nhận focus; đóng → focus chuyển xuống lớp dưới. |
@@ -504,15 +557,16 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site đó.
 
 **Mint Yoga & Coffee — đã chốt ngoại lệ:**
-- **Popup thông báo / sự kiện** lúc vào trang: **giữ cỡ + màu như hiện tại** (không áp 90% / không ép `--paper` nếu panel đã có màu sự kiện).
-- **Guest xem ảnh / xem bài viết:** theo khung cửa sổ Phần D (scrim, `--paper`, hẹp/TB full my-safe, rộng 90%, pad `1ch`, X phải). **Giữ:** không hàng nút footer; xem ảnh — nút duyệt ←→ và **không pad trong ảnh** (stage). Xem bài: header cố định (title + ngày + A−/A+ cỡ chữ + X); 2 cột text|ảnh **không** đường ngăn.
+- **Popup thông báo / sự kiện** lúc vào trang: **giữ cỡ + màu như hiện tại** (không áp Quy tắc 6 inset / không ép `--paper` nếu panel đã có màu sự kiện).
+- **Guest xem ảnh / xem bài viết:** scrim + `--paper` + pad chrome theo **Quy tắc 6** (khi migrate cỡ); **code hiện tại** vẫn full my-safe / 90% rộng — xem bảng «chưa migrate» trong Quy tắc 6. **Giữ:** không hàng nút footer; xem ảnh — nút duyệt ←→ và **không pad trong ảnh** (stage). Xem bài: header cố định (title + ngày + A−/A+ cỡ chữ + X); 2 cột text|ảnh **không** đường ngăn.
+- **Admin overlay:** pad trong đã khớp Quy tắc 6; **inset cỡ panel** chưa — migrate sau.
 
 ## D3. Checklist cửa sổ
 
 1. **Quy tắc 1. Overlay-scrim-lock:** mỗi lần mở = scrim 50% → khóa scroll → panel; đóng = ngược; chồng = đóng trên còn dưới (không đụng cỡ panel)  
-2. Cỡ panel (D1): hẹp/TB full my-safe; rộng 90% × cao 100% (trừ ngoại lệ)  
+2. Cỡ panel (**Quy tắc 6**): hẹp+TB inset `1ch`; rộng inset `2ch` (trừ ngoại lệ `PROJECT.md`)  
 3. Nền `#fffcf7` (`--paper`) trừ ngoại lệ  
-4. Padding nội dung `1ch`  
+4. Header / body / footer + pad `1ch` (**Quy tắc 6**, mẫu `admin-overlay__*`)  
 5. X phải + focus lúc mở; Escape (+ confirm nếu dirty)  
 6. Cascade focus đúng lớp đỉnh  
 7. Footer (nếu có): Thêm/Lưu xanh, Sửa cam, Xóa/Hủy đỏ, disable xám; nút khối vuông bằng cao footer; không nút Đóng trùng X  
@@ -646,7 +700,7 @@ Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-
 
 **Quy tắc 3. Ba case màn:** hẹp ≤499 · TB 500–900 · rộng ≥901 (viewport); header/footer cùng cỡ; menu hẹp+TB vs rộng; layout trong trang theo case. Chi tiết trên + `responsive.mdc`.
 
-**Quy tắc 4. Pad `.wrap`:** `0` trên/dưới · `1ch` trái/phải. **Quy tắc 5. Con `.wrap`:** pad mép wrap mặc định `0` + layout khít; ngoại lệ/`PROJECT.md`. Cháu (`.admin-bar`, card…) không thuộc 5.
+**Quy tắc 4. Pad `.wrap`:** `0` trên/dưới · `1ch` trái/phải. **Quy tắc 5. Con `.wrap`:** pad mép wrap `0` + layout khít; ngoại lệ/`PROJECT.md`. Cháu không thuộc 5. **Quy tắc 6. Cửa sổ mẫu:** inset my-safe hẹp+TB `1ch` / rộng `2ch`; chrome trong như `admin-overlay__*`.
 
 **Overlay / viewport:** `fixed` + pad `env(safe)` **cạnh ngắn** (CSS); không JS px size. Chi tiết Phần A.
 
