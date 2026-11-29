@@ -363,29 +363,37 @@
     return overlay;
   }
 
-  const EDIT_DISCARD_MSG = "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
-
-  function leaveEssayEdit(skipConfirm) {
-    if (editingId === null) return "not-editing";
-    if (
-      !skipConfirm &&
-      essayIsDirty() &&
-      !window.confirm(EDIT_DISCARD_MSG)
-    ) {
-      return "stay";
-    }
+  function exitEssayEditToList() {
     editingId = null;
     editIsNew = false;
     editDraft = null;
     editBaseline = "";
     renderList();
     focusEssayClose();
-    return "left-edit";
+  }
+
+  function essayEditInOverlayOpts() {
+    const api = window.MintAdminEditInOverlay;
+    const msg = api ? api.DEFAULT_DISCARD_MSG : "";
+    return {
+      isEditing: () => editingId !== null,
+      isDirty: essayIsDirty,
+      onBackToList: exitEssayEditToList,
+      confirmMessage: msg,
+    };
   }
 
   function requestCancelEssayEdit() {
+    const api = window.MintAdminEditInOverlay;
+    if (api) {
+      api.requestCancelAdminSubform({
+        ...essayEditInOverlayOpts(),
+        isBusy: isBusy,
+      });
+      return;
+    }
     if (isBusy()) return;
-    leaveEssayEdit(false);
+    exitEssayEditToList();
   }
 
   function setEssayOverlayTitle(text) {
@@ -526,7 +534,12 @@
   }
 
   function cancelEdit() {
-    leaveEssayEdit(true);
+    const api = window.MintAdminEditInOverlay;
+    if (api) {
+      api.leaveAdminSubform({ ...essayEditInOverlayOpts(), skipConfirm: true });
+      return;
+    }
+    exitEssayEditToList();
   }
 
   async function openEdit(id) {
@@ -671,10 +684,16 @@
   }
 
   function onEssayOverlayClose() {
-    if (isBusy()) return false;
-    const left = leaveEssayEdit(true);
-    if (left === "left-edit" || left === "stay") return false;
-    closeOverlay();
+    const api = window.MintAdminEditInOverlay;
+    if (!api) {
+      closeOverlay();
+      return;
+    }
+    return api.onAdminManageOverlayClose({
+      ...essayEditInOverlayOpts(),
+      isBusy: isBusy,
+      closeManage: closeOverlay,
+    });
   }
 
   function requestEssayWindowClose() {
@@ -682,22 +701,47 @@
       window.MintWindowStack.requestClose(ESSAY_WINDOW_ID);
       return;
     }
+    const api = window.MintAdminEditInOverlay;
+    const msg = api ? api.DEFAULT_DISCARD_MSG : "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+    if (api) {
+      if (editingId !== null) {
+        if (
+          api.leaveAdminSubform({ ...essayEditInOverlayOpts(), skipConfirm: false }) ===
+          "stay"
+        ) {
+          return;
+        }
+        return;
+      }
+    }
     if (editingId !== null) {
-      if (leaveEssayEdit(false) === "stay") return;
+      exitEssayEditToList();
       return;
     }
-    if (essayIsDirty() && !window.confirm(EDIT_DISCARD_MSG)) return;
+    if (essayIsDirty() && !window.confirm(msg)) return;
     closeOverlay();
   }
 
   function registerEssayWindow() {
+    const push = window.MintAdmin && window.MintAdmin.pushAdminWindow;
+    const msg = window.MintAdminEditInOverlay
+      ? window.MintAdminEditInOverlay.DEFAULT_DISCARD_MSG
+      : "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+    if (push) {
+      push(ESSAY_WINDOW_ID, "[data-articles-admin-overlay]", "[data-articles-admin-close]", {
+        isDirty: essayIsDirty,
+        confirmMessage: msg,
+        onClose: () => onEssayOverlayClose(),
+      });
+      return;
+    }
     if (!window.MintWindowStack) return;
     window.MintWindowStack.push({
       id: ESSAY_WINDOW_ID,
       getElement: () => document.querySelector("[data-articles-admin-overlay]"),
       getCloseButton: () => document.querySelector("[data-articles-admin-close]"),
       isDirty: essayIsDirty,
-      confirmMessage: EDIT_DISCARD_MSG,
+      confirmMessage: msg,
       onClose: () => onEssayOverlayClose(),
     });
   }

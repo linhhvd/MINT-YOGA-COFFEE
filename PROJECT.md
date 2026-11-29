@@ -19,7 +19,7 @@ Mở http://127.0.0.1:5500/
 
 ## Module map
 
-- `docs/site-template.md` — **template duy nhất**: **Quy tắc 0–3**; Phần 0 kiến trúc GH/CF; A–G; **Quy tắc 1. Overlay-scrim-lock**. Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/d0-cluster.js`, `js/window-stack.js`. Layout 3 case Mint: `.cursor/rules/responsive.mdc`.
+- `docs/site-template.md` — **template duy nhất**: **Quy tắc 0–3**; Phần 0 kiến trúc GH/CF; A–G; **Quy tắc 1. Overlay-scrim-lock**; **Phần D1.1** list↔form sửa admin. Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/d0-cluster.js`, `js/window-stack.js`, `js/admin-edit-in-overlay.js`. Layout 3 case Mint: `.cursor/rules/responsive.mdc`.
 - `index.html` — toàn bộ nội dung
 - `css/styles.css` — giao diện
 - `js/site-appearance.js` — KV giao diện hero/header (`MintSiteAppearance`)
