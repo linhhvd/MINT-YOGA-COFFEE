@@ -587,41 +587,6 @@ function applyMySafeViewport(el) {
 
 window.applyMySafeViewport = applyMySafeViewport;
 
-function visibleViewportBottom() {
-  const vv = window.visualViewport;
-  if (vv && Number.isFinite(vv.height)) {
-    return vv.offsetTop + vv.height;
-  }
-  return viewportHeight();
-}
-
-/** Khung overlay: full viewport (scrim che cả header/menu); cao theo visualViewport (bàn phím). */
-function overlayViewportBox() {
-  const viewBottom = Math.floor(visibleViewportBottom());
-  const height = Math.max(0, viewBottom);
-  return { top: 0, height };
-}
-
-/** Gắn khung viewport lên overlay (essay / ảnh / sự kiện dùng chung). */
-function applyOverlayFrame(el, { essayVars = false, eventVars = false } = {}) {
-  if (!el) return null;
-  const { top, height } = overlayViewportBox();
-  el.style.top = `${top}px`;
-  el.style.bottom = "auto";
-  el.style.height = `${height}px`;
-  el.style.maxHeight = `${height}px`;
-  if (essayVars) {
-    el.style.setProperty("--article-overlay-top", `${top}px`);
-    el.style.setProperty("--article-overlay-height", `${height}px`);
-    el.style.setProperty("--article-overlay-bottom", "0px");
-  }
-  if (eventVars) {
-    el.style.setProperty("--event-overlay-top", `${top}px`);
-    el.style.setProperty("--event-overlay-height", `${height}px`);
-  }
-  return { top, height };
-}
-
 function placeEssayOverlay() {
   const state = essayOverlayState;
   if (!state || !state.overlay || state.overlay.hidden) return;
@@ -646,9 +611,18 @@ function placeSiteNavSafe() {
   nav.classList.toggle("site-nav--landscape", !portrait);
 }
 
+/** Quy tắc 0: class đứng/ngang cho trang cuộn + scrim. */
+function syncPageViewportOrientation() {
+  const portrait = typeof isPortraitWindow === "function" ? isPortraitWindow() : true;
+  const root = document.documentElement;
+  root.classList.toggle("viewport--portrait", portrait);
+  root.classList.toggle("viewport--landscape", !portrait);
+}
+
 /** Quy tắc 0/1: scrim (.mint-d0-scrim, .site-nav-scrim) khớp viewport. */
 function syncViewportLayers() {
   const portrait = typeof isPortraitWindow === "function" ? isPortraitWindow() : true;
+  syncPageViewportOrientation();
   document.querySelectorAll(".mint-d0-scrim, .site-nav-scrim").forEach((el) => {
     el.classList.toggle("mint-viewport-layer--portrait", portrait);
     el.classList.toggle("mint-viewport-layer--landscape", !portrait);
@@ -1433,8 +1407,18 @@ function isEventActive(expiresAt) {
 function placeEventOverlay() {
   const state = eventOverlayState;
   if (!state || !state.overlay || state.overlay.hidden) return;
-  // Cùng khung viewport với popup bài viết / ảnh; cascade đo lại theo chiều cao mới.
-  applyOverlayFrame(state.overlay, { essayVars: true, eventVars: true });
+  const el = state.overlay;
+  el.style.top = "";
+  el.style.bottom = "";
+  el.style.height = "";
+  el.style.maxHeight = "";
+  el.style.removeProperty("--article-overlay-top");
+  el.style.removeProperty("--article-overlay-height");
+  el.style.removeProperty("--article-overlay-bottom");
+  el.style.removeProperty("--event-overlay-top");
+  el.style.removeProperty("--event-overlay-height");
+  el.classList.toggle("event-overlay--portrait", isPortraitWindow());
+  el.classList.toggle("event-overlay--landscape", !isPortraitWindow());
   reindexEventCascade();
 }
 

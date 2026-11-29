@@ -48,9 +48,11 @@ Code tham chiếu trong repo này:
 | Phần | File |
 |------|------|
 | Page kem + band trong suốt | `css/styles.css` (`body`, `.section`) |
+| Trang cuộn my-safe (header, body, viền admin, skip, menu TB ngang) | `css/styles.css` (`html.viewport--portrait` / `--landscape`); `js/main.js` (`syncPageViewportOrientation`) |
 | Pad lớp chứa trong band `1ch` | `css/styles.css` (`--band-inner-pad-x`, `.section > .wrap`…) |
-| Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.photo-overlay`) |
-| Đổi class đứng/ngang overlay | `js/main.js` (`placePhotoOverlay`) |
+| Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.photo-overlay`, `.article-overlay`, `.event-overlay`) |
+| Đổi class đứng/ngang overlay | `js/main.js` (`placePhotoOverlay`, `placeEssayOverlay`, `placeEventOverlay`) |
+| Scrim D0 + menu trong viewport | `css/styles.css` (`.mint-viewport-layer--*`); `js/main.js` (`syncViewportLayers`) |
 | Menu hẹp/TB shell pad 0 | `css/styles.css` (`.site-nav`) |
 | Ba case màn (media + `matchMedia`) | `css/styles.css` (`499` / `900` / `901px`); `js/main.js` (`BP_*`, `phoneHeader`, `narrowLayout`, `wideLayout`) |
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
@@ -548,6 +550,16 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 ### D1.1 — Admin: một overlay, list rồi form sửa (mẫu chung)
 
 **Một cụm Quy tắc 1** (một `MintWindowStack` id, một `MintD0Cluster` id) — **không** mở overlay thứ hai cho form sửa. Trong panel: **list** ↔ **form sửa** (đổi body + foot).
+
+**Đóng bằng X / Escape / Hủy = luôn quay về “bước trước”, không nhảy thẳng ra trang** (trừ khi đã ở bước cuối):
+
+| Đang ở | Sau khi đóng (confirm OK nếu dirty) |
+|--------|-------------------------------------|
+| **Form sửa** (trong overlay quản lý) | **List** trong cùng overlay — *không* gỡ `MintWindowStack` / `MintD0Cluster` |
+| **List** (overlay quản lý) | Đóng overlay → trang (section đã mở từ đó; xem `PROJECT.md`) |
+| **Nhiều overlay chồng** (ít dùng admin) | Đóng lớp đỉnh → còn lớp dưới — **Quy tắc 1** + `MintWindowStack` cascade |
+
+Kỹ thuật form→list: `onClose` handler trả **`false`** sau khi `onBackToList()` — `MintWindowStack` **không** `remove` entry; `pushAdminWindow` phải **truyền** `return` đó.
 
 | Hành động | Đang **list** | Đang **sửa** |
 |-----------|---------------|----------------|
