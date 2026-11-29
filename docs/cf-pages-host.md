@@ -37,7 +37,7 @@ Check **Workers Builds: mint-yoga-coffee** trên nhánh ≠ `main` thường **f
 2. Tab **Previews** / Branch control → tắt **Builds for Preview branches** / **Enable Preview Builds**
 3. Giữ production branch = `main` (không tắt builds production)
 
-Sau đó push nhánh PR mới sẽ **không** còn check CF preview. Muốn giữ preview: bật Worker Previews + Preview command `npx wrangler preview` (xem [Build branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/)).
+Sau đó push nhánh PR mới sẽ **không** còn check CF preview. Muốn giữ preview: bật Worker Previews + Preview command `npx wrangler preview`; root `wrangler.toml` phải có block `[previews]` (có thể rỗng) — xem [Wrangler previews](https://developers.cloudflare.com/workers/previews/configuration/#wrangler-configuration-file).
 
 ## Sau này
 
