@@ -1961,6 +1961,38 @@
     }
   }
 
+  /** Giao diện hero: đã preview trên trang — chỉ cần đóng popup sau busy (không F5). */
+  async function finishHomeAppearanceSave() {
+    stopBusyDots();
+    busyStepIndex = busyDoneStep();
+    let remain = Math.max(1, Math.round(BUSY_DONE_HOLD_MS / 1000));
+    busyDoneRemainSec = remain;
+    paintBusySteps();
+    while (remain > 0) {
+      await sleep(1000);
+      remain -= 1;
+      busyDoneRemainSec = remain;
+      paintBusySteps();
+    }
+    setBusy(false);
+    homeManageOpen = false;
+    closeAdminCluster("admin-home");
+    const overlay = document.querySelector("[data-hero-admin-overlay]");
+    if (overlay) overlay.hidden = true;
+    stackRemove("admin-home");
+    const session = readSession();
+    if (session) updateChrome(session);
+    if (window.MintSiteAppearance && typeof window.MintSiteAppearance.loadFromCf === "function") {
+      try {
+        await window.MintSiteAppearance.loadFromCf();
+      } catch (error) {
+        /* đã apply preview */
+      }
+    }
+    updateHomeAppearanceSaveState();
+    setStatus("Đã lưu giao diện.");
+  }
+
   /** Sau «Hoàn thành»: hiện (3s)→(2s)→(1s) rồi F5 + cuộn đúng section. */
   async function finishBusyAndReload(sectionId) {
     stopBusyDots();
@@ -3717,7 +3749,6 @@
     activeBusySteps = BUSY_STEPS;
     setBusyProgress(0, "Chuẩn bị…");
     const next = normalizeAppearance(appearanceDraft);
-    const stamp = JSON.stringify(next);
     try {
       setBusyProgress(1, "Đang gửi giao diện…");
       await adminApi("/site/appearance", {
@@ -3725,11 +3756,11 @@
         token: session.accessToken,
         body: next,
       });
+      Object.assign(appearanceBaseline, next);
+      Object.assign(appearanceDraft, { ...next });
       const url = appearancePublicUrl();
       await waitCfHostPoll(url, "Giao diện hero", "GET");
-      Object.assign(appearanceBaseline, next);
-      setStatus("");
-      await finishBusyAndReload("home");
+      await finishHomeAppearanceSave();
     } catch (error) {
       setStatus(error.message || "Không lưu được giao diện.", true);
       setBusy(false);
@@ -3769,7 +3800,9 @@
   function closeHomeManageToMain() {
     if (busy) return;
     stackRemove("admin-home");
-    reloadAdminToSection("home");
+    softCloseHomeOverlay();
+    const session = readSession();
+    if (session) updateChrome(session);
   }
 
   function bindHomeOverlay() {
