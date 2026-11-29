@@ -549,6 +549,16 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 **Một cụm Quy tắc 1** (một `MintWindowStack` id, một `MintD0Cluster` id) — **không** mở overlay thứ hai cho form sửa. Trong panel: **list** ↔ **form sửa** (đổi body + foot).
 
+**Đóng bằng X / Escape / Hủy = luôn quay về “bước trước”, không nhảy thẳng ra trang** (trừ khi đã ở bước cuối):
+
+| Đang ở | Sau khi đóng (confirm OK nếu dirty) |
+|--------|-------------------------------------|
+| **Form sửa** (trong overlay quản lý) | **List** trong cùng overlay — *không* gỡ `MintWindowStack` / `MintD0Cluster` |
+| **List** (overlay quản lý) | Đóng overlay → trang (section đã mở từ đó; xem `PROJECT.md`) |
+| **Nhiều overlay chồng** (ít dùng admin) | Đóng lớp đỉnh → còn lớp dưới — **Quy tắc 1** + `MintWindowStack` cascade |
+
+Kỹ thuật form→list: `onClose` handler trả **`false`** sau khi `onBackToList()` — `MintWindowStack` **không** `remove` entry; `pushAdminWindow` phải **truyền** `return` đó.
+
 | Hành động | Đang **list** | Đang **sửa** |
 |-----------|---------------|----------------|
 | **X / Escape** | Đóng overlay quản lý (`onClose` không trả `false`) | Dirty → `confirm` native; Cancel → ở lại form; OK → **về list**, `onClose` trả **`false`** (giữ stack) |
