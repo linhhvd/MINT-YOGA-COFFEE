@@ -2507,7 +2507,12 @@ h3 {
     width: 100%;
     align-self: center;
     text-align: center;
+    white-space: nowrap;
     transition: opacity 0.18s ease;
+  }
+
+  .hero__slogan br {
+    display: none;
   }
 
   .hero__slogan.is-docked {
