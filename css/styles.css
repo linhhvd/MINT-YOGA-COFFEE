@@ -11,7 +11,7 @@
   --clay-soft: #f3e4d8;
   /* Band liên lạc / menu hẹp+TB — xanh đậm, glass ~30% trong (70% đặc). */
   --mint-contact-band: #143833;
-  --menu-teal-glass: rgba(20, 56, 51, 0.7);
+  --menu-teal-glass: rgba(20, 56, 51, 0.5);
   /* Đỏ: đậm (viền admin, nút nguy hiểm) / mờ (Login·Logout, lỗi chữ). */
   --rose: #e11d48;
   --rose-muted: #d46a7e;
@@ -2436,11 +2436,23 @@ html.notch-lr-safe .event-overlay {
 
 /* Hẹp + TB (≤900px): nút Menu; header/footer cùng cỡ với rộng. */
 @media (max-width: 900px) {
+  html.is-nav-open .site-header {
+    z-index: 20;
+  }
+
+  html.is-nav-open .site-header .wrap {
+    pointer-events: none;
+  }
+
+  html.is-nav-open .nav-toggle {
+    pointer-events: auto;
+  }
+
   .nav-toggle {
     display: inline-flex;
-    /* Trên scrim (14) trong cùng stacking header — X nhận tap, không bị đóng rồi mở lại. */
+    /* Luôn trên panel menu (panel z 15). */
     position: relative;
-    z-index: 16;
+    z-index: 22;
     background: var(--menu-teal-glass);
     color: #f6f1e6;
     box-shadow: none;
@@ -2465,22 +2477,39 @@ html.notch-lr-safe .event-overlay {
   }
 
   .site-nav {
-    display: none;
+    display: block;
     position: fixed;
-    left: 0;
+    top: 0;
     right: 0;
-    top: var(--header);
+    bottom: 0;
+    left: 0;
     z-index: 15;
+    box-sizing: border-box;
     background: var(--menu-teal-glass);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(246, 241, 230, 0.18);
-    padding: 0.55rem var(--window-pad) 1rem;
-    box-sizing: border-box;
+    padding: calc(var(--header) + 0.55rem) var(--window-pad) 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateX(100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 0.38s ease,
+      visibility 0s linear 0.38s;
   }
 
   .site-nav.is-open {
-    display: block;
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 0.38s ease, visibility 0s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-nav {
+      transition: none;
+    }
   }
 
   /* Hẹp + TB: menu mở = 2 cột (trái Về chúng tôi / Lịch / Thông báo; phải còn lại). */
