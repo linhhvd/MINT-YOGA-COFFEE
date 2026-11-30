@@ -12,14 +12,16 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 
 | Thuật ngữ | Nghĩa |
 |----------|--------|
-| **viewport** | Trong toàn bộ quy tắc/template, nói **viewport** = **my-safe-viewport** (hình chữ nhật né notch / safe **cạnh ngắn**, kể cả xoay ngang). Không dùng “viewport” theo nghĩa full màn hình API. |
-| **Nội dung trang** | Chữ, nút, ảnh, tương tác — chỉ trong viewport. |
-| **Scrim / overlay / menu panel** | Bám viewport; **không** phủ ra ngoài viewport (Quy tắc 1 scrim = trong viewport). |
-| **Vùng ngoài my-safe** (tai thỏ, mép notch, letterbox ngoài pad cạnh ngắn) | **Đen hoàn toàn** `#000` — nền `html` / full-bleed; **không** kem, không UI. |
+| **viewport** | Trong toàn bộ quy tắc/template, **viewport** = **my-safe-viewport** — không dùng nghĩa full màn physical/API. |
+| **my-safe-viewport** | Mặc định = **full layout viewport**. **Chỉ** khi notch nằm **cạnh trái hoặc phải** (`env(safe-left)` hoặc `safe-right` > 0): thu **cả hai cạnh ngang** theo `env`. **Mọi trường hợp khác:** **không pad safe**. |
+| **`notch-lr-safe`** | Class trên `html` khi trái hoặc phải > 0 — JS `syncNotchLrSafe()` (Mint). |
+| **Nội dung / scrim / overlay** | Chỉ trong my-safe (Quy tắc 1). |
+| **Ngoài my-safe** | Nền `html` **#000**; Mint: `.mint-safe-edge` trái/phải khi `.notch-lr-safe`. |
+| **Admin (Mint)** | Viền đỏ `html.is-admin-session::before` = **ranh giới my-safe** (cùng inset với body, scrim, header). |
 
-**Không quy định thêm** chi tiết letterbox trong Quy tắc 2–6 (chỉ nền đen chuẩn trên). Triển khai kỹ thuật: `env(safe-area-inset-*)`, pad **chỉ cạnh ngắn** trên **lớp overlay/scrim** (cửa sổ, ảnh…) — xem Phần A. **Cây trang** (header, band, footer): pad shell theo **Quy tắc 2** — không cộng safe lồng nhau.
+**Phân biệt:** `viewport--portrait` / `viewport--landscape` = **Quy tắc 3** (layout), **không** quyết pad my-safe.
 
-**Checklist:** `viewport-fit=cover` · lớp fixed inset + pad cạnh ngắn (đứng/ngang) · không đặt UI/scrim ngoài viewport.
+**Checklist Mint:** `viewport-fit=cover` · `syncNotchLrSafe` · pad safe chỉ `notch-lr-safe` · scrim/overlay trong my-safe · **viền admin = my-safe**. Chi tiết **Phần A**.
 
 ---
 
@@ -49,11 +51,12 @@ Code tham chiếu trong repo này:
 | Phần | File |
 |------|------|
 | Page kem + band trong suốt | `css/styles.css` (`body`, `.section`) |
-| Trang cuộn my-safe (header, body, viền admin, skip, menu TB ngang) | `css/styles.css` (`html.viewport--portrait` / `--landscape`); `js/main.js` (`syncPageViewportOrientation`) |
+| Trang cuộn my-safe + viền admin = ranh giới | `css/styles.css` (`html.notch-lr-safe`, `is-admin-session::before`); `js/main.js` (`syncNotchLrSafe`) |
+| Layout 3 case (đứng/ngang) | `css/styles.css` + `js/main.js` (`viewport--portrait` / `--landscape`, `syncPageViewportOrientation`) |
 | Pad lớp chứa trong band `1ch` | `css/styles.css` (`--band-inner-pad-x`, `.section > .wrap`…) |
-| Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.photo-overlay`, `.article-overlay`, `.event-overlay`) |
+| Overlay + Quy tắc 6 inset | `css/styles.css` (`.photo-overlay`, `.article-overlay`, …); pad ngang khi `html.notch-lr-safe` |
 | Đổi class đứng/ngang overlay | `js/main.js` (`placePhotoOverlay`, `placeEssayOverlay`, `placeEventOverlay`) |
-| Scrim D0 + menu trong viewport | `css/styles.css` (`.mint-viewport-layer--*`); `js/main.js` (`syncViewportLayers`) |
+| Scrim D0 + menu trong my-safe | `css/styles.css` (`html.notch-lr-safe`); `js/main.js` (`syncNotchLrSafe`, `syncViewportLayers`) |
 | Menu hẹp/TB shell pad 0 | `css/styles.css` (`.site-nav`) |
 | Ba case màn (media + `matchMedia`) | `css/styles.css` (`499` / `900` / `901px`); `js/main.js` (`BP_*`, `phoneHeader`, `narrowLayout`, `wideLayout`) |
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
@@ -259,13 +262,11 @@ Cursor/agent code trên **repo Git** (thường GitHub). Cloudflare **không** c
 
 | Lớp | Việc cần làm |
 |-----|----------------|
-| **Trang** | Nội dung tương tác trong **viewport**. |
-| **Vùng safe (cạnh ngắn)** | Notch / tai thỏ / Dynamic Island — không đặt nút/chữ quan trọng. |
-| **my-safe-viewport (= viewport)** | Hình chữ nhật làm việc: `fixed` full khung + pad `env(safe)` **chỉ cạnh ngắn** (A4). |
-| **Overlay / scrim** | Khớp viewport — không tràn ra ngoài (Quy tắc 0, Quy tắc 1). |
-| **Stage + nút** | Nút trên **cạnh ngắn** của overlay; stage phần còn lại, sát **cạnh dài**. |
-
-Không overscan (đoán px ngoài rawViewport) — đã thử, bỏ.
+| **Trang** | UI/scrim trong **my-safe** (A4). |
+| **Notch cạnh trái/phải** | Pad **cả hai** cạnh ngang; ngoài = đen (`html`, `.mint-safe-edge`). |
+| **Không `notch-lr-safe`** | Full viewport; không pad `env(safe)`. |
+| **Overlay / scrim** | Khớp my-safe — không tràn (Quy tắc 0, Quy tắc 1). |
+| **Admin (Mint)** | Viền đỏ 2px = **đúng mép my-safe** (guest không có viền). |
 
 ## A2. Điều kiện bắt buộc
 
@@ -311,46 +312,42 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 
 **Safe ≠ chỉ notch.** Đo px: probe `padding` + `getComputedStyle` → `parseFloat`.
 
-### Cạnh ngắn vs cạnh dài
-
-| Hướng | Cạnh ngắn | Cạnh dài |
-|-------|-----------|---------|
-| **Đứng** (cao > rộng) | Trên + dưới | Trái + phải |
-| **Ngang** (rộng ≥ cao) | Trái + phải | Trên + dưới |
+**Ghi chú:** `safe-top` / `safe-bottom` có thể > 0 khi đứng; Quy tắc 0 Mint **không** dùng để pad my-safe (chỉ trái/phải khi notch ngang).
 
 ## A4. Công thức my-safe-viewport (chốt)
 
 ```
-my-safe-viewport ≈ fixed full viewport − padding env(safe) chỉ cạnh ngắn
-cạnh dài: padding = 0
+my-safe-viewport ≈ full viewport
+Trừ khi notch ở cạnh trái/phải (env left hoặc right > 0):
+  − padding-left và padding-right = env(safe) (cả hai cạnh ngang)
+Các trường hợp khác: không pad safe (không pad top/bottom cho tai thỏ dọc)
 ```
 
-| Hướng | Padding |
-|-------|---------|
-| **Đứng** | `padding-top/bottom: env(safe-*)`; trái/phải = 0 |
-| **Ngang** | `padding-left/right: env(safe-*)`; trên/dưới = 0 |
+| Điều kiện | Padding |
+|-----------|---------|
+| **`notch-lr-safe`** (`--safe-left` hoặc `--safe-right` > 0) | Trái + phải = `env(safe-*)`; trên/dưới = 0 |
+| **Khác** | Không pad safe |
 
-### Áp overlay (UI chạm) — bắt buộc CSS, không JS px
+### Áp overlay (Mint) — CSS `fixed`, không JS px
 
 ```css
-.overlay {
+.admin-overlay,
+.photo-overlay {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
-  box-sizing: border-box;
-  padding: var(--safe-top) 0 var(--safe-bottom) 0; /* đứng */
+  top: var(--window-inset);
+  right: var(--window-inset);
+  bottom: var(--window-inset);
+  left: var(--window-inset);
 }
-.overlay.is-landscape {
-  padding: 0 var(--safe-right) 0 var(--safe-left);
+html.notch-lr-safe .admin-overlay,
+html.notch-lr-safe .photo-overlay {
+  left: calc(var(--safe-left) + var(--window-inset));
+  right: calc(var(--safe-right) + var(--window-inset));
 }
 ```
 
-- **Không** gán `top` / `left` / `width` / `height` bằng JS.
-- iOS: Safari / Chrome / Edge xử lý `fixed` vs visual **khác nhau** → JS tọa độ dễ khớp một engine, lệch engine kia (vẽ ≠ hit).
-- `fixed; inset:0` → vẽ và hit cùng hệ trong từng engine.
-- Gap nền ngoài đo (Edge/Chrome): chấp nhận (A6).
+- Scrim `.mint-d0-scrim`: `inset: 0`; `html.notch-lr-safe` → chỉ `left`/`right` safe.
+- **Không** gán kích thước overlay bằng JS px (vẽ ≠ hit giữa engine).
 
 ### Đã thử và bỏ
 
@@ -391,15 +388,14 @@ Không fix cam bằng overscan (đã loạn). Chấp nhận; overlay đúng my-s
 
 Bệnh: trừ safe **4 cạnh** → tím đáy ngang (home indicator). Thuốc: chỉ cạnh ngắn.
 
-## A7. Checklist overlay
+## A7. Checklist overlay (Mint)
 
-1. `viewport-fit=cover`
-2. Overlay: `fixed; inset:0; height:100dvh` + pad safe cạnh ngắn — **không** JS px size
-3. Gắn dưới `documentElement` nếu body `fixed` + `top` âm khi khóa scroll
-4. Nút cạnh ngắn; stage phần còn lại
-5. Class đứng/ngang khi xoay
-6. Test Safari / Edge / Chrome × đứng / ngang
-7. Cam Edge/Chrome → bỏ qua; đừng overscan / đừng hiệu chỉnh fixed bằng probe
+1. `viewport-fit=cover` + `--safe-*` trên `:root`
+2. `syncNotchLrSafe` sau load / resize / xoay / admin login
+3. Overlay/scrim `fixed` trong my-safe; pad ngang chỉ khi `notch-lr-safe`
+4. **Không** JS px size overlay
+5. Login admin: viền đỏ trùng mép my-safe
+6. Test đứng (không pad) và ngang có notch (pad trái/phải)
 
 ---
 

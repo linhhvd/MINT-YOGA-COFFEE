@@ -9,7 +9,7 @@ alwaysApply: true
 
 **Admin chỉ được thêm:** viền đỏ + **các mục quản lý liệt kê cụ thể riêng** (dưới đây; cập nhật `PROJECT.md` nếu đổi). Template (`docs/site-template.md` Phần C) không gắn tên nút cố định.
 
-1. Viền trang đỏ **2px** (`html.is-admin-session`)
+1. Viền trang đỏ **2px** (`html.is-admin-session::before`) — **ranh giới my-safe-viewport** (Quy tắc 0), cùng inset với body/scrim
 2. Nút **Quản lý ảnh** → mở popup gallery admin
 3. Nút **Quản lý thông báo** → mở popup CRUD `data/thông báo/thông báo.json`
 4. Nút **Quản lý lịch học** → mở popup sửa `data/lịch học/lịch học.csv` (format cố định: chỉ ô ngày theo ca + giờ Lớp sáng/Lớp chiều; chi tiết `PROJECT.md`) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_

@@ -32,7 +32,7 @@
   --window-scrim: rgba(16, 28, 26, 0.5);
   /* Quy tắc 1. Overlay-scrim-lock: scrim thật (MintD0Cluster); chồng lớp = z riêng. */
   --window-pad: 1ch;
-  /* Quy tắc 6 — thụt panel so với my-safe (cạnh ngắn + class portrait/landscape). */
+  /* Quy tắc 6 — thụt panel trong my-safe (--window-inset); pad ngang thêm khi .notch-lr-safe. */
   --window-inset: 1ch;
   /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤499; TB 500–900; rộng ≥901. */
   /* Quy tắc 4 — lớp chứa trong band */
@@ -51,8 +51,7 @@
   box-sizing: border-box;
 }
 
-/* Viền đỏ 2px quanh my-safe-viewport khi admin đã login (khớp .mint-viewport-layer).
-   z dưới overlay-shell: không đè nút X / popup chung (parity guest). */
+/* Quy tắc 0 + admin: viền đỏ = ranh giới my-safe (trùng body/scrim/header). z dưới overlay. */
 html.is-admin-session::before {
   content: "";
   position: fixed;
@@ -60,39 +59,26 @@ html.is-admin-session::before {
   pointer-events: none;
   z-index: calc(var(--overlay-shell-z) - 2);
   box-sizing: border-box;
-  top: var(--safe-top);
+  top: 0;
   right: 0;
-  bottom: var(--safe-bottom);
+  bottom: 0;
   left: 0;
 }
 
-/* Quy tắc 0 — mép cạnh ngắn luôn đen (kể cả khi cuộn). z dưới header (10), trên nội dung cuộn. */
+html.notch-lr-safe.is-admin-session::before {
+  left: var(--safe-left);
+  right: var(--safe-right);
+}
+
+/* Quy tắc 0 — notch trái/phải: mép đen cố định khi cuộn (.notch-lr-safe). */
 .mint-safe-edge {
   position: fixed;
+  top: 0;
+  bottom: 0;
   pointer-events: none;
   background: #000;
   z-index: 9;
   display: none;
-}
-
-.mint-safe-edge--top,
-.mint-safe-edge--bottom {
-  left: 0;
-  right: 0;
-}
-
-.mint-safe-edge--top {
-  top: 0;
-}
-
-.mint-safe-edge--bottom {
-  bottom: 0;
-}
-
-.mint-safe-edge--left,
-.mint-safe-edge--right {
-  top: 0;
-  bottom: 0;
 }
 
 .mint-safe-edge--left {
@@ -103,24 +89,12 @@ html.is-admin-session::before {
   right: 0;
 }
 
-html:not(.viewport--landscape) .mint-safe-edge--top,
-html.viewport--portrait .mint-safe-edge--top {
-  display: block;
-  height: var(--safe-top);
-}
-
-html:not(.viewport--landscape) .mint-safe-edge--bottom,
-html.viewport--portrait .mint-safe-edge--bottom {
-  display: block;
-  height: var(--safe-bottom);
-}
-
-html.viewport--landscape .mint-safe-edge--left {
+html.notch-lr-safe .mint-safe-edge--left {
   display: block;
   width: var(--safe-left);
 }
 
-html.viewport--landscape .mint-safe-edge--right {
+html.notch-lr-safe .mint-safe-edge--right {
   display: block;
   width: var(--safe-right);
 }
@@ -139,42 +113,27 @@ html {
   min-height: 100%;
 }
 
-/* Quy tắc 0 — trang cuộn: kem chỉ trong my-safe (cạnh ngắn; class viewport từ syncPageViewportOrientation). */
-html.viewport--landscape body {
-  padding-top: 0;
-  padding-bottom: 0;
+/* Quy tắc 0 — my-safe: chỉ pad trái/phải khi .notch-lr-safe (syncNotchLrSafe). */
+html.notch-lr-safe body {
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
 }
 
-html.viewport--landscape .site-header {
-  top: 0;
+html.notch-lr-safe .site-header {
   left: var(--safe-left);
   right: var(--safe-right);
 }
 
 @media (max-width: 900px) {
-  html.viewport--landscape .site-nav,
-  html.viewport--landscape .site-nav-scrim {
+  html.notch-lr-safe .site-nav,
+  html.notch-lr-safe .site-nav-scrim,
+  html.notch-lr-safe .mint-d0-scrim {
     left: var(--safe-left);
     right: var(--safe-right);
   }
 }
 
-html.viewport--landscape.is-admin-session::before {
-  top: 0;
-  right: var(--safe-right);
-  bottom: 0;
-  left: var(--safe-left);
-}
-
-html.viewport--portrait .skip:focus {
-  top: calc(1rem + var(--safe-top));
-  left: calc(1rem + var(--safe-left));
-}
-
-html.viewport--landscape .skip:focus {
-  top: 1rem;
+html.notch-lr-safe .skip:focus {
   left: calc(1rem + var(--safe-left));
 }
 
@@ -187,8 +146,6 @@ body {
   color: var(--ink);
   background: var(--bg);
   background-clip: content-box;
-  padding-top: var(--safe-top);
-  padding-bottom: var(--safe-bottom);
   font-family: var(--sans);
   font-size: 1.05rem;
   line-height: 1.7;
@@ -247,7 +204,7 @@ h3 {
 
 .site-header {
   position: fixed;
-  top: var(--safe-top);
+  top: 0;
   left: 0;
   right: 0;
   z-index: 10;
@@ -629,17 +586,13 @@ html[data-site-slogan="mint"]
 
 .hero {
   position: relative;
-  min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   /* Quy tắc 2: band hero — pad ngang 0; ảnh full band. */
   padding: calc(var(--header) + 1.5rem) 0 2.8rem;
   overflow: hidden;
-}
-
-html.viewport--landscape .hero {
-  min-height: 100dvh;
 }
 
 .hero__media {
@@ -1580,18 +1533,18 @@ html.viewport--landscape .hero {
   color: var(--ink);
 }
 
-.article-overlay--portrait {
-  top: calc(var(--safe-top) + var(--window-inset));
+.article-overlay--portrait,
+.article-overlay--landscape {
+  top: var(--window-inset);
   right: var(--window-inset);
-  bottom: calc(var(--safe-bottom) + var(--window-inset));
+  bottom: var(--window-inset);
   left: var(--window-inset);
 }
 
-.article-overlay--landscape {
-  top: var(--window-inset);
-  right: calc(var(--safe-right) + var(--window-inset));
-  bottom: var(--window-inset);
+html.notch-lr-safe .article-overlay--portrait,
+html.notch-lr-safe .article-overlay--landscape {
   left: calc(var(--safe-left) + var(--window-inset));
+  right: calc(var(--safe-right) + var(--window-inset));
 }
 
 .article-overlay[hidden] {
@@ -1849,25 +1802,15 @@ html.viewport--landscape .hero {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  top: var(--safe-top);
-  right: 0;
-  bottom: var(--safe-bottom);
-  left: 0;
-}
-
-/* Quy tắc 0 — popup tin/sự kiện: my-safe như guest/admin overlay. */
-.event-overlay--portrait {
-  top: var(--safe-top);
-  right: 0;
-  bottom: var(--safe-bottom);
-  left: 0;
-}
-
-.event-overlay--landscape {
   top: 0;
-  right: var(--safe-right);
+  right: 0;
   bottom: 0;
+  left: 0;
+}
+
+html.notch-lr-safe .event-overlay {
   left: var(--safe-left);
+  right: var(--safe-right);
 }
 
 .event-overlay[hidden] {
@@ -2500,6 +2443,10 @@ html.viewport--landscape .hero {
   /* Quy tắc 1 ngoại lệ menu: scrim trong suốt, chỉ trong viewport. */
   .site-nav-scrim {
     position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 14;
     background: transparent;
     pointer-events: auto;
@@ -3392,7 +3339,7 @@ body.is-page-scroll-locked {
   background: var(--bg);
 }
 
-html.viewport--landscape body.is-page-scroll-locked {
+html.notch-lr-safe body.is-page-scroll-locked {
   left: var(--safe-left);
   right: var(--safe-right);
 }
@@ -3413,18 +3360,18 @@ html.viewport--landscape body.is-page-scroll-locked {
   overscroll-behavior: none;
 }
 
-.admin-overlay--portrait {
-  top: calc(var(--safe-top) + var(--window-inset));
+.admin-overlay--portrait,
+.admin-overlay--landscape {
+  top: var(--window-inset);
   right: var(--window-inset);
-  bottom: calc(var(--safe-bottom) + var(--window-inset));
+  bottom: var(--window-inset);
   left: var(--window-inset);
 }
 
-.admin-overlay--landscape {
-  top: var(--window-inset);
-  right: calc(var(--safe-right) + var(--window-inset));
-  bottom: var(--window-inset);
+html.notch-lr-safe .admin-overlay--portrait,
+html.notch-lr-safe .admin-overlay--landscape {
   left: calc(var(--safe-left) + var(--window-inset));
+  right: calc(var(--safe-right) + var(--window-inset));
 }
 
 .admin-overlay[hidden] {
@@ -4139,17 +4086,15 @@ html.viewport--landscape body.is-page-scroll-locked {
   background: rgba(16, 28, 26, 0.45);
   box-sizing: border-box;
   overscroll-behavior: none;
-  top: var(--safe-top);
+  top: 0;
   right: 0;
-  bottom: var(--safe-bottom);
+  bottom: 0;
   left: 0;
 }
 
-.admin-busy--landscape {
-  top: 0;
-  right: var(--safe-right);
-  bottom: 0;
+html.notch-lr-safe .admin-busy {
   left: var(--safe-left);
+  right: var(--safe-right);
 }
 
 .admin-busy[hidden] {
@@ -5133,9 +5078,9 @@ html.viewport--landscape body.is-page-scroll-locked {
 /*
  * Backdrop + overlay: inset:0 do trình duyệt — hit và vẽ cùng hệ fixed.
  * Không gán top/left/width/height bằng JS (Chrome/Edge iOS lệch khác nhau).
- * my-safe = pad safe chỉ cạnh ngắn (class portrait/landscape).
+ * my-safe = full viewport; chỉ pad trái/phải khi html.notch-lr-safe.
  */
-  /* Quy tắc 1: scrim chỉ trong viewport (Quy tắc 0) — class portrait/landscape. */
+  /* Quy tắc 1: scrim trong my-safe (Quy tắc 0). */
 .mint-d0-scrim {
   position: fixed;
   margin: 0;
@@ -5143,20 +5088,15 @@ html.viewport--landscape body.is-page-scroll-locked {
   border: 0;
   background: var(--window-scrim, rgba(16, 28, 26, 0.5));
   pointer-events: auto;
-}
-
-.mint-viewport-layer--portrait {
-  top: var(--safe-top);
+  top: 0;
   right: 0;
-  bottom: var(--safe-bottom);
+  bottom: 0;
   left: 0;
 }
 
-.mint-viewport-layer--landscape {
-  top: 0;
-  right: var(--safe-right);
-  bottom: 0;
+html.notch-lr-safe .mint-d0-scrim {
   left: var(--safe-left);
+  right: var(--safe-right);
 }
 
 .mint-d0-scrim[hidden] {
@@ -5187,11 +5127,11 @@ html.viewport--landscape body.is-page-scroll-locked {
   display: none !important;
 }
 
-/* Quy tắc 6 — safe cạnh ngắn gộp vào top/left/right/bottom; stage phần còn lại. */
+/* Quy tắc 6 — inset panel; my-safe ngang = html.notch-lr-safe. */
 .photo-overlay--portrait {
-  top: calc(var(--safe-top) + var(--window-inset));
+  top: var(--window-inset);
   right: var(--window-inset);
-  bottom: calc(var(--safe-bottom) + var(--window-inset));
+  bottom: var(--window-inset);
   left: var(--window-inset);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: 1fr;
@@ -5199,11 +5139,17 @@ html.viewport--landscape body.is-page-scroll-locked {
 
 .photo-overlay--landscape {
   top: var(--window-inset);
-  right: calc(var(--safe-right) + var(--window-inset));
+  right: var(--window-inset);
   bottom: var(--window-inset);
-  left: calc(var(--safe-left) + var(--window-inset));
+  left: var(--window-inset);
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
+}
+
+html.notch-lr-safe .photo-overlay--portrait,
+html.notch-lr-safe .photo-overlay--landscape {
+  left: calc(var(--safe-left) + var(--window-inset));
+  right: calc(var(--safe-right) + var(--window-inset));
 }
 
 /* Năm folder — cùng kiểu badge góc trái trên như card. */

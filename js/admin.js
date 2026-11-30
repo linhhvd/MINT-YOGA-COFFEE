@@ -697,6 +697,7 @@
     const canWrite = Boolean(session && session.canWrite);
     document.documentElement.classList.toggle("is-admin-session", loggedIn);
     document.documentElement.classList.toggle("is-admin-overlay-open", anyAdminOverlayOpen());
+    if (typeof window.syncNotchLrSafe === "function") window.syncNotchLrSafe();
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
       if (loggedIn) {
         el.textContent = "Logout";
