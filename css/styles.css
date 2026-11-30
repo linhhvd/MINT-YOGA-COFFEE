@@ -9,7 +9,7 @@
   --teal-soft: #d7efe9;
   --clay: #8c4a32;
   --clay-soft: #f3e4d8;
-  /* Band liên lạc / menu hẹp+TB — xanh đậm, glass ~30% trong (70% đặc). */
+  /* Band liên lạc / menu hẹp+TB — xanh đậm, opacity 50%. */
   --mint-contact-band: #143833;
   --menu-teal-glass: rgba(20, 56, 51, 0.5);
   /* Đỏ: đậm (viền admin, nút nguy hiểm) / mờ (Login·Logout, lỗi chữ). */
