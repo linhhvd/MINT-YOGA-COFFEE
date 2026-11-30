@@ -569,9 +569,34 @@ html[data-site-slogan="mint"]
     display: none !important;
   }
 
-  .site-nav ul {
+  .site-nav {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 1ch;
+    position: static;
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+    width: auto;
+    max-width: none;
+    padding: 0;
+    background: transparent;
+    backdrop-filter: none;
+    border: 0;
+  }
+
+  .site-nav__col {
+    display: flex;
+    flex-direction: row;
     flex-wrap: nowrap;
     gap: 1ch;
+    padding: 0;
+  }
+
+  .site-nav__toggle-slot {
+    display: none !important;
   }
 
   .site-nav li {
@@ -582,6 +607,7 @@ html[data-site-slogan="mint"]
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    color: inherit;
   }
 
   .site-nav__break {
@@ -2444,14 +2470,7 @@ html.notch-lr-safe .event-overlay {
 
   html.is-nav-open .nav-toggle {
     pointer-events: auto;
-    position: fixed;
     z-index: calc(var(--menu-panel-z) + 1);
-    top: calc((var(--header) - 2.75rem) / 2);
-    right: 0.5rem;
-  }
-
-  html.notch-lr-safe.is-nav-open .nav-toggle {
-    right: calc(0.5rem + var(--safe-right));
   }
 
   .nav-toggle {
@@ -2482,19 +2501,23 @@ html.notch-lr-safe .event-overlay {
   }
 
   .site-nav {
-    display: block;
+    display: grid;
+    grid-template-columns: max-content max-content max-content;
+    gap: 2ch;
+    align-items: start;
     position: fixed;
     top: 0;
     right: 0;
-    left: 0;
-    width: 100%;
+    left: auto;
+    width: max-content;
+    max-width: 100%;
     height: auto;
     z-index: var(--menu-panel-z);
     box-sizing: border-box;
+    padding: 0;
     background: var(--menu-teal-glass);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    padding: var(--header) 0 0;
     border-bottom: 1px solid rgba(246, 241, 230, 0.18);
     transform: translateX(100%);
     visibility: hidden;
@@ -2517,21 +2540,27 @@ html.notch-lr-safe .event-overlay {
     }
   }
 
-  /* Hẹp + TB: menu mở = 2 cột (trái Về chúng tôi / Lịch / Thông báo; phải còn lại). */
-  .site-nav.is-open ul {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: repeat(3, auto);
-    grid-auto-flow: column;
-    column-gap: 1rem;
-    row-gap: 0.15rem;
+  .site-nav__col,
+  .site-nav__toggle-slot {
+    padding: 2ch;
+    box-sizing: border-box;
     margin: 0;
-    padding: 1ch 2ch;
-    list-style: none;
   }
 
-  .site-nav.is-open li {
+  .site-nav__col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    list-style: none;
     min-width: 0;
+  }
+
+  .site-nav__toggle-slot {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    flex: none;
+    box-sizing: border-box;
   }
 
   .site-nav a,
@@ -2544,14 +2573,11 @@ html.notch-lr-safe .event-overlay {
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
-  }
-
-  .site-nav.is-open li:nth-child(-n + 3) a {
     text-align: left;
   }
 
-  .site-nav.is-open li:nth-child(n + 4) a {
-    text-align: right;
+  .site-nav.is-open li {
+    min-width: 0;
   }
 
   .site-nav.is-open a:hover,
