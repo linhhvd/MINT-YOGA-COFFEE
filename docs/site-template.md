@@ -609,10 +609,10 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | Mục | Chuẩn |
 |-----|--------|
 | **Mở** | Nút **Menu** trên header → panel; nút thành **X** khi mở. |
-| **Panel** | `position: fixed` `top: 0` `right: 0`, **rộng/cao theo nội dung**; **3 cột** ngang `gap: 2ch`, panel `pad: 0`; mỗi cột `pad: 2ch`. Trái+giữa: 3 mục/dọc, chữ trái. Phải: slot nút Menu/X — JS `pinNavToggleOpen()` giữ pixel nút khi mở. Opacity ~70%, slide phải→trái, `--menu-panel-z`. |
+| **Panel** | `position: fixed` **dưới header** (`top: var(--header)`); full ngang; nền xanh band liên lạc `--menu-teal-glass` (70%) + blur; chữ trắng, Login đỏ; **không** phủ header. Nút Menu cùng glass xanh. |
 | **Scrim** | Full viewport dưới panel; **trong suốt** (ngoại lệ Quy tắc 1); tap scrim → đóng. |
 | **Lock** | Mở menu → `MintPageScrollLock` (Quy tắc 1). |
-| **Lưới** | **3 cột** (trái / giữa / nút); mỗi mục **một dòng**. |
+| **Lưới** | **2 cột** (trái / phải); mỗi mục **một dòng**. |
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
 | **Đóng** | X (toggle) / tap scrim / tap mục menu / mở bất kỳ popup·overlay. |
 
