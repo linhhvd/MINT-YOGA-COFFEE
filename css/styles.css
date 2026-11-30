@@ -2465,7 +2465,7 @@ html.notch-lr-safe .event-overlay {
     z-index: 15;
     background: rgba(243, 239, 230, 0.98);
     border-bottom: 1px solid var(--line);
-    padding: 0.55rem 0 1rem;
+    padding: 0.55rem var(--window-pad) 1rem;
     box-sizing: border-box;
   }
 

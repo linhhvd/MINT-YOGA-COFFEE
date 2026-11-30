@@ -616,7 +616,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
 | **Đóng** | X (toggle) / tap scrim / tap mục menu / mở bất kỳ popup·overlay. |
 
-**Pad shell:** Quy tắc 2 — panel menu `padding-left/right: 0` (sát mép viewport); pad dọc / pad trong từng link = lớp con (chưa chuẩn hóa template).
+**Pad shell:** Quy tắc 2 — khung panel sát mép viewport (`left`/`right` 0). **Pad trong panel (Mint):** ngang **`--window-pad` (`1ch`)** như Quy tắc 6; dọc trên/dưới panel + từng link = lớp con (rem như code).
 
 ## E2. Rộng (≥901px)
 
@@ -629,9 +629,10 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 
 1. Hẹp/TB: nút Menu ↔ X; panel dưới header; 2 cột  
 2. Mọi case: mục 1 dòng; dài → `…`  
-3. Ngang: pad safe trái/phải trên panel (cạnh ngắn)  
-4. Mở → lock scroll; đóng đủ đường (X / scrim / link / overlay khác)  
-5. Rộng: hàng chữ, không panel  
+3. Pad trong panel ngang **`1ch`** (`--window-pad`); shell vẫn full ngang (Quy tắc 2)  
+4. `notch-lr-safe`: panel/header đã inset my-safe (Quy tắc 0)  
+5. Mở → lock scroll; đóng đủ đường (X / scrim / link / overlay khác)  
+6. Rộng: hàng chữ, không panel  
 
 ---
 
