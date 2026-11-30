@@ -32,7 +32,7 @@
   --window-scrim: rgba(16, 28, 26, 0.5);
   /* Quy tắc 1. Overlay-scrim-lock: scrim thật (MintD0Cluster); chồng lớp = z riêng. */
   --window-pad: 1ch;
-  /* Quy tắc 6 — thụt panel so với my-safe (cạnh ngắn + class portrait/landscape). */
+  /* Quy tắc 6 — thụt panel trong my-safe (--window-inset); pad ngang thêm khi .notch-lr-safe. */
   --window-inset: 1ch;
   /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤499; TB 500–900; rộng ≥901. */
   /* Quy tắc 4 — lớp chứa trong band */
@@ -51,7 +51,7 @@
   box-sizing: border-box;
 }
 
-/* Viền đỏ 2px quanh my-safe khi admin đã login. z dưới overlay-shell. */
+/* Quy tắc 0 + admin: viền đỏ = ranh giới my-safe (trùng body/scrim/header). z dưới overlay. */
 html.is-admin-session::before {
   content: "";
   position: fixed;

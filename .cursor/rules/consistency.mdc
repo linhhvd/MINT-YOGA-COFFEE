@@ -28,7 +28,7 @@ Mở popup/overlay **phần nào** thì thoát về **section đó** (không nh�
 
 ## Quy tắc 0. Viewport
 
-`viewport` = **my-safe-viewport**; UI/scrim chỉ trong viewport. Quy tắc khác không vi phạm.
+`viewport` = **my-safe-viewport**; pad safe chỉ khi notch trái/phải (`notch-lr-safe`); viền admin = ranh giới my-safe.
 
 ## Quy tắc 1. Overlay-scrim-lock
 

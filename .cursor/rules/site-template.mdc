@@ -9,15 +9,14 @@ Nguồn sự thật duy nhất: **`docs/site-template.md`** (Quy tắc 0–5 · 
 
 Tóm tắt cứng:
 
-- **Quy tắc 0. Viewport:** **viewport** = **my-safe-viewport**; nội dung + scrim/overlay **chỉ trong viewport**; **ngoài my-safe** = đen `#000` (`html`). Quy tắc sau không vi phạm.
+- **Quy tắc 0. Viewport:** **viewport** = **my-safe-viewport**; UI/scrim chỉ trong my-safe; ngoài = đen `#000`. Pad safe **chỉ** khi notch trái/phải (`html.notch-lr-safe` / `syncNotchLrSafe`); còn lại không pad safe. Viền admin = ranh giới my-safe. `viewport--*` = Quy tắc 3 layout, không quyết pad my-safe.
 - **Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = **pad ngang 0**. Template mặc định khoảng dọc band **0**; **Mint: `3ch`** giữa `.section`. **Không** pad safe lồng. Band trong suốt; hero không menu. Pad trong band → **Quy tắc 4–5**.
 - **Quy tắc 3. Ba case màn:** bề ngang **viewport** — hẹp ≤**499** · TB **500–900** · rộng ≥**901**. Header/footer cùng cỡ; menu hẹp+TB vs rộng; **chỉ layout trong trang** đổi theo case. Chỉnh UI không nói case → hỏi lại. Layout Mint → `responsive.mdc`.
 - **Quy tắc 4. Pad `.wrap`:** trong band — **`1ch`** trái/phải, **`0`** trên/dưới.
 - **Quy tắc 5. Con `.wrap`:** pad mép wrap mặc định **`0`**; layout full ngang, dọc khít trừ margin/pad từng con. Cháu (card, `.admin-bar`…) không thuộc 5 — `PROJECT.md`.
 - **Kiến trúc (đầu site):** nhẹ + ít Lưu/upload → code/host/data GitHub; nặng hoặc hay tương tác data / media lớn → code GitHub, host+data Cloudflare (R2 cho ảnh/video). Bàn Phần 0 trước khi scaffold.
 - **Admin / guest:** UI giống nhau; admin chỉ thêm viền đỏ + **các mục quản lý liệt kê cụ thể riêng** từng site (không hard-code tên nút trong template). Chi tiết site này: `.cursor/rules/admin-guest-parity.mdc` + `PROJECT.md`.
-- `viewport-fit=cover`; overlay `fixed; inset:0` + pad `env(safe)` **chỉ cạnh ngắn**; không JS px size.
-- Không trừ safe cạnh dài; cam Edge/Chrome ngoài đo → chấp nhận, không overscan.
+- `viewport-fit=cover`; overlay `fixed` trong my-safe; pad ngang khi `notch-lr-safe`; không JS px size.
 - **Quy tắc 1. Overlay-scrim-lock:** (1) scrim **trong viewport** → (2) lock → (3) panel. Scrim **50%** hoặc menu **trong suốt**; **không** tràn ngoài viewport. **Không** box-shadow thay scrim. Busy ≠ cửa sổ.
 - **Menu:** hẹp/TB = nút Menu → panel dưới header + scrim + lock + **2 cột**; rộng = hàng chữ (không nút). Mục **1 dòng** (`nowrap`); dài → `ellipsis`. Shell pad ngang 0 (Quy tắc 2). Menu **≠** cửa sổ D. Chi tiết Phần E.
 - **Cuộn section:** `scrollPageToSection` — đỉnh sát header; liên lạc = cuối. **Resize/xoay** đổi bề ngang → neo lại section đang xem (`auto`). Chỉ đổi cao (URL/bàn phím) hoặc đang lock popup → không neo. Chi tiết Phần F.
