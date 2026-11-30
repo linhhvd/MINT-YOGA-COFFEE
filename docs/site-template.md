@@ -612,11 +612,11 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | **Panel** | `position: fixed` **dưới header** (`top: var(--header)`); full ngang; nền xanh band liên lạc `--menu-teal-glass` (70%) + blur; chữ trắng, Login đỏ; **không** phủ header. Nút Menu cùng glass xanh. |
 | **Scrim** | Full viewport dưới panel; **trong suốt** (ngoại lệ Quy tắc 1); tap scrim → đóng. |
 | **Lock** | Mở menu → `MintPageScrollLock` (Quy tắc 1). |
-| **Lưới** | **2 cột** (trái / phải); mỗi mục **một dòng**. |
+| **Lưới** | **2 cột bằng nhau**, mỗi cột **3 mục** (trái: Về chúng tôi/Thông điệp · Lịch học · Bài viết; phải: còn lại); mỗi mục **một dòng**. |
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
 | **Đóng** | X (toggle) / tap scrim / tap mục menu / mở bất kỳ popup·overlay. |
 
-**Pad shell:** Quy tắc 2 — khung panel sát mép viewport (`left`/`right` 0). **Pad trong panel (Mint):** ngang **`--window-pad` (`1ch`)** như Quy tắc 6; dọc trên/dưới panel + từng link = lớp con (rem như code).
+**Pad shell:** Quy tắc 2 — khung panel sát mép viewport (`left`/`right` 0). **Pad trong panel (Mint):** **`--window-pad` (`1ch`) đều 4 cạnh**; chữ không pad thêm so với panel.
 
 ## E2. Rộng (≥901px)
 
