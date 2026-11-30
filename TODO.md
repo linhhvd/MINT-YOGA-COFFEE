@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Git: nhánh làm việc duy nhất `unpublished-version` — `PROJECT.md` + `scripts/cleanup-remote-branches.sh`
 - [x] Quy tắc 0. Viewport (= my-safe); Quy tắc 1 scrim trong viewport
 - [x] Quy tắc 2. Band/pad trang (kem, band trong suốt, hero + liên lạc ngoại lệ)
 - [x] Quy tắc 3. Ba case màn (499 / 500–900 / 901+ viewport)

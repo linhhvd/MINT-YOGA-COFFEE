@@ -17,6 +17,32 @@ python -m http.server 5500
 
 Mở http://127.0.0.1:5500/
 
+## Git — nhánh làm việc (chốt)
+
+| Nhánh | Vai trò |
+|-------|---------|
+| **`main`** | Bản đã publish / deploy (Cloudflare `main`). |
+| **`unpublished-version`** | **Một nhánh duy nhất** cho mọi sửa đang chờ — agent + local commit/push ở đây. |
+| `cursor/*` (cũ) | Nhánh Cloud Agent từng task — **không dùng nữa**; dọn bằng script bên dưới. |
+
+**Quy trình**
+
+1. Checkout: `git checkout unpublished-version && git pull origin unpublished-version` (lần đầu: `git fetch origin && git checkout -b unpublished-version origin/unpublished-version` hoặc tạo từ `main` rồi push `-u`).
+2. Sửa → commit → `git push origin unpublished-version`.
+3. Khi chốt lên production: PR (hoặc merge) **`unpublished-version` → `main`**, rồi tiếp tục làm trên `unpublished-version`.
+4. **Cloud Agent / Cursor:** trong task ghi rõ: *«Chỉ làm trên nhánh `unpublished-version`; không tạo nhánh `cursor/…` mới.»* (ghi đè convention agent mặc định cho repo này.)
+
+**Dọn nhánh remote thừa** (giữ `main` + `unpublished-version`):
+
+```bash
+bash scripts/cleanup-remote-branches.sh --dry-run   # xem trước
+bash scripts/cleanup-remote-branches.sh --execute  # xóa trên origin
+```
+
+Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-branches.sh --dry-run`
+
+**Local:** sau khi dọn remote: `git fetch origin --prune`; xóa nhánh local cũ: `git branch | grep -E '^  cursor/' | xargs -r git branch -D` (Linux).
+
 ## Module map
 
 - `docs/site-template.md` — **template duy nhất**: **Quy tắc 0–3**; Phần 0 kiến trúc GH/CF; A–G; **Quy tắc 1. Overlay-scrim-lock**; **Phần D1.1** list↔form sửa admin. Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/d0-cluster.js`, `js/window-stack.js`, `js/admin-edit-in-overlay.js`. Layout 3 case Mint: `.cursor/rules/responsive.mdc`.
