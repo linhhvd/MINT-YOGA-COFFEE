@@ -609,7 +609,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | Mục | Chuẩn |
 |-----|--------|
 | **Mở** | Nút **Menu** trên header → panel; nút thành **X** khi mở. |
-| **Panel** | `position: fixed` **dưới header** (`top: var(--header)`); full ngang; nền kem `rgba(243,239,230,0.98)`; **không** phủ header. |
+| **Panel** | `position: fixed` **dưới header** (`top: var(--header)`); full ngang; nền xanh band liên lạc `--menu-teal-glass` (70%) + blur; chữ trắng, Login đỏ; **không** phủ header. Nút Menu cùng glass xanh. |
 | **Scrim** | Full viewport dưới panel; **trong suốt** (ngoại lệ Quy tắc 1); tap scrim → đóng. |
 | **Lock** | Mở menu → `MintPageScrollLock` (Quy tắc 1). |
 | **Lưới** | **2 cột** (trái / phải); mỗi mục **một dòng**. |
