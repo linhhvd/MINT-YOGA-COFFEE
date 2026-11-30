@@ -33,9 +33,11 @@ should_keep() {
 }
 
 mapfile -t to_delete < <(
-  git for-each-ref --format='%(refname:short)' "refs/remotes/${REMOTE}/" |
-    sed "s|^${REMOTE}/||" |
+  git branch -r |
+    sed -n "s|^[[:space:]]*${REMOTE}/||p" |
+    grep -v '^HEAD$' |
     while read -r b; do
+      [[ -z "$b" ]] && continue
       should_keep "$b" || echo "$b"
     done
 )
