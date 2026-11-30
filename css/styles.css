@@ -66,6 +66,65 @@ html.is-admin-session::before {
   left: 0;
 }
 
+/* Quy tắc 0 — mép cạnh ngắn luôn đen (kể cả khi cuộn). z dưới header (10), trên nội dung cuộn. */
+.mint-safe-edge {
+  position: fixed;
+  pointer-events: none;
+  background: #000;
+  z-index: 9;
+  display: none;
+}
+
+.mint-safe-edge--top,
+.mint-safe-edge--bottom {
+  left: 0;
+  right: 0;
+}
+
+.mint-safe-edge--top {
+  top: 0;
+}
+
+.mint-safe-edge--bottom {
+  bottom: 0;
+}
+
+.mint-safe-edge--left,
+.mint-safe-edge--right {
+  top: 0;
+  bottom: 0;
+}
+
+.mint-safe-edge--left {
+  left: 0;
+}
+
+.mint-safe-edge--right {
+  right: 0;
+}
+
+html:not(.viewport--landscape) .mint-safe-edge--top,
+html.viewport--portrait .mint-safe-edge--top {
+  display: block;
+  height: var(--safe-top);
+}
+
+html:not(.viewport--landscape) .mint-safe-edge--bottom,
+html.viewport--portrait .mint-safe-edge--bottom {
+  display: block;
+  height: var(--safe-bottom);
+}
+
+html.viewport--landscape .mint-safe-edge--left {
+  display: block;
+  width: var(--safe-left);
+}
+
+html.viewport--landscape .mint-safe-edge--right {
+  display: block;
+  width: var(--safe-right);
+}
+
 html {
   /* Toàn trang: chữ (và rem) ≈ +15% so với mặc định trình duyệt. */
   font-size: 115%;
@@ -80,22 +139,12 @@ html {
   min-height: 100%;
 }
 
-/* Quy tắc 0 — trang cuộn: UI trong my-safe (safe chỉ cạnh ngắn; class từ syncPageViewportOrientation). */
-html.viewport--portrait body {
-  padding-bottom: var(--safe-bottom);
-  background-clip: content-box;
-}
-
+/* Quy tắc 0 — trang cuộn: kem chỉ trong my-safe (cạnh ngắn; class viewport từ syncPageViewportOrientation). */
 html.viewport--landscape body {
+  padding-top: 0;
+  padding-bottom: 0;
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
-  background-clip: content-box;
-}
-
-html.viewport--portrait .site-header {
-  top: var(--safe-top);
-  left: 0;
-  right: 0;
 }
 
 html.viewport--landscape .site-header {
@@ -137,6 +186,9 @@ body {
   margin: 0;
   color: var(--ink);
   background: var(--bg);
+  background-clip: content-box;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
   font-family: var(--sans);
   font-size: 1.05rem;
   line-height: 1.7;
@@ -195,7 +247,7 @@ h3 {
 
 .site-header {
   position: fixed;
-  top: 0;
+  top: var(--safe-top);
   left: 0;
   right: 0;
   z-index: 10;
@@ -577,13 +629,17 @@ html[data-site-slogan="mint"]
 
 .hero {
   position: relative;
-  min-height: 100vh;
+  min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   /* Quy tắc 2: band hero — pad ngang 0; ảnh full band. */
   padding: calc(var(--header) + 1.5rem) 0 2.8rem;
   overflow: hidden;
+}
+
+html.viewport--landscape .hero {
+  min-height: 100dvh;
 }
 
 .hero__media {
@@ -1793,10 +1849,10 @@ html[data-site-slogan="mint"]
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
+  top: var(--safe-top);
+  right: 0;
+  bottom: var(--safe-bottom);
+  left: 0;
 }
 
 /* Quy tắc 0 — popup tin/sự kiện: my-safe như guest/admin overlay. */
@@ -3322,7 +3378,7 @@ html.is-nav-open {
 
 html.is-page-scroll-locked,
 html.is-admin-overlay-open {
-  background: var(--bg);
+  background: #000;
 }
 
 body.is-page-scroll-locked {
@@ -3331,9 +3387,14 @@ body.is-page-scroll-locked {
   position: fixed;
   left: 0;
   right: 0;
-  width: 100%;
-  max-width: 100%;
+  width: auto;
+  max-width: none;
   background: var(--bg);
+}
+
+html.viewport--landscape body.is-page-scroll-locked {
+  left: var(--safe-left);
+  right: var(--safe-right);
 }
 
 .admin-overlay {
@@ -4069,10 +4130,6 @@ body.is-page-scroll-locked {
 
 .admin-busy {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
   z-index: 95000;
   display: flex;
   align-items: center;
@@ -4082,14 +4139,17 @@ body.is-page-scroll-locked {
   background: rgba(16, 28, 26, 0.45);
   box-sizing: border-box;
   overscroll-behavior: none;
-}
-
-.admin-busy--portrait {
-  padding: max(1rem, var(--safe-top)) 1rem max(1rem, var(--safe-bottom));
+  top: var(--safe-top);
+  right: 0;
+  bottom: var(--safe-bottom);
+  left: 0;
 }
 
 .admin-busy--landscape {
-  padding: 1rem max(1rem, var(--safe-right)) 1rem max(1rem, var(--safe-left));
+  top: 0;
+  right: var(--safe-right);
+  bottom: 0;
+  left: var(--safe-left);
 }
 
 .admin-busy[hidden] {
