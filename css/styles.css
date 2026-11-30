@@ -2476,7 +2476,7 @@ html.notch-lr-safe .event-overlay {
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid rgba(246, 241, 230, 0.18);
-    padding: 0.55rem var(--window-pad) 1rem;
+    padding: var(--window-pad);
     box-sizing: border-box;
   }
 
@@ -2484,14 +2484,14 @@ html.notch-lr-safe .event-overlay {
     display: block;
   }
 
-  /* Hẹp + TB: menu mở = 2 cột (trái Về chúng tôi / Lịch / Thông báo; phải còn lại). */
+  /* Hẹp + TB: 2 cột bằng nhau × 3 mục — cột trái: intro / Lịch / Bài viết; phải: còn lại. */
   .site-nav.is-open ul {
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: repeat(3, auto);
     grid-auto-flow: column;
-    column-gap: 1rem;
-    row-gap: 0.15rem;
+    column-gap: var(--window-pad);
+    row-gap: 0.25rem;
   }
 
   .site-nav.is-open li {
@@ -2501,7 +2501,7 @@ html.notch-lr-safe .event-overlay {
   .site-nav a,
   .site-nav.is-open a {
     display: block;
-    padding: 0.55rem 0;
+    padding: 0;
     font-size: 1.05rem;
     color: #f6f1e6;
     white-space: nowrap;
