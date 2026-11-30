@@ -2104,7 +2104,8 @@ function ensureEssayOverlay() {
       </div>
     </div>
   `;
-  document.body.append(overlay);
+  /* Quy tắc 1 + A7: cùng documentElement như ảnh guest / admin — scrim D0 không che panel khi body lock. */
+  document.documentElement.append(overlay);
   if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(overlay);
 
   bindActivate(
