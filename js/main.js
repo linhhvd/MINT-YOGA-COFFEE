@@ -50,6 +50,45 @@ document.querySelectorAll('[data-contact="messenger"]').forEach((el) => {
   );
 });
 
+/** Giữ nút Menu/X đúng pixel khi mở — khớp cột phải panel (đo trước khi panel layout). */
+function pinNavToggleOpen() {
+  if (!toggle || !nav || !phoneHeader.matches) return;
+  const slot = nav.querySelector(".site-nav__toggle-slot");
+  const r = toggle.getBoundingClientRect();
+  toggle.style.position = "fixed";
+  toggle.style.top = `${r.top}px`;
+  toggle.style.left = `${r.left}px`;
+  toggle.style.width = `${r.width}px`;
+  toggle.style.height = `${r.height}px`;
+  toggle.style.right = "auto";
+  toggle.style.margin = "0";
+  if (slot) {
+    const padX =
+      (parseFloat(getComputedStyle(slot).paddingLeft) || 0) +
+      (parseFloat(getComputedStyle(slot).paddingRight) || 0);
+    slot.style.width = `${r.width + padX}px`;
+    slot.style.minHeight = `${r.height}px`;
+  }
+}
+
+function resetNavTogglePin() {
+  if (!toggle) return;
+  [
+    "position",
+    "top",
+    "left",
+    "right",
+    "width",
+    "height",
+    "margin",
+  ].forEach((key) => toggle.style.removeProperty(key));
+  const slot = nav?.querySelector(".site-nav__toggle-slot");
+  if (slot) {
+    slot.style.removeProperty("width");
+    slot.style.removeProperty("min-height");
+  }
+}
+
 /** Đóng menu hẹp/TB — gọi khi mở bất kỳ popup/overlay. */
 function closeSiteNav() {
   if (!toggle || !nav) return;
@@ -61,6 +100,7 @@ function closeSiteNav() {
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-label", "Mở menu");
   if (wasOpen && window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+  resetNavTogglePin();
   if (nav && mqMaxWidth(BP_TB_MAX_PX).matches && !nav.classList.contains("is-open")) {
     nav.setAttribute("aria-hidden", "true");
   }
@@ -83,12 +123,15 @@ if (toggle && nav) {
     if (open) {
       if (scrim) scrim.hidden = false;
       syncViewportLayers();
+      pinNavToggleOpen();
       if (lock) lock.lock();
       nav.classList.add("is-open");
       document.documentElement.classList.add("is-nav-open");
+      requestAnimationFrame(() => pinNavToggleOpen());
     } else {
       nav.classList.remove("is-open");
       document.documentElement.classList.remove("is-nav-open");
+      resetNavTogglePin();
       if (scrim) scrim.hidden = true;
       if (lock) lock.unlock();
     }
@@ -117,6 +160,10 @@ if (toggle && nav) {
   };
   syncMobileNavAria();
   phoneHeader.addEventListener("change", syncMobileNavAria);
+
+  window.addEventListener("resize", () => {
+    if (nav.classList.contains("is-open")) pinNavToggleOpen();
+  });
 }
 
 const header = document.querySelector(".site-header");
@@ -665,6 +712,7 @@ function refreshViewportUi() {
   fitFooterAddress();
   placeSiteNavSafe();
   syncViewportLayers();
+  if (nav?.classList.contains("is-open")) pinNavToggleOpen();
   placeEssayOverlay();
   if (
     essayOverlayState &&
