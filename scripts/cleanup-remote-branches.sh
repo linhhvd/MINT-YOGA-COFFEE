@@ -34,6 +34,7 @@ should_keep() {
 
 mapfile -t to_delete < <(
   git branch -r |
+    grep -v 'HEAD ->' |
     sed -n "s|^[[:space:]]*${REMOTE}/||p" |
     grep -v '^HEAD$' |
     while read -r b; do
