@@ -611,7 +611,7 @@ function placeSiteNavSafe() {
   nav.classList.toggle("site-nav--landscape", !portrait);
 }
 
-/** Quy tắc 0: class đứng/ngang cho trang cuộn + scrim. */
+/** Quy tắc 0: class đứng/ngang cho layout 3 case (khác pad my-safe). */
 function syncPageViewportOrientation() {
   const portrait = typeof isPortraitWindow === "function" ? isPortraitWindow() : true;
   const root = document.documentElement;
@@ -619,14 +619,22 @@ function syncPageViewportOrientation() {
   root.classList.toggle("viewport--landscape", !portrait);
 }
 
-/** Quy tắc 0/1: scrim (.mint-d0-scrim, .site-nav-scrim) khớp viewport. */
+/**
+ * Quy tắc 0 — my-safe: chỉ pad trái/phải khi env báo notch (một trong hai cạnh ngang > 0).
+ */
+function syncNotchLrSafe() {
+  const root = document.documentElement;
+  const cs = getComputedStyle(root);
+  const left = parseFloat(cs.getPropertyValue("--safe-left")) || 0;
+  const right = parseFloat(cs.getPropertyValue("--safe-right")) || 0;
+  root.classList.toggle("notch-lr-safe", left > 0 || right > 0);
+}
+window.syncNotchLrSafe = syncNotchLrSafe;
+
+/** Quy tắc 0/1: scrim (.mint-d0-scrim, .site-nav-scrim) khớp my-safe (CSS .notch-lr-safe). */
 function syncViewportLayers() {
-  const portrait = typeof isPortraitWindow === "function" ? isPortraitWindow() : true;
   syncPageViewportOrientation();
-  document.querySelectorAll(".mint-d0-scrim, .site-nav-scrim").forEach((el) => {
-    el.classList.toggle("mint-viewport-layer--portrait", portrait);
-    el.classList.toggle("mint-viewport-layer--landscape", !portrait);
-  });
+  syncNotchLrSafe();
 }
 window.syncViewportLayers = syncViewportLayers;
 

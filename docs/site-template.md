@@ -53,7 +53,7 @@ Code tham chiếu trong repo này:
 | Pad lớp chứa trong band `1ch` | `css/styles.css` (`--band-inner-pad-x`, `.section > .wrap`…) |
 | Overlay CSS + pad safe cạnh ngắn | `css/styles.css` (`.photo-overlay`, `.article-overlay`, `.event-overlay`) |
 | Đổi class đứng/ngang overlay | `js/main.js` (`placePhotoOverlay`, `placeEssayOverlay`, `placeEventOverlay`) |
-| Scrim D0 + menu trong viewport | `css/styles.css` (`.mint-viewport-layer--*`); `js/main.js` (`syncViewportLayers`) |
+| Scrim D0 + menu trong my-safe | `css/styles.css` (`html.notch-lr-safe`); `js/main.js` (`syncNotchLrSafe`, `syncViewportLayers`) |
 | Menu hẹp/TB shell pad 0 | `css/styles.css` (`.site-nav`) |
 | Ba case màn (media + `matchMedia`) | `css/styles.css` (`499` / `900` / `901px`); `js/main.js` (`BP_*`, `phoneHeader`, `narrowLayout`, `wideLayout`) |
 | Cuộn section + giữ khi resize | `js/main.js` (`scrollPageToSection`, spy + `scheduleViewportRefresh`) |
@@ -321,14 +321,16 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 ## A4. Công thức my-safe-viewport (chốt)
 
 ```
-my-safe-viewport ≈ fixed full viewport − padding env(safe) chỉ cạnh ngắn
-cạnh dài: padding = 0
+my-safe-viewport ≈ full viewport
+Trừ khi notch ở cạnh trái/phải (env left hoặc right > 0):
+  − padding-left và padding-right = env(safe) (cả hai cạnh ngang)
+Các trường hợp khác: không pad safe (không pad top/bottom cho tai thỏ dọc)
 ```
 
-| Hướng | Padding |
-|-------|---------|
-| **Đứng** | `padding-top/bottom: env(safe-*)`; trái/phải = 0 |
-| **Ngang** | `padding-left/right: env(safe-*)`; trên/dưới = 0 |
+| Điều kiện | Padding |
+|-----------|---------|
+| **`notch-lr-safe`** (`--safe-left` hoặc `--safe-right` > 0) | Trái + phải = `env(safe-*)`; trên/dưới = 0 |
+| **Khác** | Không pad safe |
 
 ### Áp overlay (UI chạm) — bắt buộc CSS, không JS px
 
