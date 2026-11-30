@@ -9,9 +9,9 @@
   --teal-soft: #d7efe9;
   --clay: #8c4a32;
   --clay-soft: #f3e4d8;
-  /* Band liên lạc / menu hẹp+TB — xanh đậm, opacity 50%. */
+  /* Band liên lạc / menu hẹp+TB — xanh đậm, opacity 70%. */
   --mint-contact-band: #143833;
-  --menu-teal-glass: rgba(20, 56, 51, 0.5);
+  --menu-teal-glass: rgba(20, 56, 51, 0.7);
   /* Đỏ: đậm (viền admin, nút nguy hiểm) / mờ (Login·Logout, lỗi chữ). */
   --rose: #e11d48;
   --rose-muted: #d46a7e;
@@ -2481,16 +2481,16 @@ html.notch-lr-safe .event-overlay {
     position: fixed;
     top: 0;
     right: 0;
-    bottom: 0;
     left: 0;
+    width: 100%;
+    height: auto;
     z-index: 15;
     box-sizing: border-box;
     background: var(--menu-teal-glass);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     padding: calc(var(--header) + 0.55rem) var(--window-pad) 1rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    border-bottom: 1px solid rgba(246, 241, 230, 0.18);
     transform: translateX(100%);
     visibility: hidden;
     pointer-events: none;

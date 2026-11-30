@@ -609,7 +609,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | Mục | Chuẩn |
 |-----|--------|
 | **Mở** | Nút **Menu** trên header → panel; nút thành **X** khi mở. |
-| **Panel** | `position: fixed` từ **đỉnh my-safe** (`top: 0`), full cao — **phủ header**; opacity ~50% + blur; trượt **phải → trái** khi mở (ngược khi đóng). Shell full ngang (Quy tắc 2). |
+| **Panel** | `position: fixed` từ **đỉnh my-safe** (`top: 0`), **cao theo nội dung** (phủ header, không full viewport); opacity ~70% + blur; trượt **phải → trái** khi mở (ngược khi đóng). Shell full ngang (Quy tắc 2). |
 | **Scrim** | Full viewport dưới panel; **trong suốt** (ngoại lệ Quy tắc 1); tap scrim → đóng. |
 | **Lock** | Mở menu → `MintPageScrollLock` (Quy tắc 1). |
 | **Lưới** | **2 cột** (trái / phải); mỗi mục **một dòng**. |
