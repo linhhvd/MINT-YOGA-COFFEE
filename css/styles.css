@@ -9,6 +9,9 @@
   --teal-soft: #d7efe9;
   --clay: #8c4a32;
   --clay-soft: #f3e4d8;
+  /* Band liên lạc / menu hẹp+TB — xanh đậm, glass ~30% trong (70% đặc). */
+  --mint-contact-band: #143833;
+  --menu-teal-glass: rgba(20, 56, 51, 0.7);
   /* Đỏ: đậm (viền admin, nút nguy hiểm) / mờ (Login·Logout, lỗi chữ). */
   --rose: #e11d48;
   --rose-muted: #d46a7e;
@@ -2438,6 +2441,11 @@ html.notch-lr-safe .event-overlay {
     /* Trên scrim (14) trong cùng stacking header — X nhận tap, không bị đóng rồi mở lại. */
     position: relative;
     z-index: 16;
+    background: var(--menu-teal-glass);
+    color: #f6f1e6;
+    box-shadow: none;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
   }
 
   /* Quy tắc 1 ngoại lệ menu: scrim trong suốt, chỉ trong viewport. */
@@ -2463,9 +2471,11 @@ html.notch-lr-safe .event-overlay {
     right: 0;
     top: var(--header);
     z-index: 15;
-    background: rgba(243, 239, 230, 0.98);
-    border-bottom: 1px solid var(--line);
-    padding: 0.55rem 0 1rem;
+    background: var(--menu-teal-glass);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(246, 241, 230, 0.18);
+    padding: 0.55rem var(--window-pad) 1rem;
     box-sizing: border-box;
   }
 
@@ -2492,11 +2502,25 @@ html.notch-lr-safe .event-overlay {
     display: block;
     padding: 0.55rem 0;
     font-size: 1.05rem;
-    color: var(--ink);
+    color: #f6f1e6;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
+  }
+
+  .site-nav.is-open a:hover,
+  .site-nav.is-open a:focus-visible {
+    color: #ffffff;
+  }
+
+  .site-nav.is-open a[data-admin-auth] {
+    color: var(--rose-muted);
+  }
+
+  .site-nav.is-open a[data-admin-auth]:hover,
+  .site-nav.is-open a[data-admin-auth]:focus-visible {
+    color: var(--rose);
   }
 
   .hero {
@@ -4596,7 +4620,7 @@ html.notch-lr-safe .admin-busy {
   padding: 1.75rem 0;
   display: flex;
   flex-direction: column;
-  background: #143833;
+  background: var(--mint-contact-band);
   color: #f6f1e6;
   transition: height 0.6s ease;
 }
