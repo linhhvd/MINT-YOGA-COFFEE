@@ -1,6 +1,16 @@
 const toggle = document.querySelector(".nav-toggle");
 const nav = document.querySelector("#site-nav");
 
+/** Quy tắc 3: hẹp ≤499 · TB 500–900 · rộng ≥901. */
+const BP_NARROW_MAX_PX = 499;
+const BP_TB_MIN_PX = 500;
+const BP_TB_MAX_PX = 900;
+const BP_WIDE_MIN_PX = 901;
+const mqMaxWidth = (px) => window.matchMedia(`(max-width: ${px}px)`);
+const mqMinWidth = (px) => window.matchMedia(`(min-width: ${px}px)`);
+/** Hẹp + TB: nút menu, slogan dock. Rộng: menu hàng chữ. */
+const phoneHeader = mqMaxWidth(BP_TB_MAX_PX);
+
 /** Mở URL trong cùng stack cử chỉ người dùng (iOS tel:). */
 function activateHref(href) {
   if (!href) return;
@@ -51,6 +61,9 @@ function closeSiteNav() {
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-label", "Mở menu");
   if (wasOpen && window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+  if (nav && mqMaxWidth(BP_TB_MAX_PX).matches && !nav.classList.contains("is-open")) {
+    nav.setAttribute("aria-hidden", "true");
+  }
 }
 
 window.closeSiteNav = closeSiteNav;
@@ -63,6 +76,9 @@ if (toggle && nav) {
     placeSiteNavSafe();
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
+    if (phoneHeader.matches) {
+      nav.setAttribute("aria-hidden", open ? "false" : "true");
+    }
     const lock = window.MintPageScrollLock;
     if (open) {
       if (scrim) scrim.hidden = false;
@@ -89,20 +105,23 @@ if (toggle && nav) {
   nav.querySelectorAll("a").forEach((link) => {
     bindActivate(link, () => setMenu(false));
   });
+
+  const syncMobileNavAria = () => {
+    if (!phoneHeader.matches) {
+      nav.removeAttribute("aria-hidden");
+      return;
+    }
+    if (!nav.classList.contains("is-open")) {
+      nav.setAttribute("aria-hidden", "true");
+    }
+  };
+  syncMobileNavAria();
+  phoneHeader.addEventListener("change", syncMobileNavAria);
 }
 
 const header = document.querySelector(".site-header");
 const heroSlogan = document.querySelector(".hero__slogan");
 const headerSlogan = document.querySelector(".brand__slogan");
-/** Quy tắc 3: hẹp ≤499 · TB 500–900 · rộng ≥901. */
-const BP_NARROW_MAX_PX = 499;
-const BP_TB_MIN_PX = 500;
-const BP_TB_MAX_PX = 900;
-const BP_WIDE_MIN_PX = 901;
-const mqMaxWidth = (px) => window.matchMedia(`(max-width: ${px}px)`);
-const mqMinWidth = (px) => window.matchMedia(`(min-width: ${px}px)`);
-/** Hẹp + TB: nút menu, slogan dock. Rộng: menu hàng chữ. */
-const phoneHeader = mqMaxWidth(BP_TB_MAX_PX);
 const narrowLayout = window.matchMedia("(max-width: 499.98px)");
 let noticesNarrowLayoutBound = false;
 const wideLayout = mqMinWidth(BP_WIDE_MIN_PX);
