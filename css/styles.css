@@ -51,16 +51,19 @@
   box-sizing: border-box;
 }
 
-/* Viền đỏ 2px toàn viewport khi admin đã login.
+/* Viền đỏ 2px quanh my-safe-viewport khi admin đã login (khớp .mint-viewport-layer).
    z dưới overlay-shell: không đè nút X / popup chung (parity guest). */
 html.is-admin-session::before {
   content: "";
   position: fixed;
-  inset: 0;
   border: 2px solid var(--rose);
   pointer-events: none;
   z-index: calc(var(--overlay-shell-z) - 2);
   box-sizing: border-box;
+  top: var(--safe-top);
+  right: 0;
+  bottom: var(--safe-bottom);
+  left: 0;
 }
 
 html {
@@ -109,18 +112,11 @@ html.viewport--landscape .site-header {
   }
 }
 
-html.viewport--portrait.is-admin-session::before {
-  top: var(--safe-top);
-  bottom: var(--safe-bottom);
-  left: 0;
-  right: 0;
-}
-
 html.viewport--landscape.is-admin-session::before {
   top: 0;
+  right: var(--safe-right);
   bottom: 0;
   left: var(--safe-left);
-  right: var(--safe-right);
 }
 
 html.viewport--portrait .skip:focus {
