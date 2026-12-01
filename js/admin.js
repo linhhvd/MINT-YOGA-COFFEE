@@ -3908,24 +3908,25 @@
       <fieldset class="notices-admin-form__field">
         <legend class="notices-admin-form__label">Logo</legend>
         <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Màu logo">
-          <label class="notices-admin-form__color"><input type="radio" name="home-logo" value="white" ${a.logo === "white" ? "checked" : ""}><span>Trắng</span></label>
-          <label class="notices-admin-form__color"><input type="radio" name="home-logo" value="mint" ${a.logo === "mint" ? "checked" : ""}><span>Xanh mint</span></label>
           <label class="notices-admin-form__color"><input type="radio" name="home-logo" value="black" ${a.logo === "black" ? "checked" : ""}><span>Đen</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-logo" value="white" ${a.logo === "white" ? "checked" : ""}><span>Trắng</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-logo" value="mint" ${a.logo === "mint" ? "checked" : ""}><span>Xanh</span></label>
         </div>
       </fieldset>
       <fieldset class="notices-admin-form__field">
         <legend class="notices-admin-form__label">Chữ menu (header lớn)</legend>
         <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Màu menu">
-          <label class="notices-admin-form__color"><input type="radio" name="home-nav" value="white" ${a.nav === "white" ? "checked" : ""}><span>Trắng</span></label>
           <label class="notices-admin-form__color"><input type="radio" name="home-nav" value="black" ${a.nav === "black" ? "checked" : ""}><span>Đen</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-nav" value="white" ${a.nav === "white" ? "checked" : ""}><span>Trắng</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-nav" value="mint" ${a.nav === "mint" ? "checked" : ""}><span>Xanh</span></label>
         </div>
       </fieldset>
       <fieldset class="notices-admin-form__field">
-        <legend class="notices-admin-form__label">Slogan</legend>
+        <legend class="notices-admin-form__label">Slogan (center)</legend>
         <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Màu slogan">
-          <label class="notices-admin-form__color"><input type="radio" name="home-slogan" value="mint" ${a.slogan === "mint" ? "checked" : ""}><span>Xanh mint</span></label>
           <label class="notices-admin-form__color"><input type="radio" name="home-slogan" value="black" ${a.slogan === "black" ? "checked" : ""}><span>Đen</span></label>
           <label class="notices-admin-form__color"><input type="radio" name="home-slogan" value="white" ${a.slogan === "white" ? "checked" : ""}><span>Trắng</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="home-slogan" value="mint" ${a.slogan === "mint" ? "checked" : ""}><span>Xanh</span></label>
         </div>
       </fieldset>
     `;
