@@ -3079,7 +3079,7 @@ html.notch-lr-safe .event-overlay {
   color: #fff;
 }
 
-/* Mount admin (cha .admin-bar): viền vàng khi bar hiện (đã login). */
+/* Mount admin (cha .admin-bar): không viền vàng — chỉ .admin-bar viền đỏ. */
 #home-admin,
 #intro-admin,
 #photo-admin,
@@ -3089,15 +3089,6 @@ html.notch-lr-safe .event-overlay {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-}
-
-#home-admin:has(.admin-bar:not([data-state="guest"])),
-#intro-admin:has(.admin-bar:not([data-state="guest"])),
-#photo-admin:has(.admin-bar:not([data-state="guest"])),
-#schedule-admin:has(.admin-bar:not([data-state="guest"])),
-#notices-admin:has(.admin-bar:not([data-state="guest"])),
-#articles-admin:has(.admin-bar:not([data-state="guest"])) {
-  border: 2px solid #ca8a04;
 }
 
 .hero > .wrap > #home-admin {

@@ -1658,6 +1658,12 @@
     if (api) api.remove(id);
   }
 
+  /** Đóng overlay: không giữ thông báo trên bar section. */
+  function afterAdminOverlayClosed() {
+    setStatus("");
+    updateChrome(readSession());
+  }
+
   function softClosePhotosOverlay() {
     manageOpen = false;
     selected = new Set();
@@ -1665,6 +1671,7 @@
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-photos");
+    afterAdminOverlayClosed();
   }
 
   function softCloseNewsOverlay() {
@@ -1676,6 +1683,7 @@
     const overlay = document.querySelector("[data-notices-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-news");
+    afterAdminOverlayClosed();
   }
 
   function softCloseScheduleOverlay() {
@@ -1686,6 +1694,7 @@
     const overlay = document.querySelector("[data-schedule-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-schedule");
+    afterAdminOverlayClosed();
   }
 
   function softCloseLetterOverlay() {
@@ -1698,6 +1707,7 @@
     const overlay = document.querySelector("[data-intro-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-letter");
+    afterAdminOverlayClosed();
   }
 
   function softCloseEssayOverlay() {
@@ -1706,6 +1716,7 @@
     const overlay = document.querySelector("[data-articles-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-essay");
+    afterAdminOverlayClosed();
   }
 
   function normalizeAppearance(obj) {
@@ -1816,6 +1827,7 @@
     const overlay = document.querySelector("[data-hero-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-home");
+    afterAdminOverlayClosed();
   }
 
   /**
@@ -2014,6 +2026,7 @@
   }
 
   function reloadAdminToSection(sectionId) {
+    setStatus("");
     manageOpen = false;
     newsManageOpen = false;
     scheduleManageOpen = false;
@@ -2106,7 +2119,7 @@
       }
     }
     updateHomeAppearanceSaveState();
-    setStatus("Đã lưu giao diện.");
+    setStatus("");
   }
 
   /** Sau «Hoàn thành»: hiện (3s)→(2s)→(1s) rồi F5 + cuộn đúng section. */
@@ -2133,6 +2146,7 @@
       paintBusySteps();
     }
     setBusy(false);
+    setStatus("");
     reloadAdminToSection(sectionId);
   }
 
@@ -3129,7 +3143,7 @@
         : `Admin: sửa thông báo «${item.title}»`
     );
     if (ok) {
-      setStatus(wasNew ? `Đã thêm «${item.title}».` : `Đã sửa «${item.title}».`);
+      setStatus("");
       renderNewsList();
     } else {
       await loadNewsItems(session.accessToken).catch(() => {});
@@ -3164,7 +3178,7 @@
     newsSelected = new Set();
     const ok = await persistNewsItems(session.accessToken, `Admin: xóa ${n} thông báo`);
     if (ok) {
-      setStatus(`Đã xóa ${n} thông báo.`);
+      setStatus("");
       renderNewsList();
     } else {
       await loadNewsItems(session.accessToken).catch(() => {});
@@ -3558,7 +3572,7 @@
     scheduleData = next;
     const ok = await persistScheduleData(session.accessToken, "Admin: cập nhật lịch học");
     if (ok) {
-      setStatus("Đã lưu lịch học.");
+      setStatus("");
       renderScheduleEditor();
     } else {
       await loadScheduleData(session.accessToken).catch(() => {});
@@ -3862,7 +3876,7 @@
     }
     const ok = await persistLetterData(session.accessToken, letterKind);
     if (ok) {
-      setStatus("Đã lưu cả hai file và mục active.");
+      setStatus("");
       letterBaselines.about = aboutText;
       letterBaselines.message = messageText;
       letterActiveBaseline = letterKind;
