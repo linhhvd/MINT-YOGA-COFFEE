@@ -2705,20 +2705,6 @@ html.notch-lr-safe .event-overlay {
     width: calc(100% - 1rem);
   }
 
-  /*
-   * Hẹp: tiêu đề card bài — pad ngang khớp tin (.card__toggle 1.25rem),
-   * tránh chữ sát mép phải (trước 0.85rem / text-only 1.15rem).
-   */
-  .article-card__hit {
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
-  }
-
-  .article-card--text .article-card__hit {
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
-  }
-
   /* Liên lạc: hẹp giữ cùng cỡ nút / bot / khoảng cách với TB+rộng (không thu nhỏ). */
 
   .card--lead h3 {
