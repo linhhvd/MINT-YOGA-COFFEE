@@ -2496,7 +2496,7 @@ html.notch-lr-safe .event-overlay {
     grid-template-rows: repeat(3, auto);
     grid-auto-flow: column;
     column-gap: var(--window-pad);
-    row-gap: 0.25rem;
+    row-gap: 0.5rem;
   }
 
   .site-nav.is-open li {

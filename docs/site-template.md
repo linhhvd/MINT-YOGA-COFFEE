@@ -614,7 +614,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | **Lock** | `html.is-nav-open { overflow: hidden }` — **không** `MintPageScrollLock` (tránh nhảy scroll). |
 | **Lưới** | **2 cột bằng nhau**, mỗi cột **3 mục** (trái: Về chúng tôi/Thông điệp · Lịch học · Bài viết; phải: còn lại); mỗi mục **một dòng**. |
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
-| **Đóng** | X / tap scrim → đóng, không cuộn. Tap mục → đóng + `scrollPageToSection`. Login/Logout → đóng + auth (+ logout: reload, `#home`). Popup khác → `closeSiteNav`. |
+| **Đóng** | X / tap scrim / tap ngoài panel → đóng, không cuộn. Tap **logo/slogan** hoặc **nền header trắng** (menu đang mở) → đóng + `#home`. Tap mục → đóng + `scrollPageToSection`. Login/Logout → đóng + auth (+ logout: reload, `#home`). |
 
 **Pad shell:** Quy tắc 2 — khung panel sát mép viewport (`left`/`right` 0). **Pad trong panel (Mint):** **`--window-pad` (`1ch`) đều 4 cạnh**; chữ không pad thêm so với panel.
 
