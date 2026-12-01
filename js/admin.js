@@ -4302,9 +4302,15 @@
         el,
         () => {
           if (busy) return;
+          if (typeof window.closeSiteNav === "function") window.closeSiteNav();
           const session = readSession();
-          if (session && session.accessToken) logout();
-          else beginLogin();
+          if (session && session.accessToken) {
+            logout();
+            const base = `${window.location.pathname}${window.location.search}`;
+            if (history.replaceState) history.replaceState(null, "", `${base}#home`);
+            else window.location.hash = "#home";
+            window.location.reload();
+          } else beginLogin();
         },
         { preventDefault: true }
       );
