@@ -442,6 +442,28 @@ html[data-site-logo="black"]
     a:focus-visible {
     color: #0f172a;
   }
+
+  html[data-site-nav="mint"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) {
+    color: var(--teal);
+  }
+  html[data-site-nav="mint"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+    .site-nav
+    a {
+    color: var(--teal);
+    text-shadow: none;
+  }
+  html[data-site-nav="mint"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+    .site-nav
+    a:hover,
+  html[data-site-nav="mint"]
+    .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked)
+    .site-nav
+    a:focus-visible {
+    color: #0d9488;
+  }
 }
 
 html[data-site-slogan="white"] .hero__slogan,

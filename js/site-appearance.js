@@ -7,7 +7,7 @@
   function normalize(raw) {
     const o = raw && typeof raw === "object" ? raw : {};
     const logo = ["white", "mint", "black"].includes(o.logo) ? o.logo : DEFAULTS.logo;
-    const nav = ["white", "black"].includes(o.nav) ? o.nav : DEFAULTS.nav;
+    const nav = ["white", "black", "mint"].includes(o.nav) ? o.nav : DEFAULTS.nav;
     const slogan = ["mint", "black", "white"].includes(o.slogan) ? o.slogan : DEFAULTS.slogan;
     return { logo, nav, slogan };
   }
