@@ -188,6 +188,21 @@ export async function handleApiRequest(request, env, cors, path) {
     }
   }
 
+  if (path === "/api/bot/prompt") {
+    if (method === "GET") {
+      const { missingBinding, value } = await kvGet(env, KV.botPrompt);
+      if (missingBinding) return notConfigured(cors);
+      if (value == null) return text("", 404, cors);
+      return text(value, 200, cors, "text/plain; charset=utf-8");
+    }
+    if (method === "PUT") {
+      const body = await readTextBody(request);
+      const { missingBinding } = await kvPut(env, KV.botPrompt, body);
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true, key: KV.botPrompt }, 200, cors);
+    }
+  }
+
   if (path === "/api/intro") {
     if (method === "PUT") {
       const body = await readJsonBody(request);

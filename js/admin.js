@@ -8,6 +8,7 @@
     message: `${LETTER_DIR}/thông điệp.txt`,
   };
   const SCHEDULE_CSV_PATH = "data/lịch học/lịch học.csv";
+  const BOT_PROMPT_PATH = "data/prompt min bot.txt";
   const SCHEDULE_DEFAULT_HEADERS = [
     "Thứ hai",
     "Thứ ba",
@@ -80,6 +81,7 @@
   const NEWS_BUSY_STEPS = BUSY_STEPS;
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
   const LETTER_BUSY_STEPS = BUSY_STEPS;
+  const BOT_PROMPT_BUSY_STEPS = BUSY_STEPS;
   /** Nút bar section: `Admin-<login>`; aria-label phân biệt mục. */
   function adminBarManageLabel(session) {
     if (!session || !session.login) return "Admin";
@@ -169,6 +171,7 @@
   let scheduleManageOpen = false;
   let letterManageOpen = false;
   let homeManageOpen = false;
+  let botPromptManageOpen = false;
   let busy = false;
   const appearanceBaseline = { logo: "white", nav: "white", slogan: "white" };
   const appearanceDraft = { logo: "white", nav: "white", slogan: "white" };
@@ -200,6 +203,8 @@
   let letterKind = "about";
   /** Kind đang publish trên trang (đọc từ `_active.txt`; thiếu → about). */
   let letterActiveBaseline = "about";
+  let botPromptText = "";
+  let botPromptBaseline = "";
   let activeBusySteps = BUSY_STEPS;
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
@@ -318,9 +323,11 @@
     if (essayOverlay) essayOverlay.setAttribute("aria-busy", busy ? "true" : "false");
     const homeOverlayBusy = document.querySelector("[data-hero-admin-overlay]");
     if (homeOverlayBusy) homeOverlayBusy.setAttribute("aria-busy", busy ? "true" : "false");
+    const botOverlayBusy = document.querySelector("[data-bot-admin-overlay]");
+    if (botOverlayBusy) botOverlayBusy.setAttribute("aria-busy", busy ? "true" : "false");
     document
       .querySelectorAll(
-        "[data-admin-close], [data-notices-admin-close], [data-schedule-admin-close], [data-intro-admin-close], [data-articles-admin-close], [data-hero-admin-close]"
+        "[data-admin-close], [data-notices-admin-close], [data-schedule-admin-close], [data-intro-admin-close], [data-articles-admin-close], [data-hero-admin-close], [data-bot-admin-close]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -330,7 +337,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-cancel], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-manage], [data-hero-admin-pick], [data-hero-admin-save], [data-hero-admin-cancel]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-cancel], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-manage], [data-hero-admin-pick], [data-hero-admin-save], [data-hero-admin-cancel], [data-bot-admin-save], [data-bot-admin-cancel]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -354,6 +361,11 @@
       .forEach((el) => {
         el.disabled = busy;
       });
+    document
+      .querySelectorAll("[data-bot-admin-form] textarea")
+      .forEach((el) => {
+        el.disabled = busy;
+      });
     if (!busy) hideBusyModal();
     updateNewsListActions();
     if (window.MintEssayAdmin && window.MintEssayAdmin.updateListActions) {
@@ -361,6 +373,7 @@
     }
     updateScheduleSaveState();
     updateLetterSaveState();
+    updateBotPromptSaveState();
   }
 
   /** Origin site trên Pages (project site). */
@@ -578,6 +591,11 @@
     return pathPublicUrl(SCHEDULE_CSV_PATH);
   }
 
+  function botPromptPublicUrl() {
+    if (useCfData()) return `${dataApiBase()}/bot/prompt`;
+    return pathPublicUrl(BOT_PROMPT_PATH);
+  }
+
   async function fetchPagesText(url) {
     try {
       const res = await fetch(`${url}?t=${Date.now()}`, {
@@ -688,7 +706,8 @@
       scheduleManageOpen ||
       letterManageOpen ||
       homeManageOpen ||
-      essayManageOpen
+      essayManageOpen ||
+      botPromptManageOpen
     );
   }
 
@@ -736,6 +755,11 @@
       document.querySelector("[data-hero-admin-bar]"),
       session,
       "[data-hero-admin-manage]"
+    );
+    syncSectionAdminBar(
+      document.querySelector("[data-bot-admin-bar]"),
+      session,
+      "[data-bot-admin-manage]"
     );
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
@@ -790,6 +814,14 @@
       const homeOverlayWho = homeOverlay.querySelector("[data-hero-admin-overlay-who]");
       if (homeOverlayWho) {
         homeOverlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
+      }
+    }
+    const botOverlay = document.querySelector("[data-bot-admin-overlay]");
+    if (botOverlay) {
+      botOverlay.hidden = !(canWrite && botPromptManageOpen);
+      const botOverlayWho = botOverlay.querySelector("[data-bot-admin-overlay-who]");
+      if (botOverlayWho) {
+        botOverlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
       }
     }
     updateDeleteSelectedBtn();
@@ -906,6 +938,7 @@
     if (!window.MintDataApi) return null;
     if (relPath === NEWS_JSON_PATH) return window.MintDataApi.news();
     if (relPath === SCHEDULE_CSV_PATH) return window.MintDataApi.schedule();
+    if (relPath === BOT_PROMPT_PATH) return window.MintDataApi.botPrompt();
     if (relPath === LETTER_ACTIVE_PATH) return window.MintDataApi.introActive();
     if (relPath === LETTER_FILES.about) return window.MintDataApi.introAbout();
     if (relPath === LETTER_FILES.message) return window.MintDataApi.introMessage();
@@ -1049,6 +1082,16 @@
           body: textVal,
           rawText: true,
           contentType: "text/csv; charset=utf-8",
+        });
+        continue;
+      }
+      if (p === BOT_PROMPT_PATH) {
+        await adminApi("/bot/prompt", {
+          method: "PUT",
+          token,
+          body: textVal,
+          rawText: true,
+          contentType: "text/plain; charset=utf-8",
         });
         continue;
       }
@@ -1641,6 +1684,12 @@
       essayOverlay.classList.toggle("admin-overlay--portrait", portrait);
       essayOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
+    const botOverlay = document.querySelector("[data-bot-admin-overlay]");
+    if (botOverlay && !botOverlay.hidden) {
+      clearAdminShellInline(botOverlay);
+      botOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      botOverlay.classList.toggle("admin-overlay--landscape", !portrait);
+    }
     const busyEl = document.querySelector("[data-admin-busy]");
     if (busyEl && !busyEl.hidden) {
       clearAdminShellInline(busyEl);
@@ -1716,6 +1765,17 @@
     const overlay = document.querySelector("[data-articles-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-essay");
+    afterAdminOverlayClosed();
+  }
+
+  function softCloseBotPromptOverlay() {
+    botPromptManageOpen = false;
+    botPromptText = "";
+    botPromptBaseline = "";
+    closeAdminCluster("admin-bot");
+    const overlay = document.querySelector("[data-bot-admin-overlay]");
+    if (overlay) overlay.hidden = true;
+    stackRemove("admin-bot");
     afterAdminOverlayClosed();
   }
 
@@ -1877,6 +1937,12 @@
         isDirty: () => homeManageIsDirty(),
         soft: softCloseHomeOverlay,
       },
+      {
+        id: "admin-bot",
+        open: () => botPromptManageOpen,
+        isDirty: () => botPromptIsDirty(),
+        soft: softCloseBotPromptOverlay,
+      },
     ];
     for (const slot of slots) {
       if (slot.id === exceptId) continue;
@@ -1966,6 +2032,7 @@
         "admin-letter",
         "admin-home",
         "admin-essay",
+        "admin-bot",
       ].forEach((id) => {
         if (window.MintD0Cluster.isOpen(id)) window.MintD0Cluster.close({ id });
       });
@@ -2011,13 +2078,14 @@
       "admin-letter",
       "admin-home",
       "admin-essay",
+      "admin-bot",
     ].forEach((id) => {
       closeAdminCluster(id);
       stackRemove(id);
     });
     document
       .querySelectorAll(
-        "[data-admin-overlay],[data-notices-admin-overlay],[data-schedule-admin-overlay],[data-intro-admin-overlay],[data-hero-admin-overlay],[data-articles-admin-overlay]"
+        "[data-admin-overlay],[data-notices-admin-overlay],[data-schedule-admin-overlay],[data-intro-admin-overlay],[data-hero-admin-overlay],[data-articles-admin-overlay],[data-bot-admin-overlay]"
       )
       .forEach((el) => {
         el.hidden = true;
@@ -2033,6 +2101,7 @@
     letterManageOpen = false;
     homeManageOpen = false;
     essayManageOpen = false;
+    botPromptManageOpen = false;
     teardownAdminShellBeforeReload();
     selected = new Set();
     newsSelected = new Set();
@@ -2042,6 +2111,8 @@
     letterBaselines = { about: "", message: "" };
     letterKind = "about";
     letterActiveBaseline = "about";
+    botPromptText = "";
+    botPromptBaseline = "";
     /* Không unlock/scroll trước unload — tránh lệch restoration về chỗ mở overlay. */
     try {
       sessionStorage.setItem(AFTER_RELOAD_KEY, sectionId);
@@ -2222,6 +2293,7 @@
     else if (id === "admin-schedule") closeScheduleManageToMain();
     else if (id === "admin-letter") closeLetterManageToMain();
     else if (id === "admin-home") closeHomeManageToMain();
+    else if (id === "admin-bot") closeBotPromptManageToMain();
   }
 
   async function openEssayManage() {
@@ -4091,6 +4163,175 @@
     reloadAdminToSection("intro");
   }
 
+  function botPromptFormSnapshot() {
+    const form = document.querySelector("[data-bot-admin-form]");
+    if (form && form.body) {
+      return String(form.body.value || "").replace(/\r\n/g, "\n");
+    }
+    return String(botPromptText || "").replace(/\r\n/g, "\n");
+  }
+
+  function botPromptIsDirty() {
+    return botPromptFormSnapshot() !== botPromptBaseline;
+  }
+
+  function updateBotPromptSaveState() {
+    const saveBtn = document.querySelector("[data-bot-admin-save]");
+    if (!saveBtn) return;
+    const dirty = botPromptIsDirty();
+    saveBtn.disabled = busy || !dirty;
+    saveBtn.classList.toggle("is-empty", !dirty);
+  }
+
+  async function loadBotPromptData(token) {
+    const file = await getFileIfExists(token, BOT_PROMPT_PATH);
+    const text = file
+      ? String(decodeContent(file) || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n")
+      : "";
+    botPromptText = text;
+    botPromptBaseline = text;
+  }
+
+  function renderBotPromptEditor() {
+    const body = document.querySelector("[data-bot-admin-body]");
+    if (!body) return;
+    body.replaceChildren();
+    const hint = document.createElement("p");
+    hint.className = "admin-overlay__muted";
+    hint.textContent =
+      "Lịch học bot đọc riêng (Quản lý lịch học). Ô dưới = hướng dẫn / kiến thức cố định trong KV bot/prompt.";
+    const form = document.createElement("form");
+    form.className = "notices-admin-form intro-admin-form";
+    form.setAttribute("data-bot-admin-form", "1");
+    form.innerHTML = `
+      <label class="notices-admin-form__field intro-admin-form__body">
+        <span class="sr-only">Nội dung prompt</span>
+        <textarea name="body" rows="22" spellcheck="true"></textarea>
+      </label>
+    `;
+    form.body.value = botPromptText || "";
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      saveBotPromptEditor();
+    });
+    form.addEventListener("input", () => {
+      botPromptText = botPromptFormSnapshot();
+      updateBotPromptSaveState();
+      setStatus("");
+    });
+    body.append(hint, form);
+    updateBotPromptSaveState();
+    focusAdminClose("[data-bot-admin-close]");
+  }
+
+  async function persistBotPromptData(token) {
+    activeBusySteps = BOT_PROMPT_BUSY_STEPS;
+    setBusy(true);
+    setBusyProgress(0, "Chuẩn bị…");
+    let prevText = "";
+    const publicUrl = botPromptPublicUrl();
+    try {
+      prevText = (await fetchPagesText(publicUrl)) || "";
+    } catch (error) {
+      /* ignore */
+    }
+    const nextText = botPromptFormSnapshot();
+    const out = nextText.endsWith("\n") ? nextText : `${nextText}\n`;
+    try {
+      setBusyProgress(1);
+      setStatus(useCfData() ? "Đang lưu prompt bot lên host…" : "Đang commit prompt bot…");
+      await commitFiles(
+        token,
+        [{ path: BOT_PROMPT_PATH, contentBase64: utf8ToBase64(out) }],
+        "Admin: cập nhật prompt Mint bot"
+      );
+      const pagesOk = await waitPagesTextChanged(
+        prevText,
+        useCfData() ? "Đã lưu." : "Đã commit.",
+        publicUrl
+      );
+      if (!pagesOk) {
+        setBusy(false);
+        return false;
+      }
+      await finishBusyAndReload("contact");
+      return true;
+    } catch (error) {
+      const msg = String((error && error.message) || "Lưu thất bại.");
+      setStatus(
+        /fast.?forward/i.test(msg)
+          ? "GitHub bận cập nhật nhánh — thử lại lần nữa."
+          : msg,
+        true
+      );
+      setBusy(false);
+      return false;
+    }
+  }
+
+  async function saveBotPromptEditor() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (!botPromptIsDirty()) return;
+    botPromptText = botPromptFormSnapshot();
+    const ok = await persistBotPromptData(session.accessToken);
+    if (ok) {
+      setStatus("");
+      renderBotPromptEditor();
+    } else {
+      await loadBotPromptData(session.accessToken).catch(() => {});
+      renderBotPromptEditor();
+    }
+  }
+
+  async function openBotPromptManage() {
+    const session = readSession();
+    if (!session || !session.canWrite || busy) return;
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    if (!softCloseOthersFor("admin-bot")) return;
+    botPromptManageOpen = true;
+    activeBusySteps = BOT_PROMPT_BUSY_STEPS;
+    openAdminCluster("admin-bot", "[data-bot-admin-overlay]");
+    updateChrome(session);
+    placeAdminShell();
+    setStatus("");
+    const body = document.querySelector("[data-bot-admin-body]");
+    if (body) {
+      body.innerHTML = `<p class="admin-overlay__muted">Đang tải prompt…</p>`;
+    }
+    try {
+      await loadBotPromptData(session.accessToken);
+      renderBotPromptEditor();
+    } catch (error) {
+      if (body) {
+        body.innerHTML = `<p class="admin-overlay__muted is-error">Không tải được: ${
+          error.message || "lỗi"
+        }</p>`;
+      }
+      setStatus(error.message || "Không mở được quản lý prompt bot.", true);
+    }
+    pushAdminWindow("admin-bot", "[data-bot-admin-overlay]", "[data-bot-admin-close]", {
+      isDirty: botPromptIsDirty,
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      onClose: () => closeBotPromptManageToMain(),
+    });
+  }
+
+  function closeBotPromptManageToMain() {
+    if (busy) return;
+    stackRemove("admin-bot");
+    reloadAdminToSection("contact");
+  }
+
+  function bindBotPromptOverlay() {
+    const closeBtn = document.querySelector("[data-bot-admin-close]");
+    const saveBtn = document.querySelector("[data-bot-admin-save]");
+    const cancelBtn = document.querySelector("[data-bot-admin-cancel]");
+    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-bot"));
+    if (saveBtn) bindActivate(saveBtn, () => saveBotPromptEditor());
+    if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-bot"));
+  }
+
   function bindLetterOverlay() {
     const closeBtn = document.querySelector("[data-intro-admin-close]");
     const saveBtn = document.querySelector("[data-intro-admin-save]");
@@ -4201,6 +4442,30 @@
         <div class="admin-overlay__foot" data-hero-admin-foot>
           <button type="button" class="admin__btn admin__btn--cancel" data-hero-admin-cancel>Hủy</button>
           <button type="button" class="admin__btn admin__btn--primary is-empty" data-hero-admin-save disabled>Lưu</button>
+        </div>
+      `;
+      document.documentElement.append(overlay);
+    }
+    if (!document.querySelector("[data-bot-admin-overlay]")) {
+      const overlay = document.createElement("div");
+      overlay.className = "admin-overlay bot-admin-overlay";
+      overlay.hidden = true;
+      overlay.setAttribute("data-bot-admin-overlay", "1");
+      overlay.setAttribute("role", "dialog");
+      overlay.setAttribute("aria-modal", "true");
+      overlay.setAttribute("aria-label", "Quản lý prompt bot");
+      overlay.innerHTML = `
+        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý prompt bot" data-bot-admin-close></button>
+        <div class="admin-overlay__chrome">
+          <div class="admin-overlay__titles">
+            <h2 class="admin-overlay__title">Quản lý prompt bot</h2>
+            <p class="admin-overlay__who" data-bot-admin-overlay-who></p>
+          </div>
+        </div>
+        <div class="admin-overlay__body" data-bot-admin-body></div>
+        <div class="admin-overlay__foot" data-bot-admin-foot>
+          <button type="button" class="admin__btn admin__btn--cancel" data-bot-admin-cancel>Hủy</button>
+          <button type="button" class="admin__btn admin__btn--primary is-empty" data-bot-admin-save disabled>Lưu</button>
         </div>
       `;
       document.documentElement.append(overlay);
@@ -4335,6 +4600,7 @@
     bindScheduleOverlay();
     bindLetterOverlay();
     bindHomeOverlay();
+    bindBotPromptOverlay();
 
     const homeMount = document.querySelector("#home-admin");
     if (homeMount) {
@@ -4359,6 +4625,19 @@
       </div>
     `;
       bindActivate(essayMount.querySelector("[data-articles-admin-manage]"), openEssayManage);
+    }
+
+    const botMount = document.querySelector("#contact-admin");
+    if (botMount) {
+      botMount.innerHTML = `
+      <div class="admin-bar bot-admin" data-bot-admin-bar data-state="guest">
+        <div class="admin__actions">
+          <button type="button" class="admin__btn admin__btn--manage" data-bot-admin-manage hidden aria-label="Admin — prompt bot">Admin</button>
+        </div>
+        <p class="admin__status" data-admin-status hidden></p>
+      </div>
+    `;
+      bindActivate(botMount.querySelector("[data-bot-admin-manage]"), openBotPromptManage);
     }
 
     let session = readSession();
