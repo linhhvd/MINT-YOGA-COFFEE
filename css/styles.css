@@ -984,7 +984,7 @@ html[data-site-slogan="mint"]
 .card {
   background: var(--paper);
   border-radius: 1.2rem;
-  padding: 0;
+  padding: 1ch 0 0;
 }
 
 .card h3 {
@@ -1005,7 +1005,7 @@ html[data-site-slogan="mint"]
   align-items: center;
   width: 100%;
   margin: 0;
-  padding: 1.15rem 1.25rem;
+  padding: 0 1.25rem 1.15rem;
   border: 0;
   background: none;
   color: inherit;
@@ -1288,9 +1288,9 @@ html[data-site-slogan="mint"]
 
 .articles__grid {
   --article-card-h: 22rem;
-  /* Hàng + cột: card sát nhau; chỉ viền trên phân tách. gap 0rem (có đơn vị). */
-  --essay-gap: 0rem;
-  --essay-col-gap: 0rem;
+  /* Lưới: gap 2ch giữa card; viền trên từng card. Cao card hẹp 22rem; TB/rộng +1ch mỗi bậc. */
+  --essay-gap: 2ch;
+  --essay-col-gap: 2ch;
   --essay-peek: calc(var(--article-card-h) / 5);
   --essay-rows: 1;
   /* Trần: 3 hàng + 2 gap + ⅕ card. */
@@ -1358,7 +1358,7 @@ html[data-site-slogan="mint"]
   width: 100%;
   height: 100%;
   margin: 0;
-  padding: 0;
+  padding: 1ch 0 0;
   border: 0;
   background: none;
   color: inherit;
@@ -4487,8 +4487,7 @@ html.notch-lr-safe .admin-busy {
 }
 
 /* TB + rộng: lead trái cao theo nội dung (min ≈ 4.5 card đóng), không phụ thuộc
-   số card phải; cửa sổ phải absolute bám cao lead. Nội dung ngắn hơn min →
-   khối title+body canh giữa dọc trong card. */
+   số card phải; cửa sổ phải absolute bám cao lead. Lead căn trên; title 1ch mép trên. */
 @media (min-width: 500px) {
   .notices {
     --news-lead-line: calc(1.05rem * 1.7);
@@ -4507,7 +4506,7 @@ html.notch-lr-safe .admin-busy {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     width: calc((100% - var(--news-col-gap)) / 2);
     min-width: 0;
     height: auto;
@@ -4566,6 +4565,10 @@ html.notch-lr-safe .admin-busy {
   .articles__band {
     grid-template-columns: 1fr 1fr;
   }
+
+  .articles__grid {
+    --article-card-h: 23rem;
+  }
 }
 
 /* Hẹp <500: 1 cột — sau block 2 cột TB+rộng để không bị đè. */
@@ -4605,6 +4608,10 @@ html.notch-lr-safe .admin-busy {
 @media (min-width: 901px) {
   .articles__band {
     grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  .articles__grid {
+    --article-card-h: 24rem;
   }
 }
 
