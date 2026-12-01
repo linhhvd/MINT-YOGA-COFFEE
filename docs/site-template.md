@@ -616,7 +616,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
 | **Đóng** | X / tap scrim / tap ngoài panel → đóng, không cuộn. Tap **logo/slogan** hoặc **nền header trắng** (menu đang mở) → đóng + `#home`. Tap mục → đóng + `scrollPageToSection`. Login/Logout → đóng + auth (+ logout: reload, `#home`). |
 
-**Pad shell:** Quy tắc 2 — khung panel sát mép viewport (`left`/`right` 0). **Pad trong panel (Mint):** **`--window-pad` (`1ch`) đều 4 cạnh**; chữ không pad thêm so với panel.
+**Pad shell:** Quy tắc 2 — khung panel sát mép viewport (`left`/`right` 0). **Pad trong panel (Mint):** trái **`2ch`**, cạnh khác **`1ch`** (`--window-pad`); `row-gap` **1rem** giữa mục; chữ không pad thêm.
 
 ## E2. Rộng (≥901px)
 
