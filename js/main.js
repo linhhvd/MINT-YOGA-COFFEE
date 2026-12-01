@@ -413,6 +413,29 @@ bindActivate(
   }
 );
 
+function isHeaderWhite() {
+  if (!header) return false;
+  return (
+    header.classList.contains("is-scrolled") ||
+    header.classList.contains("is-compact") ||
+    header.classList.contains("is-slogan-docked")
+  );
+}
+
+/** Tap header khi menu mở: logo/slogan hoặc nền header trắng → đóng + home; còn lại chỉ đóng. */
+function headerTapWhileNavOpen(event) {
+  if (event.target.closest(".nav-toggle, .site-nav, [data-nav-scrim]")) return;
+  const goHome =
+    Boolean(event.target.closest(".brand, .brand__slogan")) ||
+  (isHeaderWhite() && event.target.closest(".site-header"));
+  if (nav?.classList.contains("is-open")) closeSiteNav();
+  if (!goHome) return;
+  event.preventDefault();
+  if (history.pushState) history.pushState(null, "", "#home");
+  else window.location.hash = "#home";
+  scrollPageToSection("home");
+}
+
 /** Logo / vùng header (trừ menu) → luôn về đầu trang. */
 if (header) {
   bindActivate(
@@ -420,6 +443,10 @@ if (header) {
     (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (event.target.closest(".site-nav a, .nav-toggle, [data-nav-scrim]")) return;
+      if (nav?.classList.contains("is-open") && phoneHeader.matches) {
+        headerTapWhileNavOpen(event);
+        return;
+      }
       event.preventDefault();
       if (history.pushState) history.pushState(null, "", "#home");
       else window.location.hash = "#home";
