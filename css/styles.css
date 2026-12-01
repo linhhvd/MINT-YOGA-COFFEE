@@ -591,6 +591,15 @@ html[data-site-slogan="mint"]
     display: none !important;
   }
 
+  .site-nav {
+    position: static;
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+    transition: none;
+    will-change: auto;
+  }
+
   .site-nav ul {
     flex-wrap: nowrap;
     gap: 1ch;
@@ -2492,7 +2501,8 @@ html.notch-lr-safe .event-overlay {
   }
 
   .site-nav {
-    display: none;
+    --menu-panel-duration: 500ms;
+    display: block;
     position: fixed;
     left: 0;
     right: 0;
@@ -2505,10 +2515,26 @@ html.notch-lr-safe .event-overlay {
     padding: var(--window-pad);
     padding-left: calc(var(--window-pad) * 2);
     box-sizing: border-box;
+    transform-origin: var(--menu-origin-x, 100%) var(--menu-origin-y, var(--header-compact));
+    transform: scale(0);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--menu-panel-duration) cubic-bezier(0.22, 1, 0.36, 1),
+      opacity calc(var(--menu-panel-duration) * 0.85) ease;
+    will-change: transform, opacity;
   }
 
   .site-nav.is-open {
-    display: block;
+    transform: scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-nav {
+      transition: none;
+    }
   }
 
   /* Hẹp + TB: 2 cột bằng nhau × 3 mục — cột trái: intro / Lịch / Bài viết; phải: còn lại. */
