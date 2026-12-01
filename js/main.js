@@ -60,7 +60,6 @@ function closeSiteNav() {
   if (scrim) scrim.hidden = true;
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-label", "Mở menu");
-  if (wasOpen && window.MintPageScrollLock) window.MintPageScrollLock.unlock();
   if (nav && mqMaxWidth(BP_TB_MAX_PX).matches && !nav.classList.contains("is-open")) {
     nav.setAttribute("aria-hidden", "true");
   }
@@ -72,25 +71,25 @@ if (toggle && nav) {
   const scrim = document.querySelector("[data-nav-scrim]");
 
   const setMenu = (open) => {
-    /* Quy tắc 1. Overlay-scrim-lock (+ ngoại lệ menu: scrim trong suốt). */
+    /* Quy tắc 1 — scrim trong suốt; không MintPageScrollLock (không nhảy scroll). */
     placeSiteNavSafe();
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
     if (phoneHeader.matches) {
       nav.setAttribute("aria-hidden", open ? "false" : "true");
     }
-    const lock = window.MintPageScrollLock;
     if (open) {
       if (scrim) scrim.hidden = false;
       syncViewportLayers();
-      if (lock) lock.lock();
       nav.classList.add("is-open");
       document.documentElement.classList.add("is-nav-open");
+      syncMenuScrimTop();
+      requestAnimationFrame(syncMenuScrimTop);
     } else {
       nav.classList.remove("is-open");
       document.documentElement.classList.remove("is-nav-open");
       if (scrim) scrim.hidden = true;
-      if (lock) lock.unlock();
+      syncMenuScrimTop();
     }
   };
 
@@ -103,7 +102,42 @@ if (toggle && nav) {
   }
 
   nav.querySelectorAll("a").forEach((link) => {
-    bindActivate(link, () => setMenu(false));
+    bindActivate(
+      link,
+      (event) => {
+        if (link.hasAttribute("data-admin-auth")) return;
+        const href = link.getAttribute("href");
+        if (!href || href.charAt(0) !== "#") return;
+        let id = href.slice(1);
+        try {
+          id = decodeURIComponent(id);
+        } catch (error) {
+          /* giữ raw */
+        }
+        if (id !== "contact" && !document.getElementById(id)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        setMenu(false);
+        if (history.pushState) history.pushState(null, "", href);
+        else window.location.hash = href;
+        scrollPageToSection(id);
+      },
+      {
+        shouldHandle: (event) => {
+          if (link.hasAttribute("data-admin-auth")) return false;
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+          const href = link.getAttribute("href");
+          if (!href || href.charAt(0) !== "#" || href.length < 2) return false;
+          let id = href.slice(1);
+          try {
+            id = decodeURIComponent(id);
+          } catch (error) {
+            /* giữ raw */
+          }
+          return id === "contact" || Boolean(document.getElementById(id));
+        },
+      }
+    );
   });
 
   const syncMobileNavAria = () => {
@@ -630,6 +664,22 @@ function placeSiteNavSafe() {
   nav.classList.toggle("site-nav--landscape", !portrait);
 }
 
+/** Scrim trong suốt: từ đáy panel xuống — chặn tap, không che panel/toggle. */
+function syncMenuScrimTop() {
+  const scrim = document.querySelector("[data-nav-scrim]");
+  if (!scrim || !nav || !phoneHeader.matches) {
+    if (scrim) scrim.style.removeProperty("--nav-scrim-top");
+    return;
+  }
+  if (!nav.classList.contains("is-open")) {
+    scrim.style.removeProperty("--nav-scrim-top");
+    return;
+  }
+  const bottom = Math.ceil(nav.getBoundingClientRect().bottom);
+  scrim.style.setProperty("--nav-scrim-top", `${bottom}px`);
+}
+window.syncMenuScrimTop = syncMenuScrimTop;
+
 /** Quy tắc 0: class đứng/ngang cho layout 3 case (khác pad my-safe). */
 function syncPageViewportOrientation() {
   const portrait = typeof isPortraitWindow === "function" ? isPortraitWindow() : true;
@@ -665,6 +715,7 @@ function refreshViewportUi() {
   fitFooterAddress();
   placeSiteNavSafe();
   syncViewportLayers();
+  syncMenuScrimTop();
   placeEssayOverlay();
   if (
     essayOverlayState &&

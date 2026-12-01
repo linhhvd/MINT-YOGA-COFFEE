@@ -20,6 +20,8 @@
   --serif: "Fraunces", "Times New Roman", serif;
   --sans: "Be Vietnam Pro", "Segoe UI", sans-serif;
   --header: 5.6rem;
+  /* Header trắng hẹp/TB + neo menu panel (đè được header lớn). */
+  --header-compact: 3.226rem;
   --max: 1120px;
   /* Thanh scroll con (band/rail/panel) — mint; trang (html/body) giữ mặc định OS. */
   --scrollbar-child: rgba(13, 148, 136, 0.55);
@@ -2437,11 +2439,14 @@ html.notch-lr-safe .event-overlay {
 
 /* Hẹp + TB (≤900px): nút Menu; header/footer cùng cỡ với rộng. */
 @media (max-width: 900px) {
+  html.is-nav-open .site-header {
+    z-index: 20;
+  }
+
   .nav-toggle {
     display: inline-flex;
-    /* Trên scrim (14) trong cùng stacking header — X nhận tap, không bị đóng rồi mở lại. */
     position: relative;
-    z-index: 16;
+    z-index: 21;
     background: var(--menu-teal-glass);
     color: #f6f1e6;
     box-shadow: none;
@@ -2449,10 +2454,10 @@ html.notch-lr-safe .event-overlay {
     backdrop-filter: blur(10px);
   }
 
-  /* Quy tắc 1 ngoại lệ menu: scrim trong suốt, chỉ trong viewport. */
+  /* Quy tắc 1 ngoại lệ menu: scrim trong suốt, dưới panel (top set JS). */
   .site-nav-scrim {
     position: fixed;
-    top: 0;
+    top: var(--nav-scrim-top, var(--header-compact));
     right: 0;
     bottom: 0;
     left: 0;
@@ -2470,7 +2475,7 @@ html.notch-lr-safe .event-overlay {
     position: fixed;
     left: 0;
     right: 0;
-    top: var(--header);
+    top: var(--header-compact);
     z-index: 15;
     background: var(--menu-teal-glass);
     -webkit-backdrop-filter: blur(12px);
@@ -2498,8 +2503,7 @@ html.notch-lr-safe .event-overlay {
     min-width: 0;
   }
 
-  .site-nav a,
-  .site-nav.is-open a {
+  .site-header .site-nav.is-open a {
     display: block;
     padding: 0;
     font-size: 1.05rem;
@@ -2510,17 +2514,17 @@ html.notch-lr-safe .event-overlay {
     max-width: 100%;
   }
 
-  .site-nav.is-open a:hover,
-  .site-nav.is-open a:focus-visible {
+  .site-header .site-nav.is-open a:hover,
+  .site-header .site-nav.is-open a:focus-visible {
     color: #ffffff;
   }
 
-  .site-nav.is-open a[data-admin-auth] {
+  .site-header .site-nav.is-open a[data-admin-auth] {
     color: var(--rose-muted);
   }
 
-  .site-nav.is-open a[data-admin-auth]:hover,
-  .site-nav.is-open a[data-admin-auth]:focus-visible {
+  .site-header .site-nav.is-open a[data-admin-auth]:hover,
+  .site-header .site-nav.is-open a[data-admin-auth]:focus-visible {
     color: var(--rose);
   }
 
@@ -2579,12 +2583,6 @@ html.notch-lr-safe .event-overlay {
 
   .site-header.is-slogan-docked .brand__slogan {
     display: block;
-  }
-
-  .site-header.is-compact .site-nav,
-  .site-header.is-scrolled .site-nav,
-  .site-header.is-slogan-docked .site-nav {
-    top: 3.226rem;
   }
 
   .day {
