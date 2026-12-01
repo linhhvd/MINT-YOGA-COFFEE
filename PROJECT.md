@@ -7,7 +7,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
 - **Backend mỏng:** Worker — OAuth + bot + `/api/*` **đọc/ghi** KV/R2. Không còn thư mục `data/` trên git; client/bot **chỉ CF**. Token GitHub chỉ chứng minh `ADMIN_GITHUB_LOGIN`. Migrate (từ bản local): `scripts/migrate-data-to-cf.mjs`. Kế hoạch: `docs/cf-data-plan.md`.
-- **Admin:** GitHub OAuth + Worker. Login → viền đỏ 2px. Quản lý ảnh / thông báo / lịch / giới thiệu / bài viết / **ảnh nền** (popup) — Lưu → API CF. Cấu hình: `js/admin-config.js`.
+- **Admin:** GitHub OAuth + Worker. Login → viền đỏ 2px. Quản lý ảnh / thông báo / lịch / giới thiệu / bài viết / **ảnh nền** / **prompt bot** (popup) — Lưu → API CF. Cấu hình: `js/admin-config.js`.
 
 ## Chạy / xem
 
@@ -62,9 +62,9 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 ## Quyết định
 
 - **Đồng bộ toàn trang:** UI/hành vi tương tự → dùng cùng quy luật (pad, overlay, nút, band, scroll…). Agent **hỏi user trước** khi làm nếu phát hiện pattern đã có / có thể reuse (xem `.cursor/rules/consistency.mdc`).
-- **Đóng popup → đúng chỗ:** mở popup/overlay của phần nào thì thoát (X / Hủy đóng hẳn) quay về **section đó** trên trang. Admin (F5): hero → `#home`; ảnh → `#photo-rail`; thông báo → `#notices`; lịch → `#schedule`; giới thiệu → `#intro`. Guest overlay: khôi phục scroll lúc mở (vẫn trong phần đó). Cuộn section dùng `scrollPageToSection`.
+- **Đóng popup → đúng chỗ:** mở popup/overlay của phần nào thì thoát (X / Hủy đóng hẳn) quay về **section đó** trên trang. Admin (F5): hero → `#home`; ảnh → `#photo-rail`; thông báo → `#notices`; lịch → `#schedule`; giới thiệu → `#intro`; prompt bot → `#contact`. Guest overlay: khôi phục scroll lúc mở (vẫn trong phần đó). Cuộn section dùng `scrollPageToSection`.
 - **Resize / xoay:** nhớ section đang xem (spy dưới header); sau khi đổi **bề ngang** hoặc orientation → `scrollPageToSection(..., "auto")` lại (đỉnh sát header). Đổi cao alone (thanh URL / bàn phím) không neo lại. Popup đang mở (scroll lock) → bỏ qua.
-- **Admin = guest (parity):** UI/action giống nhau trừ danh sách “admin có thêm”. Hiện: (1) viền trang đỏ 2px; (2) **Quản lý ảnh** (thêm nhiều ảnh một lần); (3) **Quản lý thông báo**; (4) **Quản lý lịch học**; (5) **Quản lý giới thiệu**; (6) **Quản lý bài viết** (thêm / sửa / xóa; **Thêm ảnh** = 1 ảnh / lần / khối); (7) **Đổi ảnh hero** (`PUT /api/media/hero` → R2). User chỉnh **không** nói “chỉ admin” → áp dụng chung. Viền đỏ **không** đè overlay/nút chung (z dưới `--overlay-shell-z`). Rule: `.cursor/rules/admin-guest-parity.mdc`.
+- **Admin = guest (parity):** UI/action giống nhau trừ danh sách “admin có thêm”. Hiện: (1) viền trang đỏ 2px; (2) **Quản lý ảnh** (thêm nhiều ảnh một lần); (3) **Quản lý thông báo**; (4) **Quản lý lịch học**; (5) **Quản lý giới thiệu**; (6) **Quản lý bài viết** (thêm / sửa / xóa; **Thêm ảnh** = 1 ảnh / lần / khối); (7) **Đổi ảnh hero** (`PUT /api/media/hero` → R2); (8) **Quản lý prompt bot** (`GET/PUT /api/bot/prompt` → KV `bot/prompt`). User chỉnh **không** nói “chỉ admin” → áp dụng chung. Viền đỏ **không** đè overlay/nút chung (z dưới `--overlay-shell-z`). Rule: `.cursor/rules/admin-guest-parity.mdc`.
 - **Màu CSS:** biến trong `:root` — `--rose` (đỏ đậm: viền admin, nút nguy hiểm/Quản lý ảnh), `--rose-muted` (đỏ mờ: Login/Logout, chữ lỗi), `--rose-soft` (nền đỏ nhạt nếu cần). Teal/clay/ink giữ `--teal` / `--clay` / `--ink`. Login → `Login`; đã login → `Logout` (không kèm tên admin).
 - Không bịa bài viết. Chỉ đưa chữ đã đọc được trên site cũ. Ba bài dạng ảnh (Drishti, lời tri ân, liên kết cơ thể) chưa đưa lên trang.
 - **Markdown (view):** `appendMarkdownBody` (GFM + `breaks` + DOMPurify; màu `{xanh}`…`{mo}`): **thông báo** (card + popup), **overlay xem bài viết**, **giới thiệu (thư)**. Cheatsheet: `docs/sample-markdown.txt`. Edit bài/tin: textarea nguồn Markdown; Enter → xuống hàng khi view (`breaks`).

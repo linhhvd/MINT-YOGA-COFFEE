@@ -80,6 +80,7 @@
     essayMeta: (id) => getText(`/essays/${encodeURIComponent(id)}/meta`),
     news: () => getText("/news"),
     schedule: () => getText("/schedule"),
+    botPrompt: () => getText("/bot/prompt"),
     introActive: () => getText("/intro/active"),
     introAbout: () => getText("/intro/about"),
     introMessage: () => getText("/intro/message"),

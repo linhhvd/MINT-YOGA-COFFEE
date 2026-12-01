@@ -3092,7 +3092,8 @@ html.notch-lr-safe .event-overlay {
 #photo-admin,
 #schedule-admin,
 #notices-admin,
-#articles-admin {
+#articles-admin,
+#contact-admin {
   box-sizing: border-box;
   margin: 0;
   padding: 0;

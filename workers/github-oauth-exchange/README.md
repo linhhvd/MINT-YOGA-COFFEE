@@ -6,6 +6,7 @@ Một Worker:
 | --- | --- |
 | `POST /exchange` | Đổi GitHub OAuth `code` → `access_token` (admin) |
 | `GET /bot?q=&h=&now=` | Mint Bot → Gemini; trả `{ answer }` (prompt/lịch ưu tiên KV `bot/prompt` + `schedule/csv`) |
+| `GET/PUT /api/bot/prompt` | Prompt hướng dẫn bot (KV `bot/prompt`; PUT cần Bearer admin) |
 | `GET /api/health` | Phase 1: kiểm tra binding **KV** + **R2** |
 | `GET/PUT /api/site/appearance` | Màu logo / menu / slogan (KV `site/appearance.json`) |
 | `GET/HEAD/PUT /api/media/hero` | Ảnh nền hero (R2 `site/hero.webp`) |
