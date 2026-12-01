@@ -1380,10 +1380,6 @@ html[data-site-slogan="mint"]
   min-height: 0;
 }
 
-.article-card--text .article-card__hit {
-  padding: 0;
-}
-
 /* Title + ngày: cụm riêng trên cùng, full ngang card. */
 .article-card__head {
   flex: 0 0 auto;
