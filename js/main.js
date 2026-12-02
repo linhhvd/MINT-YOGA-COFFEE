@@ -50,21 +50,6 @@ document.querySelectorAll('[data-contact="messenger"]').forEach((el) => {
   );
 });
 
-/** Sau tap scrim: scrim biến → click synth có thể rơi xuống lớp dưới. */
-function suppressClickThroughAfterNavScrim() {
-  const block = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-  };
-  const cleanup = () => {
-    document.removeEventListener("click", block, true);
-    document.removeEventListener("pointerup", block, true);
-  };
-  document.addEventListener("click", block, true);
-  document.addEventListener("pointerup", block, true);
-  window.setTimeout(cleanup, 500);
-}
-
 /** Đóng menu hẹp/TB — gọi khi mở bất kỳ popup/overlay. */
 function closeSiteNav() {
   if (!toggle || !nav) return;
@@ -132,24 +117,18 @@ if (toggle && nav) {
     scrim.addEventListener("pointercancel", () => {
       scrimPointer = null;
     });
-    bindActivate(
-      scrim,
-      () => {
-        suppressClickThroughAfterNavScrim();
-        setMenu(false);
+    bindActivate(scrim, () => setMenu(false), {
+      preventDefault: true,
+      suppressClickThrough: true,
+      shouldHandle: (event) => {
+        const start = scrimPointer;
+        scrimPointer = null;
+        if (!start || start.id !== event.pointerId) return true;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        return Math.hypot(dx, dy) < 12;
       },
-      {
-        preventDefault: true,
-        shouldHandle: (event) => {
-          const start = scrimPointer;
-          scrimPointer = null;
-          if (!start || start.id !== event.pointerId) return true;
-          const dx = event.clientX - start.x;
-          const dy = event.clientY - start.y;
-          return Math.hypot(dx, dy) < 12;
-        },
-      }
-    );
+    });
   }
 
   nav.querySelectorAll("a").forEach((link) => {
@@ -1674,6 +1653,7 @@ function ensureEventOverlay() {
         const panel = dismiss.closest(".event-overlay__panel");
         return Boolean(panel && panel === eventTopPanel());
       },
+      suppressClickThrough: true,
     }
   );
   eventOverlayState = {
@@ -2331,6 +2311,7 @@ function ensureEssayOverlay() {
     },
     {
       shouldHandle: (event) => Boolean(event.target.closest("[data-essay-close]")),
+      suppressClickThrough: true,
     }
   );
   bindActivate(overlay.querySelector("[data-essay-font-cycle]"), () => cycleEssayFont());
@@ -3715,12 +3696,16 @@ function ensurePhotoOverlay() {
   };
 
   const closeBtn = overlay.querySelector(".photo-overlay__close");
-  bindActivate(closeBtn, (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-photo");
-    else closePhotoOverlay();
-  });
+  bindActivate(
+    closeBtn,
+    (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-photo");
+      else closePhotoOverlay();
+    },
+    { suppressClickThrough: true }
+  );
   const navPrev = overlay.querySelector(".photo-overlay__nav--prev");
   const navNext = overlay.querySelector(".photo-overlay__nav--next");
   bindActivate(navPrev, (event) => {

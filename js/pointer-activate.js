@@ -4,6 +4,23 @@
  * Xem docs/site-template.md (Phần B).
  */
 (function (global) {
+  /** Sau pointerup đóng overlay: click synth không rơi xuống nút dưới (vd. Menu). */
+  function suppressSyntheticClickThrough() {
+    const block = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const cleanup = () => {
+      document.removeEventListener("click", block, true);
+      document.removeEventListener("pointerup", block, true);
+    };
+    document.addEventListener("click", block, true);
+    document.addEventListener("pointerup", block, true);
+    window.setTimeout(cleanup, 500);
+  }
+
+  global.suppressSyntheticClickThrough = suppressSyntheticClickThrough;
+
   function bindActivate(el, handler, options) {
     if (!el || typeof handler !== "function") return;
     const opts = options || {};
@@ -24,6 +41,7 @@
       arm();
       if (opts.preventDefault) event.preventDefault();
       handler(event);
+      if (opts.suppressClickThrough) suppressSyntheticClickThrough();
     });
 
     el.addEventListener("click", (event) => {
@@ -36,6 +54,7 @@
       if (opts.shouldHandle && !opts.shouldHandle(event)) return;
       if (opts.preventDefault) event.preventDefault();
       handler(event);
+      if (opts.suppressClickThrough) suppressSyntheticClickThrough();
     });
   }
 
