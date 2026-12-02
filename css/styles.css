@@ -132,6 +132,12 @@ html::-webkit-scrollbar-thumb {
   border-radius: 999px;
 }
 
+/* scrollbar-color kế từ html (Firefox); overlay gắn html (không qua body). */
+html * {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
 /* Quy tắc 0 — my-safe: chỉ pad trái/phải khi .notch-lr-safe (syncNotchLrSafe). */
 html.notch-lr-safe body {
   padding-left: var(--safe-left);
