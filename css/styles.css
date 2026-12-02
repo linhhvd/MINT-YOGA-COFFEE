@@ -2492,6 +2492,8 @@ html.notch-lr-safe .event-overlay {
     z-index: 14;
     background: transparent;
     pointer-events: auto;
+    /* Cuộn trang được; tap vẫn bắt trên scrim (đóng menu). */
+    touch-action: pan-y;
   }
 
   .site-nav-scrim[hidden] {
@@ -3359,10 +3361,9 @@ html.notch-lr-safe .event-overlay {
   font-style: normal;
 }
 
-/* Popup / scrim / overlay: khóa scroll trang (MintPageScrollLock) — không ngoại lệ. */
+/* Popup / overlay: khóa scroll trang (MintPageScrollLock). Menu hẹp/TB: không khóa — scrim chặn tap. */
 html.is-page-scroll-locked,
-html.is-admin-overlay-open,
-html.is-nav-open {
+html.is-admin-overlay-open {
   overflow: hidden !important;
   overflow-x: hidden !important;
   overflow-y: hidden !important;

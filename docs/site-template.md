@@ -611,7 +611,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | **Mở** | Nút **Menu** trên header → panel; nút thành **X** khi mở. |
 | **Panel** | `--nav-panel-top` = đáy header đang hiện (JS); sát mép dưới header (đầu trang cao lớn / cuộn thu gọn); full ngang; `--menu-teal-glass` 70%; chữ trắng; Login đỏ; nút Menu cùng glass. |
 | **Scrim** | **Dưới đáy panel** (`--nav-scrim-top` JS); trong suốt, chặn tap; tap → đóng (không cuộn). |
-| **Lock** | `html.is-nav-open { overflow: hidden }` — **không** `MintPageScrollLock` (tránh nhảy scroll). |
+| **Lock** | **Không** khóa scroll (`overflow` / `MintPageScrollLock`); scrim chặn tap/click xuyên; vẫn cuộn được (desktop giữ scrollbar, không giật layout). |
 | **Lưới** | **2 cột bằng nhau**, mỗi cột **3 mục** (trái: Về chúng tôi/Thông điệp · Lịch học · Bài viết; phải: còn lại); mỗi mục **một dòng**. |
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
 | **Đóng** | X / tap scrim / tap ngoài panel → đóng, không cuộn. Tap **logo/slogan** hoặc **nền header trắng** (menu đang mở) → đóng + `#home`. Tap mục → đóng + `scrollPageToSection`. Login/Logout → đóng + auth (+ logout: reload, `#home`). |
@@ -631,7 +631,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 2. Mọi case: mục 1 dòng; dài → `…`  
 3. Pad trong panel ngang **`1ch`** (`--window-pad`); shell vẫn full ngang (Quy tắc 2)  
 4. `notch-lr-safe`: panel/header đã inset my-safe (Quy tắc 0)  
-5. Mở → lock scroll; đóng đủ đường (X / scrim / link / overlay khác)  
+5. Mở → scrim chặn tap (trang vẫn cuộn); đóng đủ đường (X / scrim / link / overlay khác)  
 6. Rộng: hàng chữ, không panel  
 
 ---
