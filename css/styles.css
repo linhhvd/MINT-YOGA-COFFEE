@@ -23,9 +23,9 @@
   /* Header trắng hẹp/TB + neo menu panel (đè được header lớn). */
   --header-compact: 3.226rem;
   --max: 1120px;
-  /* Thanh scroll con (band/rail/panel) — mint; trang (html/body) giữ mặc định OS. */
-  --scrollbar-child: rgba(13, 148, 136, 0.55);
-  --scrollbar-child-on-dark: rgba(183, 228, 218, 0.55);
+  /* Ô cuộn con + overlay — thumb mint nhạt; html/body giữ mặc định OS. */
+  --scrollbar-child: rgba(13, 148, 136, 0.32);
+  --scrollbar-child-on-dark: rgba(183, 228, 218, 0.36);
   /* Tai thỏ / home indicator — Edge ngang: né notch như Safari (inset 0 → không đổi). */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -48,6 +48,86 @@
   :root {
     --window-inset: 2ch;
   }
+}
+
+/* Ô cuộn con trong trang + trong overlay (không áp html/body). */
+.mint-scroll-child,
+.notices .card__body,
+.articles__band,
+.notices__band,
+.notices__rest,
+.photo-rail,
+.admin-overlay__body,
+.admin-files,
+.article-overlay__layout,
+.article-overlay--has-images .article-overlay__text,
+.article-overlay--has-images .article-overlay__photos,
+.event-overlay__panel {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-child) transparent;
+}
+
+.intro__letter-panel,
+.mint-bot__log,
+.event-overlay__panel {
+  scrollbar-color: var(--scrollbar-child-on-dark) transparent;
+}
+
+.mint-scroll-child::-webkit-scrollbar,
+.notices .card__body::-webkit-scrollbar,
+.articles__band::-webkit-scrollbar,
+.notices__band::-webkit-scrollbar,
+.notices__rest::-webkit-scrollbar,
+.intro__letter-panel::-webkit-scrollbar,
+.photo-rail::-webkit-scrollbar,
+.mint-bot__log::-webkit-scrollbar,
+.admin-overlay__body::-webkit-scrollbar,
+.admin-files::-webkit-scrollbar,
+.article-overlay__layout::-webkit-scrollbar,
+.article-overlay--has-images .article-overlay__text::-webkit-scrollbar,
+.article-overlay--has-images .article-overlay__photos::-webkit-scrollbar,
+.event-overlay__panel::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.mint-scroll-child::-webkit-scrollbar-track,
+.notices .card__body::-webkit-scrollbar-track,
+.articles__band::-webkit-scrollbar-track,
+.notices__band::-webkit-scrollbar-track,
+.notices__rest::-webkit-scrollbar-track,
+.intro__letter-panel::-webkit-scrollbar-track,
+.photo-rail::-webkit-scrollbar-track,
+.mint-bot__log::-webkit-scrollbar-track,
+.admin-overlay__body::-webkit-scrollbar-track,
+.admin-files::-webkit-scrollbar-track,
+.article-overlay__layout::-webkit-scrollbar-track,
+.article-overlay--has-images .article-overlay__text::-webkit-scrollbar-track,
+.article-overlay--has-images .article-overlay__photos::-webkit-scrollbar-track,
+.event-overlay__panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mint-scroll-child::-webkit-scrollbar-thumb,
+.notices .card__body::-webkit-scrollbar-thumb,
+.articles__band::-webkit-scrollbar-thumb,
+.notices__band::-webkit-scrollbar-thumb,
+.notices__rest::-webkit-scrollbar-thumb,
+.photo-rail::-webkit-scrollbar-thumb,
+.admin-overlay__body::-webkit-scrollbar-thumb,
+.admin-files::-webkit-scrollbar-thumb,
+.article-overlay__layout::-webkit-scrollbar-thumb,
+.article-overlay--has-images .article-overlay__text::-webkit-scrollbar-thumb,
+.article-overlay--has-images .article-overlay__photos::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-child);
+  border-radius: 999px;
+}
+
+.intro__letter-panel::-webkit-scrollbar-thumb,
+.mint-bot__log::-webkit-scrollbar-thumb,
+.event-overlay__panel::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-child-on-dark);
+  border-radius: 999px;
 }
 
 *,
@@ -1180,21 +1260,6 @@ html[data-site-slogan="mint"]
   overflow-y: auto;
   overflow-wrap: anywhere;
   word-break: break-word;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-child) transparent;
-}
-
-.notices .card__body::-webkit-scrollbar {
-  width: 4px;
-}
-
-.notices .card__body::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-child);
-  border-radius: 999px;
-}
-
-.notices .card__body::-webkit-scrollbar-track {
-  background: transparent;
 }
 
 /* File thiếu: thông báo / bài viết / ảnh. */
@@ -1336,17 +1401,6 @@ html[data-site-slogan="mint"]
   overflow-y: auto;
   overscroll-behavior-y: auto;
   touch-action: pan-y;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-child) transparent;
-}
-
-.articles__band::-webkit-scrollbar {
-  width: 4px;
-}
-
-.articles__band::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-child);
-  border-radius: 999px;
 }
 
 /* Card phẳng: nền trong suốt (= nền band), chỉ viền trên, không bo góc. */
@@ -2697,8 +2751,6 @@ html.notch-lr-safe .event-overlay {
     overscroll-behavior-y: auto;
     touch-action: pan-y;
     align-content: start;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-child) transparent;
   }
 
   .notices__band > .card--lead {
@@ -2717,15 +2769,6 @@ html.notch-lr-safe .event-overlay {
     min-height: 0;
     overflow-x: hidden;
     overflow-y: visible;
-  }
-
-  .notices__band::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  .notices__band::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-child);
-    border-radius: 999px;
   }
 
   .notices .card .card__body {
@@ -2894,17 +2937,6 @@ html.notch-lr-safe .event-overlay {
   max-height: var(--intro-letter-h);
   overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-child-on-dark) transparent;
-}
-
-.intro__letter-panel::-webkit-scrollbar {
-  width: 4px;
-}
-
-.intro__letter-panel::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-child-on-dark);
-  border-radius: 999px;
 }
 
 .intro__letter-panel .eyebrow {
@@ -4208,24 +4240,9 @@ html.notch-lr-safe .admin-busy {
   max-height: var(--intro-photo-h);
   overflow-x: hidden;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-child) transparent;
   overscroll-behavior-y: auto;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
-}
-
-.photo-rail::-webkit-scrollbar {
-  width: 4px;
-}
-
-.photo-rail::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-child);
-  border-radius: 999px;
-}
-
-.photo-rail::-webkit-scrollbar-track {
-  background: transparent;
 }
 
 .photo-card {
@@ -4578,21 +4595,6 @@ html.notch-lr-safe .admin-busy {
     overscroll-behavior-y: auto;
     touch-action: pan-y;
     align-content: start;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-child) transparent;
-  }
-
-  .notices__rest::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  .notices__rest::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-child);
-    border-radius: 999px;
-  }
-
-  .notices__rest::-webkit-scrollbar-track {
-    background: transparent;
   }
 
   .articles__grid {
@@ -4849,17 +4851,6 @@ html.notch-lr-safe .admin-busy {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-child) transparent;
-}
-
-.mint-bot__log::-webkit-scrollbar {
-  width: 4px;
-}
-
-.mint-bot__log::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-child);
-  border-radius: 999px;
 }
 
 .mint-bot.is-open .mint-bot__log {
