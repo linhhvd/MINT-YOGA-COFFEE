@@ -23,10 +23,8 @@
   /* Header trắng hẹp/TB + neo menu panel (đè được header lớn). */
   --header-compact: 3.226rem;
   --max: 1120px;
-  /* Thanh scroll: cha = cuộn trang (html); con = ô trong trang/overlay (4px). */
+  /* Thanh scroll trang chính (html) — mint; ô con = mặc định OS (xám). */
   --scrollbar-page: rgba(13, 148, 136, 0.48);
-  --scrollbar-child: rgba(13, 148, 136, 0.32);
-  --scrollbar-child-on-dark: rgba(183, 228, 218, 0.36);
   /* Tai thỏ / home indicator — Edge ngang: né notch như Safari (inset 0 → không đổi). */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -49,86 +47,6 @@
   :root {
     --window-inset: 2ch;
   }
-}
-
-/* Ô cuộn con-cháu (không html — thanh trang ở trên). */
-.mint-scroll-child,
-.notices .card__body,
-.articles__band,
-.notices__band,
-.notices__rest,
-.photo-rail,
-.admin-overlay__body,
-.admin-files,
-.article-overlay__layout,
-.article-overlay--has-images .article-overlay__text,
-.article-overlay--has-images .article-overlay__photos,
-.event-overlay__panel {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-child) transparent;
-}
-
-.intro__letter-panel,
-.mint-bot__log,
-.event-overlay__panel {
-  scrollbar-color: var(--scrollbar-child-on-dark) transparent;
-}
-
-.mint-scroll-child::-webkit-scrollbar,
-.notices .card__body::-webkit-scrollbar,
-.articles__band::-webkit-scrollbar,
-.notices__band::-webkit-scrollbar,
-.notices__rest::-webkit-scrollbar,
-.intro__letter-panel::-webkit-scrollbar,
-.photo-rail::-webkit-scrollbar,
-.mint-bot__log::-webkit-scrollbar,
-.admin-overlay__body::-webkit-scrollbar,
-.admin-files::-webkit-scrollbar,
-.article-overlay__layout::-webkit-scrollbar,
-.article-overlay--has-images .article-overlay__text::-webkit-scrollbar,
-.article-overlay--has-images .article-overlay__photos::-webkit-scrollbar,
-.event-overlay__panel::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
-}
-
-.mint-scroll-child::-webkit-scrollbar-track,
-.notices .card__body::-webkit-scrollbar-track,
-.articles__band::-webkit-scrollbar-track,
-.notices__band::-webkit-scrollbar-track,
-.notices__rest::-webkit-scrollbar-track,
-.intro__letter-panel::-webkit-scrollbar-track,
-.photo-rail::-webkit-scrollbar-track,
-.mint-bot__log::-webkit-scrollbar-track,
-.admin-overlay__body::-webkit-scrollbar-track,
-.admin-files::-webkit-scrollbar-track,
-.article-overlay__layout::-webkit-scrollbar-track,
-.article-overlay--has-images .article-overlay__text::-webkit-scrollbar-track,
-.article-overlay--has-images .article-overlay__photos::-webkit-scrollbar-track,
-.event-overlay__panel::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.mint-scroll-child::-webkit-scrollbar-thumb,
-.notices .card__body::-webkit-scrollbar-thumb,
-.articles__band::-webkit-scrollbar-thumb,
-.notices__band::-webkit-scrollbar-thumb,
-.notices__rest::-webkit-scrollbar-thumb,
-.photo-rail::-webkit-scrollbar-thumb,
-.admin-overlay__body::-webkit-scrollbar-thumb,
-.admin-files::-webkit-scrollbar-thumb,
-.article-overlay__layout::-webkit-scrollbar-thumb,
-.article-overlay--has-images .article-overlay__text::-webkit-scrollbar-thumb,
-.article-overlay--has-images .article-overlay__photos::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-child);
-  border-radius: 999px;
-}
-
-.intro__letter-panel::-webkit-scrollbar-thumb,
-.mint-bot__log::-webkit-scrollbar-thumb,
-.event-overlay__panel::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-child-on-dark);
-  border-radius: 999px;
 }
 
 *,
