@@ -609,7 +609,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | Mục | Chuẩn |
 |-----|--------|
 | **Mở** | Nút **Menu** trên header → panel; nút thành **X** khi mở. |
-| **Panel** | `top: var(--header-compact)` (3.226rem) từ mép trên viewport — **cố định** (đè header lớn khi đầu trang); full ngang; `--menu-teal-glass` 70%; chữ trắng; Login đỏ; nút Menu cùng glass. |
+| **Panel** | `--nav-panel-top` = đáy header đang hiện (JS); sát mép dưới header (đầu trang cao lớn / cuộn thu gọn); full ngang; `--menu-teal-glass` 70%; chữ trắng; Login đỏ; nút Menu cùng glass. |
 | **Scrim** | **Dưới đáy panel** (`--nav-scrim-top` JS); trong suốt, chặn tap; tap → đóng (không cuộn). |
 | **Lock** | `html.is-nav-open { overflow: hidden }` — **không** `MintPageScrollLock` (tránh nhảy scroll). |
 | **Lưới** | **2 cột bằng nhau**, mỗi cột **3 mục** (trái: Về chúng tôi/Thông điệp · Lịch học · Bài viết; phải: còn lại); mỗi mục **một dòng**. |

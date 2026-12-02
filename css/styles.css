@@ -2502,7 +2502,7 @@ html.notch-lr-safe .event-overlay {
     position: fixed;
     left: 0;
     right: 0;
-    top: var(--header-compact);
+    top: var(--nav-panel-top, var(--header-compact));
     z-index: 15;
     background: var(--menu-teal-glass);
     -webkit-backdrop-filter: blur(12px);

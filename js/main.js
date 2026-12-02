@@ -79,6 +79,7 @@ if (toggle && nav) {
       nav.setAttribute("aria-hidden", open ? "false" : "true");
     }
     if (open) {
+      syncNavPanelTop();
       syncMenuOrigin();
       if (scrim) scrim.hidden = false;
       syncViewportLayers();
@@ -496,6 +497,7 @@ const onScroll = () => {
   if (headerSlogan) headerSlogan.setAttribute("aria-hidden", "true");
   fitHeaderSlogan();
   syncScrollPaddingToHeader();
+  syncNavPanelTop();
 };
 onScroll();
 window.addEventListener("scroll", onScroll, { passive: true });
@@ -710,6 +712,18 @@ function syncMenuOrigin() {
   nav.style.setProperty("--menu-origin-y", `${r.bottom}px`);
 }
 
+/** Panel menu: sát đáy header đang hiện (cao lớn đầu trang / thu gọn khi cuộn). */
+function syncNavPanelTop() {
+  const root = document.documentElement;
+  if (!header || !phoneHeader.matches) {
+    root.style.removeProperty("--nav-panel-top");
+    return;
+  }
+  const bottom = Math.ceil(header.getBoundingClientRect().bottom);
+  root.style.setProperty("--nav-panel-top", `${bottom}px`);
+}
+window.syncNavPanelTop = syncNavPanelTop;
+
 /** Scrim trong suốt: từ đáy panel xuống — chặn tap, không che panel/toggle. */
 function syncMenuScrimTop() {
   const scrim = document.querySelector("[data-nav-scrim]");
@@ -761,6 +775,7 @@ function refreshViewportUi() {
   fitFooterAddress();
   placeSiteNavSafe();
   syncViewportLayers();
+  syncNavPanelTop();
   if (nav && nav.classList.contains("is-open")) syncMenuOrigin();
   syncMenuScrimTop();
   placeEssayOverlay();
