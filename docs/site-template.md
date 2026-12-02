@@ -688,7 +688,7 @@ Mint: `MintBindTitleRemain` (`js/admin.js`); tin + bài cùng quy luật.
 
 ## G2. View (card bài viết)
 
-Tiêu đề trên card: tối đa **2 dòng**; dài hơn → cắt `…` (`line-clamp: 2`).
+Tiêu đề trên card: **luôn 2 dòng** cao (ngắn vẫn chừa chỗ); dài hơn → cắt `…` (`line-clamp: 2`, `min-height` 2×line-height).
 
 ## G3. Checklist
 
