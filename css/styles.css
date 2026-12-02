@@ -1324,7 +1324,7 @@ html[data-site-slogan="mint"]
       var(--essay-peek)
   );
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(var(--essay-cols, 1), minmax(0, 1fr));
   row-gap: var(--essay-gap);
   column-gap: var(--essay-col-gap);
   align-content: start;
@@ -1396,6 +1396,8 @@ html[data-site-slogan="mint"]
   font-weight: 700;
   line-height: 1.45;
   color: var(--ink);
+  /* Luôn chừa 2 dòng (title ngắn vẫn cao bằng title 2 dòng). */
+  min-height: calc(2 * 1.45em);
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -2661,8 +2663,7 @@ html.notch-lr-safe .event-overlay {
 
 /* Hẹp ≤499px: 1 cột; nội dung lề ngang nhỏ hơn một chút (0.8rem tổng). */
 @media (max-width: 499px) {
-  .notices__band,
-  .articles__band {
+  .notices__band {
     grid-template-columns: 1fr;
   }
 
@@ -4585,10 +4586,6 @@ html.notch-lr-safe .admin-busy {
     background: transparent;
   }
 
-  .articles__band {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .articles__grid {
     --article-card-h: 23rem;
   }
@@ -4627,14 +4624,11 @@ html.notch-lr-safe .admin-busy {
   }
 }
 
-/* Rộng: bài viết 3 cột. */
+/* Rộng: bài viết ≥3 cột (JS tăng thêm nếu rộng viewport). */
 @media (min-width: 901px) {
-  .articles__band {
-    grid-template-columns: 1fr 1fr 1fr;
-  }
-
   .articles__grid {
     --article-card-h: 24rem;
+    --article-card-max-w: 20rem;
   }
 }
 

@@ -793,6 +793,11 @@ function refreshViewportUi() {
     window.requestAnimationFrame(fitAllEssayExcerpts);
   }
   if (typeof syncNoticesNarrowLayout === "function") syncNoticesNarrowLayout();
+  const articlesRoot = document.getElementById("articles-root");
+  if (articlesRoot?.querySelector(":scope > .articles__band")) {
+    syncEssayGridCols(articlesRoot);
+    syncEssayBandHeight(articlesRoot);
+  }
   window.dispatchEvent(new Event("viewport-refresh"));
 }
 
@@ -928,11 +933,41 @@ function bindAccordion(root, restSelector) {
 
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
-/** Cột lưới bài viết: hẹp 1 / TB 2 / rộng 3. */
+/** Rộng: bề tối đa mỗi cột (~20rem) — viewport rộng → thêm cột. */
+const ARTICLE_CARD_MAX_W_REM_WIDE = 20;
+
+function essayColGapPx() {
+  const fs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return 2 * fs;
+}
+
+function measureArticlesBandWidth() {
+  const root = document.getElementById("articles-root");
+  const band = root?.querySelector(":scope > .articles__band");
+  return band && band.clientWidth > 0 ? band.clientWidth : 0;
+}
+
+/** Cột lưới bài viết: hẹp 1 / TB 2 / rộng ≥3 (theo bề band & --article-card-max-w). */
 function articleCols() {
-  if (wideLayout.matches) return 3;
-  if (mqMinWidth(BP_TB_MIN_PX).matches) return 2;
-  return 1;
+  if (!wideLayout.matches) {
+    if (mqMinWidth(BP_TB_MIN_PX).matches) return 2;
+    return 1;
+  }
+  const w = measureArticlesBandWidth();
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const maxW = ARTICLE_CARD_MAX_W_REM_WIDE * rem;
+  const gap = essayColGapPx();
+  if (w <= 0 || maxW <= 0) return 3;
+  const cols = Math.ceil((w + gap) / (maxW + gap));
+  return Math.max(3, cols);
+}
+
+function syncEssayGridCols(root) {
+  const band =
+    (root && root.querySelector(":scope > .articles__band")) ||
+    (root?.classList?.contains("articles__band") ? root : null);
+  if (!band) return;
+  band.style.setProperty("--essay-cols", String(articleCols()));
 }
 
 /** Số card vừa 3 hàng: hẹp 3 / TB 6 / rộng 9. */
@@ -942,6 +977,7 @@ function essayVisibleCap() {
 
 /** Cao band = min(hàng đang hiện, 3) — CSS cộng thêm ⅕ card. */
 function syncEssayBandHeight(root) {
+  if (root) syncEssayGridCols(root);
   const band = root && root.querySelector(":scope > .articles__band");
   if (!band) return;
   const cards = [...band.querySelectorAll(":scope > .article-card")].filter(
