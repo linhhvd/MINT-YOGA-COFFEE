@@ -2715,7 +2715,9 @@
     const closeBtn = document.querySelector("[data-admin-close]");
     const overlay = document.querySelector("[data-admin-overlay]");
 
-    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-photos"));
+    if (closeBtn) {
+      bindActivate(closeBtn, () => requestAdminClose("admin-photos"), { suppressClickThrough: true });
+    }
     if (deleteBtn) bindActivate(deleteBtn, () => removeSelected());
     if (input) {
       input.addEventListener("change", () => {
@@ -3300,7 +3302,9 @@
     const deleteBtn = document.querySelector("[data-notices-admin-delete]");
     const saveBtn = document.querySelector("[data-notices-admin-save]");
     const cancelBtn = document.querySelector("[data-notices-admin-cancel]");
-    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-news"));
+    if (closeBtn) {
+      bindActivate(closeBtn, () => requestAdminClose("admin-news"), { suppressClickThrough: true });
+    }
     if (addBtn) bindActivate(addBtn, () => addNewsItem());
     if (editSelectedBtn) bindActivate(editSelectedBtn, () => editSelectedNews());
     if (deleteBtn) bindActivate(deleteBtn, () => deleteSelectedNews());
@@ -3706,7 +3710,9 @@
     const closeBtn = document.querySelector("[data-schedule-admin-close]");
     const saveBtn = document.querySelector("[data-schedule-admin-save]");
     const cancelBtn = document.querySelector("[data-schedule-admin-cancel]");
-    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-schedule"));
+    if (closeBtn) {
+      bindActivate(closeBtn, () => requestAdminClose("admin-schedule"), { suppressClickThrough: true });
+    }
     if (saveBtn) bindActivate(saveBtn, () => saveScheduleEditor());
     /* Hủy = đóng; dirty → confirm qua MintWindowStack. */
     if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-schedule"));
@@ -4118,7 +4124,9 @@
     const closeBtn = document.querySelector("[data-hero-admin-close]");
     const saveBtn = document.querySelector("[data-hero-admin-save]");
     const cancelBtn = document.querySelector("[data-hero-admin-cancel]");
-    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-home"));
+    if (closeBtn) {
+      bindActivate(closeBtn, () => requestAdminClose("admin-home"), { suppressClickThrough: true });
+    }
     if (saveBtn) bindActivate(saveBtn, () => saveHomeAppearance());
     if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-home"));
   }
@@ -4327,7 +4335,9 @@
     const closeBtn = document.querySelector("[data-bot-admin-close]");
     const saveBtn = document.querySelector("[data-bot-admin-save]");
     const cancelBtn = document.querySelector("[data-bot-admin-cancel]");
-    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-bot"));
+    if (closeBtn) {
+      bindActivate(closeBtn, () => requestAdminClose("admin-bot"), { suppressClickThrough: true });
+    }
     if (saveBtn) bindActivate(saveBtn, () => saveBotPromptEditor());
     if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-bot"));
   }
@@ -4336,7 +4346,9 @@
     const closeBtn = document.querySelector("[data-intro-admin-close]");
     const saveBtn = document.querySelector("[data-intro-admin-save]");
     const cancelBtn = document.querySelector("[data-intro-admin-cancel]");
-    if (closeBtn) bindActivate(closeBtn, () => requestAdminClose("admin-letter"));
+    if (closeBtn) {
+      bindActivate(closeBtn, () => requestAdminClose("admin-letter"), { suppressClickThrough: true });
+    }
     if (saveBtn) bindActivate(saveBtn, () => saveLetterEditor());
     if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-letter"));
   }

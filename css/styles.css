@@ -2482,6 +2482,14 @@ html.notch-lr-safe .event-overlay {
     backdrop-filter: blur(10px);
   }
 
+  /* Header trắng (cuộn/thu gọn): nút Menu/X nhỏ hơn 3px — popup X giữ cỡ. */
+  .site-header.is-scrolled .nav-toggle,
+  .site-header.is-compact .nav-toggle,
+  .site-header.is-slogan-docked .nav-toggle {
+    width: calc(2.75rem - 3px);
+    height: calc(2.75rem - 3px);
+  }
+
   /* Quy tắc 1 ngoại lệ menu: scrim trong suốt, dưới panel (top set JS). */
   .site-nav-scrim {
     position: fixed;

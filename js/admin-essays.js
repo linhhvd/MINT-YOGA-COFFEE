@@ -351,7 +351,9 @@
     document.documentElement.append(overlay);
     if (window.MintPageScrollLock) window.MintPageScrollLock.bindTouchShield(overlay);
     ensureEssayImageInput(overlay);
-    bindActivate(overlay.querySelector("[data-articles-admin-close]"), requestEssayWindowClose);
+    bindActivate(overlay.querySelector("[data-articles-admin-close]"), requestEssayWindowClose, {
+      suppressClickThrough: true,
+    });
     bindActivate(overlay.querySelector("[data-articles-admin-add]"), addEssayItem);
     bindActivate(overlay.querySelector("[data-articles-admin-edit-selected]"), editSelectedEssay);
     bindActivate(overlay.querySelector("[data-articles-admin-delete]"), deleteSelectedEssays);
