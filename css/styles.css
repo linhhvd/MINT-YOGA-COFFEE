@@ -23,7 +23,8 @@
   /* Header trắng hẹp/TB + neo menu panel (đè được header lớn). */
   --header-compact: 3.226rem;
   --max: 1120px;
-  /* Ô cuộn con + overlay — thumb mint nhạt; html/body giữ mặc định OS. */
+  /* Thanh scroll: cha = cuộn trang (html); con = ô trong trang/overlay (4px). */
+  --scrollbar-page: rgba(13, 148, 136, 0.48);
   --scrollbar-child: rgba(13, 148, 136, 0.32);
   --scrollbar-child-on-dark: rgba(183, 228, 218, 0.36);
   /* Tai thỏ / home indicator — Edge ngang: né notch như Safari (inset 0 → không đổi). */
@@ -50,7 +51,7 @@
   }
 }
 
-/* Ô cuộn con trong trang + trong overlay (không áp html/body). */
+/* Ô cuộn con-cháu (không html — thanh trang ở trên). */
 .mint-scroll-child,
 .notices .card__body,
 .articles__band,
@@ -196,6 +197,21 @@ html {
   /* Quy tắc 0: vùng ngoài my-safe = đen; kem chỉ trong my-safe (body + background-clip). */
   background: #000;
   min-height: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-page) transparent;
+}
+
+html::-webkit-scrollbar {
+  width: 8px;
+}
+
+html::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-page);
+  border-radius: 999px;
 }
 
 /* Quy tắc 0 — my-safe: chỉ pad trái/phải khi .notch-lr-safe (syncNotchLrSafe). */
