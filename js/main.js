@@ -50,6 +50,21 @@ document.querySelectorAll('[data-contact="messenger"]').forEach((el) => {
   );
 });
 
+/** Sau tap scrim: scrim biến → click synth có thể rơi xuống lớp dưới. */
+function suppressClickThroughAfterNavScrim() {
+  const block = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const cleanup = () => {
+    document.removeEventListener("click", block, true);
+    document.removeEventListener("pointerup", block, true);
+  };
+  document.addEventListener("click", block, true);
+  document.addEventListener("pointerup", block, true);
+  window.setTimeout(cleanup, 500);
+}
+
 /** Đóng menu hẹp/TB — gọi khi mở bất kỳ popup/overlay. */
 function closeSiteNav() {
   if (!toggle || !nav) return;
@@ -71,7 +86,7 @@ if (toggle && nav) {
   const scrim = document.querySelector("[data-nav-scrim]");
 
   const setMenu = (open) => {
-    /* Quy tắc 1 — scrim trong suốt; không MintPageScrollLock (không nhảy scroll). */
+    /* Quy tắc 1 — scrim trong suốt; không khóa scroll (chặn tap; desktop giữ scrollbar). */
     placeSiteNavSafe();
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Đóng menu" : "Mở menu");
@@ -110,7 +125,31 @@ if (toggle && nav) {
   });
 
   if (scrim) {
-    bindActivate(scrim, () => setMenu(false), { preventDefault: true });
+    let scrimPointer = null;
+    scrim.addEventListener("pointerdown", (event) => {
+      scrimPointer = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    });
+    scrim.addEventListener("pointercancel", () => {
+      scrimPointer = null;
+    });
+    bindActivate(
+      scrim,
+      () => {
+        suppressClickThroughAfterNavScrim();
+        setMenu(false);
+      },
+      {
+        preventDefault: true,
+        shouldHandle: (event) => {
+          const start = scrimPointer;
+          scrimPointer = null;
+          if (!start || start.id !== event.pointerId) return true;
+          const dx = event.clientX - start.x;
+          const dy = event.clientY - start.y;
+          return Math.hypot(dx, dy) < 12;
+        },
+      }
+    );
   }
 
   nav.querySelectorAll("a").forEach((link) => {
