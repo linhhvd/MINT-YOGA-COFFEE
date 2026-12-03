@@ -2629,7 +2629,9 @@ html.notch-lr-safe .event-overlay {
 
   .site-header .site-nav.is-open a {
     display: block;
-    padding: 0;
+    /* Vùng bấm = ô lưới (tránh tap hụt khe row-gap → scrim đóng menu). */
+    padding: 0.5rem 0.35rem;
+    margin: -0.5rem -0.35rem;
     font-size: 1.05rem;
     color: #f6f1e6;
     white-space: nowrap;

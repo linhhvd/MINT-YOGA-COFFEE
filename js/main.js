@@ -147,6 +147,8 @@ if (toggle && nav) {
         if (id !== "contact" && !document.getElementById(id)) return;
         event.preventDefault();
         event.stopPropagation();
+        /* Chặn handler document (cùng pointerup) cuộn lần 2 / hash khác. */
+        event.mintNavHandled = true;
         setMenu(false);
         if (history.pushState) history.pushState(null, "", href);
         else window.location.hash = href;
@@ -407,8 +409,11 @@ window.scrollPageToSection = scrollPageToSection;
 bindActivate(
   document,
   (event) => {
+    if (event.mintNavHandled) return;
     const link = event.target.closest('a[href^="#"]');
     if (!link || event.defaultPrevented) return;
+    /* Menu hẹp/TB xử lý riêng — tránh cuộn đúp. */
+    if (link.closest("#site-nav") && phoneHeader.matches) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const href = link.getAttribute("href");
     if (!href || href === "#" || href.length < 2) return;
@@ -427,8 +432,10 @@ bindActivate(
   },
   {
     shouldHandle: (event) => {
+      if (event.mintNavHandled) return false;
       const link = event.target.closest('a[href^="#"]');
       if (!link || event.defaultPrevented) return false;
+      if (link.closest("#site-nav") && phoneHeader.matches) return false;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
       const href = link.getAttribute("href");
       if (!href || href === "#" || href.length < 2) return false;
@@ -485,7 +492,11 @@ if (header) {
     {
       shouldHandle: (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
-        return !event.target.closest(".site-nav a, .nav-toggle, [data-nav-scrim]");
+        if (event.target.closest(".site-nav a, .nav-toggle, [data-nav-scrim]")) return false;
+        if (event.target.closest(".photo-card, .photo-rail, .photo-overlay, .mint-d0-scrim")) {
+          return false;
+        }
+        return true;
       },
     }
   );
@@ -3888,13 +3899,7 @@ async function initPhotoGallery() {
   /* Lần đầu có thể clientWidth=0 — vẽ lại sau layout để số cột đúng bề rộng. */
   window.requestAnimationFrame(() => refreshPhotoCards());
 
-  if (header) {
-    bindActivate(header, () => {
-      if (!photoState || !photoState.overlay || photoState.overlay.hidden) return;
-      if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-photo");
-      else closePhotoOverlay();
-    });
-  }
+  /* Không đóng overlay ảnh từ header — tap header hay mở nhầm popup / cuộn home. */
 
   window.addEventListener("viewport-refresh", () => {
     if (!photoState || !photoState.years.length) return;
