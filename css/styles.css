@@ -4866,6 +4866,15 @@ html.notch-lr-safe .admin-busy {
 .mint-bot.is-open .mint-bot__log {
   flex: 1;
   margin-top: 0.45rem;
+  padding-left: 1ch;
+  padding-right: 1ch;
+  box-sizing: border-box;
+}
+
+.mint-bot.is-open .mint-bot__form {
+  padding-left: 1ch;
+  padding-right: 1ch;
+  box-sizing: border-box;
 }
 
 .mint-bot__msg {
@@ -4873,11 +4882,14 @@ html.notch-lr-safe .admin-busy {
   width: 95%;
   max-width: 95%;
   margin: 0;
-  padding: 0.7rem 0.85rem;
+  padding: 0.7rem 1ch;
   border-radius: 1rem;
   line-height: 1.45;
   white-space: pre-line;
   height: auto;
+  max-height: none;
+  flex: 0 0 auto;
+  overflow: visible;
 }
 
 .mint-bot__msg.notices__md {
@@ -4898,9 +4910,6 @@ html.notch-lr-safe .admin-busy {
 .mint-bot__msg--bot {
   align-self: flex-start;
   background: #fff;
-  overflow-x: auto;
-  overflow-y: visible;
-  -webkit-overflow-scrolling: touch;
 }
 
 .mint-bot__msg--bot.notices__md {
@@ -4922,12 +4931,22 @@ html.notch-lr-safe .admin-busy {
 }
 
 .mint-bot__msg--bot.notices__md pre {
+  display: block;
+  max-width: 100%;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
   background: rgba(0, 0, 0, 0.07);
+  -webkit-overflow-scrolling: touch;
 }
 
 .mint-bot__msg--bot.notices__md table {
+  display: block;
   width: max-content;
   max-width: none;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
 }
 
 .mint-bot__pending {
@@ -4997,9 +5016,6 @@ html.notch-lr-safe .admin-busy {
   align-self: flex-end;
   background: var(--teal);
   color: #f7fffd;
-  overflow-x: auto;
-  overflow-y: visible;
-  -webkit-overflow-scrolling: touch;
 }
 
 .mint-bot__msg--user.notices__md {
@@ -5021,7 +5037,22 @@ html.notch-lr-safe .admin-busy {
 }
 
 .mint-bot__msg--user.notices__md pre {
+  display: block;
+  max-width: 100%;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
   background: rgba(255, 255, 255, 0.12);
+  -webkit-overflow-scrolling: touch;
+}
+
+.mint-bot__msg--user.notices__md table {
+  display: block;
+  width: max-content;
+  max-width: none;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
 }
 
 .mint-bot__form {
