@@ -2993,11 +2993,11 @@ function photoThumbGridMaxHeightPx(thumbPx) {
   return photoThumbGridPeekMaxPx(thumbPx);
 }
 
+/** Rộng: rail cao theo flex — bỏ max-height inline do lần đo trước. */
 function syncPhotoRailMaxHeight() {
   const rail = document.querySelector("#photo-rail");
-  if (!rail) return;
-  if (layoutTier() === "wide") rail.style.removeProperty("max-height");
-  else rail.style.removeProperty("max-height");
+  if (!rail || layoutTier() !== "wide") return;
+  rail.style.removeProperty("max-height");
 }
 
 function photoThumbGridForCard(cardEl, itemCount) {
