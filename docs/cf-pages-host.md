@@ -13,12 +13,14 @@ CF UI mới tạo app từ Git → subdomain `*.workers.dev` (không phải `*.p
 
 Root `wrangler.toml`: `workers/host-proxy` (proxy `/bot`, `/api` → `mint-oauth-exchange`) + assets `.cf-dist` từ `scripts/prepare-cf-assets.sh`.
 
-Deploy tay (nếu Builds đỏ):
+Deploy tay (nếu Builds đỏ, hoặc sau khi đổi `main` / proxy trong `wrangler.toml` — **Workers Builds có thể chỉ cập nhật assets, chưa kèm Worker script**):
 ```powershell
 git pull origin main
 npx.cmd wrangler deploy
 ```
 (từ **root repo**, đã `wrangler login`)
+
+Kiểm tra proxy bot: `curl -s "https://mint-yoga-coffee.linh-hvd.workers.dev/bot?q=chao"` → JSON `answer`, không phải trang HTML 404.
 
 ## Redeploy Worker API (OAuth + bot + data)
 
