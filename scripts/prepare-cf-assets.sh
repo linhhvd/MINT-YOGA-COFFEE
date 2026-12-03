@@ -17,6 +17,7 @@ if command -v rsync >/dev/null 2>&1; then
     --exclude 'bot/' \
     --exclude 'node_modules/' \
     --exclude 'data/' \
+    --exclude '.agents/' \
     --exclude '.assetsignore' \
     --exclude 'wrangler.toml' \
     --exclude 'wrangler.json' \
