@@ -607,6 +607,9 @@
       grid.append(buildPartRow(name, index));
     });
     form.append(grid);
+    if (typeof window.MintBindAdminPlainText === "function") {
+      window.MintBindAdminPlainText(form);
+    }
     body.append(form);
     if (opts && opts.scrollToPart) scrollToEssayPart(opts.scrollToPart);
   }
