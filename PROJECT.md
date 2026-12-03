@@ -30,7 +30,7 @@ Mở http://127.0.0.1:5500/
 1. Checkout: `git checkout unpublished-version && git pull origin unpublished-version` (lần đầu: `git fetch origin && git checkout -b unpublished-version origin/unpublished-version` hoặc tạo từ `main` rồi push `-u`).
 2. Sửa → commit → `git push origin unpublished-version`.
 3. Khi chốt lên production: PR (hoặc merge) **`unpublished-version` → `main`**, rồi tiếp tục làm trên `unpublished-version`.
-4. **Preview UI nhanh (GitHub Pages):** push `unpublished-version` → workflow `.github/workflows/github-pages-preview.yml` (tĩnh, không build CF). Bật **Settings → Pages → Source: GitHub Actions** (một lần). URL: https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chi tiết `docs/github-pages-preview.md`.
+4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main` — không publish `main` lên GitHub. Chốt: `docs/hosting-split.md`, `docs/github-pages-preview.md`.
 4. **Cloud Agent / Cursor:** trong task ghi rõ: *«Chỉ làm trên nhánh `unpublished-version`; không tạo nhánh `cursor/…` mới.»* (ghi đè convention agent mặc định cho repo này.)
 
 **Dọn nhánh remote thừa** (giữ `main` + `unpublished-version`):
@@ -105,6 +105,7 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 
 ## Xuất bản
 
-- **Host chính:** Cloudflare — https://mint-yoga-coffee.linh-hvd.workers.dev (nhánh `main`). Hướng dẫn: `docs/cf-pages-host.md`. Check **Workers Builds** đỏ trên PR = Preview chưa tắt/cấu hình (không lỗi code); tắt Preview Builds trong CF Settings → Builds — chi tiết `docs/cf-pages-host.md`.
-- github.io còn bản cũ (không còn là URL admin/OAuth).
+- **Production:** Cloudflare — https://mint-yoga-coffee.linh-hvd.workers.dev — chỉ **`main`** (`docs/cf-pages-host.md`).
+- **Preview UI:** GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chỉ **`unpublished-version`** (`docs/hosting-split.md`). Admin/OAuth vẫn trên host CF.
+- CF **Workers Builds** đỏ trên PR ≠ nhánh `main`: có thể bỏ qua hoặc tắt Preview Builds (CF Settings → Builds).
 - `mintyogacoffee.com` vẫn Google Sites. DNS GoDaddy giữ đến khi gắn domain lên CF.

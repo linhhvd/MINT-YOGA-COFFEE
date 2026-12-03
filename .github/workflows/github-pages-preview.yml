@@ -1,4 +1,4 @@
-# Preview UI nhanh: push unpublished-version → GitHub Pages (không build CF).
+# Preview ONLY — production = CF + main. Requires Settings → Pages → Source: GitHub Actions.
 name: GitHub Pages preview
 
 on:

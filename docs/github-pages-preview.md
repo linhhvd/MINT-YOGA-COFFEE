@@ -1,13 +1,16 @@
 # Preview UI trên GitHub Pages (nhanh)
 
-Production: **`main`** → Cloudflare Workers Builds (`docs/cf-pages-host.md`).
+**Chính sách host:** xem `docs/hosting-split.md` — **Git chỉ preview**, **CF chỉ production**.
 
-Preview UI: **`unpublished-version`** → Actions workflow `github-pages-preview.yml` (chỉ HTML/CSS/JS/img, **không** `prepare-cf-assets`).
+Preview UI: **`unpublished-version`** → workflow `github-pages-preview.yml` (HTML/CSS/JS/img, **không** `prepare-cf-assets`).
 
-## Bật một lần (repo Settings)
+## Bật một lần (bắt buộc nếu workflow báo lỗi)
+
+Repo đang **legacy + branch `main`** thì `github.io` vẫn là bản cũ từ `main` và Actions **fail**.
 
 1. **Settings → Pages**
-2. **Build and deployment → Source:** chọn **GitHub Actions** (không dùng “Deploy from branch” song song nếu đã chuyển sang Actions).
+2. **Source → GitHub Actions** (tắt deploy từ `main`)
+3. Chạy lại workflow **GitHub Pages preview**
 
 ## URL
 
