@@ -11,7 +11,7 @@ CF UI mới tạo app từ Git → subdomain `*.workers.dev` (không phải `*.p
 
 ## Config host tĩnh
 
-Root `wrangler.toml` chạy `scripts/prepare-cf-assets.sh` → `.cf-dist` rồi deploy `mint-yoga-coffee`.
+Root `wrangler.toml`: `workers/host-proxy` (proxy `/bot`, `/api` → `mint-oauth-exchange`) + assets `.cf-dist` từ `scripts/prepare-cf-assets.sh`.
 
 Deploy tay (nếu Builds đỏ):
 ```powershell
