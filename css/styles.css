@@ -1376,7 +1376,7 @@ html[data-site-slogan="mint"]
 
 .articles__grid {
   --article-card-h: 22rem;
-  /* Lưới: gap 2ch giữa card; viền trên từng card. Cao card hẹp 22rem; TB/rộng +1ch mỗi bậc. */
+  /* Lưới: gap ngang 1→2ch (JS); gap dọc 2ch; viền trên từng card. Cao 22/23/24rem. */
   --essay-gap: 2ch;
   --essay-col-gap: 2ch;
   --essay-peek: calc(var(--article-card-h) / 3);
