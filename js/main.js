@@ -958,16 +958,50 @@ function bindAccordion(root, restSelector) {
 
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
-/** ~20rem/cột ±20%, fit bề band (cùng quy tắc thumb ảnh). */
-const ARTICLE_CARD_TARGET_REM = 20;
+/** Lưới bài: w 20→30rem, gap ngang 1→2ch theo viewport 390→1920px; chọn cột n|n+1. */
+const ARTICLE_VIEW_W_MIN_PX = 390;
+const ARTICLE_VIEW_W_MAX_PX = 1920;
+const ARTICLE_CARD_REM_MIN = 20;
+const ARTICLE_CARD_REM_MAX = 30;
+const ARTICLE_GAP_CH_MIN = 1;
+const ARTICLE_GAP_CH_MAX = 2;
 const ARTICLE_COLS_MIN = 1;
 const ARTICLE_COLS_MAX = 12;
-const ARTICLE_CARD_WIDTH_SCALE_MIN = 0.8;
-const ARTICLE_CARD_WIDTH_SCALE_MAX = 1.2;
+/** n≤2: cần dư >80% một ô w mới thêm cột; n≥3: >50%. */
+const ARTICLE_COL_FRAC_STEP_LOW_N = 0.8;
+const ARTICLE_COL_FRAC_STEP_HIGH_N = 0.5;
 
-function essayColGapPx() {
+let articleChPxCache = 0;
+
+function measureArticleChPx() {
+  if (articleChPxCache > 0) return articleChPxCache;
+  const probe = document.createElement("span");
+  probe.setAttribute("aria-hidden", "true");
+  probe.textContent = "0";
+  probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+  document.body.appendChild(probe);
+  const chPx = probe.getBoundingClientRect().width;
+  probe.remove();
   const fs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return 2 * fs;
+  articleChPxCache = chPx > 0 ? chPx : fs * 0.5;
+  return articleChPxCache;
+}
+
+function articleLayoutT() {
+  const vw = window.innerWidth;
+  const span = ARTICLE_VIEW_W_MAX_PX - ARTICLE_VIEW_W_MIN_PX;
+  if (span <= 0) return 0;
+  return Math.min(1, Math.max(0, (vw - ARTICLE_VIEW_W_MIN_PX) / span));
+}
+
+function articleLayoutFromT(t) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const targetRem =
+    ARTICLE_CARD_REM_MIN + t * (ARTICLE_CARD_REM_MAX - ARTICLE_CARD_REM_MIN);
+  const gapCh = ARTICLE_GAP_CH_MIN + t * (ARTICLE_GAP_CH_MAX - ARTICLE_GAP_CH_MIN);
+  const gapPx = gapCh * measureArticleChPx();
+  const targetPx = targetRem * rem;
+  return { t, targetRem, targetPx, gapCh, gapPx };
 }
 
 function measureArticlesBandWidth() {
@@ -982,27 +1016,18 @@ function articleColsFallback() {
   return 1;
 }
 
-/** Cột lưới bài viết: ô ~20rem trong ±20%, chọn cột fit full bề band. */
+/** Cột lưới bài: q=(band+gap)/(w+gap), n=floor(q); n≤2 → n+1 khi phần lẻ >0.8, else >0.5. */
 function articleCols() {
   const w = measureArticlesBandWidth();
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const gap = essayColGapPx();
-  const targetW = ARTICLE_CARD_TARGET_REM * rem;
-  if (w <= 0 || targetW <= 0) return articleColsFallback();
-  const lo = targetW * ARTICLE_CARD_WIDTH_SCALE_MIN;
-  const hi = targetW * ARTICLE_CARD_WIDTH_SCALE_MAX;
-  let best = null;
-  for (let c = ARTICLE_COLS_MIN; c <= ARTICLE_COLS_MAX; c += 1) {
-    const cell = (w - (c - 1) * gap) / c;
-    if (cell < lo - 0.5 || cell > hi + 0.5) continue;
-    const score = Math.abs(cell - targetW);
-    if (!best || score < best.score) best = { cols: c, score };
-  }
-  if (best) return best.cols;
-  return Math.max(
-    ARTICLE_COLS_MIN,
-    Math.min(ARTICLE_COLS_MAX, Math.floor((w + gap) / (targetW + gap)))
-  );
+  const { targetPx, gapPx } = articleLayoutFromT(articleLayoutT());
+  if (w <= 0 || targetPx <= 0) return articleColsFallback();
+  const q = (w + gapPx) / (targetPx + gapPx);
+  const n = Math.floor(q);
+  if (n < 1) return 1;
+  const frac = q - n;
+  const step = n <= 2 ? ARTICLE_COL_FRAC_STEP_LOW_N : ARTICLE_COL_FRAC_STEP_HIGH_N;
+  const cols = frac > step ? n + 1 : n;
+  return Math.max(ARTICLE_COLS_MIN, Math.min(ARTICLE_COLS_MAX, cols));
 }
 
 function syncEssayGridCols(root) {
@@ -1010,6 +1035,8 @@ function syncEssayGridCols(root) {
     (root && root.querySelector(":scope > .articles__band")) ||
     (root?.classList?.contains("articles__band") ? root : null);
   if (!band) return;
+  const { gapCh } = articleLayoutFromT(articleLayoutT());
+  band.style.setProperty("--essay-col-gap", `${gapCh}ch`);
   band.style.setProperty("--essay-cols", String(articleCols()));
 }
 
@@ -2588,6 +2615,7 @@ function renderEssaySection(section, items) {
 }
 
 window.addEventListener("viewport-refresh", () => {
+  articleChPxCache = 0;
   const articlesRoot = document.getElementById("articles-root");
   if (articlesRoot?.querySelector(":scope > .articles__band")) {
     syncEssayBandLayout(articlesRoot);
