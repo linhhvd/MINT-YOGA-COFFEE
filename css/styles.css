@@ -4844,6 +4844,8 @@ html.notch-lr-safe .admin-busy {
 
 .mint-bot__chat-in {
   min-height: 0;
+  min-width: 0;
+  width: 100%;
   height: 100%;
   overflow: hidden;
   display: flex;
@@ -4857,7 +4859,10 @@ html.notch-lr-safe .admin-busy {
 
 .mint-bot__log {
   min-height: 0;
-  overflow: auto;
+  min-width: 0;
+  width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -4879,6 +4884,7 @@ html.notch-lr-safe .admin-busy {
   box-sizing: border-box;
   width: fit-content;
   max-width: 100%;
+  min-width: 0;
   margin: 0;
   padding: 0.7rem 0.85rem;
   border-radius: 1rem;
@@ -4887,13 +4893,15 @@ html.notch-lr-safe .admin-busy {
   height: auto;
   max-height: none;
   flex: 0 0 auto;
-  overflow: visible;
+  overflow-x: hidden;
+  overflow-y: visible;
 }
 
 .mint-bot__msg.notices__md {
   white-space: normal;
   min-width: 0;
   font-size: 0.95rem;
+  overflow-wrap: anywhere;
 }
 
 .mint-bot__msg.notices__md > :first-child {
@@ -4941,7 +4949,7 @@ html.notch-lr-safe .admin-busy {
 .mint-bot__msg--bot.notices__md table {
   display: block;
   width: max-content;
-  max-width: none;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: visible;
   -webkit-overflow-scrolling: touch;
@@ -5048,7 +5056,7 @@ html.notch-lr-safe .admin-busy {
 .mint-bot__msg--user.notices__md table {
   display: block;
   width: max-content;
-  max-width: none;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: visible;
   -webkit-overflow-scrolling: touch;
