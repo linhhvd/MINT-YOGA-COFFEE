@@ -1286,26 +1286,11 @@ async function loadIntroSection() {
     const mdHost = document.createElement("div");
     appendMarkdownBody(mdHost, raw);
     while (mdHost.firstChild) root.append(mdHost.firstChild);
-    const paragraphs = [...root.querySelectorAll(":scope > p")];
-    if (!paragraphs.length) {
+    const hasBody = [...root.children].some((el) => !el.classList.contains("intro__portrait"));
+    if (!hasBody) {
       paintIntroMissing(root);
       return;
     }
-    paragraphs.forEach((p, index) => {
-      const text = String(p.textContent || "").trim();
-      if (index === 0 && /^chào\b/i.test(text)) {
-        p.classList.add("intro__hello");
-        if (!p.querySelector("strong")) {
-          const strong = document.createElement("strong");
-          while (p.firstChild) strong.append(p.firstChild);
-          p.append(strong);
-        }
-      } else if (/^thân mến/i.test(text)) {
-        p.classList.add("intro__regards");
-      } else if (/^cô\s/i.test(text) && index === paragraphs.length - 1) {
-        p.classList.add("intro__sign");
-      }
-    });
   } catch (error) {
     paintIntroMissing(root);
   }
