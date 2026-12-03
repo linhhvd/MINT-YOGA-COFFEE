@@ -2971,26 +2971,9 @@ function photoThumbGridPeekMaxPx(thumbPx) {
   return 5 * thumbPx + 4 * gap + thumbPx / 3;
 }
 
-/** Chỉ rộng: cao vùng thumb = cột thư trừ video (+ gap cột media). */
-function introPhotoThumbViewportPxWide() {
-  if (layoutTier() !== "wide") return 0;
-  const letter = document.querySelector(".intro__letter-panel");
-  if (!letter) return 0;
-  const rail = document.querySelector("#photo-rail");
-  if (rail && rail.clientHeight > 0) return rail.clientHeight;
-  const video = document.querySelector(".intro .intro__video");
-  const mediaCol = document.querySelector(".intro__media-col");
-  const videoH = video ? video.offsetHeight : 0;
-  const gap = mediaCol ? parseFloat(getComputedStyle(mediaCol).gap) || 0 : 0;
-  return Math.max(0, letter.offsetHeight - videoH - gap);
-}
-
-/** Chỉ rộng: trần lưới trong năm; hẹp+TB cuộn ở rail. */
-function photoThumbGridMaxHeightPx(thumbPx) {
-  if (layoutTier() !== "wide") return null;
-  const viewport = introPhotoThumbViewportPxWide();
-  if (viewport > 0) return viewport;
-  return photoThumbGridPeekMaxPx(thumbPx);
+/** Rộng: cuộn trong #photo-rail (flex dưới video); không cap từng lưới năm. */
+function photoThumbGridMaxHeightPx() {
+  return null;
 }
 
 /** Hẹp+TB: rail max = 5+⅓ hàng (không trần 3 card năm); rộng: bỏ cap rail. */
@@ -3053,7 +3036,7 @@ function photoThumbGridForCard(cardEl, itemCount) {
   }
 
   const rows = n ? Math.max(1, Math.ceil(n / cols)) : 1;
-  const gridMaxHeightPx = photoThumbGridMaxHeightPx(thumbPx);
+  const gridMaxHeightPx = photoThumbGridMaxHeightPx();
   return {
     cols,
     rows,
@@ -3101,7 +3084,7 @@ function photoObserveLazyImages() {
     return;
   }
   const margin = photoRailLazyRootMargin();
-  const scrollRoot = layoutTier() === "wide" ? null : rail;
+  const scrollRoot = rail;
   const byGrid = new Map();
   thumbs.forEach((img) => {
     const grid = img.closest(".photo-card__grid");

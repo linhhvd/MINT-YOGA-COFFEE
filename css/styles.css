@@ -4262,6 +4262,18 @@ html.notch-lr-safe .admin-busy {
   }
 }
 
+@media (min-width: 901px) {
+  .intro .photo-card__grid:not(.photo-card__grid--status) {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .intro__media-col > .photo-rail {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+}
+
 .photo-card {
   position: relative;
   box-sizing: border-box;
@@ -4277,7 +4289,7 @@ html.notch-lr-safe .admin-busy {
   border-radius: 0;
   background: transparent;
   cursor: pointer;
-  overflow: hidden;
+  overflow: visible;
   color: inherit;
   font: inherit;
   text-align: left;
