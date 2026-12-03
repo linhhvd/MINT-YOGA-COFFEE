@@ -2965,7 +2965,7 @@ function photoThumbTbCellPx(w) {
   return (w - (cols - 1) * gap) / cols;
 }
 
-/** Hẹp+TB: trần lưới 5 hàng + ⅓ hàng (peek). */
+/** Hẹp+TB: trần rail (và band hẹp) = 5 hàng + ⅓ hàng thumb (peek). */
 function photoThumbGridPeekMaxPx(thumbPx) {
   const gap = PHOTO_THUMB_GAP_PX;
   return 5 * thumbPx + 4 * gap + thumbPx / 3;
@@ -2985,19 +2985,37 @@ function introPhotoThumbViewportPxWide() {
   return Math.max(0, letter.offsetHeight - videoH - gap);
 }
 
+/** Chỉ rộng: trần lưới trong năm; hẹp+TB cuộn ở rail. */
 function photoThumbGridMaxHeightPx(thumbPx) {
-  if (layoutTier() === "wide") {
-    const viewport = introPhotoThumbViewportPxWide();
-    if (viewport > 0) return viewport;
-  }
+  if (layoutTier() !== "wide") return null;
+  const viewport = introPhotoThumbViewportPxWide();
+  if (viewport > 0) return viewport;
   return photoThumbGridPeekMaxPx(thumbPx);
 }
 
-/** Rộng: rail cao theo flex — bỏ max-height inline do lần đo trước. */
-function syncPhotoRailMaxHeight() {
+/** Hẹp+TB: rail max = 5+⅓ hàng (không trần 3 card năm); rộng: bỏ cap rail. */
+function syncPhotoRailPeekHeight(thumbPx) {
   const rail = document.querySelector("#photo-rail");
-  if (!rail || layoutTier() !== "wide") return;
-  rail.style.removeProperty("max-height");
+  const intro = document.querySelector(".intro");
+  if (!rail) return;
+  const tier = layoutTier();
+  if (tier === "wide") {
+    rail.style.removeProperty("max-height");
+    if (intro) {
+      intro.style.removeProperty("--photo-rail-peek-h");
+      intro.style.removeProperty("--intro-photo-h");
+    }
+    return;
+  }
+  const peek = photoThumbGridPeekMaxPx(thumbPx);
+  const peekCss = `${peek}px`;
+  rail.style.maxHeight = peekCss;
+  if (intro) {
+    intro.style.setProperty("--photo-rail-peek-h", peekCss);
+    if (tier === "narrow") {
+      intro.style.setProperty("--intro-photo-h", peekCss);
+    }
+  }
 }
 
 function photoThumbGridForCard(cardEl, itemCount) {
@@ -3083,6 +3101,7 @@ function photoObserveLazyImages() {
     return;
   }
   const margin = photoRailLazyRootMargin();
+  const scrollRoot = layoutTier() === "wide" ? null : rail;
   const byGrid = new Map();
   thumbs.forEach((img) => {
     const grid = img.closest(".photo-card__grid");
@@ -3092,11 +3111,12 @@ function photoObserveLazyImages() {
   });
   photoLazyObservers = [];
   byGrid.forEach((imgs, grid) => {
+    const root = scrollRoot || grid;
     const obs = new IntersectionObserver(
       (entries) => {
         entries.forEach((en) => photoLazySetThumb(en.target, en.isIntersecting));
       },
-      { root: grid, rootMargin: margin, threshold: 0 }
+      { root, rootMargin: margin, threshold: 0 }
     );
     imgs.forEach((img) => obs.observe(img));
     photoLazyObservers.push(obs);
@@ -3201,7 +3221,11 @@ function paintYearCardThumbs(cardEl, entry, items) {
   grid.style.setProperty("--photo-cols", String(cols));
   grid.style.setProperty("--photo-rows", String(rows));
   grid.style.setProperty("--photo-thumb-px", `${thumbPx}px`);
-  grid.style.setProperty("--photo-grid-max-h", `${gridMaxHeightPx}px`);
+  if (gridMaxHeightPx != null && gridMaxHeightPx > 0) {
+    grid.style.setProperty("--photo-grid-max-h", `${gridMaxHeightPx}px`);
+  } else {
+    grid.style.removeProperty("--photo-grid-max-h");
+  }
   grid.replaceChildren();
   picks.forEach((item) => {
     const name = typeof item === "string" ? item : item.name;
@@ -3264,9 +3288,14 @@ function paintPhotoCard(entry) {
 function refreshPhotoCards() {
   const state = photoState;
   if (!state || !state.years || !state.years.length) return;
-  syncPhotoRailMaxHeight();
   state.years.forEach((entry) => paintPhotoCard(entry));
-  syncPhotoRailMaxHeight();
+  const probe = state.years.find((e) => e.card && isPhotoOpenable(e));
+  const probeN =
+    probe && probe.media && probe.media.length ? probe.media.length : 1;
+  const thumbPx = probe
+    ? photoThumbGridForCard(probe.card, probeN).thumbPx
+    : 100;
+  syncPhotoRailPeekHeight(thumbPx);
   photoObserveLazyImages();
 }
 
