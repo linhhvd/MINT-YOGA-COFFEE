@@ -3121,6 +3121,7 @@ function paintYearCardThumbs(cardEl, entry, items) {
     }
     const cell = document.createElement("span");
     cell.className = "photo-card__cell";
+    cell.dataset.photoName = name;
     const src = photoAssetUrl(entry.year, name);
     if (isPhotoVideo(name)) {
       cell.classList.add("photo-card__cell--video");
@@ -3141,6 +3142,15 @@ function paintYearCardThumbs(cardEl, entry, items) {
       });
       cell.append(img);
     }
+    bindActivate(
+      cell,
+      (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        openPhotoOverlay(entry.year, "media", name);
+      },
+      { preventDefault: true }
+    );
     grid.append(cell);
   });
 }
@@ -3761,8 +3771,8 @@ function ensurePhotoOverlay() {
   return photoState;
 }
 
-/** position: "start" = ảnh đầu; "end" = ảnh cuối (sau khi qua ô năm). */
-function openPhotoOverlay(year, position = "start") {
+/** position: "start" | "end" | "media". mediaName khi position = "media". */
+function openPhotoOverlay(year, position = "start", mediaName) {
   const state = ensurePhotoOverlay();
   const entry = (state.years || []).find((item) => item.year === year);
   if (!isPhotoOpenable(entry)) return;
@@ -3773,8 +3783,15 @@ function openPhotoOverlay(year, position = "start") {
   const mediaIndexes = slides
     .map((slide, i) => (slide.type === "media" ? i : -1))
     .filter((i) => i >= 0);
-  const startIndex =
-    position === "end" ? mediaIndexes[mediaIndexes.length - 1] : mediaIndexes[0];
+  let startIndex = mediaIndexes[0];
+  if (position === "media" && mediaName) {
+    const found = slides.findIndex(
+      (slide) => slide.type === "media" && slide.name === mediaName
+    );
+    if (found >= 0) startIndex = found;
+  } else if (position === "end" && mediaIndexes.length) {
+    startIndex = mediaIndexes[mediaIndexes.length - 1];
+  }
   state.index = Number.isFinite(startIndex) ? startIndex : 0;
   state.dragOffset = 0;
   renderPhotoTrack(slides);
@@ -3890,7 +3907,9 @@ async function initPhotoGallery() {
     grid.className = "photo-card__grid";
     card.append(label, grid);
     if (openable) {
-      bindActivate(card, () => openPhotoOverlay(entry.year));
+      bindActivate(card, () => openPhotoOverlay(entry.year), {
+        shouldHandle: (event) => !event.target.closest("[data-photo-name]"),
+      });
     }
     rail.append(card);
     entry.card = card;
