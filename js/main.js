@@ -1325,6 +1325,17 @@ function expandMdColorShortcuts(text) {
   );
 }
 
+/** GFM (GitHub Flavored Markdown) + breaks: Enter một lần = xuống dòng khi xem. */
+function initMintMarkdownRenderer() {
+  const markedLib = window.marked;
+  if (!markedLib || typeof markedLib.use !== "function") return;
+  markedLib.use({
+    gfm: true,
+    breaks: true,
+  });
+}
+initMintMarkdownRenderer();
+
 function appendMarkdownBody(container, body) {
   const raw = plainMultilineText(body);
   if (raw === "") return;
@@ -1333,9 +1344,6 @@ function appendMarkdownBody(container, body) {
   const markedLib = window.marked;
   const purify = window.DOMPurify;
   if (markedLib && typeof markedLib.parse === "function" && purify && typeof purify.sanitize === "function") {
-    if (typeof markedLib.setOptions === "function") {
-      markedLib.setOptions({ breaks: true, gfm: true });
-    }
     const withColor = expandMdColorShortcuts(raw);
     container.innerHTML = purify.sanitize(markedLib.parse(withColor), {
       USE_PROFILES: { html: true },
