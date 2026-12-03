@@ -43,6 +43,12 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 
 **Local:** sau khi dọn remote: `git fetch origin --prune`; xóa nhánh local cũ: `git branch | grep -E '^  cursor/' | xargs -r git branch -D` (Linux).
 
+## Cloudflare MCP (agent ↔ tài khoản)
+
+- **Repo:** `.cursor/mcp.json` — MCP `cloudflare` → `https://mcp.cloudflare.com/mcp` (OAuth trên Cursor lần đầu dùng tool).
+- **Quy ước:** code vẫn trên Git (`unpublished-version`); **chỉ** gọi MCP/API Cloudflare khi user yêu cầu rõ (xem build, KV, tạo tài nguyên…). Rule: `.cursor/rules/cloudflare-agent.mdc`.
+- **Skills (local, không commit):** `npx -y skills add cloudflare/skills --skill '*' --yes` → `.agents/` (gitignore).
+
 ## Module map
 
 - `docs/site-template.md` — **template duy nhất**: **Quy tắc 0–3**; Phần 0 kiến trúc GH/CF; A–G; **Quy tắc 1. Overlay-scrim-lock**; **Phần D1.1** list↔form sửa admin. Helper `js/pointer-activate.js`, `js/page-scroll-lock.js`, `js/d0-cluster.js`, `js/window-stack.js`, `js/admin-edit-in-overlay.js`. Layout 3 case Mint: `.cursor/rules/responsive.mdc`.

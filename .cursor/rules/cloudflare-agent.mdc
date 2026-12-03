@@ -1,0 +1,11 @@
+---
+description: Cloudflare MCP — chỉ thao tác tài khoản CF khi user yêu cầu
+alwaysApply: true
+---
+
+# Cloudflare (MCP)
+
+- **Code / publish mặc định:** GitHub — nhánh `unpublished-version` → merge `main` → Workers Builds. Không deploy hay sửa KV/R2/Worker trên CF **trừ khi user nói rõ** (vd. «trên Cloudflare», «xem build KV», «tạo worker trên CF»).
+- **MCP:** `.cursor/mcp.json` → `https://mcp.cloudflare.com/mcp`. OAuth lần đầu do user trên Cursor.
+- Ưu tiên **Read** khi chỉ kiểm tra; **Write** chỉ khi user yêu cầu thao tác và chấp nhận rủi ro lệch Git.
+- Skills Cloudflare (tùy chọn, local): `npx -y skills add cloudflare/skills --skill '*' --yes` (thư mục `.agents/` đã gitignore).

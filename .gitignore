@@ -2,3 +2,7 @@
 Thumbs.db
 desktop.ini
 .cf-dist/
+
+# Cloudflare skills (cài local: npx -y skills add cloudflare/skills --skill '*' --yes)
+.agents/
+skills-lock.json
