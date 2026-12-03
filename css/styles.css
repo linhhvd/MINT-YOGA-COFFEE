@@ -4870,8 +4870,8 @@ html.notch-lr-safe .admin-busy {
 
 .mint-bot__msg {
   box-sizing: border-box;
-  width: 80%;
-  max-width: 80%;
+  width: 95%;
+  max-width: 95%;
   margin: 0;
   padding: 0.7rem 0.85rem;
   border-radius: 1rem;
@@ -4883,7 +4883,7 @@ html.notch-lr-safe .admin-busy {
 .mint-bot__msg.notices__md {
   white-space: normal;
   min-width: 0;
-  max-width: 80%;
+  max-width: 95%;
   font-size: 0.95rem;
 }
 
@@ -4934,7 +4934,7 @@ html.notch-lr-safe .admin-busy {
   display: flex;
   gap: 0.32rem;
   width: fit-content;
-  max-width: 80%;
+  max-width: 95%;
   align-items: center;
   min-height: 2.4rem;
 }
