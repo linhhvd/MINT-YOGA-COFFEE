@@ -296,8 +296,9 @@ function setupBotToggle() {
     const gapY = (topPad + bottomPad) / 2;
     const gapX = gapY / 2;
     const fullH = Math.max(0, measureTallBand() - topPad - bottomPad);
-    const openW = Math.max(0, bandBox.width - 2 * gapX);
-    const openLeft = bandBox.left - reachBox.left + gapX;
+    const bandOpenW = Math.max(0, bandBox.width - 2 * gapX);
+    const openW = Math.min(800, bandOpenW);
+    const openLeft = bandBox.left - reachBox.left + gapX + (bandOpenW - openW) / 2;
     const openH = band.classList.contains("is-tall") && reach.clientHeight > 0
       ? reach.clientHeight
       : fullH;
