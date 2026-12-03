@@ -1268,11 +1268,8 @@ async function loadIntroSection() {
       kind === "about"
         ? await window.MintDataApi.introAbout()
         : await window.MintDataApi.introMessage();
-    const raw = String(bodyText || "")
-      .replace(/^\uFEFF/, "")
-      .replace(/\r\n/g, "\n")
-      .trim();
-    if (!raw) {
+    const raw = plainMultilineText(bodyText);
+    if (!raw.trim()) {
       paintIntroMissing(root);
       return;
     }
@@ -1280,7 +1277,9 @@ async function loadIntroSection() {
     if (portrait && window.MintDataApi.mediaIntroUrl) {
       portrait.src = `${window.MintDataApi.mediaIntroUrl("Cô Thủy Tiên.jpg")}?t=${Date.now()}`;
     }
+    root.classList.remove("notices__md");
     root.replaceChildren();
+    root.classList.add("notices__md");
     if (portrait) root.append(portrait);
     /* Markdown vào node tạm rồi chuyển node con — giữ float portrait bọc chữ. */
     const mdHost = document.createElement("div");
@@ -1299,15 +1298,24 @@ async function loadIntroSection() {
 loadIntroSection();
 
 function parseTxtCard(text) {
-  const normalized = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+  const normalized = plainMultilineText(text);
   const lines = normalized.split("\n");
   const title = (lines[0] || "").trim();
-  const body = lines.slice(1).join("\n").trim();
+  const body = lines.slice(1).join("\n");
   return { title, body };
 }
 
 /** Class màu nội bộ — map từ quy ước ngắn {xanh}…{/xanh}. */
 const MD_COLOR_CLASSES = new Set(["md-xanh", "md-do", "md-cam", "md-tim", "md-mo"]);
+
+/** Plain text đa dòng: giữ newline (không trim đầu/cuối). */
+function plainMultilineText(value) {
+  return String(value || "")
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n");
+}
+window.MintPlainMultiline = plainMultilineText;
 
 /** {xanh|do|cam|tim|mo}…{/…} → span class md-*. */
 function expandMdColorShortcuts(text) {
@@ -1318,7 +1326,8 @@ function expandMdColorShortcuts(text) {
 }
 
 function appendMarkdownBody(container, body) {
-  if (!body) return;
+  const raw = plainMultilineText(body);
+  if (raw === "") return;
   container.classList.add("notices__md");
 
   const markedLib = window.marked;
@@ -1327,7 +1336,7 @@ function appendMarkdownBody(container, body) {
     if (typeof markedLib.setOptions === "function") {
       markedLib.setOptions({ breaks: true, gfm: true });
     }
-    const withColor = expandMdColorShortcuts(body);
+    const withColor = expandMdColorShortcuts(raw);
     container.innerHTML = purify.sanitize(markedLib.parse(withColor), {
       USE_PROFILES: { html: true },
       ADD_ATTR: ["class"],
@@ -1345,7 +1354,7 @@ function appendMarkdownBody(container, body) {
     return;
   }
 
-  body.split("\n").forEach((line) => {
+  raw.split("\n").forEach((line) => {
     const p = document.createElement("p");
     p.textContent = line.trimEnd();
     if (!p.textContent) p.innerHTML = "&nbsp;";

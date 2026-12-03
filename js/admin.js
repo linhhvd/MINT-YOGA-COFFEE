@@ -2871,7 +2871,13 @@
   window.MintBindTitleRemain = bindTitleRemainHint;
 
   function adminPlainMultilineText(value) {
-    return String(value || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    if (typeof window.MintPlainMultiline === "function") {
+      return window.MintPlainMultiline(value);
+    }
+    return String(value || "")
+      .replace(/^\uFEFF/, "")
+      .replace(/\r\n/g, "\n")
+      .replace(/\r/g, "\n");
   }
 
   /** Ô một dòng (tiêu đề, ô lịch): không nhận Enter / xuống dòng dán vào. */
@@ -3792,12 +3798,12 @@
   function syncLetterDraftFromForm() {
     const form = document.querySelector("[data-intro-admin-form]");
     if (!form || !form.body) return;
-    letterTexts[letterKind] = String(form.body.value || "").replace(/\r\n/g, "\n");
+    letterTexts[letterKind] = adminPlainMultilineText(form.body.value);
   }
 
   function letterFormSnapshot(kind) {
     const k = kind || letterKind;
-    return String(letterTexts[k] || "").replace(/\r\n/g, "\n");
+    return adminPlainMultilineText(letterTexts[k]);
   }
 
   function letterIsDirty() {
@@ -3815,7 +3821,7 @@
     if (!saveBtn) return;
     const form = document.querySelector("[data-intro-admin-form]");
     if (form && form.body) {
-      letterTexts[letterKind] = String(form.body.value || "").replace(/\r\n/g, "\n");
+      letterTexts[letterKind] = adminPlainMultilineText(form.body.value);
     }
     const dirty = letterIsDirty();
     saveBtn.disabled = busy || !dirty;
@@ -3830,7 +3836,7 @@
       letterBaselines[kind] = "";
       return;
     }
-    const text = String(decodeContent(file) || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+    const text = adminPlainMultilineText(decodeContent(file));
     letterTexts[kind] = text;
     letterBaselines[kind] = text;
   }
@@ -4209,9 +4215,9 @@
   function botPromptFormSnapshot() {
     const form = document.querySelector("[data-bot-admin-form]");
     if (form && form.body) {
-      return String(form.body.value || "").replace(/\r\n/g, "\n");
+      return adminPlainMultilineText(form.body.value);
     }
-    return String(botPromptText || "").replace(/\r\n/g, "\n");
+    return adminPlainMultilineText(botPromptText);
   }
 
   function botPromptIsDirty() {
@@ -4229,7 +4235,7 @@
   async function loadBotPromptData(token) {
     const file = await getFileIfExists(token, BOT_PROMPT_PATH);
     const text = file
-      ? String(decodeContent(file) || "").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n")
+      ? adminPlainMultilineText(decodeContent(file))
       : "";
     botPromptText = text;
     botPromptBaseline = text;

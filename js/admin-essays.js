@@ -819,7 +819,13 @@
       if (TXT.test(name)) {
         files.push({
           path: `essays/${editingId}/${name}`,
-          contentBase64: utf8ToBase64(`${editDraft.texts[name] || ""}\n`),
+          contentBase64: utf8ToBase64(
+            `${
+              typeof window.MintPlainMultiline === "function"
+                ? window.MintPlainMultiline(editDraft.texts[name])
+                : editDraft.texts[name] || ""
+            }\n`
+          ),
         });
         return;
       }
