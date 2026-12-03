@@ -1367,6 +1367,7 @@ function appendMarkdownBody(container, body) {
     container.append(p);
   });
 }
+window.appendMarkdownBody = appendMarkdownBody;
 
 function txtCardSlug(prefix, name, index) {
   const base = String(name || "")

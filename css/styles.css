@@ -4807,6 +4807,10 @@ html.notch-lr-safe .admin-busy {
   white-space: pre-line;
 }
 
+.mint-bot__msg.notices__md {
+  white-space: normal;
+}
+
 .mint-bot__msg--bot {
   align-self: flex-start;
   background: #fff;

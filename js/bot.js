@@ -28,20 +28,26 @@ function scrollBotLogToEnd() {
 
 function addMessage(text, role) {
   if (!botLog) return;
-  const item = document.createElement("p");
+  const item = document.createElement("div");
   item.className = `mint-bot__msg mint-bot__msg--${role}`;
-  text.split(/(https?:\/\/\S+)/).forEach((part) => {
-    if (/^https?:\/\//.test(part)) {
-      const link = document.createElement("a");
-      link.href = part;
-      link.textContent = part;
-      link.target = "_blank";
-      link.rel = "noopener";
-      item.append(link);
-    } else if (part) {
-      item.append(document.createTextNode(part));
-    }
-  });
+  if (typeof window.appendMarkdownBody === "function") {
+    window.appendMarkdownBody(item, text);
+  } else {
+    String(text || "")
+      .split(/(https?:\/\/\S+)/)
+      .forEach((part) => {
+        if (/^https?:\/\//.test(part)) {
+          const link = document.createElement("a");
+          link.href = part;
+          link.textContent = part;
+          link.target = "_blank";
+          link.rel = "noopener";
+          item.append(link);
+        } else if (part) {
+          item.append(document.createTextNode(part));
+        }
+      });
+  }
   botLog.append(item);
   const firstOnly = botLog.children.length === 1 && botLog.scrollHeight > botLog.clientHeight;
   if (firstOnly) botLog.scrollTop = 0;

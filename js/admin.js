@@ -2870,6 +2870,38 @@
   }
   window.MintBindTitleRemain = bindTitleRemainHint;
 
+  function adminPlainMultilineText(value) {
+    return String(value || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  }
+
+  /** Ô một dòng (tiêu đề, ô lịch): không nhận Enter / xuống dòng dán vào. */
+  function bindAdminSingleLineInput(input) {
+    if (!input || input.dataset.adminSingleLineBound === "1") return;
+    input.dataset.adminSingleLineBound = "1";
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+    input.addEventListener("input", () => {
+      const value = input.value;
+      if (/[\r\n]/.test(value)) input.value = value.replace(/[\r\n]+/g, " ");
+    });
+  }
+
+  /** Textarea admin: plain text, Enter = xuống dòng (mặc định HTML). */
+  function bindAdminPlainTextInForm(root) {
+    if (!root) return;
+    root.querySelectorAll('input[name="title"], input[data-title-max], input[data-essay-field="title"]').forEach(
+      bindAdminSingleLineInput
+    );
+    root
+      .querySelectorAll("[data-schedule-cell-row], [data-schedule-time]")
+      .forEach(bindAdminSingleLineInput);
+    root.querySelectorAll("textarea").forEach((textarea) => {
+      textarea.setAttribute("wrap", "soft");
+    });
+  }
+  window.MintBindAdminPlainText = bindAdminPlainTextInForm;
+
   function nextIdFromItems(items, hint) {
     let max = 0;
     (items || []).forEach((item) => {
@@ -2886,7 +2918,7 @@
   function normalizeNewsItem(raw) {
     if (!raw || typeof raw !== "object") return null;
     const title = String(raw.title || "").trim();
-    const body = String(raw.body || "").trim();
+    const body = adminPlainMultilineText(raw.body);
     const id = String(raw.id || "").trim();
     if (!id || (!title && !body)) return null;
     const item = {
@@ -3063,7 +3095,7 @@
         </div>
       </fieldset>
       <label class="notices-admin-form__field">
-        <span>Nội dung (Markdown)</span>
+        <span>Nội dung (text thuần, Enter = xuống dòng)</span>
         <textarea name="body" rows="12" maxlength="20000" spellcheck="true"></textarea>
       </label>
     `;
@@ -3072,6 +3104,7 @@
     form.expires.value = item.expires || "";
     form.body.value = item.body || "";
     bindTitleRemainHint(form.title, form.querySelector("[data-title-remain]"));
+    bindAdminPlainTextInForm(form);
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       saveNewsEditor();
@@ -3108,7 +3141,7 @@
     const dateRaw = String(form.date.value || "").trim();
     const expiresRaw = String(form.expires.value || "").trim();
     const colorEl = form.querySelector('input[name="color"]:checked');
-    const body = String(form.body.value || "").trim();
+    const body = adminPlainMultilineText(form.body.value);
     if (!title) {
       setStatus("Cần tiêu đề.", true);
       form.title.focus();
@@ -3586,6 +3619,7 @@
     timeBlock.append(timeGrid);
     form.append(timeBlock);
 
+    bindAdminPlainTextInForm(form);
     body.append(form);
     scheduleBaseline = scheduleFormSnapshot();
     updateScheduleSaveState();
@@ -3870,6 +3904,7 @@
       event.preventDefault();
       saveLetterEditor();
     });
+    bindAdminPlainTextInForm(form);
     form.addEventListener("input", () => updateLetterSaveState());
     body.append(form);
     updateLetterSaveState();
@@ -4222,6 +4257,7 @@
       event.preventDefault();
       saveBotPromptEditor();
     });
+    bindAdminPlainTextInForm(form);
     form.addEventListener("input", () => {
       botPromptText = botPromptFormSnapshot();
       updateBotPromptSaveState();
