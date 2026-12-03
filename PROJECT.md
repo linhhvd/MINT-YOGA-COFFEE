@@ -47,6 +47,7 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 
 - **Repo:** `.cursor/mcp.json` — MCP `cloudflare` → `https://mcp.cloudflare.com/mcp` (OAuth trên Cursor lần đầu dùng tool).
 - **Quy ước:** code vẫn trên Git (`unpublished-version`); **chỉ** gọi MCP/API Cloudflare khi user yêu cầu rõ (xem build, KV, tạo tài nguyên…). Rule: `.cursor/rules/cloudflare-agent.mdc`.
+- **Ví dụ hữu ích:** đối chiếu **KV production** với API live (vd. `site/appearance.json` vs `GET …/api/site/appearance`) và **thời điểm deploy** Worker — không cần `wrangler login` trên máy agent.
 - **Skills (local, không commit):** `npx -y skills add cloudflare/skills --skill '*' --yes` → `.agents/` (gitignore).
 
 ## Module map

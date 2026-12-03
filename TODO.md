@@ -16,13 +16,13 @@
 - [x] **CF phase 2:** API đọc + migrate (KV/R2 có data)
 - [x] **CF phase 4:** admin Lưu → API
 - [x] **CF host:** `mint-yoga-coffee.linh-hvd.workers.dev` + OAuth
-- [ ] Deploy Worker sau merge (hero OK; **màu logo/menu/slogan** cần thêm): `GET/PUT /api/site/appearance` — `cd workers/github-oauth-exchange && wrangler deploy`; kiểm tra `curl …/api/site/appearance`
+- [x] Deploy Worker **appearance** — CF MCP + curl 2026-12-03: `GET/PUT /api/site/appearance` 200; KV `site/appearance.json` = `{"logo":"white","nav":"white","slogan":"white"}`; deploy oauth `03:16` UTC, host `03:15` UTC
 - [ ] Fix upload ảnh: list/meta → R2 (tránh KV lệch) — user redeploy Worker
 - [x] Ảnh hoạt động: sort năm + id mới→cũ (view + admin; R2 years từng lệch cũ→mới)
 - [x] **Quản lý bài viết** — ánc C + API + admin sửa/xóa (Thêm sau; user migrate + deploy Worker)
 - [ ] CF tiếp: DNS mintyogacoffee.com
 - [x] Bot knowledge: chỉ KV `bot/prompt` + `schedule/csv` (đã bỏ fallback Pages/`data/`)
-- [ ] Deploy Worker sau merge admin prompt: `GET/PUT /api/bot/prompt` — `wrangler deploy` trong `workers/github-oauth-exchange`
+- [x] Deploy Worker **bot/prompt** — curl 2026-12-03: `GET /api/bot/prompt` 200 (nội dung KV)
 - [x] Gỡ `data/` khỏi git; site chỉ CF — cần redeploy Worker (bot) + host static
 - [x] Template: Phần 0 quy tắc kiến trúc code GH / host+data CF vs GH all-in (`docs/site-template.md`)
 - [x] Admin giới thiệu: `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt`; nút Quản lý giới thiệu; menu nhãn theo active (hẹp 1 dòng / TB 2 dòng / rộng 1 dòng)
