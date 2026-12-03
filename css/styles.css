@@ -4850,10 +4850,6 @@ html.notch-lr-safe .admin-busy {
   flex-direction: column;
 }
 
-.section--contact .mint-bot p {
-  color: var(--ink);
-}
-
 .mint-bot__mark {
   height: var(--icon);
   flex: none;
@@ -4883,11 +4879,43 @@ html.notch-lr-safe .admin-busy {
 
 .mint-bot__msg.notices__md {
   white-space: normal;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.mint-bot__msg.notices__md > :first-child {
+  margin-top: 0;
+}
+
+.mint-bot__msg.notices__md > :last-child {
+  margin-bottom: 0;
 }
 
 .mint-bot__msg--bot {
   align-self: flex-start;
   background: #fff;
+}
+
+.mint-bot__msg--bot.notices__md {
+  color: var(--ink);
+}
+
+.mint-bot__msg--bot.notices__md :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em, td, th) {
+  color: inherit;
+}
+
+.mint-bot__msg--bot.notices__md a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.mint-bot__msg--bot.notices__md code {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.mint-bot__msg--bot.notices__md pre {
+  background: rgba(0, 0, 0, 0.07);
 }
 
 .mint-bot__pending {
@@ -4958,12 +4986,26 @@ html.notch-lr-safe .admin-busy {
   color: #f7fffd;
 }
 
-.section--contact .mint-bot .mint-bot__msg--user {
+.mint-bot__msg--user.notices__md {
   color: #f7fffd;
 }
 
-.mint-bot__msg a {
+.mint-bot__msg--user.notices__md :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em, td, th) {
   color: inherit;
+}
+
+.mint-bot__msg--user.notices__md a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.mint-bot__msg--user.notices__md code {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.mint-bot__msg--user.notices__md pre {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .mint-bot__form {
