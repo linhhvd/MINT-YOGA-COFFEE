@@ -2912,7 +2912,6 @@ const PHOTO_THUMB_GAP_PX = 1;
 const PHOTO_THUMB_TARGET_REM = 14;
 const PHOTO_THUMB_COL_FRAC_STEP = 0.5;
 const PHOTO_THUMB_COLS_MIN = 1;
-const PHOTO_THUMB_COLS_MAX = 6;
 
 function photoThumbTargetPx() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -2928,7 +2927,7 @@ function photoThumbColsForWidth(w) {
   if (n < 1) return 1;
   const frac = q - n;
   const cols = frac > PHOTO_THUMB_COL_FRAC_STEP ? n + 1 : n;
-  return Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
+  return Math.max(PHOTO_THUMB_COLS_MIN, cols);
 }
 
 /** Hẹp+TB: trần rail (và band hẹp) = 5 hàng + ⅓ hàng thumb (peek). */
@@ -2999,12 +2998,19 @@ function photoDisconnectLazyObserver() {
   }
 }
 
-/** Rail: lazy từng ô ảnh (không load cả card — tránh năm có hàng trăm ảnh). */
+/** Lazy rail: preload hẹp 3 hàng, TB+rộng 1 hàng (trước/sau vùng cuộn rail). */
+function photoRailLazyPrefetchRows() {
+  return layoutTier() === "narrow" ? 3 : 1;
+}
+
 function photoRailLazyRootMargin() {
   const rail = photoState && photoState.rail;
   const cell = rail && rail.querySelector(".photo-card__cell");
   const h = cell && cell.offsetHeight > 0 ? cell.offsetHeight : 120;
-  return `${Math.ceil(h * 2)}px 0px ${Math.ceil(h * 2)}px 0px`;
+  const rows = photoRailLazyPrefetchRows();
+  const rowStride = h + PHOTO_THUMB_GAP_PX;
+  const pad = Math.ceil(rowStride * rows);
+  return `${pad}px 0px ${pad}px 0px`;
 }
 
 function photoLazySetThumb(img, load) {
