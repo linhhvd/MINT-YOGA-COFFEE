@@ -213,9 +213,6 @@ const ARTICLES_SECTION = {
   statusId: "articles-status",
   emptyText: "Chưa có bài viết.",
   failText: "Chưa tải được bài viết.",
-  moreText: "Xem thêm bài viết...",
-  moreCardClass: "articles__card--more",
-  moreBtnClass: "articles__more",
   idPrefix: "bv",
   withImages: true,
   layout: "articles-grid",
@@ -824,8 +821,7 @@ function refreshViewportUi() {
   if (typeof syncNoticesNarrowLayout === "function") syncNoticesNarrowLayout();
   const articlesRoot = document.getElementById("articles-root");
   if (articlesRoot?.querySelector(":scope > .articles__band")) {
-    syncEssayGridCols(articlesRoot);
-    syncEssayBandHeight(articlesRoot);
+    syncEssayBandLayout(articlesRoot);
   }
   window.dispatchEvent(new Event("viewport-refresh"));
 }
@@ -962,8 +958,9 @@ function bindAccordion(root, restSelector) {
 
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
-/** Rộng: bề tối đa mỗi cột (~20rem) — viewport rộng → thêm cột. */
-const ARTICLE_CARD_MAX_W_REM_WIDE = 20;
+/** Mọi case: ~20rem/cột, fit bề band → số cột. */
+const ARTICLE_CARD_TARGET_REM = 20;
+const ARTICLE_COLS_MAX = 12;
 
 function essayColGapPx() {
   const fs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -976,19 +973,21 @@ function measureArticlesBandWidth() {
   return band && band.clientWidth > 0 ? band.clientWidth : 0;
 }
 
-/** Cột lưới bài viết: hẹp 1 / TB 2 / rộng ≥3 (theo bề band & --article-card-max-w). */
+/** Cột lưới bài viết: fit bề rail (~20rem/cột), mọi case. */
 function articleCols() {
-  if (!wideLayout.matches) {
+  const w = measureArticlesBandWidth();
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const gap = essayColGapPx();
+  const targetW = ARTICLE_CARD_TARGET_REM * rem;
+  if (w <= 0 || targetW <= 0) {
+    if (wideLayout.matches) return 3;
     if (mqMinWidth(BP_TB_MIN_PX).matches) return 2;
     return 1;
   }
-  const w = measureArticlesBandWidth();
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const maxW = ARTICLE_CARD_MAX_W_REM_WIDE * rem;
-  const gap = essayColGapPx();
-  if (w <= 0 || maxW <= 0) return 3;
-  const cols = Math.ceil((w + gap) / (maxW + gap));
-  return Math.max(3, cols);
+  return Math.max(
+    1,
+    Math.min(ARTICLE_COLS_MAX, Math.floor((w + gap) / (targetW + gap)))
+  );
 }
 
 function syncEssayGridCols(root) {
@@ -999,21 +998,8 @@ function syncEssayGridCols(root) {
   band.style.setProperty("--essay-cols", String(articleCols()));
 }
 
-/** Số card vừa 3 hàng: hẹp 3 / TB 6 / rộng 9. */
-function essayVisibleCap() {
-  return articleCols() * 3;
-}
-
-/** Cao band = min(hàng đang hiện, 3) — CSS cộng thêm ⅕ card. */
-function syncEssayBandHeight(root) {
+function syncEssayBandLayout(root) {
   if (root) syncEssayGridCols(root);
-  const band = root && root.querySelector(":scope > .articles__band");
-  if (!band) return;
-  const cards = [...band.querySelectorAll(":scope > .article-card")].filter(
-    (card) => getComputedStyle(card).display !== "none"
-  );
-  const rows = Math.min(3, Math.max(1, Math.ceil(cards.length / articleCols())));
-  band.style.setProperty("--essay-rows", String(cards.length ? rows : 1));
 }
 
 /** Ảnh bài viết / tin (legacy folder): jpg/png/gif/webp. */
@@ -2485,59 +2471,6 @@ if (header) {
   });
 }
 
-function bindEssayMoreButton(root, section, more) {
-  bindActivate(more, () => {
-    const expanded = !root.classList.contains("is-expanded");
-    const band = root.querySelector(":scope > .articles__band");
-    // Giữ scroll khi nhét card → lộ ~⅕ card mới (peek); user tự cuộn tiếp.
-    const keepScroll = expanded && band ? band.scrollTop : 0;
-    root.classList.toggle("is-expanded", expanded);
-    more.textContent = expanded ? "Thu gọn..." : section.moreText;
-    more.setAttribute("aria-expanded", String(expanded));
-    const after = () => {
-      fitAllEssayExcerpts();
-      syncEssayBandHeight(root);
-      if (!band) return;
-      band.scrollTop = expanded ? keepScroll : 0;
-    };
-    window.requestAnimationFrame(() => window.requestAnimationFrame(after));
-  });
-}
-
-/** Đánh dấu card dư ngoài 3 hàng; chữ chỉ hiện khi có hàng 4+. */
-function syncArticlesBandMore(section) {
-  const root = document.querySelector(section.rootSelector);
-  if (!root || !root.classList.contains("articles__grid")) return;
-  const band = root.querySelector(":scope > .articles__band") || root;
-  const cards = [...band.querySelectorAll(":scope > .article-card")];
-  if (!cards.length) return;
-  const cap = essayVisibleCap();
-  const hasMore = cards.length > cap;
-  cards.forEach((card, index) => {
-    card.classList.toggle(section.moreCardClass, hasMore && index >= cap);
-  });
-  let more = root.querySelector(`:scope > .${section.moreBtnClass}`);
-  if (hasMore) {
-    if (!more) {
-      more = document.createElement("button");
-      more.type = "button";
-      more.className = section.moreBtnClass;
-      more.textContent = section.moreText;
-      more.setAttribute("aria-expanded", "false");
-      bindEssayMoreButton(root, section, more);
-      root.append(more);
-    }
-    if (!root.classList.contains("is-expanded")) {
-      more.textContent = section.moreText;
-      more.setAttribute("aria-expanded", "false");
-    }
-  } else {
-    if (more) more.remove();
-    root.classList.remove("is-expanded");
-  }
-  syncEssayBandHeight(root);
-}
-
 function renderEssaySection(section, items) {
   const root = document.querySelector(section.rootSelector);
   if (!root) return;
@@ -2554,13 +2487,10 @@ function renderEssaySection(section, items) {
 
   const band = document.createElement("div");
   band.className = "articles__band";
-  const cap = essayVisibleCap();
-  const hasMore = items.length > cap;
 
-  items.forEach((item, index) => {
+  items.forEach((item) => {
     const card = document.createElement("article");
     card.className = "article-card";
-    if (hasMore && index >= cap) card.classList.add(section.moreCardClass);
 
     const thumbName = item.images && item.images[0];
     const showThumb = Boolean(thumbName) || item.videoThumb || item.firstImgMissing;
@@ -2630,34 +2560,23 @@ function renderEssaySection(section, items) {
     band.append(card);
   });
 
-  const fragment = document.createDocumentFragment();
-  fragment.append(band);
-
-  if (hasMore) {
-    const more = document.createElement("button");
-    more.type = "button";
-    more.className = section.moreBtnClass;
-    more.textContent = section.moreText;
-    more.setAttribute("aria-expanded", "false");
-    bindEssayMoreButton(root, section, more);
-    fragment.append(more);
-  }
-
-  root.classList.remove("is-expanded");
   root.className = "articles__grid";
-  root.replaceChildren(fragment);
+  root.replaceChildren(band);
   window.requestAnimationFrame(() => {
     fitAllEssayExcerpts();
-    syncEssayBandHeight(root);
+    syncEssayBandLayout(root);
     window.requestAnimationFrame(() => {
       fitAllEssayExcerpts();
-      syncEssayBandHeight(root);
+      syncEssayBandLayout(root);
     });
   });
 }
 
 window.addEventListener("viewport-refresh", () => {
-  syncArticlesBandMore(ARTICLES_SECTION);
+  const articlesRoot = document.getElementById("articles-root");
+  if (articlesRoot?.querySelector(":scope > .articles__band")) {
+    syncEssayBandLayout(articlesRoot);
+  }
   syncNoticesNarrowLayout();
 });
 
