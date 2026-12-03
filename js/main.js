@@ -2907,24 +2907,28 @@ function layoutTier() {
   return "medium";
 }
 
-/** Thumb neo ô TB (±20%); fit ngang card; dư cuộn trong `.photo-card__grid`. */
+/** Thumb: w=14rem; cột n|n+1 (phần lẻ >50% w); gap 1px; fit ngang card. */
 const PHOTO_THUMB_GAP_PX = 1;
+const PHOTO_THUMB_TARGET_REM = 14;
+const PHOTO_THUMB_COL_FRAC_STEP = 0.5;
 const PHOTO_THUMB_COLS_MIN = 1;
 const PHOTO_THUMB_COLS_MAX = 6;
-const PHOTO_THUMB_TB_SCALE_MIN = 0.8;
-const PHOTO_THUMB_TB_SCALE_MAX = 1.2;
 
-function photoThumbTbTargetPx(w) {
-  return Math.max(80, Math.min(200, w / 3));
+function photoThumbTargetPx() {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return PHOTO_THUMB_TARGET_REM * rem;
 }
 
-/** Cỡ ô vuông như grid TB hiện tại (một bề card). */
-function photoThumbTbCellPx(w) {
+function photoThumbColsForWidth(w) {
   const gap = PHOTO_THUMB_GAP_PX;
-  const target = photoThumbTbTargetPx(w);
-  let cols = Math.round((w + gap) / (target + gap));
-  cols = Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
-  return (w - (cols - 1) * gap) / cols;
+  const targetPx = photoThumbTargetPx();
+  if (w <= 0 || targetPx <= 0) return PHOTO_THUMB_COLS_MIN;
+  const q = (w + gap) / (targetPx + gap);
+  const n = Math.floor(q);
+  if (n < 1) return 1;
+  const frac = q - n;
+  const cols = frac > PHOTO_THUMB_COL_FRAC_STEP ? n + 1 : n;
+  return Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
 }
 
 /** Hẹp+TB: trần rail (và band hẹp) = 5 hàng + ⅓ hàng thumb (peek). */
@@ -2967,34 +2971,12 @@ function photoThumbGridForCard(cardEl, itemCount) {
   const gap = PHOTO_THUMB_GAP_PX;
   const n = Math.max(0, Number(itemCount) || 0);
   const w = cardEl && cardEl.clientWidth;
-  const tier = layoutTier();
-  let cols = tier === "narrow" ? 2 : 3;
+  let cols = PHOTO_THUMB_COLS_MIN;
   let thumbPx = 100;
 
   if (w > 0) {
-    const tbCell = photoThumbTbCellPx(w);
-    const lo = tbCell * PHOTO_THUMB_TB_SCALE_MIN;
-    const hi = tbCell * PHOTO_THUMB_TB_SCALE_MAX;
-    let best = null;
-    for (let c = PHOTO_THUMB_COLS_MIN; c <= PHOTO_THUMB_COLS_MAX; c += 1) {
-      const cell = (w - (c - 1) * gap) / c;
-      if (cell < lo - 0.5 || cell > hi + 0.5) continue;
-      const score = Math.abs(cell - tbCell);
-      if (!best || score < best.score) best = { cols: c, thumbPx: cell, score };
-    }
-    if (best) {
-      cols = best.cols;
-      thumbPx = best.thumbPx;
-    } else {
-      cols = Math.max(
-        PHOTO_THUMB_COLS_MIN,
-        Math.min(
-          PHOTO_THUMB_COLS_MAX,
-          Math.floor((w + gap) / (tbCell + gap))
-        )
-      );
-      thumbPx = (w - (cols - 1) * gap) / cols;
-    }
+    cols = photoThumbColsForWidth(w);
+    thumbPx = (w - (cols - 1) * gap) / cols;
   }
 
   const rows = n ? Math.max(1, Math.ceil(n / cols)) : 1;
