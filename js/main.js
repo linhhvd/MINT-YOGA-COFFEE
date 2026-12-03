@@ -1042,6 +1042,65 @@ function syncEssayGridCols(root) {
 
 function syncEssayBandLayout(root) {
   if (root) syncEssayGridCols(root);
+  const band =
+    (root && root.querySelector(":scope > .articles__band")) ||
+    document.querySelector(".articles__band");
+  if (band) articleObserveLazyThumbs(band);
+}
+
+/** Lazy thumb bài viết trong band cuộn: ±1 hàng mọi màn. */
+const ARTICLE_LAZY_PREFETCH_ROWS = 1;
+let articleLazyObserver = null;
+
+function articleBandRowStridePx(band) {
+  const card = band && band.querySelector(".article-card");
+  if (!card || card.offsetHeight <= 0) {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return 22 * rem;
+  }
+  const rowGap = parseFloat(getComputedStyle(band).rowGap) || 0;
+  return card.offsetHeight + rowGap;
+}
+
+function articleBandLazyRootMargin(band) {
+  const pad = Math.ceil(articleBandRowStridePx(band) * ARTICLE_LAZY_PREFETCH_ROWS);
+  return `${pad}px 0px ${pad}px 0px`;
+}
+
+function articleLazySetThumb(img, load) {
+  const url = img.dataset.articleThumbSrc;
+  if (!url) return;
+  if (load) {
+    if (img.getAttribute("src") !== url) img.src = url;
+  } else {
+    img.removeAttribute("src");
+  }
+}
+
+function articleDisconnectLazyObserver() {
+  if (articleLazyObserver) {
+    articleLazyObserver.disconnect();
+    articleLazyObserver = null;
+  }
+}
+
+function articleObserveLazyThumbs(band) {
+  if (!band) return;
+  articleDisconnectLazyObserver();
+  const thumbs = band.querySelectorAll("img[data-article-thumb-src]");
+  if (!thumbs.length) return;
+  if (!("IntersectionObserver" in window)) {
+    thumbs.forEach((img) => articleLazySetThumb(img, true));
+    return;
+  }
+  const margin = articleBandLazyRootMargin(band);
+  articleLazyObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((en) => articleLazySetThumb(en.target, en.isIntersecting));
+    },
+    { root: band, rootMargin: margin, threshold: 0 }
+  );
+  thumbs.forEach((img) => articleLazyObserver.observe(img));
 }
 
 /** Ảnh bài viết / tin (legacy folder): jpg/png/gif/webp. */
@@ -2553,7 +2612,7 @@ function renderEssaySection(section, items) {
               ? `<span class="article-card__thumb">${
                   item.firstImgMissing
                     ? `<span class="missing-file missing-file--img">&lt;img not found&gt;</span>`
-                    : `<img alt="" loading="eager" decoding="async">`
+                    : `<img alt="" decoding="async">`
                 }</span>`
               : ""
           }
@@ -2585,15 +2644,8 @@ function renderEssaySection(section, items) {
         img.classList.add("article-card__video-thumb");
         window.requestAnimationFrame(() => fitEssayExcerptClamp(excerptEl));
       } else {
-        img.src = `${essayPublicAssetUrl(section, item.essayId, thumbName)}?t=${Date.now()}`;
+        img.dataset.articleThumbSrc = `${essayPublicAssetUrl(section, item.essayId, thumbName)}?t=${Date.now()}`;
         applyEssayThumbOrient(card, img);
-        img.addEventListener(
-          "load",
-          () => {
-            window.requestAnimationFrame(() => fitEssayExcerptClamp(excerptEl));
-          },
-          { once: true }
-        );
       }
     }
     bindActivate(card.querySelector(".article-card__hit"), () => {
