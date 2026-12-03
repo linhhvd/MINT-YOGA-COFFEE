@@ -2965,50 +2965,39 @@ function photoThumbTbCellPx(w) {
   return (w - (cols - 1) * gap) / cols;
 }
 
-/** TB: vùng thumb ~ cao panel thư; rộng: phần rail dưới video (= cao thư trừ video). */
-function introPhotoThumbViewportPx() {
-  const tier = layoutTier();
+/** Hẹp+TB: trần lưới 5 hàng + ⅓ hàng (peek). */
+function photoThumbGridPeekMaxPx(thumbPx) {
+  const gap = PHOTO_THUMB_GAP_PX;
+  return 5 * thumbPx + 4 * gap + thumbPx / 3;
+}
+
+/** Chỉ rộng: cao vùng thumb = cột thư trừ video (+ gap cột media). */
+function introPhotoThumbViewportPxWide() {
+  if (layoutTier() !== "wide") return 0;
   const letter = document.querySelector(".intro__letter-panel");
-  if (!letter || tier === "narrow") return 0;
-  if (tier === "wide") {
-    const rail = document.querySelector("#photo-rail");
-    if (rail && rail.clientHeight > 0) return rail.clientHeight;
-    const video = document.querySelector(".intro .intro__video");
-    const mediaCol = document.querySelector(".intro__media-col");
-    const videoH = video ? video.offsetHeight : 0;
-    const gap = mediaCol
-      ? parseFloat(getComputedStyle(mediaCol).gap) || 0
-      : 0;
-    return Math.max(0, letter.offsetHeight - videoH - gap);
-  }
-  return Math.max(0, letter.offsetHeight);
+  if (!letter) return 0;
+  const rail = document.querySelector("#photo-rail");
+  if (rail && rail.clientHeight > 0) return rail.clientHeight;
+  const video = document.querySelector(".intro .intro__video");
+  const mediaCol = document.querySelector(".intro__media-col");
+  const videoH = video ? video.offsetHeight : 0;
+  const gap = mediaCol ? parseFloat(getComputedStyle(mediaCol).gap) || 0 : 0;
+  return Math.max(0, letter.offsetHeight - videoH - gap);
 }
 
 function photoThumbGridMaxHeightPx(thumbPx) {
-  const gap = PHOTO_THUMB_GAP_PX;
-  const tier = layoutTier();
-  if (tier === "narrow") {
-    return 5 * thumbPx + 4 * gap + thumbPx / 3;
+  if (layoutTier() === "wide") {
+    const viewport = introPhotoThumbViewportPxWide();
+    if (viewport > 0) return viewport;
   }
-  const viewport = introPhotoThumbViewportPx();
-  if (viewport > 0) return viewport;
-  return 5 * thumbPx + 4 * gap + thumbPx / 3;
+  return photoThumbGridPeekMaxPx(thumbPx);
 }
 
 function syncPhotoRailMaxHeight() {
   const rail = document.querySelector("#photo-rail");
   if (!rail) return;
-  const tier = layoutTier();
-  if (tier === "wide") {
-    rail.style.removeProperty("max-height");
-    return;
-  }
-  if (tier === "medium") {
-    const h = introPhotoThumbViewportPx();
-    if (h > 0) rail.style.maxHeight = `${h}px`;
-    return;
-  }
-  rail.style.removeProperty("max-height");
+  if (layoutTier() === "wide") rail.style.removeProperty("max-height");
+  else rail.style.removeProperty("max-height");
 }
 
 function photoThumbGridForCard(cardEl, itemCount) {
