@@ -2945,38 +2945,84 @@ function layoutTier() {
   return "medium";
 }
 
-/** Card hiện hết ảnh trong năm; số hàng = ceil(n / cột). */
+/** Thumb neo ô TB (±20%); fit ngang card; dư cuộn trong `.photo-card__grid`. */
 const PHOTO_THUMB_GAP_PX = 1;
 const PHOTO_THUMB_COLS_MIN = 1;
 const PHOTO_THUMB_COLS_MAX = 6;
+const PHOTO_THUMB_TB_SCALE_MIN = 0.8;
+const PHOTO_THUMB_TB_SCALE_MAX = 1.2;
+
+function photoThumbTbTargetPx(w) {
+  return Math.max(80, Math.min(200, w / 3));
+}
+
+/** Cỡ ô vuông như grid TB hiện tại (một bề card). */
+function photoThumbTbCellPx(w) {
+  const gap = PHOTO_THUMB_GAP_PX;
+  const target = photoThumbTbTargetPx(w);
+  let cols = Math.round((w + gap) / (target + gap));
+  cols = Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
+  return (w - (cols - 1) * gap) / cols;
+}
+
+function photoThumbVisibleRows(tier) {
+  return tier === "narrow" ? 5 : 2;
+}
 
 function photoThumbGridForCard(cardEl, itemCount) {
   const gap = PHOTO_THUMB_GAP_PX;
   const n = Math.max(0, Number(itemCount) || 0);
   const w = cardEl && cardEl.clientWidth;
-  let cols;
-  if (!(w > 0)) {
-    cols = layoutTier() === "narrow" ? 2 : 3;
-  } else {
-    const tier = layoutTier();
-    const targetThumb =
-      tier === "narrow"
-        ? Math.max(72, Math.min(160, w / 2))
-        : Math.max(80, Math.min(200, w / 3));
-    cols = Math.round((w + gap) / (targetThumb + gap));
-    cols = Math.max(PHOTO_THUMB_COLS_MIN, Math.min(PHOTO_THUMB_COLS_MAX, cols));
+  const tier = layoutTier();
+  const visibleRows = photoThumbVisibleRows(tier);
+  let cols = tier === "narrow" ? 2 : 3;
+  let thumbPx = 100;
+
+  if (w > 0) {
+    const tbCell = photoThumbTbCellPx(w);
+    const lo = tbCell * PHOTO_THUMB_TB_SCALE_MIN;
+    const hi = tbCell * PHOTO_THUMB_TB_SCALE_MAX;
+    let best = null;
+    for (let c = PHOTO_THUMB_COLS_MIN; c <= PHOTO_THUMB_COLS_MAX; c += 1) {
+      const cell = (w - (c - 1) * gap) / c;
+      if (cell < lo - 0.5 || cell > hi + 0.5) continue;
+      const score = Math.abs(cell - tbCell);
+      if (!best || score < best.score) best = { cols: c, thumbPx: cell, score };
+    }
+    if (best) {
+      cols = best.cols;
+      thumbPx = best.thumbPx;
+    } else {
+      cols = Math.max(
+        PHOTO_THUMB_COLS_MIN,
+        Math.min(
+          PHOTO_THUMB_COLS_MAX,
+          Math.floor((w + gap) / (tbCell + gap))
+        )
+      );
+      thumbPx = (w - (cols - 1) * gap) / cols;
+    }
   }
-  const shown = n;
-  const rows = shown ? Math.max(1, Math.ceil(shown / cols)) : 1;
-  return { cols, rows, count: shown };
+
+  const rows = n ? Math.max(1, Math.ceil(n / cols)) : 1;
+  const gridMaxHeightPx =
+    visibleRows * thumbPx + Math.max(0, visibleRows - 1) * gap;
+  return {
+    cols,
+    rows,
+    visibleRows,
+    count: n,
+    thumbPx,
+    gridMaxHeightPx,
+  };
 }
 
-let photoLazyObserver = null;
+let photoLazyObservers = null;
 
 function photoDisconnectLazyObserver() {
-  if (photoLazyObserver) {
-    photoLazyObserver.disconnect();
-    photoLazyObserver = null;
+  if (photoLazyObservers) {
+    photoLazyObservers.forEach((obs) => obs.disconnect());
+    photoLazyObservers = null;
   }
 }
 
@@ -3008,13 +3054,25 @@ function photoObserveLazyImages() {
     thumbs.forEach((img) => photoLazySetThumb(img, true));
     return;
   }
-  photoLazyObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((en) => photoLazySetThumb(en.target, en.isIntersecting));
-    },
-    { root: rail, rootMargin: photoRailLazyRootMargin(), threshold: 0 }
-  );
-  thumbs.forEach((img) => photoLazyObserver.observe(img));
+  const margin = photoRailLazyRootMargin();
+  const byGrid = new Map();
+  thumbs.forEach((img) => {
+    const grid = img.closest(".photo-card__grid");
+    if (!grid) return;
+    if (!byGrid.has(grid)) byGrid.set(grid, []);
+    byGrid.get(grid).push(img);
+  });
+  photoLazyObservers = [];
+  byGrid.forEach((imgs, grid) => {
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => photoLazySetThumb(en.target, en.isIntersecting));
+      },
+      { root: grid, rootMargin: margin, threshold: 0 }
+    );
+    imgs.forEach((img) => obs.observe(img));
+    photoLazyObservers.push(obs);
+  });
 }
 
 function isPortraitWindow() {
@@ -3104,13 +3162,17 @@ function paintYearCardThumbs(cardEl, entry, items) {
   const grid = cardEl.querySelector(".photo-card__grid");
   if (!grid || !entry) return;
   const list = items || [];
-  const { cols, rows, count } = photoThumbGridForCard(cardEl, list.length);
+  const { cols, rows, count, thumbPx, gridMaxHeightPx, visibleRows } =
+    photoThumbGridForCard(cardEl, list.length);
   const picks = list.slice(0, Math.min(count, list.length));
   cardEl.dataset.tier = layoutTier();
   cardEl.dataset.photoCols = String(cols);
+  cardEl.dataset.photoVisibleRows = String(visibleRows);
   grid.className = "photo-card__grid";
   grid.style.setProperty("--photo-cols", String(cols));
   grid.style.setProperty("--photo-rows", String(rows));
+  grid.style.setProperty("--photo-thumb-px", `${thumbPx}px`);
+  grid.style.setProperty("--photo-grid-max-h", `${gridMaxHeightPx}px`);
   grid.replaceChildren();
   picks.forEach((item) => {
     const name = typeof item === "string" ? item : item.name;
