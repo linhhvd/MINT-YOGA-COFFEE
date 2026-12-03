@@ -1,5 +1,16 @@
 /** Cloudflare Worker `/bot` — Gemini key chỉ trên Worker (không qua Apps Script). */
-const BOT_URL = "https://mint-oauth-exchange.linh-hvd.workers.dev/bot";
+function mintBotUrl() {
+  try {
+    const { hostname, origin } = window.location;
+    if (hostname === "mint-yoga-coffee.linh-hvd.workers.dev") {
+      return `${origin}/bot`;
+    }
+  } catch (error) {
+    /* ignore */
+  }
+  return "https://mint-oauth-exchange.linh-hvd.workers.dev/bot";
+}
+const BOT_URL = mintBotUrl();
 const BOT_FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
 const BOT_GREETING =
