@@ -2,6 +2,7 @@
 Thumbs.db
 desktop.ini
 .cf-dist/
+.pages-dist/
 
 # Cloudflare skills (cài local: npx -y skills add cloudflare/skills --skill '*' --yes)
 .agents/
