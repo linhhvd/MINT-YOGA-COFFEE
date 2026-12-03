@@ -252,10 +252,21 @@ function setupBotToggle() {
       const raw = cssStyle.getPropertyValue(prop).trim();
       const n = Number.parseFloat(raw);
       if (!Number.isFinite(n)) return fallbackRem * fontSize;
-      return /rem$/i.test(raw) ? n * fontSize : n;
+      if (/rem$/i.test(raw)) return n * fontSize;
+      if (/ch$/i.test(raw)) {
+        const probe = document.createElement("span");
+        probe.setAttribute("aria-hidden", "true");
+        probe.textContent = "0";
+        probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none";
+        document.body.appendChild(probe);
+        const chPx = probe.getBoundingClientRect().width || fontSize * 0.5;
+        probe.remove();
+        return n * chPx;
+      }
+      return n;
     };
     // Khớp --chat-open-pad-* với .mint-bot.is-open để mép bot ngang mép bubble.
-    const openPadLeft = remToPx(style, "--chat-open-pad-x", 1.15);
+    const openPadLeft = remToPx(style, "--chat-open-pad-x", 1);
     const openPadTop = remToPx(style, "--chat-open-pad-top", 0.55);
     // Icon ẩn khi band nở → lấy --icon cho chỗ robot thu nhỏ.
     const measuredIcon = icon.getBoundingClientRect().width;
