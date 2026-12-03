@@ -4866,23 +4866,21 @@ html.notch-lr-safe .admin-busy {
 .mint-bot.is-open .mint-bot__log {
   flex: 1;
   margin-top: 0.45rem;
-  padding-left: 1ch;
-  padding-right: 1ch;
-  box-sizing: border-box;
 }
 
 .mint-bot.is-open .mint-bot__form {
-  padding-left: 1ch;
-  padding-right: 1ch;
+  margin-left: 1ch;
+  margin-right: 1ch;
+  width: calc(100% - 2ch);
   box-sizing: border-box;
 }
 
 .mint-bot__msg {
   box-sizing: border-box;
   width: 95%;
-  max-width: 95%;
+  max-width: calc(100% - 1ch);
   margin: 0;
-  padding: 0.7rem 1ch;
+  padding: 0.7rem 0.85rem;
   border-radius: 1rem;
   line-height: 1.45;
   white-space: pre-line;
@@ -4895,7 +4893,6 @@ html.notch-lr-safe .admin-busy {
 .mint-bot__msg.notices__md {
   white-space: normal;
   min-width: 0;
-  max-width: 95%;
   font-size: 0.95rem;
 }
 
@@ -4909,6 +4906,7 @@ html.notch-lr-safe .admin-busy {
 
 .mint-bot__msg--bot {
   align-self: flex-start;
+  margin-left: 1ch;
   background: #fff;
 }
 
@@ -4953,7 +4951,8 @@ html.notch-lr-safe .admin-busy {
   display: flex;
   gap: 0.32rem;
   width: fit-content;
-  max-width: 95%;
+  max-width: calc(100% - 1ch);
+  margin-left: 1ch;
   align-items: center;
   min-height: 2.4rem;
 }
@@ -5014,6 +5013,7 @@ html.notch-lr-safe .admin-busy {
 
 .mint-bot__msg--user {
   align-self: flex-end;
+  margin-right: 1ch;
   background: var(--teal);
   color: #f7fffd;
 }
