@@ -1252,6 +1252,80 @@ html[data-site-slogan="mint"]
   font-style: italic;
 }
 
+.notices__md h1,
+.notices__md h2,
+.notices__md h3,
+.notices__md h4,
+.notices__md h5,
+.notices__md h6 {
+  margin: 0 0 0.65rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.notices__md h1 {
+  font-size: 1.35rem;
+}
+
+.notices__md h2 {
+  font-size: 1.2rem;
+}
+
+.notices__md h3 {
+  font-size: 1.08rem;
+}
+
+.notices__md h4,
+.notices__md h5,
+.notices__md h6 {
+  font-size: 1rem;
+}
+
+.notices__md code {
+  font-size: 0.92em;
+  padding: 0.08em 0.32em;
+  border-radius: 0.25rem;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.notices__md pre {
+  margin: 0 0 0.7rem;
+  padding: 0.65rem 0.75rem;
+  overflow-x: auto;
+  border-radius: 0.35rem;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.notices__md pre code {
+  padding: 0;
+  background: none;
+}
+
+.notices__md table {
+  margin: 0 0 0.7rem;
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 100%;
+}
+
+.notices__md th,
+.notices__md td {
+  border: 1px solid var(--line);
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.notices__md hr {
+  margin: 0.7rem 0;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+
+.notices__md del {
+  opacity: 0.85;
+}
+
 /* Màu chữ Markdown: gõ {xanh}…{/xanh} (do|cam|tim|mo). */
 .notices__md .md-xanh {
   color: #0d9488; /* mint tươi */
@@ -4776,10 +4850,6 @@ html.notch-lr-safe .admin-busy {
   flex-direction: column;
 }
 
-.section--contact .mint-bot p {
-  color: var(--ink);
-}
-
 .mint-bot__mark {
   height: var(--icon);
   flex: none;
@@ -4807,9 +4877,45 @@ html.notch-lr-safe .admin-busy {
   white-space: pre-line;
 }
 
+.mint-bot__msg.notices__md {
+  white-space: normal;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.mint-bot__msg.notices__md > :first-child {
+  margin-top: 0;
+}
+
+.mint-bot__msg.notices__md > :last-child {
+  margin-bottom: 0;
+}
+
 .mint-bot__msg--bot {
   align-self: flex-start;
   background: #fff;
+}
+
+.mint-bot__msg--bot.notices__md {
+  color: var(--ink);
+}
+
+.mint-bot__msg--bot.notices__md :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em, td, th) {
+  color: inherit;
+}
+
+.mint-bot__msg--bot.notices__md a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.mint-bot__msg--bot.notices__md code {
+  background: rgba(0, 0, 0, 0.07);
+}
+
+.mint-bot__msg--bot.notices__md pre {
+  background: rgba(0, 0, 0, 0.07);
 }
 
 .mint-bot__pending {
@@ -4880,12 +4986,26 @@ html.notch-lr-safe .admin-busy {
   color: #f7fffd;
 }
 
-.section--contact .mint-bot .mint-bot__msg--user {
+.mint-bot__msg--user.notices__md {
   color: #f7fffd;
 }
 
-.mint-bot__msg a {
+.mint-bot__msg--user.notices__md :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em, td, th) {
   color: inherit;
+}
+
+.mint-bot__msg--user.notices__md a {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.mint-bot__msg--user.notices__md code {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.mint-bot__msg--user.notices__md pre {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .mint-bot__form {

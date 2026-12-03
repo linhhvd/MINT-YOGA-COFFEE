@@ -607,6 +607,9 @@
       grid.append(buildPartRow(name, index));
     });
     form.append(grid);
+    if (typeof window.MintBindAdminPlainText === "function") {
+      window.MintBindAdminPlainText(form);
+    }
     body.append(form);
     if (opts && opts.scrollToPart) scrollToEssayPart(opts.scrollToPart);
   }
@@ -816,7 +819,13 @@
       if (TXT.test(name)) {
         files.push({
           path: `essays/${editingId}/${name}`,
-          contentBase64: utf8ToBase64(`${editDraft.texts[name] || ""}\n`),
+          contentBase64: utf8ToBase64(
+            `${
+              typeof window.MintPlainMultiline === "function"
+                ? window.MintPlainMultiline(editDraft.texts[name])
+                : editDraft.texts[name] || ""
+            }\n`
+          ),
         });
         return;
       }
