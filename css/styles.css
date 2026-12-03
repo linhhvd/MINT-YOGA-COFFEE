@@ -4314,13 +4314,19 @@ html.notch-lr-safe .admin-busy {
 .photo-card__grid {
   display: grid;
   grid-template-columns: repeat(var(--photo-cols, 2), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--photo-rows, 1), auto);
+  grid-auto-rows: var(--photo-thumb-px, auto);
   gap: 1px;
   background: transparent;
   width: 100%;
   height: auto;
   min-height: 0;
+  max-height: var(--photo-grid-max-h, none);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
   align-content: start;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Ô thumb fill lưới; ảnh cover — sát mép card. */
@@ -4356,6 +4362,8 @@ html.notch-lr-safe .admin-busy {
   justify-content: center;
   grid-template-columns: none;
   grid-template-rows: none;
+  max-height: none;
+  overflow: visible;
 }
 
 .photo-card__status {
