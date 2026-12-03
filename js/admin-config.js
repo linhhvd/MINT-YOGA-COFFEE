@@ -11,8 +11,8 @@ window.MINT_ADMIN_CONFIG = {
   exchangeUrl: "https://mint-oauth-exchange.linh-hvd.workers.dev/exchange",
   /** Worker gốc (OAuth + bot + /api). */
   workerBase: "https://mint-oauth-exchange.linh-hvd.workers.dev",
-  /** Data API (KV/R2) — host proxy cùng origin (Simple Browser / Cursor). */
-  dataApiBase: "https://mint-yoga-coffee.linh-hvd.workers.dev/api",
+  /** Data API (KV/R2). Dùng Worker API trực tiếp — proxy host `/api` chỉ khi đã bật (tránh 404 làm trắng trang). */
+  dataApiBase: "https://mint-oauth-exchange.linh-hvd.workers.dev/api",
   /** Host public (Cloudflare Pages). */
   pagesBase: "https://mint-yoga-coffee.linh-hvd.workers.dev",
   /** Scope OAuth — chứng minh admin (Worker kiểm tra login). */
