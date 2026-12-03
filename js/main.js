@@ -958,9 +958,12 @@ function bindAccordion(root, restSelector) {
 
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
-/** Mọi case: ~20rem/cột, fit bề band → số cột. */
+/** ~20rem/cột ±20%, fit bề band (cùng quy tắc thumb ảnh). */
 const ARTICLE_CARD_TARGET_REM = 20;
+const ARTICLE_COLS_MIN = 1;
 const ARTICLE_COLS_MAX = 12;
+const ARTICLE_CARD_WIDTH_SCALE_MIN = 0.8;
+const ARTICLE_CARD_WIDTH_SCALE_MAX = 1.2;
 
 function essayColGapPx() {
   const fs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -973,19 +976,31 @@ function measureArticlesBandWidth() {
   return band && band.clientWidth > 0 ? band.clientWidth : 0;
 }
 
-/** Cột lưới bài viết: fit bề rail (~20rem/cột), mọi case. */
+function articleColsFallback() {
+  if (wideLayout.matches) return 3;
+  if (mqMinWidth(BP_TB_MIN_PX).matches) return 2;
+  return 1;
+}
+
+/** Cột lưới bài viết: ô ~20rem trong ±20%, chọn cột fit full bề band. */
 function articleCols() {
   const w = measureArticlesBandWidth();
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const gap = essayColGapPx();
   const targetW = ARTICLE_CARD_TARGET_REM * rem;
-  if (w <= 0 || targetW <= 0) {
-    if (wideLayout.matches) return 3;
-    if (mqMinWidth(BP_TB_MIN_PX).matches) return 2;
-    return 1;
+  if (w <= 0 || targetW <= 0) return articleColsFallback();
+  const lo = targetW * ARTICLE_CARD_WIDTH_SCALE_MIN;
+  const hi = targetW * ARTICLE_CARD_WIDTH_SCALE_MAX;
+  let best = null;
+  for (let c = ARTICLE_COLS_MIN; c <= ARTICLE_COLS_MAX; c += 1) {
+    const cell = (w - (c - 1) * gap) / c;
+    if (cell < lo - 0.5 || cell > hi + 0.5) continue;
+    const score = Math.abs(cell - targetW);
+    if (!best || score < best.score) best = { cols: c, score };
   }
+  if (best) return best.cols;
   return Math.max(
-    1,
+    ARTICLE_COLS_MIN,
     Math.min(ARTICLE_COLS_MAX, Math.floor((w + gap) / (targetW + gap)))
   );
 }
