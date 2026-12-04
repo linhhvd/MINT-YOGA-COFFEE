@@ -958,11 +958,11 @@ function bindAccordion(root, restSelector) {
 
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
-/** Lưới bài: w 18→25rem, gap ngang 1→2ch theo viewport 390→1920px; chọn cột n|n+1. */
+/** Lưới bài: w 8→14rem (cùng neo thumb), gap 1→2ch; cột n|n+1; card vuông. */
 const ARTICLE_VIEW_W_MIN_PX = 390;
 const ARTICLE_VIEW_W_MAX_PX = 1920;
-const ARTICLE_CARD_REM_MIN = 18;
-const ARTICLE_CARD_REM_MAX = 25;
+const ARTICLE_CARD_REM_MIN = 8;
+const ARTICLE_CARD_REM_MAX = 14;
 const ARTICLE_GAP_CH_MIN = 1;
 const ARTICLE_GAP_CH_MAX = 2;
 const ARTICLE_COLS_MIN = 1;
@@ -1030,6 +1030,15 @@ function articleCols() {
   return Math.max(ARTICLE_COLS_MIN, Math.min(ARTICLE_COLS_MAX, cols));
 }
 
+function articleCardCellWidthPx(band) {
+  const w = band && band.clientWidth;
+  if (!w || w <= 0) return 0;
+  const cols = articleCols();
+  const { gapCh } = articleLayoutFromT(articleLayoutT());
+  const colGap = gapCh * measureArticleChPx();
+  return (w - (cols - 1) * colGap) / cols;
+}
+
 function syncEssayGridCols(root) {
   const band =
     (root && root.querySelector(":scope > .articles__band")) ||
@@ -1038,6 +1047,11 @@ function syncEssayGridCols(root) {
   const { gapCh } = articleLayoutFromT(articleLayoutT());
   band.style.setProperty("--essay-col-gap", `${gapCh}ch`);
   band.style.setProperty("--essay-cols", String(articleCols()));
+  const cellW = articleCardCellWidthPx(band);
+  const grid = band.parentElement;
+  if (cellW > 0 && grid) {
+    grid.style.setProperty("--article-card-h", `${cellW}px`);
+  }
 }
 
 function syncEssayBandLayout(root) {

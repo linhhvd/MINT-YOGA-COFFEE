@@ -1375,8 +1375,8 @@ html[data-site-slogan="mint"]
 }
 
 .articles__grid {
-  --article-card-h: 22rem;
-  /* Lưới: gap ngang 1→2ch (JS); gap dọc 2ch; viền trên từng card. Cao 22/23/24rem. */
+  --article-card-h: 8rem;
+  /* Lưới: w 8→14rem (JS); card vuông; gap ngang 1→2ch; gap dọc 2ch. */
   --essay-gap: 2ch;
   --essay-col-gap: 2ch;
   --essay-peek: calc(var(--article-card-h) / 3);
@@ -1413,7 +1413,9 @@ html[data-site-slogan="mint"]
 /* Card phẳng: nền trong suốt (= nền band), chỉ viền trên, không bo góc. */
 .article-card {
   box-sizing: border-box;
+  width: 100%;
   height: var(--article-card-h);
+  aspect-ratio: 1;
   margin: 0;
   background: transparent;
   border: 0;
@@ -4626,9 +4628,6 @@ html.notch-lr-safe .admin-busy {
     align-content: start;
   }
 
-  .articles__grid {
-    --article-card-h: 23rem;
-  }
 }
 
 /* Hẹp <500: 1 cột — sau block 2 cột TB+rộng để không bị đè. */
@@ -4661,14 +4660,6 @@ html.notch-lr-safe .admin-busy {
     min-height: 0;
     overflow-x: hidden;
     overflow-y: visible;
-  }
-}
-
-/* Rộng: bài viết ≥3 cột (JS tăng thêm nếu rộng viewport). */
-@media (min-width: 901px) {
-  .articles__grid {
-    --article-card-h: 24rem;
-    --article-card-max-w: 20rem;
   }
 }
 
