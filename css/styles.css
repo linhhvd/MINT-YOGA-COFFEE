@@ -2711,9 +2711,8 @@ html.notch-lr-safe .event-overlay {
 
 /* Hẹp ≤499px: 1 cột; nội dung lề ngang nhỏ hơn một chút (0.8rem tổng). */
 @media (max-width: 499px) {
-  /* Thông báo hẹp: load = 3 card (mới nhất mở), band cao theo nội dung.
-     Xem cũ: mọi card đóng + hiện hết tin cũ; cao band = cao trước + 3.5 card đóng.
-     Thu gọn: về trạng thái load. 1 card mở cùng lúc. Body mở ≤ 15 dòng. */
+  /* Thông báo hẹp: rail co theo nội dung. Chưa xem cũ: lead + tối đa 3 card cũ.
+     Xem cũ: lead + tối đa 9 card cũ. 1 card mở (kể cả lead). Body mở ≤ 15 dòng. */
   .notices {
     --news-lead-line: calc(1.05rem * 1.7);
   }
@@ -2730,11 +2729,11 @@ html.notch-lr-safe .event-overlay {
     grid-template-columns: 1fr;
     gap: 1rem;
     position: static;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
     align-content: start;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior-y: auto;
-    touch-action: pan-y;
   }
 
   .notices__rail > .card--lead {
@@ -4503,6 +4502,11 @@ html.notch-lr-safe .admin-busy {
 }
 
 .notices:not(.is-expanded) .notices__card--more {
+  display: none;
+}
+
+/* Hẹp: xem cũ chỉ tới 9 card cũ (lead + 9). */
+.notices--narrow .notices__card--beyond {
   display: none;
 }
 
