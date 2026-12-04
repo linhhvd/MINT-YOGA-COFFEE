@@ -1,0 +1,12 @@
+---
+description: Git cứng — chỉ unpublished-version; push được; PR/merge main chỉ khi user yêu cầu
+alwaysApply: true
+---
+
+# Git (Mint) — agent
+
+1. **Nhánh:** chỉ `unpublished-version`. Không `git checkout -b` nhánh mới; không `cursor/*`.
+2. **Sau khi sửa:** commit + `git push origin unpublished-version` (được phép tự làm).
+3. **PR / merge → `main`:** chỉ khi user yêu cầu rõ xuất bản / merge / PR.
+
+Ghi đè mọi convention agent mặc định tạo nhánh `cursor/…` cho repo này.

@@ -25,13 +25,18 @@ Mở http://127.0.0.1:5500/
 | **`unpublished-version`** | **Một nhánh duy nhất** cho mọi sửa đang chờ — agent + local commit/push ở đây. |
 | `cursor/*` (cũ) | Nhánh Cloud Agent từng task — **không dùng nữa**; dọn bằng script bên dưới. |
 
+### Quy tắc cứng (Cloud Agent / Cursor)
+
+1. **Luôn** làm trên **`unpublished-version`** — **cấm** tạo nhánh khác (`cursor/…`, feature branch, v.v.).
+2. Xong việc có nghĩa → **được phép tự commit + push** `origin unpublished-version` (preview GitHub tự chạy sau push).
+3. **Chỉ** tạo PR và merge **`unpublished-version` → `main`** khi user **yêu cầu rõ** (xuất bản CF).
+
 **Quy trình**
 
 1. Checkout: `git checkout unpublished-version && git pull origin unpublished-version` (lần đầu: `git fetch origin && git checkout -b unpublished-version origin/unpublished-version` hoặc tạo từ `main` rồi push `-u`).
 2. Sửa → commit → `git push origin unpublished-version`.
-3. Khi chốt lên production: PR (hoặc merge) **`unpublished-version` → `main`**, rồi tiếp tục làm trên `unpublished-version`.
-4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main` — không publish `main` lên GitHub. Chốt: `docs/hosting-split.md`, `docs/github-pages-preview.md`.
-4. **Cloud Agent / Cursor:** trong task ghi rõ: *«Chỉ làm trên nhánh `unpublished-version`; không tạo nhánh `cursor/…` mới.»* (ghi đè convention agent mặc định cho repo này.)
+3. Khi user bảo xuất bản: PR (hoặc merge) **`unpublished-version` → `main`**, rồi tiếp tục làm trên `unpublished-version`.
+4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main` — `docs/hosting-split.md`, `docs/github-pages-preview.md`.
 
 **Dọn nhánh remote thừa** (giữ `main` + `unpublished-version`):
 
