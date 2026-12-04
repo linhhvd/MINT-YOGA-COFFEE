@@ -155,6 +155,8 @@ if (toggle && nav) {
         scrollPageToSection(id);
       },
       {
+        preventDefault: true,
+        suppressClickThrough: true,
         shouldHandle: (event) => {
           if (link.hasAttribute("data-admin-auth")) return false;
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
@@ -379,9 +381,15 @@ function syncScrollPaddingToHeader() {
   if (h > 0) document.documentElement.style.scrollPaddingTop = `${h}px`;
 }
 
+/** Tránh neo resize đè lên cuộn smooth từ menu/hash. */
+let suppressViewportSectionRestoreUntil = 0;
+
 function scrollPageToSection(id, behavior = "smooth") {
   if (!id) return;
   rememberActivePageSection(id);
+  if (behavior === "smooth") {
+    suppressViewportSectionRestoreUntil = Date.now() + 900;
+  }
   if (id === "home" || id === "main-content") {
     window.scrollTo({ top: 0, behavior });
     return;
@@ -793,8 +801,12 @@ function syncViewportLayers() {
 }
 window.syncViewportLayers = syncViewportLayers;
 
-/** Tính lại header, slogan, overlay và báo UI khác (bot…) sau resize/xoay. */
-function refreshViewportUi() {
+/**
+ * Tính lại header, slogan, overlay… sau resize/xoay.
+ * @param {{ relayout?: boolean }} opts — relayout=false: chỉ cao viewport / header (không đổi lưới bài+ảnh).
+ */
+function refreshViewportUi(opts = {}) {
+  const relayout = opts.relayout !== false;
   document.documentElement.style.setProperty("--app-height", `${Math.round(viewportHeight())}px`);
   syncScrollPaddingToHeader();
   onScroll();
@@ -815,15 +827,17 @@ function refreshViewportUi() {
   }
   if (typeof placeEventOverlay === "function") placeEventOverlay();
   if (typeof placePhotoOverlay === "function") placePhotoOverlay();
-  if (typeof fitAllEssayExcerpts === "function") {
-    window.requestAnimationFrame(fitAllEssayExcerpts);
+  if (relayout) {
+    if (typeof fitAllEssayExcerpts === "function") {
+      window.requestAnimationFrame(fitAllEssayExcerpts);
+    }
+    if (typeof syncNoticesNarrowLayout === "function") syncNoticesNarrowLayout();
+    const articlesRoot = document.getElementById("articles-root");
+    if (articlesRoot?.querySelector(":scope > .articles__band")) {
+      syncEssayBandLayout(articlesRoot);
+    }
+    window.dispatchEvent(new Event("viewport-refresh"));
   }
-  if (typeof syncNoticesNarrowLayout === "function") syncNoticesNarrowLayout();
-  const articlesRoot = document.getElementById("articles-root");
-  if (articlesRoot?.querySelector(":scope > .articles__band")) {
-    syncEssayBandLayout(articlesRoot);
-  }
-  window.dispatchEvent(new Event("viewport-refresh"));
 }
 
 /**
@@ -837,6 +851,7 @@ let viewportResizeAnchor = null;
 
 function restorePinnedPageSection(sectionId) {
   if (!sectionId || isPageScrollLocked()) return;
+  if (Date.now() < suppressViewportSectionRestoreUntil) return;
   scrollPageToSection(sectionId, "auto");
 }
 
@@ -845,6 +860,7 @@ function scheduleViewportRefresh(source) {
   /** Đổi bề ngang / xoay → neo lại section; chỉ đổi cao (URL bar, bàn phím) thì thôi. */
   const shouldRestore =
     source === "orientation" || source === "window" || source === "vv-width";
+  const relayout = shouldRestore;
   if (!viewportResizeAnchor) {
     // Ưu tiên spy đã nhớ trước khi layout đổi (getActive lúc resize có thể lệch).
     viewportResizeAnchor = {
@@ -864,11 +880,11 @@ function scheduleViewportRefresh(source) {
   window.clearTimeout(viewportRestoreTimer);
   viewportRefreshTimer = window.setTimeout(() => {
     const anchor = viewportResizeAnchor;
-    refreshViewportUi();
+    refreshViewportUi({ relayout });
     if (anchor && anchor.restore) restorePinnedPageSection(anchor.sectionId);
     // Lần 2 sau khi trình duyệt ổn định orientation / thanh URL.
     viewportRestoreTimer = window.setTimeout(() => {
-      refreshViewportUi();
+      refreshViewportUi({ relayout: true });
       if (anchor && anchor.restore) restorePinnedPageSection(anchor.sectionId);
       viewportResizeAnchor = null;
     }, 280);
@@ -890,7 +906,6 @@ if (window.visualViewport) {
     lastInnerWidth = w;
     scheduleViewportRefresh(widthChanged ? "vv-width" : "vv");
   });
-  window.visualViewport.addEventListener("scroll", () => scheduleViewportRefresh("vv"));
 }
 refreshViewportUi();
 rememberActivePageSection(getActivePageSectionId());
@@ -958,7 +973,7 @@ function bindAccordion(root, restSelector) {
 
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
-/** Lưới bài: w 18→25rem, gap ngang 1→2ch theo viewport 390→1920px; chọn cột n|n+1. */
+/** Lưới bài: w 18→25rem, gap 1→2ch; cột n|n+1; card vuông. */
 const ARTICLE_VIEW_W_MIN_PX = 390;
 const ARTICLE_VIEW_W_MAX_PX = 1920;
 const ARTICLE_CARD_REM_MIN = 18;
@@ -1030,6 +1045,15 @@ function articleCols() {
   return Math.max(ARTICLE_COLS_MIN, Math.min(ARTICLE_COLS_MAX, cols));
 }
 
+function articleCardCellWidthPx(band) {
+  const w = band && band.clientWidth;
+  if (!w || w <= 0) return 0;
+  const cols = articleCols();
+  const { gapCh } = articleLayoutFromT(articleLayoutT());
+  const colGap = gapCh * measureArticleChPx();
+  return (w - (cols - 1) * colGap) / cols;
+}
+
 function syncEssayGridCols(root) {
   const band =
     (root && root.querySelector(":scope > .articles__band")) ||
@@ -1038,6 +1062,11 @@ function syncEssayGridCols(root) {
   const { gapCh } = articleLayoutFromT(articleLayoutT());
   band.style.setProperty("--essay-col-gap", `${gapCh}ch`);
   band.style.setProperty("--essay-cols", String(articleCols()));
+  const cellW = articleCardCellWidthPx(band);
+  const grid = band.parentElement;
+  if (cellW > 0 && grid) {
+    grid.style.setProperty("--article-card-h", `${cellW}px`);
+  }
 }
 
 function syncEssayBandLayout(root) {
@@ -1048,7 +1077,7 @@ function syncEssayBandLayout(root) {
   if (band) articleObserveLazyThumbs(band);
 }
 
-/** Lazy thumb bài viết trong band cuộn: ±1 hàng mọi màn. */
+/** Lazy thumb bài viết: ±1 hàng mọi màn; đã load thì giữ src (không gỡ khi ra vùng). */
 const ARTICLE_LAZY_PREFETCH_ROWS = 1;
 let articleLazyObserver = null;
 
@@ -1069,12 +1098,8 @@ function articleBandLazyRootMargin(band) {
 
 function articleLazySetThumb(img, load) {
   const url = img.dataset.articleThumbSrc;
-  if (!url) return;
-  if (load) {
-    if (img.getAttribute("src") !== url) img.src = url;
-  } else {
-    img.removeAttribute("src");
-  }
+  if (!url || !load) return;
+  if (img.getAttribute("src") !== url) img.src = url;
 }
 
 function articleDisconnectLazyObserver() {
@@ -2959,15 +2984,18 @@ function layoutTier() {
   return "medium";
 }
 
-/** Thumb: w=14rem; cột n|n+1 (phần lẻ >50% w); gap 1px; fit ngang card. */
+/** Thumb: w 8→14rem theo viewport; n|n+1 50%; gap 1px; vuông; ảnh cover fill ô. */
 const PHOTO_THUMB_GAP_PX = 1;
-const PHOTO_THUMB_TARGET_REM = 14;
+const PHOTO_THUMB_REM_MIN = 8;
+const PHOTO_THUMB_REM_MAX = 14;
 const PHOTO_THUMB_COL_FRAC_STEP = 0.5;
 const PHOTO_THUMB_COLS_MIN = 1;
 
 function photoThumbTargetPx() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return PHOTO_THUMB_TARGET_REM * rem;
+  const t = articleLayoutT();
+  const targetRem = PHOTO_THUMB_REM_MIN + t * (PHOTO_THUMB_REM_MAX - PHOTO_THUMB_REM_MIN);
+  return targetRem * rem;
 }
 
 function photoThumbColsForWidth(w) {
@@ -3050,7 +3078,7 @@ function photoDisconnectLazyObserver() {
   }
 }
 
-/** Lazy rail: preload hẹp 3 hàng, TB+rộng 1 hàng (trước/sau vùng cuộn rail). */
+/** Lazy rail: preload hẹp ±3 / TB+rộng ±1 hàng; đã load thì giữ src. */
 function photoRailLazyPrefetchRows() {
   return layoutTier() === "narrow" ? 3 : 1;
 }
@@ -3067,12 +3095,8 @@ function photoRailLazyRootMargin() {
 
 function photoLazySetThumb(img, load) {
   const url = img.dataset.photoSrc;
-  if (!url) return;
-  if (load) {
-    if (img.getAttribute("src") !== url) img.src = url;
-  } else {
-    img.removeAttribute("src");
-  }
+  if (!url || !load) return;
+  if (img.getAttribute("src") !== url) img.src = url;
 }
 
 function photoObserveLazyImages() {
