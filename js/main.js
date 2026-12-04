@@ -2767,15 +2767,18 @@ function restoreNewsNarrowLoadState(root, section) {
 function newsScrollPane(root) {
   if (!root) return null;
   if (mqMinWidth(BP_TB_MIN_PX).matches) {
-    return root.querySelector(`:scope > .notices__band > .${NOTICES_SECTION.restClass}`);
+    return root.querySelector(
+      `:scope > .notices__band > .notices__rail > .${NOTICES_SECTION.restClass}`
+    );
   }
-  return root.querySelector(":scope > .notices__band");
+  return root.querySelector(":scope > .notices__band > .notices__rail");
 }
 
 function bindNewsMoreButton(root, section, more) {
   bindActivate(more, () => {
     const narrow = narrowLayout.matches;
     const band = root.querySelector(":scope > .notices__band");
+    const rail = band && band.querySelector(":scope > .notices__rail");
     const expanding = !root.classList.contains("is-expanded");
 
     if (narrow) {
@@ -2786,21 +2789,21 @@ function bindNewsMoreButton(root, section, more) {
         more.textContent = "Thu gọn...";
         more.setAttribute("aria-expanded", "true");
         window.requestAnimationFrame(() => {
-          if (!band) return;
+          if (!band || !rail) return;
           const h = beforeH + 3.5 * getNewsCardClosedPx(root);
           band.style.height = `${h}px`;
           band.style.maxHeight = `${h}px`;
           band.style.minHeight = `${h}px`;
-          // Trang → mục thông báo; cửa sổ band → card thứ 3 (trong 3 tin đầu).
+          // Trang → mục thông báo; rail trong band → card thứ 3 (trong 3 tin đầu).
           scrollPageToSection("notices");
-          const cards = [...band.querySelectorAll(".card")];
+          const cards = [...rail.querySelectorAll(".card")];
           const third = cards[TXT_VISIBLE - 1];
           if (third) {
             const delta =
-              third.getBoundingClientRect().top - band.getBoundingClientRect().top;
-            band.scrollTop += delta;
+              third.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+            rail.scrollTop += delta;
           } else {
-            band.scrollTop = 0;
+            rail.scrollTop = 0;
           }
         });
         return;
@@ -2810,7 +2813,7 @@ function bindNewsMoreButton(root, section, more) {
       more.setAttribute("aria-expanded", "false");
       root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
       restoreNewsNarrowLoadState(root, section);
-      if (band) band.scrollTop = 0;
+      if (rail) rail.scrollTop = 0;
       scrollPageToSection("notices");
       return;
     }
@@ -2872,8 +2875,6 @@ function renderTxtSection(section, items) {
   const leadBody = leadCard.querySelector(".card__body");
   fillNewsCardBody(leadBody, lead);
   if (section.withImages) appendCardImages(leadBody, section.dir, lead.images || []);
-  band.append(leadCard);
-
   const restWrap = document.createElement("div");
   restWrap.className = section.restClass;
   rest.forEach((item, index) => {
@@ -2901,11 +2902,11 @@ function renderTxtSection(section, items) {
     restWrap.append(card);
   });
 
-  if (rest.length) band.append(restWrap);
-
-  root.classList.remove("is-expanded");
-  root.className = "notices";
-  root.replaceChildren(band);
+  const rail = document.createElement("div");
+  rail.className = "notices__rail";
+  rail.append(leadCard);
+  if (rest.length) rail.append(restWrap);
+  band.append(rail);
 
   if (hasMore) {
     const more = document.createElement("button");
@@ -2914,8 +2915,12 @@ function renderTxtSection(section, items) {
     more.textContent = section.moreText;
     more.setAttribute("aria-expanded", "false");
     bindNewsMoreButton(root, section, more);
-    root.append(more);
+    band.append(more);
   }
+
+  root.classList.remove("is-expanded");
+  root.className = "notices";
+  root.replaceChildren(band);
 
   bindAccordion(root, `.${section.restClass} .card`);
   syncNoticesNarrowLayout(root);

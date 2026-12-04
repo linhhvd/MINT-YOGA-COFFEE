@@ -32,7 +32,7 @@ Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh
 
 ## Layout đã chốt
 
-- **Thông báo:** 3 mới nhất; tiêu đề card **1ch** mép trên; chữ “Xem thông báo cũ hơn…” / “Thu gọn…” ngoài band (như bài viết); nhấn nhét/lấy tin cũ — trước đó đóng card đang mở (hẹp mọi card; TB+rộng chỉ cột phải). Lead không viền mint. Hẹp 1 cột (1 card mở); load 3 card band theo nội dung; xem cũ = đóng hết + hiện thêm, cao band = trước + 3.5 card đóng; thu gọn = về load. TB+rộng 2 cột (lead trái luôn mở, căn trên, min ≈ 4.5 card đóng; cửa sổ phải bám cao lead; phải tối đa 1 card mở; tin cũ thêm vào cột phải).
+- **Thông báo:** 3 mới nhất; tiêu đề card **1ch** mép trên; chữ “Xem thông báo cũ hơn…” / “Thu gọn…” **trong band**, ngoài `.notices__rail` (không cuộn theo card); nhấn nhét/lấy tin cũ — trước đó đóng card đang mở (hẹp mọi card; TB+rộng chỉ cột phải). Lead không viền mint. Hẹp 1 cột (1 card mở); load 3 card band theo nội dung; xem cũ = đóng hết + hiện thêm, cao band = trước + 3.5 card đóng; thu gọn = về load. TB+rộng 2 cột (lead trái luôn mở, căn trên, min ≈ 4.5 card đóng; cửa sổ phải bám cao lead; phải tối đa 1 card mở; tin cũ thêm vào cột phải).
 - **Bài viết:** **w 18→25rem** (viewport 390→1920), **card vuông**; **gap ngang 1→2ch**, dọc **2ch**; cột **n|n+1** (n≤2: **0,8**, else **0,5**); band **5+⅓ hàng** + cuộn; lazy thumb **±1 hàng**. (Thumb ảnh: **w 8→14rem**, vuông, **0,5**, gap **1px**.) Card: title **2 dòng**; **75/25** / **50/50** ảnh (cột ảnh trên chữ / ảnh trái chữ phải); bo góc card. Overlay giữ nguyên.
 - **Lịch:** hẹp+TB xếp từng ngày; rộng bảng tuần như hiện tại.
 - **Chat / liên lạc (band thu):** mọi màn cùng cao; 6 nút 2 mép như TB; bot + label căn giữa dọc. Band nở giữ như hiện tại.
