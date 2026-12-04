@@ -4345,7 +4345,7 @@ html.notch-lr-safe .admin-busy {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Ô thumb vuông; ảnh hoạt động contain (fit cạnh ngắn), video thumb giữ cover. */
+/* Ô thumb vuông; ảnh cover (cạnh ngắn fill ô, cạnh dài crop). */
 .photo-card__cell {
   box-sizing: border-box;
   width: 100%;
