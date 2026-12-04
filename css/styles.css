@@ -1410,14 +1410,14 @@ html[data-site-slogan="mint"]
   touch-action: pan-y;
 }
 
-/* Card phẳng: nền trong suốt (= nền band), chỉ viền trên, không bo góc. */
+/* Card phẳng: nền paper như khối lịch (.schedule__board), chỉ viền trên, không bo góc. */
 .article-card {
   box-sizing: border-box;
   width: 100%;
   height: var(--article-card-h);
   aspect-ratio: 1;
   margin: 0;
-  background: transparent;
+  background: var(--paper);
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
