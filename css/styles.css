@@ -151,8 +151,7 @@ html.notch-lr-safe .site-header {
 
 @media (max-width: 900px) {
   html.notch-lr-safe .site-nav,
-  html.notch-lr-safe .site-nav-scrim,
-  html.notch-lr-safe .mint-d0-scrim {
+  html.notch-lr-safe .site-nav-scrim {
     left: var(--safe-left);
     right: var(--safe-right);
   }
@@ -1632,16 +1631,10 @@ html[data-site-slogan="mint"]
 
 .article-overlay--portrait,
 .article-overlay--landscape {
-  top: var(--window-inset);
-  right: var(--window-inset);
-  bottom: var(--window-inset);
-  left: var(--window-inset);
-}
-
-html.notch-lr-safe .article-overlay--portrait,
-html.notch-lr-safe .article-overlay--landscape {
-  left: calc(var(--safe-left) + var(--window-inset));
-  right: calc(var(--safe-right) + var(--window-inset));
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
 .article-overlay[hidden] {
@@ -3427,16 +3420,10 @@ body.is-page-scroll-locked {
 
 .admin-overlay--portrait,
 .admin-overlay--landscape {
-  top: var(--window-inset);
-  right: var(--window-inset);
-  bottom: var(--window-inset);
-  left: var(--window-inset);
-}
-
-html.notch-lr-safe .admin-overlay--portrait,
-html.notch-lr-safe .admin-overlay--landscape {
-  left: calc(var(--safe-left) + var(--window-inset));
-  right: calc(var(--safe-right) + var(--window-inset));
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
 .admin-overlay[hidden] {
@@ -5233,11 +5220,6 @@ html.notch-lr-safe .admin-busy {
   left: 0;
 }
 
-html.notch-lr-safe .mint-d0-scrim {
-  left: var(--safe-left);
-  right: var(--safe-right);
-}
-
 .mint-d0-scrim[hidden] {
   display: none !important;
 }
@@ -5266,29 +5248,23 @@ html.notch-lr-safe .mint-d0-scrim {
   display: none !important;
 }
 
-/* Quy tắc 6 — inset panel; my-safe ngang = html.notch-lr-safe. */
+/* Guest xem ảnh — fullbleed mép overlay (pad trong giữ theo chrome). */
 .photo-overlay--portrait {
-  top: var(--window-inset);
-  right: var(--window-inset);
-  bottom: var(--window-inset);
-  left: var(--window-inset);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: 1fr;
 }
 
 .photo-overlay--landscape {
-  top: var(--window-inset);
-  right: var(--window-inset);
-  bottom: var(--window-inset);
-  left: var(--window-inset);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
-}
-
-html.notch-lr-safe .photo-overlay--portrait,
-html.notch-lr-safe .photo-overlay--landscape {
-  left: calc(var(--safe-left) + var(--window-inset));
-  right: calc(var(--safe-right) + var(--window-inset));
 }
 
 /* Năm folder — cùng kiểu badge góc trái trên như card. */
