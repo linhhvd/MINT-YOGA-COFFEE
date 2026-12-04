@@ -1488,13 +1488,13 @@ html[data-site-slogan="mint"]
   gap: 0.7rem;
 }
 
-/* Ảnh ngang: ảnh trên, chữ dưới — 70/30 (trước 65/35). */
+/* Ảnh ngang: ảnh trên, chữ dưới — 75/25. */
 .article-card--landscape .article-card__body {
   flex-direction: column;
 }
 
 .article-card--landscape .article-card__copy {
-  flex: 30 1 0;
+  flex: 25 1 0;
 }
 
 /* Ảnh đứng: ảnh trái, chữ phải — 50/50. */
@@ -1564,7 +1564,7 @@ html[data-site-slogan="mint"]
 }
 
 .article-card--landscape .article-card__thumb {
-  flex: 70 1 0;
+  flex: 75 1 0;
   max-width: none;
   max-height: none;
 }
