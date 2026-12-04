@@ -5224,6 +5224,18 @@ html.notch-lr-safe .admin-busy {
   display: none !important;
 }
 
+/* Full my-safe: inset 0; notch ngang → khớp body (không --window-inset). */
+html.notch-lr-safe .article-overlay--portrait,
+html.notch-lr-safe .article-overlay--landscape,
+html.notch-lr-safe .photo-overlay--portrait,
+html.notch-lr-safe .photo-overlay--landscape,
+html.notch-lr-safe .admin-overlay--portrait,
+html.notch-lr-safe .admin-overlay--landscape,
+html.notch-lr-safe .mint-d0-scrim {
+  left: var(--safe-left);
+  right: var(--safe-right);
+}
+
 /* Backdrop legacy — không dùng; scrim = .mint-d0-scrim. */
 .photo-overlay-backdrop {
   display: none !important;
