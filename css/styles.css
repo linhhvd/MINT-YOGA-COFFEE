@@ -1409,7 +1409,7 @@ html[data-site-slogan="mint"]
   touch-action: pan-y;
 }
 
-/* Card phẳng: nền paper như khối lịch (.schedule__board), chỉ viền trên, không bo góc. */
+/* Card bài: nền paper, viền trên, bo góc. */
 .article-card {
   box-sizing: border-box;
   width: 100%;
@@ -1419,7 +1419,7 @@ html[data-site-slogan="mint"]
   background: var(--paper);
   border: 0;
   border-top: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.7rem;
   overflow: hidden;
   box-shadow: none;
 }
@@ -1488,13 +1488,13 @@ html[data-site-slogan="mint"]
   gap: 0.7rem;
 }
 
-/* Ảnh ngang: ảnh trên, chữ dưới — 65/35. */
+/* Ảnh ngang: ảnh trên, chữ dưới — 70/30 (trước 65/35). */
 .article-card--landscape .article-card__body {
   flex-direction: column;
 }
 
 .article-card--landscape .article-card__copy {
-  flex: 35 1 0;
+  flex: 30 1 0;
 }
 
 /* Ảnh đứng: ảnh trái, chữ phải — 50/50. */
@@ -1564,7 +1564,7 @@ html[data-site-slogan="mint"]
 }
 
 .article-card--landscape .article-card__thumb {
-  flex: 65 1 0;
+  flex: 70 1 0;
   max-width: none;
   max-height: none;
 }
