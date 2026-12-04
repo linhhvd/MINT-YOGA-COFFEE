@@ -2775,7 +2775,9 @@ function newsScrollPane(root) {
 }
 
 function bindNewsMoreButton(root, section, more) {
-  bindActivate(more, () => {
+  bindActivate(
+    more,
+    () => {
     const narrow = narrowLayout.matches;
     const band = root.querySelector(":scope > .notices__band");
     const rail = band && band.querySelector(":scope > .notices__rail");
@@ -2812,9 +2814,11 @@ function bindNewsMoreButton(root, section, more) {
       more.textContent = section.moreText;
       more.setAttribute("aria-expanded", "false");
       root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
-      restoreNewsNarrowLoadState(root, section);
-      if (rail) rail.scrollTop = 0;
-      scrollPageToSection("notices");
+      window.requestAnimationFrame(() => {
+        restoreNewsNarrowLoadState(root, section);
+        if (rail) rail.scrollTop = 0;
+        scrollPageToSection("notices", "auto");
+      });
       return;
     }
 
@@ -2832,7 +2836,9 @@ function bindNewsMoreButton(root, section, more) {
       pane.scrollTop = expanding ? keepScroll : 0;
     };
     window.requestAnimationFrame(() => window.requestAnimationFrame(after));
-  });
+    },
+    { suppressClickThrough: true }
+  );
 }
 
 function renderTxtSection(section, items) {
