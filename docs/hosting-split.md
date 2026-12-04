@@ -15,7 +15,14 @@ Hiện tại repo có thể đang **Deploy from branch `main`** → `github.io` 
 ### Cách A (khuyên dùng — đã có workflow)
 
 1. **Settings → Pages → Build and deployment → Source:** **GitHub Actions**
-2. Push `unpublished-version` hoặc **Actions → “GitHub Pages preview” → Run workflow**
+2. Chạy deploy preview:
+   - **Actions** → sidebar **GitHub Pages preview**
+   - Nút xanh **Run workflow** (góc phải trên)
+   - **Branch:** chọn **`unpublished-version`** (không chọn `main`)
+   - **Run workflow** → đợi job xanh (~30s–2 phút)
+   - Hoặc: `git push origin unpublished-version`
+
+Run xanh trên nhánh **`main`** = đã publish nhầm bản `main` lên `github.io` — chạy lại với **`unpublished-version`**.
 
 Workflow: `.github/workflows/github-pages-preview.yml` — chỉ trigger nhánh `unpublished-version`.
 

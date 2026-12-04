@@ -23,6 +23,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - name: Guard — preview chỉ nhánh unpublished-version
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/unpublished-version" ]; then
+            echo "::error::Chọn Branch: unpublished-version khi Run workflow (đang: ${GITHUB_REF_NAME}). Production = CF + main."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - name: Stage static site (no CF assets)
