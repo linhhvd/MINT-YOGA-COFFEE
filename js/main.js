@@ -1077,7 +1077,7 @@ function syncEssayBandLayout(root) {
   if (band) articleObserveLazyThumbs(band);
 }
 
-/** Lazy thumb bài viết trong band cuộn: ±1 hàng mọi màn. */
+/** Lazy thumb bài viết: ±1 hàng mọi màn; đã load thì giữ src (không gỡ khi ra vùng). */
 const ARTICLE_LAZY_PREFETCH_ROWS = 1;
 let articleLazyObserver = null;
 
@@ -1098,12 +1098,8 @@ function articleBandLazyRootMargin(band) {
 
 function articleLazySetThumb(img, load) {
   const url = img.dataset.articleThumbSrc;
-  if (!url) return;
-  if (load) {
-    if (img.getAttribute("src") !== url) img.src = url;
-  } else {
-    img.removeAttribute("src");
-  }
+  if (!url || !load) return;
+  if (img.getAttribute("src") !== url) img.src = url;
 }
 
 function articleDisconnectLazyObserver() {
@@ -3082,7 +3078,7 @@ function photoDisconnectLazyObserver() {
   }
 }
 
-/** Lazy rail: preload hẹp 3 hàng, TB+rộng 1 hàng (trước/sau vùng cuộn rail). */
+/** Lazy rail: preload hẹp ±3 / TB+rộng ±1 hàng; đã load thì giữ src. */
 function photoRailLazyPrefetchRows() {
   return layoutTier() === "narrow" ? 3 : 1;
 }
@@ -3099,12 +3095,8 @@ function photoRailLazyRootMargin() {
 
 function photoLazySetThumb(img, load) {
   const url = img.dataset.photoSrc;
-  if (!url) return;
-  if (load) {
-    if (img.getAttribute("src") !== url) img.src = url;
-  } else {
-    img.removeAttribute("src");
-  }
+  if (!url || !load) return;
+  if (img.getAttribute("src") !== url) img.src = url;
 }
 
 function photoObserveLazyImages() {
