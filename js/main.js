@@ -2973,7 +2973,7 @@ function layoutTier() {
   return "medium";
 }
 
-/** Thumb: w 8→14rem theo viewport (cùng t bài viết); n|n+1 50%; gap 1px; vuông; contain. */
+/** Thumb: w 8→14rem theo viewport; n|n+1 50%; gap 1px; vuông; ảnh cover fill ô. */
 const PHOTO_THUMB_GAP_PX = 1;
 const PHOTO_THUMB_REM_MIN = 8;
 const PHOTO_THUMB_REM_MAX = 14;

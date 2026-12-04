@@ -4362,10 +4362,6 @@ html.notch-lr-safe .admin-busy {
   height: auto;
 }
 
-.intro .photo-card__cell:not(.photo-card__cell--video) img {
-  object-fit: contain;
-}
-
 .photo-card__cell img,
 .photo-card__cell video {
   display: block;
