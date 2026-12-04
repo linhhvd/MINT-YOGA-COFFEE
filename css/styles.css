@@ -2463,13 +2463,16 @@ html.notch-lr-safe .event-overlay {
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
+  justify-content: center;
   box-sizing: border-box;
 }
 
 .site-footer .wrap {
   display: flex;
-  justify-content: center;
+  flex: 1 1 auto;
   align-items: center;
+  justify-content: center;
+  min-height: 100%;
   width: 100%;
   box-sizing: border-box;
 }
