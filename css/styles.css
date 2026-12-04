@@ -1375,8 +1375,8 @@ html[data-site-slogan="mint"]
 }
 
 .articles__grid {
-  --article-card-h: 8rem;
-  /* Lưới: w 8→14rem (JS); card vuông; gap ngang 1→2ch; gap dọc 2ch. */
+  --article-card-h: 18rem;
+  /* Lưới: w 18→25rem (JS); card vuông; gap ngang 1→2ch; gap dọc 2ch. */
   --essay-gap: 2ch;
   --essay-col-gap: 2ch;
   --essay-peek: calc(var(--article-card-h) / 3);

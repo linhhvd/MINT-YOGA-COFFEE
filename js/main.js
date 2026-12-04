@@ -958,11 +958,11 @@ function bindAccordion(root, restSelector) {
 
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
-/** Lưới bài: w 8→14rem (cùng neo thumb), gap 1→2ch; cột n|n+1; card vuông. */
+/** Lưới bài: w 18→25rem, gap 1→2ch; cột n|n+1; card vuông. */
 const ARTICLE_VIEW_W_MIN_PX = 390;
 const ARTICLE_VIEW_W_MAX_PX = 1920;
-const ARTICLE_CARD_REM_MIN = 8;
-const ARTICLE_CARD_REM_MAX = 14;
+const ARTICLE_CARD_REM_MIN = 18;
+const ARTICLE_CARD_REM_MAX = 25;
 const ARTICLE_GAP_CH_MIN = 1;
 const ARTICLE_GAP_CH_MAX = 2;
 const ARTICLE_COLS_MIN = 1;
