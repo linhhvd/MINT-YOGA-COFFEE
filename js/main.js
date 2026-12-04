@@ -155,6 +155,8 @@ if (toggle && nav) {
         scrollPageToSection(id);
       },
       {
+        preventDefault: true,
+        suppressClickThrough: true,
         shouldHandle: (event) => {
           if (link.hasAttribute("data-admin-auth")) return false;
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
@@ -379,9 +381,15 @@ function syncScrollPaddingToHeader() {
   if (h > 0) document.documentElement.style.scrollPaddingTop = `${h}px`;
 }
 
+/** Tránh neo resize đè lên cuộn smooth từ menu/hash. */
+let suppressViewportSectionRestoreUntil = 0;
+
 function scrollPageToSection(id, behavior = "smooth") {
   if (!id) return;
   rememberActivePageSection(id);
+  if (behavior === "smooth") {
+    suppressViewportSectionRestoreUntil = Date.now() + 900;
+  }
   if (id === "home" || id === "main-content") {
     window.scrollTo({ top: 0, behavior });
     return;
@@ -793,8 +801,12 @@ function syncViewportLayers() {
 }
 window.syncViewportLayers = syncViewportLayers;
 
-/** Tính lại header, slogan, overlay và báo UI khác (bot…) sau resize/xoay. */
-function refreshViewportUi() {
+/**
+ * Tính lại header, slogan, overlay… sau resize/xoay.
+ * @param {{ relayout?: boolean }} opts — relayout=false: chỉ cao viewport / header (không đổi lưới bài+ảnh).
+ */
+function refreshViewportUi(opts = {}) {
+  const relayout = opts.relayout !== false;
   document.documentElement.style.setProperty("--app-height", `${Math.round(viewportHeight())}px`);
   syncScrollPaddingToHeader();
   onScroll();
@@ -815,15 +827,17 @@ function refreshViewportUi() {
   }
   if (typeof placeEventOverlay === "function") placeEventOverlay();
   if (typeof placePhotoOverlay === "function") placePhotoOverlay();
-  if (typeof fitAllEssayExcerpts === "function") {
-    window.requestAnimationFrame(fitAllEssayExcerpts);
+  if (relayout) {
+    if (typeof fitAllEssayExcerpts === "function") {
+      window.requestAnimationFrame(fitAllEssayExcerpts);
+    }
+    if (typeof syncNoticesNarrowLayout === "function") syncNoticesNarrowLayout();
+    const articlesRoot = document.getElementById("articles-root");
+    if (articlesRoot?.querySelector(":scope > .articles__band")) {
+      syncEssayBandLayout(articlesRoot);
+    }
+    window.dispatchEvent(new Event("viewport-refresh"));
   }
-  if (typeof syncNoticesNarrowLayout === "function") syncNoticesNarrowLayout();
-  const articlesRoot = document.getElementById("articles-root");
-  if (articlesRoot?.querySelector(":scope > .articles__band")) {
-    syncEssayBandLayout(articlesRoot);
-  }
-  window.dispatchEvent(new Event("viewport-refresh"));
 }
 
 /**
@@ -837,6 +851,7 @@ let viewportResizeAnchor = null;
 
 function restorePinnedPageSection(sectionId) {
   if (!sectionId || isPageScrollLocked()) return;
+  if (Date.now() < suppressViewportSectionRestoreUntil) return;
   scrollPageToSection(sectionId, "auto");
 }
 
@@ -845,6 +860,7 @@ function scheduleViewportRefresh(source) {
   /** Đổi bề ngang / xoay → neo lại section; chỉ đổi cao (URL bar, bàn phím) thì thôi. */
   const shouldRestore =
     source === "orientation" || source === "window" || source === "vv-width";
+  const relayout = shouldRestore;
   if (!viewportResizeAnchor) {
     // Ưu tiên spy đã nhớ trước khi layout đổi (getActive lúc resize có thể lệch).
     viewportResizeAnchor = {
@@ -864,11 +880,11 @@ function scheduleViewportRefresh(source) {
   window.clearTimeout(viewportRestoreTimer);
   viewportRefreshTimer = window.setTimeout(() => {
     const anchor = viewportResizeAnchor;
-    refreshViewportUi();
+    refreshViewportUi({ relayout });
     if (anchor && anchor.restore) restorePinnedPageSection(anchor.sectionId);
     // Lần 2 sau khi trình duyệt ổn định orientation / thanh URL.
     viewportRestoreTimer = window.setTimeout(() => {
-      refreshViewportUi();
+      refreshViewportUi({ relayout: true });
       if (anchor && anchor.restore) restorePinnedPageSection(anchor.sectionId);
       viewportResizeAnchor = null;
     }, 280);
@@ -890,7 +906,6 @@ if (window.visualViewport) {
     lastInnerWidth = w;
     scheduleViewportRefresh(widthChanged ? "vv-width" : "vv");
   });
-  window.visualViewport.addEventListener("scroll", () => scheduleViewportRefresh("vv"));
 }
 refreshViewportUi();
 rememberActivePageSection(getActivePageSectionId());
