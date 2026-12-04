@@ -2959,9 +2959,9 @@ function layoutTier() {
   return "medium";
 }
 
-/** Thumb: w=14rem; cột n|n+1 (phần lẻ >50% w); gap 1px; fit ngang card. */
+/** Thumb: w=10rem; cột n|n+1 (phần lẻ >50% w); gap 1px; ô vuông; ảnh contain. */
 const PHOTO_THUMB_GAP_PX = 1;
-const PHOTO_THUMB_TARGET_REM = 14;
+const PHOTO_THUMB_TARGET_REM = 10;
 const PHOTO_THUMB_COL_FRAC_STEP = 0.5;
 const PHOTO_THUMB_COLS_MIN = 1;
 

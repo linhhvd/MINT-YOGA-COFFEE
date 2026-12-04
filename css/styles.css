@@ -4343,7 +4343,7 @@ html.notch-lr-safe .admin-busy {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Ô thumb fill lưới; ảnh cover — sát mép card. */
+/* Ô thumb vuông; ảnh hoạt động contain (fit cạnh ngắn), video thumb giữ cover. */
 .photo-card__cell {
   box-sizing: border-box;
   width: 100%;
@@ -4358,6 +4358,10 @@ html.notch-lr-safe .admin-busy {
   aspect-ratio: 1;
   width: 100%;
   height: auto;
+}
+
+.intro .photo-card__cell:not(.photo-card__cell--video) img {
+  object-fit: contain;
 }
 
 .photo-card__cell img,
