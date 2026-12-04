@@ -3407,17 +3407,6 @@ html.is-admin-overlay-open {
 body.is-page-scroll-locked {
   overflow: hidden !important;
   overflow-x: hidden !important;
-  position: fixed;
-  left: 0;
-  right: 0;
-  width: auto;
-  max-width: none;
-  background: var(--bg);
-}
-
-html.notch-lr-safe body.is-page-scroll-locked {
-  left: var(--safe-left);
-  right: var(--safe-right);
 }
 
 .admin-overlay {

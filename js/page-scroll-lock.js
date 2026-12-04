@@ -15,7 +15,6 @@
   function lock() {
     if (depth === 0) {
       savedY = window.scrollY || 0;
-      document.body.style.top = `-${savedY}px`;
       document.documentElement.classList.add("is-page-scroll-locked");
       document.body.classList.add("is-page-scroll-locked");
     }
@@ -27,11 +26,10 @@
     if (depth <= 0) return;
     depth -= 1;
     if (depth === 0) {
-      const y = savedY;
       document.documentElement.classList.remove("is-page-scroll-locked");
       document.body.classList.remove("is-page-scroll-locked");
       document.body.style.top = "";
-      window.scrollTo(0, y);
+      /* Không scrollTo: trang không đổi vị trí khi lock (chỉ overflow hidden). */
     }
   }
 
