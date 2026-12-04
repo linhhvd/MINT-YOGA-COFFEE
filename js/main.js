@@ -2959,15 +2959,18 @@ function layoutTier() {
   return "medium";
 }
 
-/** Thumb: w=10rem; cột n|n+1 (phần lẻ >50% w); gap 1px; ô vuông; ảnh contain. */
+/** Thumb: w 8→14rem theo viewport (cùng t bài viết); n|n+1 50%; gap 1px; vuông; contain. */
 const PHOTO_THUMB_GAP_PX = 1;
-const PHOTO_THUMB_TARGET_REM = 10;
+const PHOTO_THUMB_REM_MIN = 8;
+const PHOTO_THUMB_REM_MAX = 14;
 const PHOTO_THUMB_COL_FRAC_STEP = 0.5;
 const PHOTO_THUMB_COLS_MIN = 1;
 
 function photoThumbTargetPx() {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return PHOTO_THUMB_TARGET_REM * rem;
+  const t = articleLayoutT();
+  const targetRem = PHOTO_THUMB_REM_MIN + t * (PHOTO_THUMB_REM_MAX - PHOTO_THUMB_REM_MIN);
+  return targetRem * rem;
 }
 
 function photoThumbColsForWidth(w) {
