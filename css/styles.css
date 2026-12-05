@@ -1622,8 +1622,8 @@ html[data-site-slogan="mint"]
 
 .article-card__open svg {
   display: block;
-  width: 0.72rem;
-  height: 0.72rem;
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
 .article-card__open:focus-visible {
@@ -2613,8 +2613,8 @@ html.notch-lr-safe .event-overlay {
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid rgba(246, 241, 230, 0.18);
-    padding: var(--window-pad);
-    padding-left: calc(var(--window-pad) * 2);
+    padding: calc(var(--window-pad) * 1.75);
+    padding-left: calc(var(--window-pad) * 2.75);
     box-sizing: border-box;
     transform-origin: var(--menu-origin-x, 100%) var(--menu-origin-y, var(--header-compact));
     transform: scale(0);
@@ -2644,8 +2644,8 @@ html.notch-lr-safe .event-overlay {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: repeat(3, auto);
     grid-auto-flow: column;
-    column-gap: var(--window-pad);
-    row-gap: 1rem;
+    column-gap: calc(var(--window-pad) * 1.75);
+    row-gap: 1.5rem;
   }
 
   .site-nav.is-open li {

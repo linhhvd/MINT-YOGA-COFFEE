@@ -2653,7 +2653,7 @@ function renderEssaySection(section, items) {
       </div>
       <button type="button" class="article-card__open" aria-label="Mở bài viết">
         <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-          <path d="M4.5 11.5 L11.5 4.5 M7.2 4.5 H11.5 V8.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M2 14 L14 2 M8 2 H14 V8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"></path>
         </svg>
       </button>
     `;

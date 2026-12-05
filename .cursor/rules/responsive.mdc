@@ -17,7 +17,7 @@ Phần dưới = **layout Mint Yoga đã chốt** theo ba case (không copy nguy
 
 **Menu** (chi tiết `docs/site-template.md` Phần E — menu ≠ cửa sổ D):
 
-- **Hẹp + TB:** nút Menu → panel dưới header + scrim (chặn tap, vẫn cuộn trang); mở = **2 cột**. Đóng: X / scrim / tap mục / mở overlay khác.
+- **Hẹp + TB:** nút Menu → panel dưới header + scrim (chặn tap, vẫn cuộn trang); mở = **2 cột**; pad panel trái **2.75ch** / cạnh khác **1.75ch**, cột **1.75ch**, hàng **1.5rem**. Đóng: X / scrim / tap mục / mở overlay khác.
 - **Rộng:** **một hàng chữ** (không nút Menu / không panel).
 - **Chữ mọi case:** 1 dòng (`nowrap`); dài hơn ô → cắt `…` (`ellipsis`).
 - **Né notch:** overlay/scrim theo Quy tắc 0/1; **cây trang** pad ngang 0 (Quy tắc 2) — không cộng safe lồng trên header/band/footer.
