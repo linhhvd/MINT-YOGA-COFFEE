@@ -1,6 +1,15 @@
 /**
- * Admin = GitHub user khớp ADMIN_GITHUB_LOGIN (Bearer token từ OAuth hiện có).
+ * Admin = GitHub user nằm trong ADMIN_GITHUB_LOGIN (danh sách, cách nhau bởi dấu phẩy).
+ * Bearer token từ OAuth hiện có.
  */
+
+export function adminLoginList(env) {
+  const raw = String((env && env.ADMIN_GITHUB_LOGIN) || "linhhvd");
+  return raw
+    .split(/[\s,]+/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
 
 export async function requireAdmin(request, env) {
   const header = request.headers.get("Authorization") || "";
@@ -18,8 +27,8 @@ export async function requireAdmin(request, env) {
   if (!res.ok) return { ok: false, status: 401, error: "invalid_token" };
   const user = await res.json().catch(() => ({}));
   const login = String(user.login || "").toLowerCase();
-  const allowed = String(env.ADMIN_GITHUB_LOGIN || "linhhvd").toLowerCase();
-  if (!login || login !== allowed) {
+  const allowed = adminLoginList(env);
+  if (!login || !allowed.includes(login)) {
     return { ok: false, status: 403, error: "not_admin", login };
   }
   return { ok: true, login, token };

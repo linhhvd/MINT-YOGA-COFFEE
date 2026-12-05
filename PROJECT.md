@@ -7,7 +7,7 @@ Trang giới thiệu phòng tập yoga tại Tân Phú, TP.HCM. Thay site Google
 - HTML, CSS, JavaScript thuần. Không framework, không bước build.
 - Một trang `index.html`, các mục menu cũ là các section.
 - **Backend mỏng:** Worker — OAuth + bot + `/api/*` **đọc/ghi** KV/R2. Không còn thư mục `data/` trên git; client/bot **chỉ CF**. Token GitHub chỉ chứng minh `ADMIN_GITHUB_LOGIN`. Migrate (từ bản local): `scripts/migrate-data-to-cf.mjs`. Kế hoạch: `docs/cf-data-plan.md`.
-- **Admin:** GitHub OAuth + Worker. Login → viền đỏ 2px. Quản lý ảnh / thông báo / lịch / giới thiệu / bài viết / **ảnh nền** / **prompt bot** (popup) — Lưu → API CF. Cấu hình: `js/admin-config.js`.
+- **Admin:** GitHub OAuth + Worker. Login → viền đỏ 2px. Quản lý ảnh / thông báo / lịch / giới thiệu / bài viết / **ảnh nền** / **prompt bot** (popup) — Lưu → API CF. Username được phép: `linhhvd`, `lsthuytien` (`ADMIN_GITHUB_LOGIN`, dấu phẩy). Cấu hình: `js/admin-config.js`.
 
 ## Chạy / xem
 

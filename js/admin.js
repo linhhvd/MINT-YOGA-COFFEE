@@ -38,8 +38,14 @@
     return /\.hei[cf]/i.test(name) || type === "image/heic" || type === "image/heif";
   }
 
-  function adminHostLogin() {
-    return String((cfg().adminGithubLogin || cfg().owner) || "linhhvd").toLowerCase();
+  function adminHostLogins() {
+    const raw = cfg().adminGithubLogin || cfg().owner || "linhhvd";
+    const list = Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/);
+    return list.map((s) => String(s).trim().toLowerCase()).filter(Boolean);
+  }
+
+  function isAdminHostLogin(login) {
+    return adminHostLogins().includes(String(login || "").toLowerCase());
   }
 
   function adminWhoText(session) {
@@ -48,7 +54,7 @@
     if (session.canWrite) return `Admin · ${login}`;
     if (session.denyReason === "repo") return `Đã vào · ${login} (không có quyền ghi repo)`;
     if (session.denyReason === "host") {
-      return `Đã vào · ${login} (chỉ ${cfg().owner || "admin"} lưu được lên host)`;
+      return `Đã vào · ${login} (không có quyền lưu)`;
     }
     return `Đã vào · ${login} (không có quyền ghi)`;
   }
@@ -59,7 +65,7 @@
     if (status === 401 || /api_401/.test(msg)) return "Phiên hết hạn — đăng nhập lại.";
     if (status === 403 || /api_403/.test(msg)) {
       if (/not_admin/i.test(msg)) {
-        return `Tài khoản này không được lưu lên host — đăng nhập GitHub ${cfg().owner || "admin"}.`;
+        return "Tài khoản này không được lưu lên host.";
       }
       return "Không có quyền ghi (403).";
     }
@@ -1464,11 +1470,13 @@
       canWriteRepo = String(user.login || "").toLowerCase() === String(owner || "").toLowerCase();
     }
     const loginLc = String(user.login || "").toLowerCase();
-    const hostAdmin = !useCfData() || loginLc === adminHostLogin();
-    const canWrite = canWriteRepo && hostAdmin;
+    const hostAdmin = isAdminHostLogin(loginLc);
+    /* CF: token chỉ chứng minh username trong danh sách. Quyền repo chỉ khi còn ghi git. */
+    const canWrite = useCfData() ? hostAdmin : canWriteRepo && hostAdmin;
     let denyReason = null;
-    if (!canWriteRepo) denyReason = "repo";
-    else if (!hostAdmin) denyReason = "host";
+    if (!canWrite) {
+      denyReason = !useCfData() && !canWriteRepo ? "repo" : "host";
+    }
     const next = {
       accessToken: session.accessToken,
       login: user.login,
