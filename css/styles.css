@@ -25,8 +25,12 @@
   /* Header trắng hẹp/TB + neo menu panel (đè được header lớn). */
   --header-compact: 3.226rem;
   --max: 1120px;
-  /* Thanh scroll trang chính (html) — mint; ô con = mặc định OS (xám). */
+  /* Thanh scroll trang chính (html) — mint. Ô con: xám / trắng nhạt, không mint. */
   --scrollbar-page: rgba(13, 148, 136, 0.48);
+  /* Nền sáng (kem, paper, trắng): xám vừa, không đậm. */
+  --scrollbar-on-light: rgba(108, 106, 100, 0.55);
+  /* Nền tối (thư, sự kiện, bubble user): trắng kem nhạt. */
+  --scrollbar-on-dark: rgba(255, 252, 247, 0.5);
   /* Tai thỏ / home indicator — Edge ngang: né notch như Safari (inset 0 → không đổi). */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -134,10 +138,48 @@ html::-webkit-scrollbar-thumb {
   border-radius: 999px;
 }
 
-/* scrollbar-color kế từ html (Firefox); overlay gắn html (không qua body). */
+/* scrollbar-color kế từ html (Firefox); overlay gắn html (không qua body).
+   auto = không nhận mint của trang. Màu ô con gán bên dưới, chỉ scrollbar-color
+   (không ::-webkit-scrollbar, không đổi overflow / bề rộng) để không xô layout. */
 html * {
   scrollbar-width: auto;
   scrollbar-color: auto;
+}
+
+/* Ô cuộn nền sáng. Track trong suốt; thumb xám. */
+html :is(
+  .notices__rail,
+  .notices__rest,
+  .notices .card__body,
+  .articles__band,
+  .article-overlay__layout,
+  .article-overlay__text,
+  .article-overlay__photos,
+  .photo-rail,
+  .photo-card__grid,
+  .schedule__board,
+  .admin-overlay__body,
+  .admin-files,
+  .mint-bot__log,
+  .notices__md pre,
+  .mint-bot__msg--bot.notices__md table,
+  textarea,
+  select
+) {
+  scrollbar-color: var(--scrollbar-on-light) transparent;
+}
+
+/* Ô cuộn nền tối — đè rule sáng khi cùng phần tử. */
+html :is(
+  .intro__letter-panel,
+  .event-overlay__panel,
+  .notices .card[data-kind="event"]:not(.is-expired) .card__body,
+  .notices .card[data-kind="event"]:not(.is-expired) .notices__md pre,
+  .event-overlay__panel .notices__md pre,
+  .mint-bot__msg--user.notices__md pre,
+  .mint-bot__msg--user.notices__md table
+) {
+  scrollbar-color: var(--scrollbar-on-dark) transparent;
 }
 
 /* Quy tắc 0 — my-safe: chỉ pad trái/phải khi .notch-lr-safe (syncNotchLrSafe). */
