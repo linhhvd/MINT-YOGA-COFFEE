@@ -4,6 +4,9 @@
   const IMG = /\.(jpe?g|png|gif|webp)$/i;
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
   const IMAGE_MIME = /^(image\/jpeg|image\/png|image\/gif|image\/webp)$/i;
+  /** Cạnh dài tối đa khi lưu ảnh bài. Nhỏ hơn thì giữ số px, vẫn encode WebP. */
+  const ESSAY_MAX_EDGE = 1024;
+  const ESSAY_WEBP_QUALITY = 0.82;
   const VID = /\.mp4$/i;
 
   let indexData = { nextId: 1, ids: [] };
@@ -165,17 +168,43 @@
     return false;
   }
 
-  function extForEssayImage(file) {
-    const fromName = String(file.name || "").match(/\.(jpe?g|png|gif|webp)$/i);
-    if (fromName) return fromName[0].toLowerCase();
-    const t = String(file.type || "").toLowerCase();
-    if (t === "image/png") return ".png";
-    if (t === "image/gif") return ".gif";
-    if (t === "image/webp") return ".webp";
-    return ".jpg";
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("Không đọc được ảnh"));
+      };
+      img.src = url;
+    });
   }
 
-  function onEssayImageInputChange(event) {
+  /** Giống ảnh hoạt động: cạnh dài ≤ ESSAY_MAX_EDGE, WebP q 0.82. */
+  async function fileToEssayWebpBytes(file) {
+    const img = await loadImageFromFile(file);
+    const w0 = img.naturalWidth || img.width;
+    const h0 = img.naturalHeight || img.height;
+    const scale = Math.min(1, ESSAY_MAX_EDGE / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/webp", ESSAY_WEBP_QUALITY)
+    );
+    if (!blob) throw new Error("Trình duyệt không encode được WebP");
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+
+  async function onEssayImageInputChange(event) {
     const input = (event && event.target) || document.querySelector("[data-articles-admin-image-file]");
     const file = input && input.files && input.files[0];
     if (input) input.value = "";
@@ -194,20 +223,18 @@
       window.alert("Chỉ nhận jpg, png, gif, webp.");
       return;
     }
-    /* Tên khối cố định theo id bài — tránh tên file OS (khoảng trắng/Unicode) làm lệch. */
-    const name = uniquePartName(`${editingId}-anh`, extForEssayImage(file));
-    const reader = new FileReader();
-    reader.onerror = () => {
-      window.alert("Không đọc được file ảnh.");
-    };
-    reader.onload = () => {
-      if (!reader.result || !editDraft || !editingId) return;
+    /* Tên khối cố định theo id bài — luôn .webp sau khi thu nhỏ. */
+    const name = uniquePartName(`${editingId}-anh`, ".webp");
+    try {
+      const webp = await fileToEssayWebpBytes(file);
+      if (!editDraft || !editingId) return;
       appendPart(name, {
-        imageBytes: reader.result,
-        contentType: file.type || "image/jpeg",
+        imageBytes: webp,
+        contentType: "image/webp",
       });
-    };
-    reader.readAsArrayBuffer(file);
+    } catch (error) {
+      window.alert(error.message || "Không xử lý được ảnh.");
+    }
   }
 
   function pickAndAppendImage() {

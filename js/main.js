@@ -202,6 +202,7 @@ const NOTICES_SECTION = {
   emptyText: "Chưa có thông báo.",
   failText: "Chưa tải được thông báo.",
   moreText: "Xem thông báo cũ hơn...",
+  lessText: "Ẩn bớt thông báo...",
   restClass: "notices__rest",
   moreCardClass: "notices__card--more",
   moreBtnClass: "notices__more",
@@ -917,16 +918,19 @@ function bindAccordion(root, restSelector) {
 
   function setCard(card, open) {
     card.classList.toggle("is-open", open);
-    const button = card.querySelector(".card__toggle");
+    const button = card.querySelector(".card__arrow");
     const body = card.querySelector(".card__body");
-    if (button) button.setAttribute("aria-expanded", String(open));
+    if (button) {
+      button.setAttribute("aria-expanded", String(open));
+      button.setAttribute("aria-label", open ? "Thu gọn" : "Mở");
+    }
     if (body) body.hidden = !open;
   }
 
   function layout() {
     const lead = root.querySelector(".card--lead");
     const rest = [...root.querySelectorAll(restSelector)];
-    const leadButton = lead && lead.querySelector(".card__toggle");
+    const leadButton = lead && lead.querySelector(".card__arrow");
     if (!lead || !leadButton) return;
     if (narrow.matches) {
       leadButton.tabIndex = 0;
@@ -947,7 +951,7 @@ function bindAccordion(root, restSelector) {
     root,
     (event) => {
       const card = event.target.closest(".card");
-      if (!card || !event.target.closest(".card__toggle")) return;
+      if (!card || !event.target.closest(".card__arrow")) return;
       if (!narrow.matches && card.classList.contains("card--lead")) return;
       const willOpen = !card.classList.contains("is-open");
       const group = narrow.matches
@@ -961,7 +965,7 @@ function bindAccordion(root, restSelector) {
     {
       shouldHandle: (event) => {
         const card = event.target.closest(".card");
-        if (!card || !event.target.closest(".card__toggle")) return false;
+        if (!card || !event.target.closest(".card__arrow")) return false;
         if (!narrow.matches && card.classList.contains("card--lead")) return false;
         return true;
       },
@@ -2628,7 +2632,7 @@ function renderEssaySection(section, items) {
     if (item.videoThumb) card.classList.add("article-card--video-thumb");
 
     card.innerHTML = `
-      <button class="article-card__hit" type="button">
+      <div class="article-card__hit">
         <span class="article-card__head">
           <span class="article-card__title"></span>
           <span class="article-card__date"></span>
@@ -2647,6 +2651,11 @@ function renderEssaySection(section, items) {
             <span class="article-card__excerpt"></span>
           </span>
         </span>
+      </div>
+      <button type="button" class="article-card__open" aria-label="Mở bài viết">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M2 14 L14 2 M8 2 H14 V8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
       </button>
     `;
     card.querySelector(".article-card__title").textContent = item.title || item.name;
@@ -2675,7 +2684,7 @@ function renderEssaySection(section, items) {
         applyEssayThumbOrient(card, img);
       }
     }
-    bindActivate(card.querySelector(".article-card__hit"), () => {
+    bindActivate(card.querySelector(".article-card__open"), () => {
       openEssayOverlay(item, section);
     });
     band.append(card);
@@ -2704,18 +2713,24 @@ window.addEventListener("viewport-refresh", () => {
 
 function collapseTxtCard(card) {
   card.classList.remove("is-open");
-  const button = card.querySelector(".card__toggle");
+  const button = card.querySelector(".card__arrow");
   const body = card.querySelector(".card__body");
-  if (button) button.setAttribute("aria-expanded", "false");
+  if (button) {
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-label", "Mở");
+  }
   if (body) body.hidden = true;
 }
 
 function openTxtCard(card) {
   if (!card) return;
   card.classList.add("is-open");
-  const button = card.querySelector(".card__toggle");
+  const button = card.querySelector(".card__arrow");
   const body = card.querySelector(".card__body");
-  if (button) button.setAttribute("aria-expanded", "true");
+  if (button) {
+    button.setAttribute("aria-expanded", "true");
+    button.setAttribute("aria-label", "Thu gọn");
+  }
   if (body) body.hidden = false;
 }
 
@@ -2780,11 +2795,19 @@ function bindNewsMoreButton(root, section, more) {
     const expanding = !root.classList.contains("is-expanded");
 
     if (narrow) {
-      /* Hẹp: chỉ hiện/ẩn card; rail co theo nội dung; không cuộn, không đóng card. */
       root.classList.toggle("is-expanded", expanding);
-      more.textContent = expanding ? "Thu gọn..." : section.moreText;
+      more.textContent = expanding ? section.lessText : section.moreText;
       more.setAttribute("aria-expanded", String(expanding));
       clearNewsNarrowBandLock(root);
+      if (!expanding) {
+        /* Thu gọn: mở lead, đóng card khác, rail về trần lead+3, cuộn về band. */
+        root.querySelectorAll(".card").forEach((card) => {
+          if (card.classList.contains("card--lead")) openTxtCard(card);
+          else collapseTxtCard(card);
+        });
+        if (rail) rail.scrollTop = 0;
+        window.requestAnimationFrame(() => scrollPageToSection("notices"));
+      }
       return;
     }
 
@@ -2792,7 +2815,7 @@ function bindNewsMoreButton(root, section, more) {
     const pane = newsScrollPane(root);
     const keepScroll = expanding && pane ? pane.scrollTop : 0;
     root.classList.toggle("is-expanded", expanding);
-    more.textContent = expanding ? "Thu gọn..." : section.moreText;
+    more.textContent = expanding ? section.lessText : section.moreText;
     more.setAttribute("aria-expanded", String(expanding));
     if (!expanding) {
       root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
@@ -2834,10 +2857,12 @@ function renderTxtSection(section, items) {
   const leadId = txtCardSlug(section.idPrefix, lead.name, 0);
   leadCard.innerHTML = `
     <h3>
-      <button class="card__toggle" type="button" aria-expanded="true" aria-controls="${leadId}">
+      <div class="card__toggle">
         <span class="card__name"></span>
-        <span class="card__mark" aria-hidden="true"></span>
-      </button>
+        <button class="card__arrow" type="button" aria-expanded="true" aria-controls="${leadId}" aria-label="Thu gọn">
+          <span class="card__mark" aria-hidden="true"></span>
+        </button>
+      </div>
     </h3>
     <div class="card__body" id="${leadId}"></div>
   `;
@@ -2859,10 +2884,12 @@ function renderTxtSection(section, items) {
     const id = txtCardSlug(section.idPrefix, item.name, cardIndex);
     card.innerHTML = `
       <h3>
-        <button class="card__toggle" type="button" aria-expanded="false" aria-controls="${id}">
+        <div class="card__toggle">
           <span class="card__name"></span>
-          <span class="card__mark" aria-hidden="true"></span>
-        </button>
+          <button class="card__arrow" type="button" aria-expanded="false" aria-controls="${id}" aria-label="Mở">
+            <span class="card__mark" aria-hidden="true"></span>
+          </button>
+        </div>
       </h3>
       <div class="card__body" id="${id}" hidden></div>
     `;

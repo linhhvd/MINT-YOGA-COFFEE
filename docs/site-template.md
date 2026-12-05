@@ -616,7 +616,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
 | **Đóng** | X / tap scrim / tap ngoài panel → đóng, không cuộn. Tap **logo/slogan** hoặc **nền header trắng** (menu đang mở) → đóng + `#home`. Tap mục → đóng + `scrollPageToSection`. Login/Logout → đóng + auth (+ logout: reload, `#home`). |
 
-**Pad shell:** Quy tắc 2 — khung panel sát mép viewport (`left`/`right` 0). **Pad trong panel (Mint):** trái **`2ch`**, cạnh khác **`1ch`** (`--window-pad`); `row-gap` **1rem** giữa mục; chữ không pad thêm.
+**Pad shell:** Quy tắc 2 — khung panel sát mép viewport (`left`/`right` 0). **Pad trong panel (Mint):** trái **`2.75ch`**, cạnh khác **`1.75ch`**; `column-gap` **1.75ch**; `row-gap` **1.5rem** giữa mục; chữ không pad thêm.
 
 ## E2. Rộng (≥901px)
 
@@ -629,7 +629,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 
 1. Hẹp/TB: nút Menu ↔ X; panel dưới header; 2 cột  
 2. Mọi case: mục 1 dòng; dài → `…`  
-3. Pad trong panel ngang **`1ch`** (`--window-pad`); shell vẫn full ngang (Quy tắc 2)  
+3. Pad trong panel: trái **`2.75ch`**, cạnh khác **`1.75ch`**; shell vẫn full ngang (Quy tắc 2)  
 4. `notch-lr-safe`: panel/header đã inset my-safe (Quy tắc 0)  
 5. Mở → scrim chặn tap (trang vẫn cuộn); đóng đủ đường (X / scrim / link / overlay khác)  
 6. Rộng: hàng chữ, không panel  
