@@ -2631,7 +2631,7 @@ function renderEssaySection(section, items) {
     if (item.videoThumb) card.classList.add("article-card--video-thumb");
 
     card.innerHTML = `
-      <button class="article-card__hit" type="button">
+      <div class="article-card__hit">
         <span class="article-card__head">
           <span class="article-card__title"></span>
           <span class="article-card__date"></span>
@@ -2650,6 +2650,11 @@ function renderEssaySection(section, items) {
             <span class="article-card__excerpt"></span>
           </span>
         </span>
+      </div>
+      <button type="button" class="article-card__open" aria-label="Mở bài viết">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M4.5 11.5 L11.5 4.5 M7.2 4.5 H11.5 V8.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
       </button>
     `;
     card.querySelector(".article-card__title").textContent = item.title || item.name;
@@ -2678,7 +2683,7 @@ function renderEssaySection(section, items) {
         applyEssayThumbOrient(card, img);
       }
     }
-    bindActivate(card.querySelector(".article-card__hit"), () => {
+    bindActivate(card.querySelector(".article-card__open"), () => {
       openEssayOverlay(item, section);
     });
     band.append(card);

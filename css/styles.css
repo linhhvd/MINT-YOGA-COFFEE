@@ -1442,6 +1442,7 @@ html[data-site-slogan="mint"]
 /* Card bài: nền paper, viền trên, bo góc. */
 .article-card {
   box-sizing: border-box;
+  position: relative;
   width: 100%;
   height: var(--article-card-h);
   aspect-ratio: 1;
@@ -1465,7 +1466,7 @@ html[data-site-slogan="mint"]
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -1498,6 +1499,7 @@ html[data-site-slogan="mint"]
   text-overflow: ellipsis;
   overflow-wrap: anywhere;
   word-break: break-word;
+  padding-right: 2.15rem;
 }
 
 .article-card__date {
@@ -1599,9 +1601,34 @@ html[data-site-slogan="mint"]
   max-height: none;
 }
 
-.article-card__hit:focus-visible {
+.article-card__open {
+  position: absolute;
+  top: 1ch;
+  right: 1ch;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.15rem;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(92, 107, 102, 0.55);
+  border-radius: 0.2rem;
+  background: var(--paper);
+  color: rgba(92, 107, 102, 0.72);
+  cursor: pointer;
+}
+
+.article-card__open svg {
+  display: block;
+  width: 0.72rem;
+  height: 0.72rem;
+}
+
+.article-card__open:focus-visible {
   outline: 2px solid var(--teal);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 .essay__photos {
