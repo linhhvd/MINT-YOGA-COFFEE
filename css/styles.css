@@ -2731,18 +2731,16 @@ html.notch-lr-safe .event-overlay {
     position: static;
     height: auto;
     min-height: 0;
-    /* Chưa xem cũ: trần lead + 3 card đóng. */
-    max-height: calc(var(--news-card-closed) + 3 * (var(--news-card-closed) + 1rem));
+    /* Trần = min(lead + N card đóng, màn còn lại dưới header) để rail luôn nằm trọn màn và cuộn được. */
+    max-height: min(calc(var(--news-card-closed) + 3 * (var(--news-card-closed) + 1rem)), calc(100svh - var(--header) - 3rem));
     overflow-x: hidden;
     overflow-y: auto;
-    overscroll-behavior-y: contain;
-    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Xem cũ: nới rail đủ lead + 9 card đóng; thừa cuộn trong rail. */
+  /* Xem cũ: N = 9 (chưa xem cũ: N = 3). */
   .notices.is-expanded .notices__rail {
-    max-height: calc(var(--news-card-closed) + 9 * (var(--news-card-closed) + 1rem));
+    max-height: min(calc(var(--news-card-closed) + 9 * (var(--news-card-closed) + 1rem)), calc(100svh - var(--header) - 3rem));
   }
 
   .notices__rail > .notices__rest {
@@ -4625,16 +4623,14 @@ html.notch-lr-safe .admin-busy {
     position: static;
     height: auto;
     min-height: 0;
-    max-height: calc(var(--news-card-closed) + 3 * (var(--news-card-closed) + 1rem));
+    max-height: min(calc(var(--news-card-closed) + 3 * (var(--news-card-closed) + 1rem)), calc(100svh - var(--header) - 3rem));
     overflow-x: hidden;
     overflow-y: auto;
-    overscroll-behavior-y: contain;
-    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
   }
 
   #notices-root.notices.is-expanded .notices__rail {
-    max-height: calc(var(--news-card-closed) + 9 * (var(--news-card-closed) + 1rem));
+    max-height: min(calc(var(--news-card-closed) + 9 * (var(--news-card-closed) + 1rem)), calc(100svh - var(--header) - 3rem));
   }
 
   #notices-root .notices__rail > .card--lead {

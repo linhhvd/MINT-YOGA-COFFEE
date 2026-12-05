@@ -2770,36 +2770,6 @@ function newsScrollPane(root) {
   return root.querySelector(":scope > .notices__band > .notices__rail");
 }
 
-/** Hẹp: chặn touchmove giao cho trang — cuộn trong rail (iOS). */
-function bindNoticesRailTouch(rail) {
-  if (!rail || rail.dataset.touchBound === "1") return;
-  rail.dataset.touchBound = "1";
-  let startY = 0;
-  rail.addEventListener(
-    "touchstart",
-    (event) => {
-      if (!event.touches || !event.touches.length) return;
-      startY = event.touches[0].clientY;
-    },
-    { passive: true }
-  );
-  rail.addEventListener(
-    "touchmove",
-    (event) => {
-      if (!narrowLayout.matches) return;
-      if (!event.cancelable || !event.touches || !event.touches.length) return;
-      const dy = startY - event.touches[0].clientY;
-      const max = rail.scrollHeight - rail.clientHeight;
-      if (max <= 1) return;
-      const atTop = rail.scrollTop <= 0;
-      const atBottom = rail.scrollTop >= max - 1;
-      if ((dy < 0 && atTop) || (dy > 0 && atBottom)) return;
-      event.preventDefault();
-    },
-    { passive: false }
-  );
-}
-
 function bindNewsMoreButton(root, section, more) {
   bindActivate(
     more,
@@ -2907,7 +2877,6 @@ function renderTxtSection(section, items) {
 
   const rail = document.createElement("div");
   rail.className = "notices__rail";
-  bindNoticesRailTouch(rail);
   rail.append(leadCard);
   if (rest.length) rail.append(restWrap);
   band.append(rail);
