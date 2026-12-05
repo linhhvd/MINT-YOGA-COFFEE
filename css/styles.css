@@ -20,6 +20,8 @@
   --serif: "Fraunces", "Times New Roman", serif;
   --sans: "Be Vietnam Pro", "Segoe UI", sans-serif;
   --header: 5.6rem;
+  /* Nút tròn, trừ 6 icon liên lạc (--icon 3.35rem). */
+  --btn-round: 2.2rem;
   /* Header trắng hẹp/TB + neo menu panel (đè được header lớn). */
   --header-compact: 3.226rem;
   --max: 1120px;
@@ -511,8 +513,8 @@ html[data-site-slogan="mint"]
   display: none;
   align-items: center;
   justify-content: center;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: var(--btn-round);
+  height: var(--btn-round);
   padding: 0;
   border: 0;
   background: #ffffff;
@@ -1717,7 +1719,7 @@ html[data-site-slogan="mint"]
 
 /* Header cố định: title + ngày + A (cycle cỡ) + X — không cuộn theo nội dung. */
 .article-overlay__chrome {
-  --essay-header-btn: 2.2rem;
+  --essay-header-btn: var(--btn-round);
   /* Khoảng A ↔ X. */
   --essay-header-btn-gap: 0.5rem;
   position: relative;
@@ -1753,7 +1755,7 @@ html[data-site-slogan="mint"]
   align-items: center;
 }
 
-/* Header: nút A vuông, cùng cạnh nút mở trên card (1.75rem). X vẫn 2.2rem. */
+/* Header: nút A vuông, cùng cạnh nút mở trên card (1.75rem). X = --btn-round. */
 .article-overlay__font-btn {
   box-sizing: border-box;
   display: inline-flex;
@@ -2131,8 +2133,8 @@ html.notch-lr-safe .event-overlay {
   position: absolute;
   top: 0.65rem;
   right: 0.65rem;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: var(--btn-round);
+  height: var(--btn-round);
   border: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
@@ -4427,6 +4429,7 @@ html.notch-lr-safe .admin-busy {
   align-items: center;
   justify-content: center;
   padding: 0.25rem;
+  cursor: default;
   background: rgba(215, 228, 223, 0.55);
 }
 
@@ -4827,8 +4830,8 @@ html.notch-lr-safe .admin-busy {
   z-index: 3;
   top: 0.7rem;
   right: 0.7rem;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: var(--btn-round);
+  height: var(--btn-round);
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -5154,8 +5157,8 @@ html.notch-lr-safe .admin-busy {
   transform: translateY(-50%);
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--btn-round);
+  height: var(--btn-round);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -5393,8 +5396,8 @@ html.notch-lr-safe .mint-d0-scrim {
   top: 0.65rem;
   right: 0.65rem;
   z-index: 5;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: var(--btn-round);
+  height: var(--btn-round);
   border: 1px solid rgba(92, 107, 102, 0.55);
   border-radius: 999px;
   background: rgba(92, 107, 102, 0.12);
@@ -5538,8 +5541,8 @@ html.notch-lr-safe .mint-d0-scrim {
 /* Nút trong grid cạnh ngắn — stage không phủ vùng này. */
 .photo-overlay__nav {
   box-sizing: border-box;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--btn-round);
+  height: var(--btn-round);
   padding: 0;
   border: 0;
   border-radius: 999px;
