@@ -2731,8 +2731,8 @@ html.notch-lr-safe .event-overlay {
     position: static;
     height: auto;
     min-height: 0;
-    /* Chưa xem cũ: co theo nội dung, trần 1 màn. */
-    max-height: calc(100svh - var(--header) - 1.5rem);
+    /* Chưa xem cũ: trần lead + 3 card đóng. */
+    max-height: calc(var(--news-card-closed) + 3 * (var(--news-card-closed) + 1rem));
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: auto;
