@@ -1752,14 +1752,14 @@ html[data-site-slogan="mint"]
   align-items: center;
 }
 
-/* Header: 1 nút A lớn; vuông, cạnh = đường kính X. */
+/* Header: nút A vuông, cùng cạnh nút mở trên card (1.75rem). X vẫn 2.2rem. */
 .article-overlay__font-btn {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--essay-header-btn, 2.2rem);
-  height: var(--essay-header-btn, 2.2rem);
+  width: 1.75rem;
+  height: 1.75rem;
   margin: 0;
   padding: 0;
   border: 1px solid rgba(92, 107, 102, 0.22);
