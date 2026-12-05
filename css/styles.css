@@ -2731,12 +2731,17 @@ html.notch-lr-safe .event-overlay {
     position: static;
     height: auto;
     min-height: 0;
-    /* Trần = phần còn lại dưới header. Flex (không grid) để max-height cắt được và cuộn. */
+    /* Chưa xem cũ: co theo nội dung, trần 1 màn. */
     max-height: calc(100svh - var(--header) - 1.5rem);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: auto;
     touch-action: pan-y;
+  }
+
+  /* Xem cũ: nới rail đủ lead + 9 card đóng; thừa cuộn trong rail. */
+  .notices.is-expanded .notices__rail {
+    max-height: calc(var(--news-card-closed) + 9 * (var(--news-card-closed) + 1rem));
   }
 
   .notices__rail > .notices__rest {
