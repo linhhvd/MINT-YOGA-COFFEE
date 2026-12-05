@@ -3,7 +3,7 @@
  */
 
 import { KV, R2, EssayR2, contentTypeForName } from "./keys.js";
-import { requireAdmin } from "./auth.js";
+import { requireAdmin, isBotAdminLogin } from "./auth.js";
 
 function json(data, status, extraHeaders) {
   return new Response(JSON.stringify(data), {
@@ -150,11 +150,12 @@ export async function handleApiRequest(request, env, cors, path) {
     );
   }
 
+  let writeAuth = null;
   /* —— Writes need admin —— */
   const isWrite = method === "PUT" || method === "POST" || method === "DELETE";
   if (isWrite) {
-    const auth = await requireAdmin(request, env);
-    if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
+    writeAuth = await requireAdmin(request, env);
+    if (!writeAuth.ok) return json({ error: writeAuth.error, login: writeAuth.login }, writeAuth.status, cors);
   }
 
   /* GET/PUT news */
@@ -196,6 +197,9 @@ export async function handleApiRequest(request, env, cors, path) {
       return text(value, 200, cors, "text/plain; charset=utf-8");
     }
     if (method === "PUT") {
+      if (!isBotAdminLogin(env, writeAuth && writeAuth.login)) {
+        return json({ error: "not_bot_admin", login: writeAuth && writeAuth.login }, 403, cors);
+      }
       const body = await readTextBody(request);
       const { missingBinding } = await kvPut(env, KV.botPrompt, body);
       if (missingBinding) return notConfigured(cors);

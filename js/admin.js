@@ -38,8 +38,25 @@
     return /\.hei[cf]/i.test(name) || type === "image/heic" || type === "image/heif";
   }
 
-  function adminHostLogin() {
-    return String((cfg().adminGithubLogin || cfg().owner) || "linhhvd").toLowerCase();
+  function adminHostLogins() {
+    const raw = cfg().adminGithubLogin || cfg().owner || "linhhvd";
+    const list = Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/);
+    return list.map((s) => String(s).trim().toLowerCase()).filter(Boolean);
+  }
+
+  function isAdminHostLogin(login) {
+    return adminHostLogins().includes(String(login || "").toLowerCase());
+  }
+
+  /** Chỉ các username này thấy và lưu «Quản lý prompt bot». */
+  function botAdminLogins() {
+    const raw = cfg().adminBotLogin || "linhhvd";
+    const list = Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/);
+    return list.map((s) => String(s).trim().toLowerCase()).filter(Boolean);
+  }
+
+  function canManageBot(session) {
+    return Boolean(session && session.canWrite && botAdminLogins().includes(String(session.login || "").toLowerCase()));
   }
 
   function adminWhoText(session) {
@@ -48,7 +65,7 @@
     if (session.canWrite) return `Admin · ${login}`;
     if (session.denyReason === "repo") return `Đã vào · ${login} (không có quyền ghi repo)`;
     if (session.denyReason === "host") {
-      return `Đã vào · ${login} (chỉ ${cfg().owner || "admin"} lưu được lên host)`;
+      return `Đã vào · ${login} (không có quyền lưu)`;
     }
     return `Đã vào · ${login} (không có quyền ghi)`;
   }
@@ -58,9 +75,8 @@
     const status = error && error.status;
     if (status === 401 || /api_401/.test(msg)) return "Phiên hết hạn — đăng nhập lại.";
     if (status === 403 || /api_403/.test(msg)) {
-      if (/not_admin/i.test(msg)) {
-        return `Tài khoản này không được lưu lên host — đăng nhập GitHub ${cfg().owner || "admin"}.`;
-      }
+      if (/not_bot_admin/i.test(msg)) return "Tài khoản này không quản lý được prompt bot.";
+      if (/not_admin/i.test(msg)) return "Tài khoản này không được lưu lên host.";
       return "Không có quyền ghi (403).";
     }
     if (/fast.?forward/i.test(msg)) return "GitHub bận cập nhật nhánh — thử lại lần nữa (chọn lại ảnh).";
@@ -88,11 +104,12 @@
     return `Admin-${session.login}`;
   }
 
-  function syncSectionAdminBar(bar, session, manageSelector) {
+  function syncSectionAdminBar(bar, session, manageSelector, allow) {
     if (!bar) return;
     const canWrite = Boolean(session && session.canWrite);
     const loggedIn = Boolean(session && session.accessToken);
-    bar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
+    const shown = allow !== false && loggedIn;
+    bar.dataset.state = shown ? (canWrite ? "admin" : "readonly") : "guest";
     const manageBtn = bar.querySelector(manageSelector);
     const who = bar.querySelector(".admin__who");
     if (who) {
@@ -100,8 +117,8 @@
       who.textContent = "";
     }
     if (manageBtn) {
-      manageBtn.hidden = !loggedIn || anyAdminOverlayOpen();
-      manageBtn.disabled = !canWrite || busy;
+      manageBtn.hidden = !shown || anyAdminOverlayOpen();
+      manageBtn.disabled = !canWrite || !shown || busy;
       manageBtn.textContent = adminBarManageLabel(session);
     }
   }
@@ -759,7 +776,8 @@
     syncSectionAdminBar(
       document.querySelector("[data-bot-admin-bar]"),
       session,
-      "[data-bot-admin-manage]"
+      "[data-bot-admin-manage]",
+      canManageBot(session)
     );
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
@@ -818,7 +836,7 @@
     }
     const botOverlay = document.querySelector("[data-bot-admin-overlay]");
     if (botOverlay) {
-      botOverlay.hidden = !(canWrite && botPromptManageOpen);
+      botOverlay.hidden = !(canManageBot(session) && botPromptManageOpen);
       const botOverlayWho = botOverlay.querySelector("[data-bot-admin-overlay-who]");
       if (botOverlayWho) {
         botOverlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
@@ -1464,11 +1482,13 @@
       canWriteRepo = String(user.login || "").toLowerCase() === String(owner || "").toLowerCase();
     }
     const loginLc = String(user.login || "").toLowerCase();
-    const hostAdmin = !useCfData() || loginLc === adminHostLogin();
-    const canWrite = canWriteRepo && hostAdmin;
+    const hostAdmin = isAdminHostLogin(loginLc);
+    /* CF: token chỉ chứng minh username trong danh sách. Quyền repo chỉ khi còn ghi git. */
+    const canWrite = useCfData() ? hostAdmin : canWriteRepo && hostAdmin;
     let denyReason = null;
-    if (!canWriteRepo) denyReason = "repo";
-    else if (!hostAdmin) denyReason = "host";
+    if (!canWrite) {
+      denyReason = !useCfData() && !canWriteRepo ? "repo" : "host";
+    }
     const next = {
       accessToken: session.accessToken,
       login: user.login,
@@ -4321,7 +4341,7 @@
 
   async function saveBotPromptEditor() {
     const session = readSession();
-    if (!session || !session.canWrite || busy) return;
+    if (!session || !canManageBot(session) || busy) return;
     if (!botPromptIsDirty()) return;
     botPromptText = botPromptFormSnapshot();
     const ok = await persistBotPromptData(session.accessToken);
@@ -4336,7 +4356,7 @@
 
   async function openBotPromptManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy) return;
+    if (!session || !canManageBot(session) || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-bot")) return;
     botPromptManageOpen = true;

@@ -62,7 +62,7 @@ npx wrangler secret put GEMINI_API_KEY_2
 
 Sau pull: deploy lại Worker (có `auth.js` + PUT/DELETE).
 
-Admin Lưu dùng `Authorization: Bearer <GitHub token>` — chỉ user `ADMIN_GITHUB_LOGIN` (`linhhvd`).
+Admin Lưu dùng `Authorization: Bearer <GitHub token>` — username trong `ADMIN_GITHUB_LOGIN` (`linhhvd`, `lsthuytien`). `PUT /api/bot/prompt` chỉ `ADMIN_BOT_LOGIN` (`linhhvd`).
 
 Data chỉ KV/R2 — không rollback git `data/` (đã gỡ khỏi repo).
 
