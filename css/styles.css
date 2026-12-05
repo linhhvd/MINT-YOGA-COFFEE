@@ -2735,8 +2735,9 @@ html.notch-lr-safe .event-overlay {
     max-height: calc(var(--news-card-closed) + 3 * (var(--news-card-closed) + 1rem));
     overflow-x: hidden;
     overflow-y: auto;
-    overscroll-behavior-y: auto;
+    overscroll-behavior-y: contain;
     touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
   }
 
   /* Xem cũ: nới rail đủ lead + 9 card đóng; thừa cuộn trong rail. */
@@ -4627,8 +4628,9 @@ html.notch-lr-safe .admin-busy {
     max-height: calc(var(--news-card-closed) + 3 * (var(--news-card-closed) + 1rem));
     overflow-x: hidden;
     overflow-y: auto;
-    overscroll-behavior-y: auto;
+    overscroll-behavior-y: contain;
     touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
   }
 
   #notices-root.notices.is-expanded .notices__rail {
