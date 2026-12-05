@@ -1521,6 +1521,8 @@
     url.searchParams.set("redirect_uri", redirectUri);
     url.searchParams.set("scope", scope || "public_repo");
     url.searchParams.set("state", state);
+    /* Sau Logout, Login phải hiện lại màn chọn tài khoản GitHub. */
+    url.searchParams.set("prompt", "select_account");
     window.location.assign(url.toString());
   }
 
