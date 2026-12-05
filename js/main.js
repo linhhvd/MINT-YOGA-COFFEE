@@ -4058,24 +4058,6 @@ async function initPhotoGallery() {
     const grid = document.createElement("div");
     grid.className = "photo-card__grid";
     card.append(label, grid);
-    if (openable) {
-      bindActivate(card, () => openPhotoOverlay(entry.year), {
-        shouldHandle: (event) => {
-          /* Mọi ô thumb (kể cả trống / lỗi) không rơi xuống mở ảnh đầu. */
-          const fromTarget =
-            event.target.closest &&
-            event.target.closest(".photo-card__cell, .photo-card__status, .photo-overlay");
-          if (fromTarget) return false;
-          const under = Number.isFinite(event.clientX)
-            ? document.elementFromPoint(event.clientX, event.clientY)
-            : null;
-          if (under && under.closest(".photo-card__cell, .photo-card__status, .photo-overlay")) {
-            return false;
-          }
-          return true;
-        },
-      });
-    }
     rail.append(card);
     entry.card = card;
     paintPhotoCard(entry);
