@@ -757,7 +757,8 @@ html[data-site-slogan="mint"]
 .nav-toggle:focus-visible,
 .site-nav a:focus-visible,
 .card a:focus-visible,
-.card__toggle:focus-visible {
+.card__toggle:focus-visible,
+.card__arrow:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 3px;
 }
@@ -1039,7 +1040,7 @@ html[data-site-slogan="mint"]
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 .card.is-open .card__toggle {
@@ -1095,8 +1096,36 @@ html[data-site-slogan="mint"]
   transform: rotate(45deg);
 }
 
-.notices .card__mark {
+/* Nút mũi tên: đúng ô của mũi tên cũ; vùng bấm rộng hơn nhưng không đẩy layout. */
+.notices .card__arrow {
+  grid-column: 2;
   grid-row: 1 / span 3;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 0.55rem;
+  height: 0.55rem;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.notices .card__arrow::before {
+  content: "";
+  position: absolute;
+  inset: -0.7rem -0.85rem -0.7rem -0.55rem;
+}
+
+.notices .card__arrow .card__mark {
+  grid-column: auto;
+  grid-row: auto;
 }
 
 /* Card thông báo theo màu (kem / G·P·O); hết hạn = xám mờ. */
@@ -1351,6 +1380,7 @@ html[data-site-slogan="mint"]
     cursor: default;
   }
 
+  .card--lead .card__arrow,
   .card--lead .card__mark {
     display: none;
   }
