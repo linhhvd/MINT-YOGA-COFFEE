@@ -973,6 +973,8 @@ function bindAccordion(root, restSelector) {
 
 const TXT_REPO = "linhhvd/MINT-YOGA-COFFEE";
 const TXT_VISIBLE = 3;
+/** Hẹp: chưa xem cũ = lead + tối đa 3 card cũ; xem cũ = lead + tối đa 9 card cũ. */
+const TXT_NARROW_MORE = 9;
 /** Lưới bài: w 18→25rem, gap 1→2ch; cột n|n+1; card vuông. */
 const ARTICLE_VIEW_W_MIN_PX = 390;
 const ARTICLE_VIEW_W_MAX_PX = 1920;
@@ -2717,14 +2719,10 @@ function openTxtCard(card) {
   if (body) body.hidden = false;
 }
 
-/** Trước xem cũ / thu gọn: đóng card đang mở. Hẹp mọi card; TB+rộng chỉ cột phải (lead luôn mở). */
+/** TB+rộng: trước xem cũ / thu gọn, đóng card cột phải (lead luôn mở). Hẹp không đụng card. */
 function collapseOpenNewsBeforeMore(root, section) {
-  if (!root) return;
-  if (mqMinWidth(BP_TB_MIN_PX).matches) {
-    root.querySelectorAll(`.${section.restClass} .card.is-open`).forEach(collapseTxtCard);
-    return;
-  }
-  root.querySelectorAll(".card.is-open").forEach(collapseTxtCard);
+  if (!root || narrowLayout.matches) return;
+  root.querySelectorAll(`.${section.restClass} .card.is-open`).forEach(collapseTxtCard);
 }
 
 function getNewsCardClosedPx(root) {
@@ -2755,11 +2753,9 @@ function syncNoticesNarrowLayout(root) {
   if (!narrowLayout.matches) clearNewsNarrowBandLock(el);
 }
 
-/** Hẹp + thu gọn / load: mở lại lead, khóa cao band gỡ. */
-function restoreNewsNarrowLoadState(root, section) {
+/** Hẹp: gỡ khóa cao band nếu lần trước còn inline (layout cũ). */
+function restoreNewsNarrowLoadState(root) {
   if (!root) return;
-  root.querySelectorAll(".card").forEach(collapseTxtCard);
-  openTxtCard(root.querySelector(".card--lead"));
   clearNewsNarrowBandLock(root);
 }
 
@@ -2767,51 +2763,28 @@ function restoreNewsNarrowLoadState(root, section) {
 function newsScrollPane(root) {
   if (!root) return null;
   if (mqMinWidth(BP_TB_MIN_PX).matches) {
-    return root.querySelector(`:scope > .notices__band > .${NOTICES_SECTION.restClass}`);
+    return root.querySelector(
+      `:scope > .notices__band > .notices__rail > .${NOTICES_SECTION.restClass}`
+    );
   }
-  return root.querySelector(":scope > .notices__band");
+  return root.querySelector(":scope > .notices__band > .notices__rail");
 }
 
 function bindNewsMoreButton(root, section, more) {
-  bindActivate(more, () => {
+  bindActivate(
+    more,
+    () => {
     const narrow = narrowLayout.matches;
     const band = root.querySelector(":scope > .notices__band");
+    const rail = band && band.querySelector(":scope > .notices__rail");
     const expanding = !root.classList.contains("is-expanded");
 
     if (narrow) {
-      if (expanding) {
-        const beforeH = band ? band.getBoundingClientRect().height : 0;
-        collapseOpenNewsBeforeMore(root, section);
-        root.classList.add("is-expanded");
-        more.textContent = "Thu gọn...";
-        more.setAttribute("aria-expanded", "true");
-        window.requestAnimationFrame(() => {
-          if (!band) return;
-          const h = beforeH + 3.5 * getNewsCardClosedPx(root);
-          band.style.height = `${h}px`;
-          band.style.maxHeight = `${h}px`;
-          band.style.minHeight = `${h}px`;
-          // Trang → mục thông báo; cửa sổ band → card thứ 3 (trong 3 tin đầu).
-          scrollPageToSection("notices");
-          const cards = [...band.querySelectorAll(".card")];
-          const third = cards[TXT_VISIBLE - 1];
-          if (third) {
-            const delta =
-              third.getBoundingClientRect().top - band.getBoundingClientRect().top;
-            band.scrollTop += delta;
-          } else {
-            band.scrollTop = 0;
-          }
-        });
-        return;
-      }
-      root.classList.remove("is-expanded");
-      more.textContent = section.moreText;
-      more.setAttribute("aria-expanded", "false");
-      root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
-      restoreNewsNarrowLoadState(root, section);
-      if (band) band.scrollTop = 0;
-      scrollPageToSection("notices");
+      /* Hẹp: chỉ hiện/ẩn card; rail co theo nội dung; không cuộn, không đóng card. */
+      root.classList.toggle("is-expanded", expanding);
+      more.textContent = expanding ? "Thu gọn..." : section.moreText;
+      more.setAttribute("aria-expanded", String(expanding));
+      clearNewsNarrowBandLock(root);
       return;
     }
 
@@ -2829,7 +2802,9 @@ function bindNewsMoreButton(root, section, more) {
       pane.scrollTop = expanding ? keepScroll : 0;
     };
     window.requestAnimationFrame(() => window.requestAnimationFrame(after));
-  });
+    },
+    { suppressClickThrough: true }
+  );
 }
 
 function renderTxtSection(section, items) {
@@ -2872,8 +2847,6 @@ function renderTxtSection(section, items) {
   const leadBody = leadCard.querySelector(".card__body");
   fillNewsCardBody(leadBody, lead);
   if (section.withImages) appendCardImages(leadBody, section.dir, lead.images || []);
-  band.append(leadCard);
-
   const restWrap = document.createElement("div");
   restWrap.className = section.restClass;
   rest.forEach((item, index) => {
@@ -2881,7 +2854,8 @@ function renderTxtSection(section, items) {
     const card = document.createElement("article");
     card.className = "card";
     applyNewsCardTone(card, item);
-    if (cardIndex >= TXT_VISIBLE) card.classList.add(section.moreCardClass);
+    if (cardIndex > TXT_VISIBLE) card.classList.add(section.moreCardClass);
+    if (cardIndex > TXT_NARROW_MORE) card.classList.add("notices__card--beyond");
     const id = txtCardSlug(section.idPrefix, item.name, cardIndex);
     card.innerHTML = `
       <h3>
@@ -2901,11 +2875,11 @@ function renderTxtSection(section, items) {
     restWrap.append(card);
   });
 
-  if (rest.length) band.append(restWrap);
-
-  root.classList.remove("is-expanded");
-  root.className = "notices";
-  root.replaceChildren(band);
+  const rail = document.createElement("div");
+  rail.className = "notices__rail";
+  rail.append(leadCard);
+  if (rest.length) rail.append(restWrap);
+  band.append(rail);
 
   if (hasMore) {
     const more = document.createElement("button");
@@ -2914,8 +2888,12 @@ function renderTxtSection(section, items) {
     more.textContent = section.moreText;
     more.setAttribute("aria-expanded", "false");
     bindNewsMoreButton(root, section, more);
-    root.append(more);
+    band.append(more);
   }
+
+  root.classList.remove("is-expanded");
+  root.className = narrowLayout.matches ? "notices notices--narrow" : "notices";
+  root.replaceChildren(band);
 
   bindAccordion(root, `.${section.restClass} .card`);
   syncNoticesNarrowLayout(root);

@@ -151,8 +151,7 @@ html.notch-lr-safe .site-header {
 
 @media (max-width: 900px) {
   html.notch-lr-safe .site-nav,
-  html.notch-lr-safe .site-nav-scrim,
-  html.notch-lr-safe .mint-d0-scrim {
+  html.notch-lr-safe .site-nav-scrim {
     left: var(--safe-left);
     right: var(--safe-right);
   }
@@ -1410,17 +1409,17 @@ html[data-site-slogan="mint"]
   touch-action: pan-y;
 }
 
-/* Card phẳng: nền trong suốt (= nền band), chỉ viền trên, không bo góc. */
+/* Card bài: nền paper, viền trên, bo góc. */
 .article-card {
   box-sizing: border-box;
   width: 100%;
   height: var(--article-card-h);
   aspect-ratio: 1;
   margin: 0;
-  background: transparent;
+  background: var(--paper);
   border: 0;
   border-top: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: 0.7rem;
   overflow: hidden;
   box-shadow: none;
 }
@@ -1430,7 +1429,7 @@ html[data-site-slogan="mint"]
   width: 100%;
   height: 100%;
   margin: 0;
-  padding: 1ch 0 0;
+  padding: 1ch;
   border: 0;
   background: none;
   color: inherit;
@@ -1489,13 +1488,13 @@ html[data-site-slogan="mint"]
   gap: 0.7rem;
 }
 
-/* Ảnh ngang: ảnh trên, chữ dưới — 65/35. */
+/* Ảnh ngang: ảnh trên, chữ dưới — 75/25. */
 .article-card--landscape .article-card__body {
   flex-direction: column;
 }
 
 .article-card--landscape .article-card__copy {
-  flex: 35 1 0;
+  flex: 25 1 0;
 }
 
 /* Ảnh đứng: ảnh trái, chữ phải — 50/50. */
@@ -1565,7 +1564,7 @@ html[data-site-slogan="mint"]
 }
 
 .article-card--landscape .article-card__thumb {
-  flex: 65 1 0;
+  flex: 75 1 0;
   max-width: none;
   max-height: none;
 }
@@ -1632,16 +1631,10 @@ html[data-site-slogan="mint"]
 
 .article-overlay--portrait,
 .article-overlay--landscape {
-  top: var(--window-inset);
-  right: var(--window-inset);
-  bottom: var(--window-inset);
-  left: var(--window-inset);
-}
-
-html.notch-lr-safe .article-overlay--portrait,
-html.notch-lr-safe .article-overlay--landscape {
-  left: calc(var(--safe-left) + var(--window-inset));
-  right: calc(var(--safe-right) + var(--window-inset));
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
 .article-overlay[hidden] {
@@ -1763,7 +1756,7 @@ html.notch-lr-safe .article-overlay--landscape {
   display: none !important;
 }
 
-/* Nội dung cuộn; pad phải/dưới; trái 0 để ảnh sát lề trái cửa sổ. */
+/* Nội dung cuộn: block chữ + ảnh cách mép overlay 1ch (trái/phải). */
 .article-overlay__layout {
   flex: 1;
   min-height: 0;
@@ -1774,12 +1767,12 @@ html.notch-lr-safe .article-overlay--landscape {
   word-break: break-word;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: var(--window-pad) var(--window-pad) var(--window-pad) 0;
+  padding: var(--window-pad);
   box-sizing: border-box;
 }
 
 .article-overlay__text {
-  padding: 0 0 0 var(--window-pad);
+  padding: 0;
   min-width: 0;
 }
 
@@ -1797,9 +1790,9 @@ html.notch-lr-safe .article-overlay--landscape {
   margin-top: 1rem;
 }
 
-/* Text trong cột tuần tự: giữ lề trái; ảnh/video sát mép trái. */
+/* Chữ sát mép block; lề ngang do .article-overlay__layout. */
 .article-overlay__asset.article-overlay__block {
-  padding-left: var(--window-pad);
+  padding: 0;
   box-sizing: border-box;
 }
 
@@ -1824,7 +1817,7 @@ html.notch-lr-safe .article-overlay--landscape {
   display: none !important;
 }
 
-/* TB + rộng (≥500): có ảnh → 2 cột (trái txt, phải ảnh); ảnh không pad trái cột. */
+/* TB + rộng (≥500): có ảnh → 2 cột; mỗi cột 1ch sát mép overlay trái/phải. */
 @media (min-width: 500px) {
   .article-overlay--has-images .article-overlay__panel {
     width: 100%;
@@ -1834,20 +1827,20 @@ html.notch-lr-safe .article-overlay--landscape {
     flex-direction: row;
     overflow: hidden;
     gap: 0;
-    padding: 0;
+    padding: var(--window-pad) 0;
   }
 
   .article-overlay--has-images .article-overlay__text {
     flex: 1 1 54%;
     max-width: none;
     overflow: auto;
-    padding: var(--window-pad);
+    padding: 0 0 0 var(--window-pad);
   }
 
   .article-overlay--has-images .article-overlay__photos {
     flex: 1 1 46%;
     overflow: auto;
-    padding: var(--window-pad) var(--window-pad) var(--window-pad) 0;
+    padding: 0 var(--window-pad) 0 0;
   }
 
   .article-overlay--has-images .article-overlay__photos .essay__photos {
@@ -2718,33 +2711,32 @@ html.notch-lr-safe .event-overlay {
 
 /* Hẹp ≤499px: 1 cột; nội dung lề ngang nhỏ hơn một chút (0.8rem tổng). */
 @media (max-width: 499px) {
-  .notices__band {
-    grid-template-columns: 1fr;
-  }
-
-  /* Thông báo hẹp: load = 3 card (mới nhất mở), band cao theo nội dung.
-     Xem cũ: mọi card đóng + hiện hết tin cũ; cao band = cao trước + 3.5 card đóng.
-     Thu gọn: về trạng thái load. 1 card mở cùng lúc. Body mở ≤ 15 dòng. */
+  /* Thông báo hẹp: rail co theo nội dung. Chưa xem cũ: lead + tối đa 3 card cũ.
+     Xem cũ: lead + tối đa 9 card cũ. 1 card mở (kể cả lead). Body mở ≤ 15 dòng. */
   .notices {
     --news-lead-line: calc(1.05rem * 1.7);
   }
 
   .notices__band {
-    display: grid;
-    grid-template-columns: 1fr;
     position: static;
-    box-sizing: border-box;
     height: auto;
     min-height: 0;
     max-height: none;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior-y: auto;
-    touch-action: pan-y;
+  }
+
+  .notices__rail {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    position: static;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
     align-content: start;
   }
 
-  .notices__band > .card--lead {
+  .notices__rail > .card--lead {
     width: 100%;
     min-height: 0;
     display: block;
@@ -3427,16 +3419,10 @@ body.is-page-scroll-locked {
 
 .admin-overlay--portrait,
 .admin-overlay--landscape {
-  top: var(--window-inset);
-  right: var(--window-inset);
-  bottom: var(--window-inset);
-  left: var(--window-inset);
-}
-
-html.notch-lr-safe .admin-overlay--portrait,
-html.notch-lr-safe .admin-overlay--landscape {
-  left: calc(var(--safe-left) + var(--window-inset));
-  right: calc(var(--safe-right) + var(--window-inset));
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
 .admin-overlay[hidden] {
@@ -4483,23 +4469,29 @@ html.notch-lr-safe .admin-busy {
   color: var(--teal);
 }
 
-/* Khối ngoài: cửa sổ (band) + chữ xem cũ sát dưới (như bài viết). */
+/* Band = rail cuộn (card) + nút xem cũ cố định dưới rail. */
 .notices {
   --news-card-closed: 5.75rem;
   --news-peek: calc(var(--news-card-closed) / 3);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.notices__band {
   display: flex;
   flex-direction: column;
   gap: 0;
   align-items: stretch;
-}
-
-.notices__band {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  align-items: start;
   box-sizing: border-box;
   min-width: 0;
+  min-height: 0;
+}
+
+.notices__rail {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .notices__rest {
@@ -4513,21 +4505,26 @@ html.notch-lr-safe .admin-busy {
   display: none;
 }
 
+/* Hẹp: xem cũ chỉ tới 9 card cũ (lead + 9). */
+.notices--narrow .notices__card--beyond {
+  display: none;
+}
+
 .notices__more {
   flex: 0 0 auto;
   box-sizing: border-box;
   margin: 0;
-  padding: 0.45rem 0 0;
+  padding: 0.75rem 0 0;
   border: 0;
   background: none;
-  color: var(--teal);
+  color: rgba(92, 107, 102, 0.72);
   font: inherit;
-  font-weight: 600;
+  font-weight: 400;
+  font-style: italic;
   line-height: 1.45;
   text-align: left;
   cursor: pointer;
-  /* Ngoài band, sát ngay dưới. */
-  justify-self: start;
+  align-self: flex-start;
 }
 
 .notices__more:hover,
@@ -4550,13 +4547,13 @@ html.notch-lr-safe .admin-busy {
     --news-col-gap: 1rem;
   }
 
-  .notices__band {
+  .notices__rail {
     position: relative;
     display: block;
     min-height: var(--news-col-min);
   }
 
-  .notices__band > .card--lead {
+  .notices__rail > .card--lead {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -4569,11 +4566,11 @@ html.notch-lr-safe .admin-busy {
     box-shadow: none;
   }
 
-  .notices__band > .card--lead .card__toggle {
+  .notices__rail > .card--lead .card__toggle {
     flex: 0 0 auto;
   }
 
-  .notices__band > .card--lead .card__body {
+  .notices__rail > .card--lead .card__body {
     flex: 0 1 auto;
     min-height: 0;
     max-height: none;
@@ -4605,14 +4602,14 @@ html.notch-lr-safe .admin-busy {
 
 /* Hẹp <500: 1 cột — sau block 2 cột TB+rộng để không bị đè. */
 @media (max-width: 499.98px) {
-  #notices-root .notices__band {
+  #notices-root .notices__rail {
     display: grid;
     grid-template-columns: 1fr;
     position: static;
     min-height: 0;
   }
 
-  #notices-root .notices__band > .card--lead {
+  #notices-root .notices__rail > .card--lead {
     box-sizing: border-box;
     display: block;
     width: 100%;
@@ -5233,13 +5230,20 @@ html.notch-lr-safe .admin-busy {
   left: 0;
 }
 
+.mint-d0-scrim[hidden] {
+  display: none !important;
+}
+
+/* Full my-safe: inset 0; notch ngang → khớp body (không --window-inset). */
+html.notch-lr-safe .article-overlay--portrait,
+html.notch-lr-safe .article-overlay--landscape,
+html.notch-lr-safe .photo-overlay--portrait,
+html.notch-lr-safe .photo-overlay--landscape,
+html.notch-lr-safe .admin-overlay--portrait,
+html.notch-lr-safe .admin-overlay--landscape,
 html.notch-lr-safe .mint-d0-scrim {
   left: var(--safe-left);
   right: var(--safe-right);
-}
-
-.mint-d0-scrim[hidden] {
-  display: none !important;
 }
 
 /* Backdrop legacy — không dùng; scrim = .mint-d0-scrim. */
@@ -5266,29 +5270,23 @@ html.notch-lr-safe .mint-d0-scrim {
   display: none !important;
 }
 
-/* Quy tắc 6 — inset panel; my-safe ngang = html.notch-lr-safe. */
+/* Guest xem ảnh — fullbleed mép overlay (pad trong giữ theo chrome). */
 .photo-overlay--portrait {
-  top: var(--window-inset);
-  right: var(--window-inset);
-  bottom: var(--window-inset);
-  left: var(--window-inset);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-columns: 1fr;
 }
 
 .photo-overlay--landscape {
-  top: var(--window-inset);
-  right: var(--window-inset);
-  bottom: var(--window-inset);
-  left: var(--window-inset);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
-}
-
-html.notch-lr-safe .photo-overlay--portrait,
-html.notch-lr-safe .photo-overlay--landscape {
-  left: calc(var(--safe-left) + var(--window-inset));
-  right: calc(var(--safe-right) + var(--window-inset));
 }
 
 /* Năm folder — cùng kiểu badge góc trái trên như card. */
