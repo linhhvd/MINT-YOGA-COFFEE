@@ -843,6 +843,11 @@ html[data-site-slogan="mint"]
   margin-top: 3ch;
 }
 
+/* Band bài viết: kem đậm hơn nền trang, cùng tông (--bg → --bg-deep). */
+#articles {
+  background: var(--bg-deep);
+}
+
 .schedule__head,
 .notices__head,
 .articles__head {
