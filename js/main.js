@@ -202,6 +202,7 @@ const NOTICES_SECTION = {
   emptyText: "Chưa có thông báo.",
   failText: "Chưa tải được thông báo.",
   moreText: "Xem thông báo cũ hơn...",
+  lessText: "Ẩn bớt thông báo...",
   restClass: "notices__rest",
   moreCardClass: "notices__card--more",
   moreBtnClass: "notices__more",
@@ -2795,7 +2796,7 @@ function bindNewsMoreButton(root, section, more) {
 
     if (narrow) {
       root.classList.toggle("is-expanded", expanding);
-      more.textContent = expanding ? "Thu gọn..." : section.moreText;
+      more.textContent = expanding ? section.lessText : section.moreText;
       more.setAttribute("aria-expanded", String(expanding));
       clearNewsNarrowBandLock(root);
       if (!expanding) {
@@ -2814,7 +2815,7 @@ function bindNewsMoreButton(root, section, more) {
     const pane = newsScrollPane(root);
     const keepScroll = expanding && pane ? pane.scrollTop : 0;
     root.classList.toggle("is-expanded", expanding);
-    more.textContent = expanding ? "Thu gọn..." : section.moreText;
+    more.textContent = expanding ? section.lessText : section.moreText;
     more.setAttribute("aria-expanded", String(expanding));
     if (!expanding) {
       root.querySelectorAll(`.${section.moreCardClass}`).forEach(collapseTxtCard);
