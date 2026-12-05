@@ -2641,7 +2641,7 @@ html.notch-lr-safe .event-overlay {
     }
   }
 
-  /* Hẹp + TB: 2 cột bằng nhau × 3 mục — cột trái: intro / Lịch / Bài viết; phải: còn lại. */
+  /* Hẹp + TB: 2 cột × 3 mục. Trái: intro / Lịch / Thông báo. Phải: Bài viết / Liên lạc / Login. */
   .site-nav.is-open ul {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2649,6 +2649,16 @@ html.notch-lr-safe .event-overlay {
     grid-auto-flow: column;
     column-gap: calc(var(--window-pad) * 1.75);
     row-gap: 1.5rem;
+  }
+
+  .site-nav.is-open li:has(a[href="#articles"]) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .site-nav.is-open li:has(a[href="#notices"]) {
+    grid-column: 1;
+    grid-row: 3;
   }
 
   .site-nav.is-open li {
