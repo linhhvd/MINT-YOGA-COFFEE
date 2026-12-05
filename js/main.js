@@ -2789,11 +2789,19 @@ function bindNewsMoreButton(root, section, more) {
     const expanding = !root.classList.contains("is-expanded");
 
     if (narrow) {
-      /* Hẹp: chỉ hiện/ẩn card; rail co theo nội dung; không cuộn, không đóng card. */
       root.classList.toggle("is-expanded", expanding);
       more.textContent = expanding ? "Thu gọn..." : section.moreText;
       more.setAttribute("aria-expanded", String(expanding));
       clearNewsNarrowBandLock(root);
+      if (!expanding) {
+        /* Thu gọn: mở lead, đóng card khác, rail về trần lead+3, cuộn về band. */
+        root.querySelectorAll(".card").forEach((card) => {
+          if (card.classList.contains("card--lead")) openTxtCard(card);
+          else collapseTxtCard(card);
+        });
+        if (rail) rail.scrollTop = 0;
+        window.requestAnimationFrame(() => scrollPageToSection("notices"));
+      }
       return;
     }
 
