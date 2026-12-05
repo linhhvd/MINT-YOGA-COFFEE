@@ -2731,8 +2731,12 @@ html.notch-lr-safe .event-overlay {
     position: static;
     height: auto;
     min-height: 0;
-    max-height: none;
-    overflow: visible;
+    /* Trần = phần còn lại dưới header; thừa thì cuộn trong rail. Nút xem cũ nằm ngoài rail. */
+    max-height: calc(100svh - var(--header) - 1.5rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: auto;
+    touch-action: pan-y;
     align-content: start;
   }
 
