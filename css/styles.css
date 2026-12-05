@@ -2725,19 +2725,25 @@ html.notch-lr-safe .event-overlay {
   }
 
   .notices__rail {
-    display: grid;
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
     gap: 1rem;
     position: static;
     height: auto;
     min-height: 0;
-    /* Trần = phần còn lại dưới header; thừa thì cuộn trong rail. Nút xem cũ nằm ngoài rail. */
+    /* Trần = phần còn lại dưới header. Flex (không grid) để max-height cắt được và cuộn. */
     max-height: calc(100svh - var(--header) - 1.5rem);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior-y: auto;
     touch-action: pan-y;
-    align-content: start;
+  }
+
+  .notices__rail > .notices__rest {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-height: 0;
   }
 
   .notices__rail > .card--lead {
