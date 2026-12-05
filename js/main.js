@@ -4044,7 +4044,11 @@ async function initPhotoGallery() {
     card.append(label, grid);
     if (openable) {
       bindActivate(card, () => openPhotoOverlay(entry.year), {
-        shouldHandle: (event) => !event.target.closest("[data-photo-name]"),
+        shouldHandle: (event) => {
+          /* Ô thiếu ảnh / lỗi / not found không mở overlay. */
+          if (event.target.closest(".photo-card__cell--missing, .photo-card__status")) return false;
+          return !event.target.closest("[data-photo-name]");
+        },
       });
     }
     rail.append(card);

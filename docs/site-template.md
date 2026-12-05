@@ -612,7 +612,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | **Panel** | `--nav-panel-top` = đáy header đang hiện (JS); sát mép dưới header (đầu trang cao lớn / cuộn thu gọn); full ngang; `--menu-teal-glass` 70%; chữ trắng; Login đỏ; nút Menu cùng glass. |
 | **Scrim** | **Dưới đáy panel** (`--nav-scrim-top` JS); trong suốt, chặn tap; tap → đóng (không cuộn). |
 | **Lock** | **Không** khóa scroll (`overflow` / `MintPageScrollLock`); scrim chặn tap/click xuyên; vẫn cuộn được (desktop giữ scrollbar, không giật layout). |
-| **Lưới** | **2 cột bằng nhau**, mỗi cột **3 mục** (trái: Về chúng tôi/Thông điệp · Lịch học · Bài viết; phải: còn lại); mỗi mục **một dòng**. |
+| **Lưới** | **2 cột bằng nhau**, mỗi cột **3 mục** (trái: Về chúng tôi/Thông điệp · Lịch học · Thông báo; phải: Bài viết · Liên lạc · Login); mỗi mục **một dòng**. |
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
 | **Đóng** | X / tap scrim / tap ngoài panel → đóng, không cuộn. Tap **logo/slogan** hoặc **nền header trắng** (menu đang mở) → đóng + `#home`. Tap mục → đóng + `scrollPageToSection`. Login/Logout → đóng + auth (+ logout: reload, `#home`). |
 
