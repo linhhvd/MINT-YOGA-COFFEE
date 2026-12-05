@@ -1744,7 +1744,8 @@ html[data-site-slogan="mint"]
 
 .article-overlay__actions {
   position: absolute;
-  top: 0.65rem;
+  /* Tâm A trùng tâm X (X cao hơn, cùng mép trên 0.65rem). */
+  top: calc(0.65rem + (var(--essay-header-btn) - 1.75rem) / 2);
   right: calc(0.65rem + var(--essay-header-btn) + var(--essay-header-btn-gap));
   z-index: 5;
   display: flex;
