@@ -139,10 +139,10 @@ html::-webkit-scrollbar-thumb {
 }
 
 /* scrollbar-color kế từ html (Firefox); overlay gắn html (không qua body).
-   auto = không nhận mint của trang. Màu ô con gán bên dưới, chỉ scrollbar-color
-   (không ::-webkit-scrollbar, không đổi overflow / bề rộng) để không xô layout. */
+   Màu ô con gán bên dưới. Mọi thanh = thin (không ::-webkit-scrollbar trên ô con,
+   không đổi overflow) để không ép thanh cổ điển. */
 html * {
-  scrollbar-width: auto;
+  scrollbar-width: thin;
   scrollbar-color: auto;
 }
 

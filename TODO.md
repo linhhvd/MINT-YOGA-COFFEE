@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Scrollbar ô con: xám (nền sáng) / trắng kem (nền tối); thanh trang giữ mint
+- [x] Scrollbar mọi ô: `thin`; ô con xám (nền sáng) / trắng kem (nền tối); thanh trang mint
 - [x] Git: nhánh làm việc duy nhất `unpublished-version` — `PROJECT.md` + `scripts/cleanup-remote-branches.sh`
 - [x] Quy tắc 0. Viewport (= my-safe); Quy tắc 1 scrim trong viewport
 - [x] Quy tắc 2. Band/pad trang (kem, band trong suốt, hero + liên lạc ngoại lệ)
