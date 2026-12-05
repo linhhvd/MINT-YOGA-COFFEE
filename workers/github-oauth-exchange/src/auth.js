@@ -11,6 +11,19 @@ export function adminLoginList(env) {
     .filter(Boolean);
 }
 
+/** Quản lý prompt bot — hẹp hơn danh sách admin. */
+export function botAdminLoginList(env) {
+  const raw = String((env && env.ADMIN_BOT_LOGIN) || "linhhvd");
+  return raw
+    .split(/[\s,]+/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function isBotAdminLogin(env, login) {
+  return botAdminLoginList(env).includes(String(login || "").toLowerCase());
+}
+
 export async function requireAdmin(request, env) {
   const header = request.headers.get("Authorization") || "";
   const m = header.match(/^Bearer\s+(\S+)/i);

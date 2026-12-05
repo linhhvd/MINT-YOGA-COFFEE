@@ -48,6 +48,17 @@
     return adminHostLogins().includes(String(login || "").toLowerCase());
   }
 
+  /** Chỉ các username này thấy và lưu «Quản lý prompt bot». */
+  function botAdminLogins() {
+    const raw = cfg().adminBotLogin || "linhhvd";
+    const list = Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/);
+    return list.map((s) => String(s).trim().toLowerCase()).filter(Boolean);
+  }
+
+  function canManageBot(session) {
+    return Boolean(session && session.canWrite && botAdminLogins().includes(String(session.login || "").toLowerCase()));
+  }
+
   function adminWhoText(session) {
     if (!session || !session.login) return "";
     const login = session.login;
@@ -64,9 +75,8 @@
     const status = error && error.status;
     if (status === 401 || /api_401/.test(msg)) return "Phiên hết hạn — đăng nhập lại.";
     if (status === 403 || /api_403/.test(msg)) {
-      if (/not_admin/i.test(msg)) {
-        return "Tài khoản này không được lưu lên host.";
-      }
+      if (/not_bot_admin/i.test(msg)) return "Tài khoản này không quản lý được prompt bot.";
+      if (/not_admin/i.test(msg)) return "Tài khoản này không được lưu lên host.";
       return "Không có quyền ghi (403).";
     }
     if (/fast.?forward/i.test(msg)) return "GitHub bận cập nhật nhánh — thử lại lần nữa (chọn lại ảnh).";
@@ -94,11 +104,12 @@
     return `Admin-${session.login}`;
   }
 
-  function syncSectionAdminBar(bar, session, manageSelector) {
+  function syncSectionAdminBar(bar, session, manageSelector, allow) {
     if (!bar) return;
     const canWrite = Boolean(session && session.canWrite);
     const loggedIn = Boolean(session && session.accessToken);
-    bar.dataset.state = loggedIn ? (canWrite ? "admin" : "readonly") : "guest";
+    const shown = allow !== false && loggedIn;
+    bar.dataset.state = shown ? (canWrite ? "admin" : "readonly") : "guest";
     const manageBtn = bar.querySelector(manageSelector);
     const who = bar.querySelector(".admin__who");
     if (who) {
@@ -106,8 +117,8 @@
       who.textContent = "";
     }
     if (manageBtn) {
-      manageBtn.hidden = !loggedIn || anyAdminOverlayOpen();
-      manageBtn.disabled = !canWrite || busy;
+      manageBtn.hidden = !shown || anyAdminOverlayOpen();
+      manageBtn.disabled = !canWrite || !shown || busy;
       manageBtn.textContent = adminBarManageLabel(session);
     }
   }
@@ -765,7 +776,8 @@
     syncSectionAdminBar(
       document.querySelector("[data-bot-admin-bar]"),
       session,
-      "[data-bot-admin-manage]"
+      "[data-bot-admin-manage]",
+      canManageBot(session)
     );
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
@@ -824,7 +836,7 @@
     }
     const botOverlay = document.querySelector("[data-bot-admin-overlay]");
     if (botOverlay) {
-      botOverlay.hidden = !(canWrite && botPromptManageOpen);
+      botOverlay.hidden = !(canManageBot(session) && botPromptManageOpen);
       const botOverlayWho = botOverlay.querySelector("[data-bot-admin-overlay-who]");
       if (botOverlayWho) {
         botOverlayWho.textContent = session && session.login ? `Admin · ${session.login}` : "";
@@ -4329,7 +4341,7 @@
 
   async function saveBotPromptEditor() {
     const session = readSession();
-    if (!session || !session.canWrite || busy) return;
+    if (!session || !canManageBot(session) || busy) return;
     if (!botPromptIsDirty()) return;
     botPromptText = botPromptFormSnapshot();
     const ok = await persistBotPromptData(session.accessToken);
@@ -4344,7 +4356,7 @@
 
   async function openBotPromptManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy) return;
+    if (!session || !canManageBot(session) || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-bot")) return;
     botPromptManageOpen = true;
