@@ -2526,6 +2526,8 @@
   }
 
   async function uploadFiles(fileList) {
+    /* FileList sống: phải chép trước mọi await / trước khi xóa input. */
+    const all = Array.from(fileList || []);
     const session = readSession();
     if (!session || !session.accessToken) {
       setStatus("Chưa đăng nhập — bấm Login trên menu.", true);
@@ -2537,8 +2539,6 @@
     }
     if (busy) return;
     await beginBusyCheck();
-
-    const all = [...fileList];
     const heic = all.filter((f) => isHeicLike(f));
     const files = all.filter((f) => isAcceptableImageFile(f));
     const skipped = all.length - files.length;
@@ -2775,8 +2775,9 @@
     if (input) {
       input.addEventListener("change", () => {
         if (busy) return;
-        if (input.files && input.files.length) uploadFiles(input.files);
+        const picked = input.files ? Array.from(input.files) : [];
         input.value = "";
+        if (picked.length) uploadFiles(picked);
       });
     }
     if (libraryBtn) {
