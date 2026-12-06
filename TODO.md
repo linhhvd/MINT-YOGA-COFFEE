@@ -21,6 +21,7 @@
 - [x] Ảnh hero: nút Ảnh ngang chỉ nhận rộng > cao; Ảnh dọc chỉ nhận rộng ≤ cao. Sai thì alert, không nhận file. Giới thiệu / bài viết / ảnh hoạt động không đổi
 - [x] Nén 1 ảnh (hero, giới thiệu, bài viết): busy chỉ dòng «Đang xử lý ảnh…», khóa như busy 5 bước. Bỏ dòng status ở giới thiệu. Ảnh hoạt động và Lưu vẫn 5 bước
 - [x] Hero Lưu: một lần Chuyển (ngang + dọc + màu), một lần Chờ, Hoàn thành chỉ đếm 3-2-1
+- [x] Màu menu hero «Xanh»: Worker bỏ `mint` khi lưu nên mở lại thành trắng. Logo, slogan, màu chữ giới thiệu đã nhận đủ đen/trắng/xanh
 - [x] Git: nhánh làm việc duy nhất `unpublished-version` — `PROJECT.md` + `scripts/cleanup-remote-branches.sh`
 - [x] Quy tắc 0. Viewport (= my-safe); Quy tắc 1 scrim trong viewport
 - [x] Quy tắc 2. Band/pad trang (kem, band trong suốt, hero + liên lạc ngoại lệ)
