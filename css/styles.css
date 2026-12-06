@@ -3069,6 +3069,24 @@ html.notch-lr-safe .event-overlay {
   color: rgba(246, 241, 230, 0.86);
 }
 
+.intro__letter-panel[data-letter-ink="black"] {
+  color: var(--ink);
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.45);
+}
+
+.intro__letter-panel[data-letter-ink="black"] :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, .eyebrow, .intro__hello) {
+  color: var(--ink);
+}
+
+.intro__letter-panel[data-letter-ink="mint"] {
+  color: var(--teal);
+  text-shadow: none;
+}
+
+.intro__letter-panel[data-letter-ink="mint"] :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, .eyebrow, .intro__hello) {
+  color: var(--teal);
+}
+
 /* Khối chữ + chân dung: flow thường để float wrap (không flex). */
 .intro__letter {
   display: flow-root;
@@ -3185,16 +3203,16 @@ html.notch-lr-safe .event-overlay {
 }
 
 /*
- * 3 cột, đúng 2 hàng. Chữ và nút tròn/vuông lớn hơn.
- * Khoảng giữa cột co theo bề rộng (space-between); hẹp thì gap về mức tối thiểu, không thêm hàng.
+ * 3 cột, đúng 2 hàng. Gap ngang nở theo viewport rồi dừng — không kéo sát hai mép khi màn rộng.
+ * Hẹp giữ mức tối thiểu, không thêm hàng.
  */
 .intro-admin-form__head {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(0, max-content) auto;
   grid-template-rows: auto auto;
-  justify-content: space-between;
+  justify-content: start;
   align-items: center;
-  column-gap: clamp(0.28rem, 2.4vw, 2.75rem);
+  column-gap: clamp(0.85rem, 3.5vw, 2.6rem);
   row-gap: clamp(0.35rem, 1vw, 0.65rem);
   font-size: clamp(0.95rem, 2.8vw, 1.22rem);
 }
@@ -3250,6 +3268,12 @@ html.notch-lr-safe .event-overlay {
   background: var(--clay);
   border-color: var(--clay);
   color: #fff;
+}
+
+.intro-admin-form .notices-admin-form__color-row {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: clamp(0.85rem, 3.5vw, 2.6rem);
 }
 
 .intro-admin-form__body textarea {
@@ -3991,9 +4015,13 @@ body.is-page-scroll-locked {
   padding: 0;
   border: 0;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
+}
+
+.notices-admin-form__color-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: clamp(0.6rem, 4vw, 2rem);
+  align-items: start;
 }
 
 .notices-admin-form__colors legend {
@@ -4011,9 +4039,12 @@ body.is-page-scroll-locked {
 
 .notices-admin-form__color-caption {
   margin: 0;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--muted);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.notices-admin-form__colors .notices-admin-form__color-row {
+  flex-wrap: nowrap;
 }
 
 .notices-admin-form__color-row {
@@ -4087,6 +4118,36 @@ body.is-page-scroll-locked {
 
 .notices-admin-form__swatch--o {
   background: linear-gradient(145deg, #d87838, #b4531a);
+}
+
+.home-appearance-form .notices-admin-form__color,
+.intro-admin-form .notices-admin-form__color {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0;
+  font-size: clamp(0.95rem, 2.8vw, 1.22rem);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.home-appearance-form .notices-admin-form__color input[type="radio"],
+.intro-admin-form .notices-admin-form__color input[type="radio"] {
+  box-sizing: border-box;
+  width: 1.45em !important;
+  height: 1.45em !important;
+  max-width: 1.45em !important;
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50%;
+  background: transparent !important;
+  accent-color: var(--teal);
+  flex-shrink: 0;
+  appearance: auto;
+  -webkit-appearance: radio;
 }
 
 .notices-admin-form__field input:disabled {
