@@ -69,13 +69,6 @@
     return btoa(unescape(encodeURIComponent(String(text ?? ""))));
   }
 
-  function bytesToBase64(bytes) {
-    let bin = "";
-    const u8 = new Uint8Array(bytes);
-    for (let i = 0; i < u8.length; i += 1) bin += String.fromCharCode(u8[i]);
-    return btoa(bin);
-  }
-
   function uniquePartName(stem, ext) {
     let name = `${stem}${ext}`;
     let n = 0;
@@ -127,9 +120,11 @@
     }
     if (imageBytes && IMG.test(name)) {
       if (!editDraft.pendingImages) editDraft.pendingImages = {};
+      const type = contentType || "application/octet-stream";
       editDraft.pendingImages[name] = {
-        contentBase64: bytesToBase64(imageBytes),
-        contentType: contentType || "application/octet-stream",
+        bytes: imageBytes,
+        contentType: type,
+        previewUrl: URL.createObjectURL(new Blob([imageBytes], { type })),
       };
     }
     renderEdit({ scrollToPart: name });
@@ -184,7 +179,7 @@
     });
   }
 
-  /** Giống ảnh hoạt động: cạnh dài ≤ ESSAY_MAX_EDGE, WebP q 0.82. */
+  /** Giống ảnh hoạt động: cạnh dài ≤ ESSAY_MAX_EDGE, WebP q 0.82 (Safari: JPEG). */
   async function fileToEssayWebpBytes(file) {
     const img = await loadImageFromFile(file);
     const w0 = img.naturalWidth || img.width;
@@ -197,11 +192,10 @@
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0, w, h);
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/webp", ESSAY_WEBP_QUALITY)
-    );
-    if (!blob) throw new Error("Trình duyệt không encode được WebP");
-    return new Uint8Array(await blob.arrayBuffer());
+    const out = await window.MintImageEncode.encodeCanvas(canvas, ESSAY_WEBP_QUALITY);
+    canvas.width = 0;
+    canvas.height = 0;
+    return out;
   }
 
   async function onEssayImageInputChange(event) {
@@ -226,11 +220,11 @@
     /* Tên khối cố định theo id bài — luôn .webp sau khi thu nhỏ. */
     const name = uniquePartName(`${editingId}-anh`, ".webp");
     try {
-      const webp = await fileToEssayWebpBytes(file);
+      const encoded = await fileToEssayWebpBytes(file);
       if (!editDraft || !editingId) return;
       appendPart(name, {
-        imageBytes: webp,
-        contentType: "image/webp",
+        imageBytes: encoded.bytes,
+        contentType: encoded.type,
       });
     } catch (error) {
       window.alert(error.message || "Không xử lý được ảnh.");
@@ -368,6 +362,7 @@
         <button type="button" class="admin__btn admin__btn--danger is-empty" data-articles-admin-delete disabled>Xóa (0)</button>
       </div>
       <div class="admin-overlay__foot" data-articles-admin-foot-form hidden>
+        <p class="admin__status" data-admin-status hidden></p>
         <button type="button" class="admin__btn admin__btn--cancel" data-articles-admin-cancel>Hủy</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-text>Thêm text</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-img>Thêm ảnh</button>
@@ -667,9 +662,7 @@
     } else if (kind === "img") {
       const img = document.createElement("img");
       const pend = editDraft.pendingImages && editDraft.pendingImages[name];
-      img.src = pend
-        ? `data:${pend.contentType};base64,${pend.contentBase64}`
-        : `${mediaUrl(editingId, name)}?t=${Date.now()}`;
+      img.src = pend ? pend.previewUrl : `${mediaUrl(editingId, name)}?t=${Date.now()}`;
       img.alt = "";
       img.loading = "lazy";
       body.append(img);
@@ -833,16 +826,20 @@
     const meta = { title, date, parts: editDraft.parts };
     const baseline = editDraft.baselineParts || [];
     const removed = baseline.filter((name) => !editDraft.parts.includes(name));
-    for (const name of removed) {
-      try {
-        await adminApi(
-          `/media/essay/${encodeURIComponent(editingId)}/${encodeURIComponent(name)}`,
-          { method: "DELETE", token: s.accessToken }
-        );
-      } catch (error) {
-        /* 404 = đã mất trên R2 */
+    const removeId = editingId;
+    /* Xóa khối cũ sau khi meta mới đã lưu — lưu lỗi thì bài cũ vẫn đủ ảnh. */
+    const deleteRemoved = async () => {
+      for (const name of removed) {
+        try {
+          await adminApi(
+            `/media/essay/${encodeURIComponent(removeId)}/${encodeURIComponent(name)}`,
+            { method: "DELETE", token: s.accessToken }
+          );
+        } catch (error) {
+          /* 404 = đã mất trên R2 */
+        }
       }
-    }
+    };
     const files = [
       {
         path: `essays/${editingId}/_meta.json`,
@@ -867,7 +864,8 @@
       if (pend && IMG.test(name)) {
         files.push({
           path: `essays/${editingId}/${name}`,
-          contentBase64: pend.contentBase64,
+          bytes: pend.bytes,
+          contentType: pend.contentType,
         });
       }
     });
@@ -891,7 +889,8 @@
       const ok = await window.MintAdmin.persistEssayFiles(
         s.accessToken,
         files,
-        wasNew ? `Admin: thêm bài ${editingId}` : `Admin: sửa bài ${editingId}`
+        wasNew ? `Admin: thêm bài ${editingId}` : `Admin: sửa bài ${editingId}`,
+        removed.length ? deleteRemoved : null
       );
       if (!ok) return;
       editingId = null;

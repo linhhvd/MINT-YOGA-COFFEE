@@ -174,6 +174,55 @@
     return res.text();
   }
 
+  async function putMediaOnce(path, bytes, contentType, token) {
+    const type = contentType || "application/octet-stream";
+    const headers = { "Content-Type": type };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${dataApiBase()}${path.startsWith("/") ? path : `/${path}`}`, {
+      method: "PUT",
+      headers,
+      body: bytes,
+      cache: "no-store",
+    });
+    if (res.ok) return;
+    let detail = "";
+    try {
+      detail = await res.text();
+    } catch (error) {
+      /* ignore */
+    }
+    if (res.status === 400 && /missing_contentBase64/.test(detail)) {
+      /* Worker chưa deploy bản nhận nhị phân. */
+      await adminApi(path, {
+        method: "PUT",
+        token,
+        body: { contentBase64: bytesToBase64(bytes), contentType: type },
+      });
+      return;
+    }
+    const err = new Error(`api_${res.status}${detail ? `: ${detail.slice(0, 180)}` : ""}`);
+    err.status = res.status;
+    throw err;
+  }
+
+  /** PUT ảnh nhị phân lên R2; mạng rớt / 5xx thì thử lại. */
+  async function putMediaBytes(path, bytes, contentType, token) {
+    const attempts = 3;
+    let lastError = null;
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      try {
+        await putMediaOnce(path, bytes, contentType, token);
+        return;
+      } catch (error) {
+        lastError = error;
+        const status = error && error.status;
+        if (status && status < 500 && status !== 408 && status !== 429) throw error;
+        if (attempt < attempts) await sleep(800 * attempt);
+      }
+    }
+    throw lastError || new Error("upload_failed");
+  }
+
   function base64ToUtf8(b64) {
     const bin = atob(String(b64 || "").replace(/\s/g, ""));
     const bytes = new Uint8Array(bin.length);
@@ -1061,6 +1110,13 @@
     return btoa(bin);
   }
 
+  function base64ToBytes(b64) {
+    const bin = atob(String(b64 || "").replace(/\s/g, ""));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
   function bytesToBase64(bytes) {
     let bin = "";
     const chunk = 0x8000;
@@ -1112,21 +1168,32 @@
         }
         continue;
       }
-      const raw = file.contentBase64 || "";
       const rest = photoRel(p);
       if (rest) {
         const parts = rest.split("/");
         if (parts.length >= 2 && parts[1] !== "_list.txt" && parts[1] !== "_meta.json") {
           const year = parts[0];
           const name = parts.slice(1).join("/");
-          await adminApi(`/media/photo/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
-            method: "PUT",
-            token,
-            body: { contentBase64: raw, contentType: contentTypeForName(name) },
-          });
+          await putMediaBytes(
+            `/media/photo/${encodeURIComponent(year)}/${encodeURIComponent(name)}`,
+            file.bytes || base64ToBytes(file.contentBase64),
+            file.contentType || contentTypeForName(name),
+            token
+          );
           continue;
         }
       }
+      const essayMedia = essayCfRel(p);
+      if (essayMedia && essayMedia.rest !== "_meta.json" && file.bytes) {
+        await putMediaBytes(
+          `/media/essay/${encodeURIComponent(essayMedia.id)}/${encodeURIComponent(essayMedia.rest)}`,
+          file.bytes,
+          file.contentType || contentTypeForName(essayMedia.rest),
+          token
+        );
+        continue;
+      }
+      const raw = file.contentBase64 || "";
       const textVal = base64ToUtf8(raw);
       if (p === NEWS_JSON_PATH) {
         await adminApi("/news", {
@@ -1272,7 +1339,7 @@
             const blob = await githubJson(`/repos/${o}/${r}/git/blobs`, token, {
               method: "POST",
               body: {
-                content: file.contentBase64,
+                content: file.contentBase64 || bytesToBase64(file.bytes || new Uint8Array(0)),
                 encoding: "base64",
               },
             });
@@ -1503,10 +1570,10 @@
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0, w, h);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
-    if (!blob) throw new Error("Trình duyệt không encode được WebP");
-    const buf = await blob.arrayBuffer();
-    return new Uint8Array(buf);
+    const out = await window.MintImageEncode.encodeCanvas(canvas, WEBP_QUALITY);
+    canvas.width = 0;
+    canvas.height = 0;
+    return out;
   }
 
   async function refreshPermissions(session) {
@@ -2232,7 +2299,7 @@
   }
 
   /** Lưu essays (meta/parts/index). Busy Kiểm tra đã mở ở nút Lưu/Xóa. */
-  async function persistEssayFiles(token, files, message) {
+  async function persistEssayFiles(token, files, message, afterCommit) {
     if (!busy) {
       await beginBusyCheck();
       passBusyCheck();
@@ -2241,6 +2308,7 @@
       markBusySend();
       setStatus(useCfData() ? "Đang lưu bài viết lên host…" : "Đang commit bài viết…");
       await commitFiles(token, files, message);
+      if (typeof afterCommit === "function") await afterCommit();
       await finishBusyAndReload("articles");
       return true;
     } catch (error) {
@@ -2467,25 +2535,28 @@
   async function persistHeroWebpFromFile(slot, token) {
     const pending = heroPending[slot];
     if (!pending) return;
-    let webp = pending.webp;
-    if (!webp) {
+    let encoded = pending.encoded;
+    if (!encoded) {
       setBusyProgress(BUSY_STEP_PREP, "Đang xử lý ảnh hero…");
       if (!window.MintHeroImage || typeof window.MintHeroImage.encodeFile !== "function") {
         throw new Error("Không xử lý được ảnh.");
       }
-      webp = await window.MintHeroImage.encodeFile(pending.file, slot);
-      pending.webp = webp;
-      const heroBlob = new Blob([webp], { type: "image/webp" });
+      encoded = await window.MintHeroImage.encodeFile(pending.file, slot);
+      pending.encoded = encoded;
+      const heroBlob = new Blob([encoded.bytes], { type: encoded.type });
       if (typeof window.MintHeroImage.applyFromBlob === "function") {
         await window.MintHeroImage.applyFromBlob(heroBlob, slot);
       }
     }
     markBusySend();
-    await adminApi(`/media/hero/${slot}`, {
-      method: "PUT",
-      token,
-      body: { contentBase64: bytesToBase64(webp), contentType: "image/webp" },
-    });
+    setStatus(`Đang lưu ảnh hero ${slot === "portrait" ? "dọc" : "ngang"}…`);
+    try {
+      await putMediaBytes(`/media/hero/${slot}`, encoded.bytes, encoded.type, token);
+    } catch (error) {
+      throw new Error(
+        `Không lưu được ảnh hero ${slot === "portrait" ? "dọc" : "ngang"}: ${humanAdminError(error)}`
+      );
+    }
     const heroUrl =
       (window.MintDataApi && typeof window.MintDataApi.mediaHeroUrl === "function"
         ? window.MintDataApi.mediaHeroUrl(slot)
@@ -2516,12 +2587,12 @@
       if (!window.MintHeroImage || typeof window.MintHeroImage.encodeFile !== "function") {
         throw new Error("Không xử lý được ảnh.");
       }
-      const webp = await window.MintHeroImage.encodeFile(file, slot);
+      const encoded = await window.MintHeroImage.encodeFile(file, slot);
       if (stageId !== heroStageToken[slot]) return;
-      heroPending[slot] = { file, webp };
+      heroPending[slot] = { file, encoded };
       updateHeroPickUi();
       updateHomeAppearanceSaveState();
-      const heroBlob = new Blob([webp], { type: "image/webp" });
+      const heroBlob = new Blob([encoded.bytes], { type: encoded.type });
       if (typeof window.MintHeroImage.applyFromBlob === "function") {
         await window.MintHeroImage.applyFromBlob(heroBlob, slot);
       }
@@ -2585,7 +2656,7 @@
         const taken = await takenDateForFile(file);
         const year = yearFromDate(taken);
         rootYears.add(year);
-        const webp = await fileToWebpBytes(file);
+        const encoded = await fileToWebpBytes(file);
         const state = await yearState(year);
         const id = state.nextId;
         state.nextId = id + 1;
@@ -2593,7 +2664,8 @@
         state.names.push(fileName);
         changesByPath.set(`${yearDir(year)}/${fileName}`, {
           path: `${yearDir(year)}/${fileName}`,
-          contentBase64: bytesToBase64(webp),
+          bytes: encoded.bytes,
+          contentType: encoded.type,
         });
         lastYear = year;
         lastName = fileName;
@@ -4010,8 +4082,8 @@
       background: letterMedia.background,
       portrait: letterMedia.portrait,
       ink: letterMedia.ink,
-      backgroundBlob: bg ? new Blob([bg.webp], { type: "image/webp" }) : null,
-      portraitBlob: portrait ? new Blob([portrait.webp], { type: "image/webp" }) : null,
+      backgroundBlob: bg ? new Blob([bg.encoded.bytes], { type: bg.encoded.type }) : null,
+      portraitBlob: portrait ? new Blob([portrait.encoded.bytes], { type: portrait.encoded.type }) : null,
     });
   }
 
@@ -4032,10 +4104,10 @@
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0, w, h);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
-    if (!blob) throw new Error("Trình duyệt không encode được WebP");
-    const buf = await blob.arrayBuffer();
-    return new Uint8Array(buf);
+    const out = await window.MintImageEncode.encodeCanvas(canvas, WEBP_QUALITY);
+    canvas.width = 0;
+    canvas.height = 0;
+    return out;
   }
 
   function ensureLetterImageInput() {
@@ -4087,9 +4159,9 @@
     letterEncodeBusy += 1;
     setStatus("Đang xử lý ảnh…");
     try {
-      const webp = await fileToLetterWebpBytes(file);
+      const encoded = await fileToLetterWebpBytes(file);
       if (stageId !== letterMediaStage[slot]) return;
-      letterMediaPending[slot] = { file, webp };
+      letterMediaPending[slot] = { file, encoded };
       tickLetterMediaSlot(slot);
       updateLetterSaveState();
       applyLetterMediaPreview();
@@ -4124,13 +4196,14 @@
       if (!item.pending) continue;
       setStatus(`Đang lưu ${item.label}…`);
       try {
-        await adminApi(`/media/intro/${encodeURIComponent(item.name)}`, {
-          method: "PUT",
-          token,
-          body: { contentBase64: bytesToBase64(item.pending.webp), contentType: "image/webp" },
-        });
+        await putMediaBytes(
+          `/media/intro/${encodeURIComponent(item.name)}`,
+          item.pending.encoded.bytes,
+          item.pending.encoded.type,
+          token
+        );
       } catch (error) {
-        throw new Error(`Không lưu được ${item.label}: ${(error && error.message) || "lỗi mạng"}`);
+        throw new Error(`Không lưu được ${item.label}: ${humanAdminError(error)}`);
       }
       letterMediaPending[item.slot] = null;
     }
@@ -4858,6 +4931,7 @@
         </div>
         <div class="admin-overlay__body" data-hero-admin-body></div>
         <div class="admin-overlay__foot" data-hero-admin-foot>
+          <p class="admin__status" data-admin-status hidden></p>
           <button type="button" class="admin__btn admin__btn--cancel" data-hero-admin-cancel>Hủy</button>
           <button type="button" class="admin__btn admin__btn--primary is-empty" data-hero-admin-save disabled>Lưu</button>
         </div>
