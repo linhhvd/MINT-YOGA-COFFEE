@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [ ] Giới thiệu: radio Về chúng tôi/Thông điệp; checkbox Ảnh nền + Portrait; 2 nút Chọn ảnh. Không file hoặc tải lỗi → coi như không tick (nền xanh CSS, không khung portrait). Chưa làm.
 - [x] Scrollbar mọi ô: `thin`; ô con xám (nền sáng) / trắng kem (nền tối); thanh trang mint
 - [ ] Deploy Worker `mint-oauth-exchange` — danh sách admin `lsthuytien`; `PUT /api/bot/prompt` chỉ `linhhvd`
 - [x] Login sau Logout: `prompt=select_account` — hiện lại chọn tài khoản GitHub
