@@ -4377,11 +4377,15 @@ html.notch-lr-safe .admin-busy {
   border-top: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
-  cursor: pointer;
+  cursor: default;
   overflow: visible;
   color: inherit;
   font: inherit;
   text-align: left;
+}
+
+.photo-card__cell--ready {
+  cursor: pointer;
 }
 
 .photo-card--inert {

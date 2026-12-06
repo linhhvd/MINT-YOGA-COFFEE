@@ -3252,23 +3252,33 @@ function paintYearCardThumbs(cardEl, entry, items) {
     cell.className = "photo-card__cell";
     cell.dataset.photoName = name;
     const src = photoAssetUrl(entry.year, name);
+    const markThumbReady = (img) => {
+      if (img.naturalWidth > 0) cell.classList.add("photo-card__cell--ready");
+    };
+    const markThumbMissing = () => {
+      if (cell.isConnected) cell.replaceWith(paintPhotoMissingCell(name));
+    };
     if (isPhotoVideo(name)) {
       cell.classList.add("photo-card__cell--video");
       const thumb = document.createElement("img");
       thumb.className = "photo-card__video-thumb";
       thumb.src = PHOTO_VIDEO_THUMB;
       thumb.alt = "";
-      thumb.loading = "lazy";
       thumb.draggable = false;
+      thumb.addEventListener("load", () => markThumbReady(thumb));
+      thumb.addEventListener("error", markThumbMissing);
+      if (thumb.complete) {
+        if (thumb.naturalWidth > 0) markThumbReady(thumb);
+        else markThumbMissing();
+      }
       cell.append(thumb);
     } else {
       const img = document.createElement("img");
       img.dataset.photoSrc = src;
       img.alt = "";
       img.decoding = "async";
-      img.addEventListener("error", () => {
-        cell.replaceWith(paintPhotoMissingCell(name));
-      });
+      img.addEventListener("load", () => markThumbReady(img));
+      img.addEventListener("error", markThumbMissing);
       cell.append(img);
     }
     bindActivate(
@@ -3276,10 +3286,16 @@ function paintYearCardThumbs(cardEl, entry, items) {
       (event) => {
         event.preventDefault();
         event.stopPropagation();
+        /* Ô chưa có ảnh hoặc lỗi: không mở overlay (kể cả ảnh đầu card). */
+        if (!cell.isConnected || !cell.classList.contains("photo-card__cell--ready")) return;
         openPhotoOverlay(entry.year, "media", name);
       },
       { preventDefault: true }
     );
+    cell.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
     grid.append(cell);
   });
 }
@@ -4042,15 +4058,6 @@ async function initPhotoGallery() {
     const grid = document.createElement("div");
     grid.className = "photo-card__grid";
     card.append(label, grid);
-    if (openable) {
-      bindActivate(card, () => openPhotoOverlay(entry.year), {
-        shouldHandle: (event) => {
-          /* Ô thiếu ảnh / lỗi / not found không mở overlay. */
-          if (event.target.closest(".photo-card__cell--missing, .photo-card__status")) return false;
-          return !event.target.closest("[data-photo-name]");
-        },
-      });
-    }
     rail.append(card);
     entry.card = card;
     paintPhotoCard(entry);
