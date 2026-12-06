@@ -3,6 +3,7 @@
 ## Đang làm
 
 - [x] Ô thư: pad trên/dưới 3ch mọi màn. Trái/phải và mép trái chân dung 1ch hẹp, 2ch TB+rộng. Mép dưới chân dung 1ch hẹp, 1.5ch TB+rộng.
+- [x] Viền chân dung (radio Viền) lấy màu chữ: trắng kem, đen, xanh. Không viền và Mờ không có nét.
 
 - [x] Giới thiệu: radio Viền ảnh portrait — Viền / Không viền / Mờ. Lưu `edge` trong `intro/media.json`. Thiếu cờ = Mờ. Worker cần deploy thì Lưu mới giữ trên host
 
