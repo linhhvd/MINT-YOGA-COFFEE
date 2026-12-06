@@ -506,8 +506,13 @@ export async function handleApiRequest(request, env, cors, path) {
     }
   }
 
-  if (path === "/api/media/hero") {
-    const key = R2.heroImage;
+  const heroSlot = path.match(/^\/api\/media\/hero\/(landscape|portrait)$/);
+  if (path === "/api/media/hero" || heroSlot) {
+    const key = heroSlot
+      ? heroSlot[1] === "portrait"
+        ? R2.heroPortrait
+        : R2.heroLandscape
+      : R2.heroImage;
     if (method === "HEAD") {
       const { missingBinding, object } = await r2Head(env, key);
       if (missingBinding) return notConfigured(cors);

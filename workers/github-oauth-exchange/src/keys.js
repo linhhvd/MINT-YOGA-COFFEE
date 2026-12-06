@@ -28,8 +28,12 @@ export const R2 = {
   photoYears: "activity/_years.txt",
   photoYearList: (year) => `activity/${year}/_list.txt`,
   photoYearMeta: (year) => `activity/${year}/_meta.json`,
-  /** Ảnh hero đầu trang (admin upload, luôn ghi đè). */
+  /** Ảnh hero cũ — một file, dùng khi chưa có ảnh theo hướng. */
   heroImage: "site/hero.webp",
+  /** Màn ngang (rộng > cao). Cạnh dài ≤ 2560. */
+  heroLandscape: "site/hero-landscape.webp",
+  /** Màn đứng hoặc vuông. Cạnh dài ≤ 2800. */
+  heroPortrait: "site/hero-portrait.webp",
   /** Chân dung: luôn `intro/portrait.jpg` (tránh khoảng trắng trên CLI Win). */
   introPortrait: "intro/portrait.jpg",
   introFile: (name) =>

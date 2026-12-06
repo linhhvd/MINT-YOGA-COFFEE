@@ -48,9 +48,10 @@
     return `${base}/media/intro/${encodeURIComponent(name)}`;
   }
 
-  function mediaHeroUrl() {
+  function mediaHeroUrl(slot) {
     const base = apiBase();
     if (!base) return "";
+    if (slot === "landscape" || slot === "portrait") return `${base}/media/hero/${slot}`;
     return `${base}/media/hero`;
   }
 
