@@ -200,7 +200,7 @@
   const heroPending = { landscape: null, portrait: null };
   /** Chọn lại cùng hướng — bỏ kết quả encode cũ nếu đã lỗi thời. */
   const heroStageToken = { landscape: 0, portrait: 0 };
-  /** Nút Ảnh ngang / Ảnh đứng vừa bấm, trước khi hộp chọn file trả về. */
+  /** Nút Ảnh ngang / Ảnh dọc vừa bấm, trước khi hộp chọn file trả về. */
   let heroPickSlot = "landscape";
   /** @type {Set<string>} keys `${year}/${name}` */
   let selected = new Set();
@@ -1861,8 +1861,8 @@
   }
 
   const HERO_SLOT_HINT = {
-    landscape: "Màn ngang (rộng hơn cao). WebP, cạnh dài ≤ 2560px.",
-    portrait: "Màn đứng hoặc vuông. WebP, cạnh dài ≤ 2800px.",
+    landscape: "Dùng cho màn hình ngang",
+    portrait: "Dùng cho màn hình dọc",
   };
 
   function updateHeroPickUi() {
@@ -1870,7 +1870,9 @@
       const hint = document.querySelector(`[data-hero-admin-file-hint="${slot}"]`);
       if (!hint) continue;
       const pending = heroPending[slot];
-      hint.textContent = pending ? `${pending.file.name} (đã chọn)` : HERO_SLOT_HINT[slot];
+      hint.textContent = pending
+        ? `${HERO_SLOT_HINT[slot]} — ${pending.file.name}`
+        : HERO_SLOT_HINT[slot];
     }
   }
 
@@ -4077,12 +4079,10 @@
     form.innerHTML = `
       <fieldset class="notices-admin-form__field">
         <legend class="notices-admin-form__label">Ảnh nền hero</legend>
-        <div class="home-appearance-form__hero-row">
+        <div class="home-appearance-form__hero-picks">
           <button type="button" class="admin__btn admin__btn--clay" data-hero-admin-pick="landscape">Ảnh ngang</button>
           <p class="admin-overlay__muted home-appearance-form__hero-hint" data-hero-admin-file-hint="landscape"></p>
-        </div>
-        <div class="home-appearance-form__hero-row">
-          <button type="button" class="admin__btn admin__btn--clay" data-hero-admin-pick="portrait">Ảnh đứng</button>
+          <button type="button" class="admin__btn admin__btn--clay" data-hero-admin-pick="portrait">Ảnh dọc</button>
           <p class="admin-overlay__muted home-appearance-form__hero-hint" data-hero-admin-file-hint="portrait"></p>
         </div>
         <input type="file" accept="image/*" hidden data-hero-admin-file>
