@@ -1,7 +1,7 @@
 /**
  * Ảnh hero theo hướng cửa sổ:
  * - ngang (rộng > cao): R2 site/hero-landscape.webp, cạnh dài ≤ 2560
- * - đứng hoặc vuông: R2 site/hero-portrait.webp, cạnh dài ≤ 2800
+ * - dọc hoặc vuông: R2 site/hero-portrait.webp, cạnh dài ≤ 2800
  * Chưa có file hướng đó → ảnh hero cũ site/hero.webp, rồi img/hero.jpg.
  */
 (function () {

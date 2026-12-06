@@ -32,7 +32,7 @@ export const R2 = {
   heroImage: "site/hero.webp",
   /** Màn ngang (rộng > cao). Cạnh dài ≤ 2560. */
   heroLandscape: "site/hero-landscape.webp",
-  /** Màn đứng hoặc vuông. Cạnh dài ≤ 2800. */
+  /** Màn dọc hoặc vuông. Cạnh dài ≤ 2800. */
   heroPortrait: "site/hero-portrait.webp",
   /** Chân dung: luôn `intro/portrait.jpg` (tránh khoảng trắng trên CLI Win). */
   introPortrait: "intro/portrait.jpg",
