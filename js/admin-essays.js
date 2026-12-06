@@ -540,7 +540,7 @@
     const partName = `${id}-van-ban.txt`;
     editDraft = {
       title: "",
-      date: "",
+      date: window.MintAdmin && window.MintAdmin.todayDmY ? window.MintAdmin.todayDmY() : "",
       parts: [partName],
       baselineParts: [],
       texts: { [partName]: "Nội dung bài viết mới" },
@@ -803,23 +803,24 @@
     const title = titleRaw.trim();
     const dateEl = form.querySelector('[data-essay-field="date"]');
     const dateRaw = String(dateEl && dateEl.value ? dateEl.value : "").trim();
-    if (!title) {
-      window.MintAdmin.failBusyCheck();
-      window.alert("Cần tiêu đề.");
-      if (titleEl) titleEl.focus();
-      return;
-    }
-    if (titleRaw.length > 90) {
-      window.MintAdmin.failBusyCheck();
-      window.alert("Tiêu đề tối đa 90 ký tự.");
-      if (titleEl) titleEl.focus();
-      return;
-    }
     const date = parseEssayDmY(dateRaw);
+    const errors = [];
+    let focusEl = null;
+    if (!title) {
+      errors.push("Thiếu tiêu đề");
+      focusEl = titleEl;
+    } else if (titleRaw.length > 90) {
+      errors.push("Tiêu đề tối đa 90 ký tự.");
+      focusEl = titleEl;
+    }
     if (!date) {
+      errors.push("Sai định dạng ngày.");
+      if (!focusEl) focusEl = dateEl;
+    }
+    if (errors.length) {
       window.MintAdmin.failBusyCheck();
-      window.alert("Sai định dạng ngày.");
-      if (dateEl) dateEl.focus();
+      window.alert(errors.join("\n"));
+      if (focusEl) focusEl.focus();
       return;
     }
     window.MintAdmin.passBusyCheck();

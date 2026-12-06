@@ -2973,6 +2973,14 @@
     return `${Number(get("day"))}/${Number(get("month"))}/${get("year")}`;
   }
 
+  /** Hôm nay theo lịch VN, cộng thêm số ngày (qua tháng vẫn đúng). */
+  function plusDaysDmY(days) {
+    const m = todayDmY().match(/^(\d+)\/(\d+)\/(\d+)$/);
+    const dt = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    dt.setDate(dt.getDate() + Number(days) || 0);
+    return `${dt.getDate()}/${dt.getMonth() + 1}/${dt.getFullYear()}`;
+  }
+
   /** Giá trị so sánh ngày d/m/y → số YYYYMMDD; null nếu sai. */
   function newsDateValue(text) {
     const m = String(text || "")
@@ -3201,7 +3209,14 @@
     if (!body) return;
     const isNew = index === -1;
     const item = isNew
-      ? { id: "", title: "", date: todayDmY(), expires: "", body: "", color: "" }
+      ? {
+          id: "",
+          title: "",
+          date: todayDmY(),
+          expires: plusDaysDmY(30),
+          body: "Nội dung thông báo.",
+          color: "",
+        }
       : { ...newsItems[index] };
     setNewsOverlayTitle(isNew ? "Thêm thông báo" : "Sửa thông báo");
     body.replaceChildren();
@@ -3218,16 +3233,16 @@
     form.innerHTML = `
       <label class="notices-admin-form__field">
         <span>Tiêu đề</span>
-        <input type="text" name="title" required autocomplete="off" data-title-max="90">
+        <input type="text" name="title" autocomplete="off" data-title-max="90">
         <span class="notices-admin-form__title-remain" data-title-remain aria-live="polite"></span>
       </label>
       <label class="notices-admin-form__field">
         <span>Ngày đăng (d/m/y)</span>
-        <input type="text" name="date" required inputmode="text" placeholder="20/11/2026" autocomplete="off">
+        <input type="text" name="date" inputmode="text" placeholder="20/11/2026" autocomplete="off">
       </label>
       <label class="notices-admin-form__field">
         <span>Ngày hết hạn (d/m/y)</span>
-        <input type="text" name="expires" required inputmode="text" placeholder="26/11/2026" autocomplete="off">
+        <input type="text" name="expires" inputmode="text" placeholder="26/11/2026" autocomplete="off">
       </label>
       <fieldset class="notices-admin-form__field notices-admin-form__colors">
         <legend>Loại thông báo</legend>
@@ -3265,7 +3280,7 @@
         </div>
       </fieldset>
       <label class="notices-admin-form__field">
-        <span>Nội dung (text thuần, Enter = xuống dòng)</span>
+        <span>Nội dung</span>
         <textarea name="body" rows="12" maxlength="20000" spellcheck="true"></textarea>
       </label>
     `;
@@ -3312,43 +3327,40 @@
     const expiresRaw = String(form.expires.value || "").trim();
     const colorEl = form.querySelector('input[name="color"]:checked');
     const body = adminPlainMultilineText(form.body.value);
+    const errors = [];
+    let focusEl = null;
     if (!title) {
-      failBusyCheck();
-      setStatus("Cần tiêu đề.", true);
-      form.title.focus();
-      return null;
-    }
-    if (String(form.title.value || "").length > TITLE_MAX_CHARS) {
-      failBusyCheck();
-      window.alert(`Tiêu đề tối đa ${TITLE_MAX_CHARS} ký tự.`);
-      form.title.focus();
-      return null;
+      errors.push("Thiếu tiêu đề");
+      focusEl = form.title;
+    } else if (String(form.title.value || "").length > TITLE_MAX_CHARS) {
+      errors.push(`Tiêu đề tối đa ${TITLE_MAX_CHARS} ký tự.`);
+      focusEl = form.title;
     }
     const date = parseNewsDmY(dateRaw);
     if (!date) {
-      failBusyCheck();
-      window.alert("Sai định dạng ngày.");
-      form.date.focus();
-      return null;
+      errors.push("Sai định dạng ngày đăng.");
+      if (!focusEl) focusEl = form.date;
     }
     const expires = parseNewsDmY(expiresRaw);
     if (!expires) {
-      failBusyCheck();
-      window.alert("Sai định dạng ngày.");
-      form.expires.focus();
-      return null;
+      errors.push("Sai định dạng ngày hết hạn.");
+      if (!focusEl) focusEl = form.expires;
     }
-    const dateVal = newsDateValue(date);
-    const expiresVal = newsDateValue(expires);
-    if (dateVal == null || expiresVal == null || expiresVal <= dateVal) {
-      failBusyCheck();
-      window.alert("Ngày hết hạn phải sau ngày đăng");
-      form.expires.focus();
-      return null;
+    if (date && expires) {
+      const dateVal = newsDateValue(date);
+      const expiresVal = newsDateValue(expires);
+      if (dateVal == null || expiresVal == null || expiresVal <= dateVal) {
+        errors.push("Ngày hết hạn phải sau ngày đăng");
+        if (!focusEl) focusEl = form.expires;
+      }
     }
     if (!colorEl) {
+      errors.push("Chọn loại thông báo (kem hoặc màu sự kiện).");
+    }
+    if (errors.length) {
       failBusyCheck();
-      setStatus("Chọn loại thông báo (kem hoặc màu sự kiện).", true);
+      window.alert(errors.join("\n"));
+      if (focusEl) focusEl.focus();
       return null;
     }
     const prevId =
@@ -5238,6 +5250,8 @@
     runImageEncode,
     passBusyCheck,
     markBusySend,
+    todayDmY,
+    plusDaysDmY,
     closeEssayManageToMain,
     openAdminCluster,
     closeAdminCluster,
