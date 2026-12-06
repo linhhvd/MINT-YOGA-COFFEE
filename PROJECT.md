@@ -29,13 +29,13 @@ Mở http://127.0.0.1:5500/
 
 1. **Luôn** làm trên **`unpublished-version`** — **cấm** tạo nhánh khác (`cursor/…`, feature branch, v.v.).
 2. Xong việc có nghĩa → **được phép tự commit + push** `origin unpublished-version` (preview GitHub tự chạy sau push).
-3. **Chỉ** tạo PR và merge **`unpublished-version` → `main`** khi user **yêu cầu rõ** (xuất bản CF).
+3. **Không tạo PR** khi đang sửa hoặc vừa push. **Chỉ** khi user bảo merge / xuất bản: tạo **đúng 1 PR** `unpublished-version` → `main` rồi merge ngay. Không mở PR trước để chờ.
 
 **Quy trình**
 
 1. Checkout: `git checkout unpublished-version && git pull origin unpublished-version` (lần đầu: `git fetch origin && git checkout -b unpublished-version origin/unpublished-version` hoặc tạo từ `main` rồi push `-u`).
-2. Sửa → commit → `git push origin unpublished-version`.
-3. Khi user bảo xuất bản: PR (hoặc merge) **`unpublished-version` → `main`**, rồi tiếp tục làm trên `unpublished-version`.
+2. Sửa → commit → `git push origin unpublished-version`. Không tạo PR.
+3. Khi user bảo merge: tạo 1 PR **`unpublished-version` → `main`**, merge, rồi tiếp tục làm trên `unpublished-version`.
 4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main` — `docs/hosting-split.md`, `docs/github-pages-preview.md`.
 
 **Dọn nhánh remote thừa** (giữ `main` + `unpublished-version`):
