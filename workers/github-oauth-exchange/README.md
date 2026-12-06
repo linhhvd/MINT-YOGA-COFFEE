@@ -12,7 +12,7 @@ Một Worker:
 | `GET/HEAD/PUT /api/media/hero` | Ảnh hero cũ (R2 `site/hero.webp`) |
 | `GET/HEAD/PUT /api/media/hero/landscape` | Ảnh hero màn ngang (R2 `site/hero-landscape.webp`) |
 | `GET/HEAD/PUT /api/media/hero/portrait` | Ảnh hero màn dọc hoặc vuông (R2 `site/hero-portrait.webp`) |
-| `GET/PUT /api/intro/media` | Cờ ảnh ô thư `{ background, portrait }` (KV `intro/media.json`) |
+| `GET/PUT /api/intro/media` | Cờ ảnh ô thư `{ background, portrait, ink, edge }` (KV `intro/media.json`). `edge`: `border` / `none` / `blur` |
 | `GET/HEAD/PUT /api/media/intro/letter-bg.webp` | Ảnh nền ô thư (R2 `intro/letter-bg.webp`) |
 | `GET/HEAD/PUT /api/media/intro/portrait.webp` | Portrait ô thư (R2 `intro/portrait.webp`; cũ vẫn `intro/portrait.jpg`) |
 

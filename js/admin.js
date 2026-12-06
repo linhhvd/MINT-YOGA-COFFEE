@@ -276,8 +276,8 @@
   /** Kind đang publish trên trang (đọc từ `_active.txt`; thiếu → about). */
   let letterActiveBaseline = "about";
   /** Cờ ảnh ô thư. Chưa lưu: nền tắt, portrait bật. */
-  let letterMedia = { background: false, portrait: true, ink: "white" };
-  let letterMediaBaseline = { background: false, portrait: true, ink: "white" };
+  let letterMedia = { background: false, portrait: true, ink: "white", edge: "blur" };
+  let letterMediaBaseline = { background: false, portrait: true, ink: "white", edge: "blur" };
   /** WebP đã nén lúc chọn, chưa Lưu. */
   const letterMediaPending = { background: null, portrait: null };
   const letterMediaStage = { background: 0, portrait: 0 };
@@ -1919,8 +1919,8 @@
     letterBaselines = { about: "", message: "" };
     letterKind = "about";
     letterActiveBaseline = "about";
-    letterMedia = { background: false, portrait: true, ink: "white" };
-    letterMediaBaseline = { background: false, portrait: true, ink: "white" };
+    letterMedia = { background: false, portrait: true, ink: "white", edge: "blur" };
+    letterMediaBaseline = { background: false, portrait: true, ink: "white", edge: "blur" };
     letterMediaPending.background = null;
     letterMediaPending.portrait = null;
     letterMediaStage.background += 1;
@@ -3993,15 +3993,21 @@
     return value === "black" || value === "mint" ? value : "white";
   }
 
+  function letterEdgeValue(value) {
+    return value === "border" || value === "none" || value === "blur" ? value : "blur";
+  }
+
   function syncLetterMediaFromForm() {
     const form = document.querySelector("[data-intro-admin-form]");
     if (!form) return;
     const bg = form.querySelector('input[name="letter-bg"]');
     const portrait = form.querySelector('input[name="letter-portrait"]');
     const ink = form.querySelector('input[name="letter-ink"]:checked');
+    const edge = form.querySelector('input[name="letter-edge"]:checked');
     if (bg) letterMedia.background = bg.checked;
     if (portrait) letterMedia.portrait = portrait.checked;
     if (ink) letterMedia.ink = letterInkValue(ink.value);
+    if (edge) letterMedia.edge = letterEdgeValue(edge.value);
   }
 
   /** Chụp lựa chọn khi ô còn bật. Busy tắt input trước, đọc lại dễ mất tick. */
@@ -4012,6 +4018,7 @@
       background: letterMedia.background === true,
       portrait: letterMedia.portrait === true,
       ink: letterInkValue(letterMedia.ink),
+      edge: letterEdgeValue(letterMedia.edge),
       pendingBg: letterMediaPending.background,
       pendingPortrait: letterMediaPending.portrait,
       aboutText: letterFormSnapshot("about"),
@@ -4026,6 +4033,7 @@
       letterMedia.background !== letterMediaBaseline.background ||
       letterMedia.portrait !== letterMediaBaseline.portrait ||
       letterMedia.ink !== letterMediaBaseline.ink ||
+      letterEdgeValue(letterMedia.edge) !== letterEdgeValue(letterMediaBaseline.edge) ||
       Boolean(letterMediaPending.background) ||
       Boolean(letterMediaPending.portrait)
     );
@@ -4099,6 +4107,7 @@
             background: Boolean(data && data.background === true),
             portrait: !data || data.portrait !== false,
             ink: data && (data.ink === "black" || data.ink === "mint") ? data.ink : "white",
+            edge: data && (data.edge === "border" || data.edge === "none") ? data.edge : "blur",
           };
     letterMedia = { ...norm };
     letterMediaBaseline = { ...norm };
@@ -4116,6 +4125,7 @@
       background: letterMedia.background,
       portrait: letterMedia.portrait,
       ink: letterMedia.ink,
+      edge: letterEdgeValue(letterMedia.edge),
       backgroundBlob: bg ? new Blob([bg.encoded.bytes], { type: bg.encoded.type }) : null,
       portraitBlob: portrait ? new Blob([portrait.encoded.bytes], { type: portrait.encoded.type }) : null,
     });
@@ -4216,7 +4226,8 @@
     const flagsDirty =
       shot.background !== letterMediaBaseline.background ||
       shot.portrait !== letterMediaBaseline.portrait ||
-      shot.ink !== letterMediaBaseline.ink;
+      shot.ink !== letterMediaBaseline.ink ||
+      letterEdgeValue(shot.edge) !== letterEdgeValue(letterMediaBaseline.edge);
     const pendingBg = shot.pendingBg;
     const pendingPortrait = shot.pendingPortrait;
     if (!flagsDirty && !pendingBg && !pendingPortrait) return;
@@ -4244,6 +4255,7 @@
       background: shot.background === true,
       portrait: shot.portrait === true,
       ink: letterInkValue(shot.ink),
+      edge: letterEdgeValue(shot.edge),
     };
     try {
       await adminApi("/intro/media", {
@@ -4257,6 +4269,7 @@
     letterMedia.background = mediaBody.background;
     letterMedia.portrait = mediaBody.portrait;
     letterMedia.ink = mediaBody.ink;
+    letterMedia.edge = mediaBody.edge;
     letterMediaBaseline = { ...mediaBody };
     letterMediaPending.background = null;
     letterMediaPending.portrait = null;
@@ -4295,6 +4308,14 @@
         </div>
       </fieldset>
       <fieldset class="notices-admin-form__field">
+        <legend class="notices-admin-form__label">Viền ảnh portrait</legend>
+        <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Viền ảnh portrait">
+          <label class="notices-admin-form__color"><input type="radio" name="letter-edge" value="border" ${letterEdgeValue(letterMedia.edge) === "border" ? "checked" : ""}><span>Viền</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="letter-edge" value="none" ${letterEdgeValue(letterMedia.edge) === "none" ? "checked" : ""}><span>Không viền</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="letter-edge" value="blur" ${letterEdgeValue(letterMedia.edge) === "blur" ? "checked" : ""}><span>Mờ</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="notices-admin-form__field">
         <legend class="notices-admin-form__label">Màu chữ</legend>
         <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Màu chữ">
           <label class="notices-admin-form__color"><input type="radio" name="letter-ink" value="black" ${letterMedia.ink === "black" ? "checked" : ""}><span>Đen</span></label>
@@ -4318,7 +4339,7 @@
         setStatus("");
       });
     });
-    form.querySelectorAll('input[name="letter-bg"], input[name="letter-portrait"], input[name="letter-ink"]').forEach((input) => {
+    form.querySelectorAll('input[name="letter-bg"], input[name="letter-portrait"], input[name="letter-ink"], input[name="letter-edge"]').forEach((input) => {
       input.addEventListener("change", () => {
         if (busy) return;
         syncLetterMediaFromForm();
@@ -4439,6 +4460,7 @@
       shot.background === letterMediaBaseline.background &&
       shot.portrait === letterMediaBaseline.portrait &&
       shot.ink === letterMediaBaseline.ink &&
+      letterEdgeValue(shot.edge) === letterEdgeValue(letterMediaBaseline.edge) &&
       !shot.pendingBg &&
       !shot.pendingPortrait &&
       shot.aboutText === letterBaselines.about &&
