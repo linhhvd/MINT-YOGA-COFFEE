@@ -1,7 +1,7 @@
 /**
  * Ảnh hero theo hướng cửa sổ:
- * - ngang (rộng > cao): R2 site/hero-landscape.webp, cạnh dài ≤ 2560
- * - dọc hoặc vuông: R2 site/hero-portrait.webp, cạnh dài ≤ 2800
+ * - ngang (rộng > cao): R2 site/hero-landscape.webp, cạnh dài ≤ 2560. Nút Ảnh ngang chỉ nhận ảnh này.
+ * - dọc hoặc vuông (rộng ≤ cao): R2 site/hero-portrait.webp, cạnh dài ≤ 2800. Nút Ảnh dọc chỉ nhận ảnh này.
  * Chưa có file hướng đó → ảnh hero cũ site/hero.webp, rồi img/hero.jpg.
  */
 (function () {
@@ -90,6 +90,16 @@
     const img = await loadImageFromFile(file);
     const w0 = img.naturalWidth || img.width;
     const h0 = img.naturalHeight || img.height;
+    if (slot === "landscape" && !(w0 > h0)) {
+      const error = new Error("Chỉ nhận ảnh ngang.");
+      error.code = "not-landscape";
+      throw error;
+    }
+    if (slot === "portrait" && !(w0 <= h0)) {
+      const error = new Error("Chỉ nhận ảnh dọc.");
+      error.code = "not-portrait";
+      throw error;
+    }
     const scale = Math.min(1, edge / Math.max(w0, h0));
     const w = Math.max(1, Math.round(w0 * scale));
     const h = Math.max(1, Math.round(h0 * scale));
