@@ -623,6 +623,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | Mục | Chuẩn |
 |-----|--------|
 | **Kiểu** | **Một hàng chữ** trên header — **không** nút Menu, không panel/scrim. |
+| **Thứ tự** | Trái → phải: Về chúng tôi/Thông điệp · Lịch học · Thông báo · Bài viết · Liên lạc · Login/Logout. Hẹp+TB vẫn lưới E1 (không đổi theo hàng này). |
 | **Chữ** | `nowrap` + `ellipsis` nếu dài; hàng không wrap. |
 
 ## E3. Checklist menu
