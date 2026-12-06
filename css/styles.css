@@ -4096,6 +4096,34 @@ body.is-page-scroll-locked {
   background: linear-gradient(145deg, #d87838, #b4531a);
 }
 
+.home-appearance-form .notices-admin-form__color {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0;
+  font-size: clamp(0.95rem, 2.8vw, 1.22rem);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.home-appearance-form .notices-admin-form__color input[type="radio"] {
+  box-sizing: border-box;
+  width: 1.45em !important;
+  height: 1.45em !important;
+  max-width: 1.45em !important;
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50%;
+  background: transparent !important;
+  accent-color: var(--teal);
+  flex-shrink: 0;
+  appearance: auto;
+  -webkit-appearance: radio;
+}
+
 .notices-admin-form__field input:disabled {
   opacity: 0.45;
   cursor: not-allowed;
