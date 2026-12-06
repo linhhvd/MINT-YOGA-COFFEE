@@ -3044,7 +3044,8 @@ html.notch-lr-safe .event-overlay {
   background-size: cover;
   color: #f6f1e6;
   border-radius: 1.6rem;
-  padding: 1.6rem;
+  /* Trên/dưới 3ch mọi màn. Trái/phải: 1ch hẹp, 2ch từ TB. */
+  padding: 3ch 1ch;
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
@@ -3053,6 +3054,12 @@ html.notch-lr-safe .event-overlay {
   max-height: var(--intro-letter-h);
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+@media (min-width: 500px) {
+  .intro__letter-panel {
+    padding-inline: 2ch;
+  }
 }
 
 .intro__letter-panel .eyebrow {
@@ -3117,7 +3124,7 @@ html.notch-lr-safe .event-overlay {
   aspect-ratio: 360 / 477;
   object-fit: cover;
   object-position: center top;
-  margin: 0 0 0.75rem 0.9rem;
+  margin: 0 0 2ch 1ch;
   border-radius: 0.85rem;
   border: 0;
   background: none;
@@ -3140,14 +3147,13 @@ html.notch-lr-safe .event-overlay {
 @media (min-width: 500px) {
   .intro__portrait {
     width: 9.9rem;
-    margin: 0 0 0.85rem 1rem;
+    margin: 0 0 3ch 2ch;
   }
 }
 
 @media (min-width: 901px) {
   .intro__portrait {
     width: 11.4rem;
-    margin: 0 0 1rem 1.15rem;
   }
 }
 
