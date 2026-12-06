@@ -84,7 +84,7 @@
     });
   }
 
-  /** Nén WebP theo hướng. Ảnh nhỏ hơn mức trần thì giữ số pixel. */
+  /** Nén theo hướng (WebP, Safari thì JPEG). Ảnh nhỏ hơn mức trần thì giữ số pixel. */
   async function encodeFile(file, slot) {
     const edge = maxEdge(slot);
     const img = await loadImageFromFile(file);
@@ -98,24 +98,10 @@
     canvas.height = h;
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0, w, h);
-    const blob = await new Promise((resolve) => {
-      let settled = false;
-      const finish = (value) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timer);
-        resolve(value);
-      };
-      const timer = window.setTimeout(() => finish(null), 90000);
-      try {
-        canvas.toBlob((b) => finish(b), "image/webp", WEBP_QUALITY);
-      } catch (error) {
-        finish(null);
-      }
-    });
-    if (!blob) throw new Error("Trình duyệt không encode được WebP (thử ảnh nhỏ hơn hoặc JPG).");
-    const buf = await blob.arrayBuffer();
-    return new Uint8Array(buf);
+    const out = await window.MintImageEncode.encodeCanvas(canvas, WEBP_QUALITY);
+    canvas.width = 0;
+    canvas.height = 0;
+    return out;
   }
 
   /** Object URL từ blob đã xử lý. Chỉ đổi ảnh đang xem nếu đúng hướng màn hình. */

@@ -63,6 +63,7 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 - `css/styles.css` — giao diện
 - `js/site-appearance.js` — KV giao diện hero/header (`MintSiteAppearance`)
 - `js/hero-image.js` — hero theo hướng cửa sổ: ngang `hero-landscape` cạnh dài ≤2560, dọc/vuông `hero-portrait` ≤2800; thiếu thì `site/hero.webp`
+- `js/image-encode.js` — nén ảnh admin dùng chung: WebP; Safari (không encode WebP, `toBlob` ra PNG nặng) thì JPEG. Tên file vẫn `.webp`, `Content-Type` theo định dạng thật. Upload: `putMediaBytes` (nhị phân, thử lại 3 lần khi rớt mạng/5xx; Worker cũ trả 400 thì gửi lại JSON base64)
 - `js/main.js` — menu, lịch/tin/bài/ảnh/thư qua `MintDataApi` (KV/R2)
 - `js/bot.js` — Mint bot UI; Worker `GET /bot`; lịch client qua API
 - `workers/github-oauth-exchange/` — Worker: `/exchange` + `/bot` + `/api/*` (`gemini-3.1-flash-lite`; knowledge **chỉ** KV `bot/prompt` + `schedule/csv`). README deploy + `wrangler secret`.

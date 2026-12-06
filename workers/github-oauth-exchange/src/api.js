@@ -71,13 +71,32 @@ function decodeBase64(contentBase64) {
   return out;
 }
 
-async function r2PutBase64(env, key, contentBase64, contentType) {
+async function r2PutBytes(env, key, bytes, contentType) {
   if (!env.MINT_MEDIA) return { missingBinding: true };
-  const bin = decodeBase64(contentBase64);
-  await env.MINT_MEDIA.put(key, bin, {
+  await env.MINT_MEDIA.put(key, bytes, {
     httpMetadata: { contentType: contentType || contentTypeForName(key) },
   });
   return { missingBinding: false };
+}
+
+/** Body ảnh: nhị phân (Content-Type image/*) hoặc JSON `{ contentBase64, contentType }` cũ. */
+async function readMediaUpload(request, fallbackType) {
+  const ct = String(request.headers.get("Content-Type") || "").toLowerCase();
+  if (ct.includes("application/json")) {
+    const body = await readJsonBody(request);
+    if (!body || !body.contentBase64) return null;
+    return {
+      bytes: decodeBase64(body.contentBase64),
+      contentType: body.contentType || fallbackType,
+    };
+  }
+  const buf = await request.arrayBuffer();
+  if (!buf || !buf.byteLength) return null;
+  const type = ct.split(";")[0].trim();
+  return {
+    bytes: new Uint8Array(buf),
+    contentType: type && type !== "application/octet-stream" ? type : fallbackType,
+  };
 }
 
 async function r2PutText(env, key, value, contentType) {
@@ -416,16 +435,11 @@ export async function handleApiRequest(request, env, cors, path) {
       });
     }
     if (method === "PUT") {
-      const body = await readJsonBody(request);
-      if (!body || !body.contentBase64) {
+      const upload = await readMediaUpload(request, contentTypeForName(name));
+      if (!upload) {
         return json({ error: "missing_contentBase64" }, 400, cors);
       }
-      const { missingBinding } = await r2PutBase64(
-        env,
-        key,
-        body.contentBase64,
-        body.contentType || contentTypeForName(name)
-      );
+      const { missingBinding } = await r2PutBytes(env, key, upload.bytes, upload.contentType);
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true, key }, 200, cors);
     }
@@ -542,16 +556,11 @@ export async function handleApiRequest(request, env, cors, path) {
       });
     }
     if (method === "PUT") {
-      const body = await readJsonBody(request);
-      if (!body || !body.contentBase64) {
+      const upload = await readMediaUpload(request, contentTypeForName(name));
+      if (!upload) {
         return json({ error: "missing_contentBase64" }, 400, cors);
       }
-      const { missingBinding } = await r2PutBase64(
-        env,
-        key,
-        body.contentBase64,
-        body.contentType || contentTypeForName(name)
-      );
+      const { missingBinding } = await r2PutBytes(env, key, upload.bytes, upload.contentType);
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true, key }, 200, cors);
     }
@@ -597,16 +606,11 @@ export async function handleApiRequest(request, env, cors, path) {
       });
     }
     if (method === "PUT") {
-      const body = await readJsonBody(request);
-      if (!body || !body.contentBase64) {
+      const upload = await readMediaUpload(request, contentTypeForName(key));
+      if (!upload) {
         return json({ error: "missing_contentBase64" }, 400, cors);
       }
-      const { missingBinding } = await r2PutBase64(
-        env,
-        key,
-        body.contentBase64,
-        body.contentType || contentTypeForName(key)
-      );
+      const { missingBinding } = await r2PutBytes(env, key, upload.bytes, upload.contentType);
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true, key }, 200, cors);
     }
@@ -684,16 +688,11 @@ export async function handleApiRequest(request, env, cors, path) {
       });
     }
     if (method === "PUT") {
-      const body = await readJsonBody(request);
-      if (!body || !body.contentBase64) {
+      const upload = await readMediaUpload(request, contentTypeForName(name));
+      if (!upload) {
         return json({ error: "missing_contentBase64" }, 400, cors);
       }
-      const { missingBinding } = await r2PutBase64(
-        env,
-        key,
-        body.contentBase64,
-        body.contentType || contentTypeForName(name)
-      );
+      const { missingBinding } = await r2PutBytes(env, key, upload.bytes, upload.contentType);
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true, key }, 200, cors);
     }

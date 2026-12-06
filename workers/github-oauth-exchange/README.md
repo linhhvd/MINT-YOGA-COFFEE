@@ -16,6 +16,8 @@ Một Worker:
 | `GET/HEAD/PUT /api/media/intro/letter-bg.webp` | Ảnh nền ô thư (R2 `intro/letter-bg.webp`) |
 | `GET/HEAD/PUT /api/media/intro/portrait.webp` | Portrait ô thư (R2 `intro/portrait.webp`; cũ vẫn `intro/portrait.jpg`) |
 
+PUT ảnh (`/api/media/...`) nhận body nhị phân (`Content-Type: image/*`). JSON `{ contentBase64, contentType }` cũ vẫn nhận.
+
 **Secret chỉ đặt bằng wrangler** — không commit, không đưa vào Pages.
 
 ## Bindings (phase 1)
