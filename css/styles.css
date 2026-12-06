@@ -3037,7 +3037,10 @@ html.notch-lr-safe .event-overlay {
 }
 
 .intro__letter-panel {
-  background: #143833;
+  background-color: #143833;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
   color: #f6f1e6;
   border-radius: 1.6rem;
   padding: 1.6rem;
@@ -3074,6 +3077,10 @@ html.notch-lr-safe .event-overlay {
 
 .intro__letter > p + p {
   margin-top: 0.9rem;
+}
+
+.intro__portrait:not(.is-on) {
+  display: none;
 }
 
 .intro__portrait {
@@ -3177,54 +3184,68 @@ html.notch-lr-safe .event-overlay {
   border: 0;
 }
 
-/* TB + rộng (≥500): 1 hàng 2 cột. Hẹp: 1 cột 2 hàng (media dưới). */
-.intro-admin-form__kind-row {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  gap: 0.65rem 1.25rem;
+/* 3 cột, đúng 2 hàng. Hết chỗ thì thu chữ và khoảng cách, không thêm hàng. */
+.intro-admin-form__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
   align-items: center;
+  column-gap: clamp(0.28rem, 1.5vw, 0.75rem);
+  row-gap: clamp(0.22rem, 1vw, 0.45rem);
+  font-size: clamp(0.68rem, 2.4vw, 0.98rem);
 }
 
-.intro-admin-form__kind {
-  display: inline-flex;
+.intro-admin-form__choice {
+  display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.35em;
+  min-width: 0;
   margin: 0;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
-  flex: 0 0 auto;
   white-space: nowrap;
 }
 
-/*
- * Ghi đè mạnh `.notices-admin-form__field input { width:100%; padding; border… }`
- * (rule đó đứng sau trong file — cần specificity + !important kích thước).
- */
-.notices-admin-form.intro-admin-form .intro-admin-form__kinds .intro-admin-form__kind input[type="checkbox"] {
+.intro-admin-form__choice span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notices-admin-form.intro-admin-form .intro-admin-form__choice input {
   box-sizing: border-box;
-  width: 1.5rem !important;
-  height: 1.5rem !important;
-  max-width: 1.5rem !important;
+  width: 1.15em !important;
+  height: 1.15em !important;
+  max-width: 1.15em !important;
   margin: 0;
   padding: 0 !important;
   border: 0 !important;
-  border-radius: 0.25rem;
   background: transparent !important;
   accent-color: var(--teal);
   flex-shrink: 0;
   appearance: auto;
-  -webkit-appearance: checkbox;
 }
 
-/* Hẹp ≤499: 1 cột, hai hàng. (499.98 bắt subpixel DevTools; 500+ = TB vẫn hàng.) */
-@media (max-width: 499.98px) {
-  .intro-admin-form__kind-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.55rem;
-  }
+.notices-admin-form.intro-admin-form .intro-admin-form__choice input[type="radio"] {
+  -webkit-appearance: radio;
+  border-radius: 50%;
+}
+
+.notices-admin-form.intro-admin-form .intro-admin-form__choice input[type="checkbox"] {
+  -webkit-appearance: checkbox;
+  border-radius: 0.2em;
+}
+
+.intro-admin-form__head [data-intro-admin-pick] {
+  margin: 0;
+  padding: 0.28em 0.55em;
+  font-size: inherit;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: var(--clay);
+  border-color: var(--clay);
+  color: #fff;
 }
 
 .intro-admin-form__body textarea {
@@ -3571,12 +3592,6 @@ body.is-page-scroll-locked {
 
 .admin-overlay[data-notices-admin-overlay] .notices-admin-form__row {
   grid-template-columns: 1fr;
-}
-
-.admin-overlay[data-intro-admin-overlay] .intro-admin-form__kind-row {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.55rem;
 }
 
 .admin-overlay[data-notices-admin-overlay] .notices-admin-list,

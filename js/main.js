@@ -1403,9 +1403,6 @@ async function loadIntroSection() {
       return;
     }
     const portrait = root.querySelector(".intro__portrait");
-    if (portrait && window.MintDataApi.mediaIntroUrl) {
-      portrait.src = `${window.MintDataApi.mediaIntroUrl("Cô Thủy Tiên.jpg")}?t=${Date.now()}`;
-    }
     root.classList.remove("notices__md");
     root.replaceChildren();
     root.classList.add("notices__md");
@@ -1421,6 +1418,14 @@ async function loadIntroSection() {
     }
   } catch (error) {
     paintIntroMissing(root);
+  } finally {
+    if (window.MintIntroMedia && typeof window.MintIntroMedia.applySaved === "function") {
+      try {
+        await window.MintIntroMedia.applySaved();
+      } catch (error) {
+        /* nền xanh + không khung nếu ảnh lỗi */
+      }
+    }
   }
 }
 

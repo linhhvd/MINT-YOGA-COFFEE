@@ -85,6 +85,7 @@
     introActive: () => getText("/intro/active"),
     introAbout: () => getText("/intro/about"),
     introMessage: () => getText("/intro/message"),
+    introMedia: () => getJson("/intro/media"),
     photoYears: () => getText("/photo/years"),
     photoYearList: (year) => getText(`/photo/${year}/list`),
     photoYearMeta: (year) => getJson(`/photo/${year}/meta`),

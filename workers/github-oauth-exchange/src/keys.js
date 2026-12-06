@@ -5,6 +5,8 @@ export const KV = {
   introActive: "intro/active",
   introAbout: "intro/about",
   introMessage: "intro/message",
+  /** Cờ ảnh ô thư: { background, portrait }. Nền xanh không nằm ở đây. */
+  introMedia: "intro/media.json",
   botPrompt: "bot/prompt",
   photoYears: "activity/years",
   photoYearList: (year) => `activity/${year}/list`,
