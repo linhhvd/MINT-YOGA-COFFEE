@@ -4376,6 +4376,15 @@ html.notch-lr-safe .admin-busy {
   font-weight: 600;
 }
 
+.admin-busy--encode .admin-busy__title {
+  margin: 0;
+  text-align: center;
+}
+
+.admin-busy--encode .admin-busy__steps {
+  display: none;
+}
+
 .admin-busy__steps {
   margin: 0;
   padding: 0 0 0 1.15rem;
