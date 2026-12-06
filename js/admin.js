@@ -359,6 +359,7 @@
     const modal = document.querySelector("[data-admin-busy]");
     const title = document.querySelector("[data-admin-busy-title]");
     if (!modal) return;
+    restoreBusyChrome();
     modal.hidden = false;
     placeAdminShell();
     if (title) title.textContent = "Đang xử lý…";
@@ -379,6 +380,16 @@
     paintBusySteps();
   }
 
+  /** Trả modal về busy 5 bước. Gọi khi modal đang ẩn, hoặc ngay trước khi vẽ 5 bước. */
+  function restoreBusyChrome() {
+    const modal = document.querySelector("[data-admin-busy]");
+    const steps = document.querySelector("[data-admin-busy-steps]");
+    const title = document.querySelector("[data-admin-busy-title]");
+    if (modal) modal.classList.remove("admin-busy--encode");
+    if (steps) steps.hidden = false;
+    if (title) title.textContent = "Đang xử lý…";
+  }
+
   function hideBusyModal() {
     stopBusyDots();
     busyStepIndex = -1;
@@ -386,6 +397,36 @@
     busyDoneRemainSec = 0;
     const modal = document.querySelector("[data-admin-busy]");
     if (modal) modal.hidden = true;
+    restoreBusyChrome();
+  }
+
+  /**
+   * Nén 1 ảnh (hero, giới thiệu, bài viết): cùng lớp phủ và khóa của busy,
+   * chỉ một dòng giữa màn. Không đi vào 5 bước. Không khóa/mở cuộn —
+   * overlay quản lý đang mở giữ khóa sẵn.
+   */
+  async function runImageEncode(task) {
+    if (busy) return task();
+    setBusy(true);
+    const modal = document.querySelector("[data-admin-busy]");
+    const title = document.querySelector("[data-admin-busy-title]");
+    const steps = document.querySelector("[data-admin-busy-steps]");
+    stopBusyDots();
+    if (title) title.textContent = "Đang xử lý ảnh…";
+    if (steps) steps.hidden = true;
+    if (modal) {
+      modal.classList.add("admin-busy--encode");
+      modal.hidden = false;
+      placeAdminShell();
+    }
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+    try {
+      return await task();
+    } finally {
+      setBusy(false);
+    }
   }
 
   /** Khóa overlay tới khi poll Pages xong (hoặc lỗi). */
@@ -2587,7 +2628,7 @@
       if (!window.MintHeroImage || typeof window.MintHeroImage.encodeFile !== "function") {
         throw new Error("Không xử lý được ảnh.");
       }
-      const encoded = await window.MintHeroImage.encodeFile(file, slot);
+      const encoded = await runImageEncode(() => window.MintHeroImage.encodeFile(file, slot));
       if (stageId !== heroStageToken[slot]) return;
       heroPending[slot] = { file, encoded };
       updateHeroPickUi();
@@ -4157,9 +4198,8 @@
     }
     const stageId = ++letterMediaStage[slot];
     letterEncodeBusy += 1;
-    setStatus("Đang xử lý ảnh…");
     try {
-      const encoded = await fileToLetterWebpBytes(file);
+      const encoded = await runImageEncode(() => fileToLetterWebpBytes(file));
       if (stageId !== letterMediaStage[slot]) return;
       letterMediaPending[slot] = { file, encoded };
       tickLetterMediaSlot(slot);
@@ -5159,6 +5199,7 @@
     persistEssayFiles,
     beginBusyCheck,
     failBusyCheck,
+    runImageEncode,
     passBusyCheck,
     markBusySend,
     closeEssayManageToMain,

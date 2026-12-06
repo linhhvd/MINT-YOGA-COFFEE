@@ -19,6 +19,7 @@
 - [x] Ảnh hero: 1 file, xử lý WebP ngay khi chọn; sai loại thì alert OK và ở overlay
 - [x] Ảnh hero 2 nút: Ảnh ngang (≤2560) và Ảnh dọc (≤2800), cùng cỡ; ghi chú «Cho màn hình ngang/dọc». Worker cần deploy tay thì PUT mới ghi 2 file R2
 - [x] Ảnh hero: nút Ảnh ngang chỉ nhận rộng > cao; Ảnh dọc chỉ nhận rộng ≤ cao. Sai thì alert, không nhận file. Giới thiệu / bài viết / ảnh hoạt động không đổi
+- [x] Nén 1 ảnh (hero, giới thiệu, bài viết): busy chỉ dòng «Đang xử lý ảnh…», khóa như busy 5 bước. Bỏ dòng status ở giới thiệu. Ảnh hoạt động và Lưu vẫn 5 bước
 - [x] Git: nhánh làm việc duy nhất `unpublished-version` — `PROJECT.md` + `scripts/cleanup-remote-branches.sh`
 - [x] Quy tắc 0. Viewport (= my-safe); Quy tắc 1 scrim trong viewport
 - [x] Quy tắc 2. Band/pad trang (kem, band trong suốt, hero + liên lạc ngoại lệ)

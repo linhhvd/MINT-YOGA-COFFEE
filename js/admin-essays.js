@@ -220,7 +220,10 @@
     /* Tên khối cố định theo id bài — luôn .webp sau khi thu nhỏ. */
     const name = uniquePartName(`${editingId}-anh`, ".webp");
     try {
-      const encoded = await fileToEssayWebpBytes(file);
+      const encode = window.MintAdmin && window.MintAdmin.runImageEncode;
+      const encoded = encode
+        ? await encode(() => fileToEssayWebpBytes(file))
+        : await fileToEssayWebpBytes(file);
       if (!editDraft || !editingId) return;
       appendPart(name, {
         imageBytes: encoded.bytes,
