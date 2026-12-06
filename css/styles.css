@@ -2688,7 +2688,8 @@ html.notch-lr-safe .event-overlay {
     }
   }
 
-  /* Hẹp + TB: 2 cột × 3 mục. Trái: intro / Lịch / Thông báo. Phải: Bài viết / Liên lạc / Login. */
+  /* Hẹp + TB: 2 cột × 3 mục, không theo thứ tự hàng rộng.
+     Trái: intro / Lịch / Thông báo. Phải: Bài viết / Liên lạc / Login. */
   .site-nav.is-open ul {
     display: grid;
     grid-template-columns: 1fr 1fr;

@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Menu rộng: Về chúng tôi · Lịch học · Thông báo · Bài viết · Liên lạc · Login. Hẹp+TB 2 cột giữ trái intro/Lịch/Thông báo, phải Bài viết/Liên lạc/Login
+
 - [x] Giới thiệu: radio Về chúng tôi/Thông điệp; checkbox Ảnh nền + Portrait; 2 nút Chọn ảnh. Không file hoặc tải lỗi → như không tick. Ô file theo kiểu khối ảnh bài viết (không `hidden`, gốc overlay — iOS). Lưu: ảnh + tick trước, chữ sau; chỉ đổi ảnh thì không chờ Pages. Chọn ảnh xong tự tick ô tương ứng.
 - [x] Giới thiệu: Màu chữ Đen/Trắng/Xanh dưới nút và checkbox, cùng radio ảnh nền. Lưu `ink` trong `intro/media.json`. Worker cần deploy thì Lưu mới giữ màu trên host.
 - [x] Giới thiệu: gap 3 cột nút và Đen/Trắng/Xanh nở theo viewport (`clamp(0.85rem, 3.5vw, 2.6rem)`), canh trái, không kéo hai mép khi rộng.
