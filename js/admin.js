@@ -1878,8 +1878,8 @@
   }
 
   const HERO_SLOT_HINT = {
-    landscape: "Dùng cho màn hình ngang",
-    portrait: "Dùng cho màn hình dọc",
+    landscape: "Cho màn hình ngang",
+    portrait: "Cho màn hình dọc",
   };
 
   function updateHeroPickUi() {
