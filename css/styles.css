@@ -3184,15 +3184,19 @@ html.notch-lr-safe .event-overlay {
   border: 0;
 }
 
-/* 3 cột, đúng 2 hàng. Hết chỗ thì thu chữ và khoảng cách, không thêm hàng. */
+/*
+ * 3 cột, đúng 2 hàng. Chữ và nút tròn/vuông lớn hơn.
+ * Khoảng giữa cột co theo bề rộng (space-between); hẹp thì gap về mức tối thiểu, không thêm hàng.
+ */
 .intro-admin-form__head {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, max-content) minmax(0, max-content) auto;
   grid-template-rows: auto auto;
+  justify-content: space-between;
   align-items: center;
-  column-gap: clamp(0.28rem, 1.5vw, 0.75rem);
-  row-gap: clamp(0.22rem, 1vw, 0.45rem);
-  font-size: clamp(0.68rem, 2.4vw, 0.98rem);
+  column-gap: clamp(0.28rem, 2.4vw, 2.75rem);
+  row-gap: clamp(0.35rem, 1vw, 0.65rem);
+  font-size: clamp(0.95rem, 2.8vw, 1.22rem);
 }
 
 .intro-admin-form__choice {
@@ -3215,9 +3219,9 @@ html.notch-lr-safe .event-overlay {
 
 .notices-admin-form.intro-admin-form .intro-admin-form__choice input {
   box-sizing: border-box;
-  width: 1.15em !important;
-  height: 1.15em !important;
-  max-width: 1.15em !important;
+  width: 1.45em !important;
+  height: 1.45em !important;
+  max-width: 1.45em !important;
   margin: 0;
   padding: 0 !important;
   border: 0 !important;
