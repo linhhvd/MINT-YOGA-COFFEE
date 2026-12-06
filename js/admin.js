@@ -631,10 +631,9 @@
     return raw || "Không lưu được giao diện.";
   }
 
-  /** KV/R2: vài lần GET ngay sau PUT — không poll Pages 90s. */
+  /** KV/R2: vài lần GET ngay sau PUT — không poll Pages 90s. Ở lại bước Chờ. */
   async function confirmCfKvReady(url, label) {
     const pagesStep = busyPagesStep();
-    const doneStep = busyDoneStep();
     const tag = label || "Host";
     setBusyProgress(pagesStep, `Đang xác nhận ${tag}…`);
     for (let n = 0; n < 8; n += 1) {
@@ -645,7 +644,6 @@
           cache: "no-store",
         });
         if (res.ok) {
-          setBusyProgress(doneStep);
           setStatus(`${tag} đã sẵn sàng.`);
           return true;
         }
@@ -660,33 +658,27 @@
     throw new Error(`${tag}: không xác nhận được sau khi lưu — thử F5.`);
   }
 
-  /** R2 hero: HEAD vài lần sau PUT — không poll 90s (laptop/điện thoại cùng luồng). */
+  /**
+   * R2 hero: HEAD vài lần sau PUT — không poll 90s.
+   * Ở lại bước Chờ. Hoàn thành chỉ do finishBusyAndReload / finishHomeAppearanceSave.
+   */
   async function confirmCfHeroReady(url) {
     const pagesStep = busyPagesStep();
-    const doneStep = busyDoneStep();
     const heroUrl = String(url || "").replace(/\?$/, "");
-    if (!heroUrl) {
-      setBusyProgress(doneStep);
-      return false;
-    }
-    setBusyProgress(pagesStep, "Đang xác nhận ảnh hero…");
+    if (!heroUrl) return false;
+    setBusyProgress(pagesStep);
     for (let n = 0; n < 6; n += 1) {
-      setBusyProgress(pagesStep, `Ảnh hero… (lần ${n + 1})`);
       try {
         const res = await fetch(`${heroUrl}?t=${Date.now()}`, {
           method: "HEAD",
           cache: "no-store",
         });
-        if (res.ok) {
-          setBusyProgress(doneStep);
-          return true;
-        }
+        if (res.ok) return true;
       } catch (error) {
         /* thử lại */
       }
       await sleep(500);
     }
-    setBusyProgress(doneStep);
     return false;
   }
 
@@ -2573,23 +2565,27 @@
     );
   }
 
+  /** Nén ảnh còn thiếu khi đang ở bước Chuẩn bị, trước lần Chuyển duy nhất. */
+  async function ensureHeroEncoded(slot) {
+    const pending = heroPending[slot];
+    if (!pending || pending.encoded) return;
+    setBusyProgress(BUSY_STEP_PREP);
+    if (!window.MintHeroImage || typeof window.MintHeroImage.encodeFile !== "function") {
+      throw new Error("Không xử lý được ảnh.");
+    }
+    const encoded = await window.MintHeroImage.encodeFile(pending.file, slot);
+    pending.encoded = encoded;
+    const heroBlob = new Blob([encoded.bytes], { type: encoded.type });
+    if (typeof window.MintHeroImage.applyFromBlob === "function") {
+      await window.MintHeroImage.applyFromBlob(heroBlob, slot);
+    }
+  }
+
   async function persistHeroWebpFromFile(slot, token) {
     const pending = heroPending[slot];
     if (!pending) return;
-    let encoded = pending.encoded;
-    if (!encoded) {
-      setBusyProgress(BUSY_STEP_PREP, "Đang xử lý ảnh hero…");
-      if (!window.MintHeroImage || typeof window.MintHeroImage.encodeFile !== "function") {
-        throw new Error("Không xử lý được ảnh.");
-      }
-      encoded = await window.MintHeroImage.encodeFile(pending.file, slot);
-      pending.encoded = encoded;
-      const heroBlob = new Blob([encoded.bytes], { type: encoded.type });
-      if (typeof window.MintHeroImage.applyFromBlob === "function") {
-        await window.MintHeroImage.applyFromBlob(heroBlob, slot);
-      }
-    }
-    markBusySend();
+    const encoded = pending.encoded;
+    if (!encoded) throw new Error("Không xử lý được ảnh.");
     setStatus(`Đang lưu ảnh hero ${slot === "portrait" ? "dọc" : "ngang"}…`);
     try {
       await putMediaBytes(`/media/hero/${slot}`, encoded.bytes, encoded.type, token);
@@ -2598,16 +2594,13 @@
         `Không lưu được ảnh hero ${slot === "portrait" ? "dọc" : "ngang"}: ${humanAdminError(error)}`
       );
     }
-    const heroUrl =
-      (window.MintDataApi && typeof window.MintDataApi.mediaHeroUrl === "function"
-        ? window.MintDataApi.mediaHeroUrl(slot)
-        : "") || `${dataApiBase()}/media/hero/${slot}`;
-    await confirmCfHeroReady(heroUrl);
-    if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
-      await window.MintHeroImage.applyFromApi(slot);
-    }
     heroPending[slot] = null;
     updateHeroPickUi();
+    return (
+      (window.MintDataApi && typeof window.MintDataApi.mediaHeroUrl === "function"
+        ? window.MintDataApi.mediaHeroUrl(slot)
+        : "") || `${dataApiBase()}/media/hero/${slot}`
+    );
   }
 
   async function stageHeroPendingFile(file, slot) {
@@ -4557,13 +4550,18 @@
     const heroDirtySaved = heroDirty;
     let appearanceWarn = "";
     try {
+      /* Một lần Chuyển cho ảnh ngang, ảnh dọc và màu. Chờ một lần. Hoàn thành chỉ ở cuối. */
+      for (const slot of heroSlots) await ensureHeroEncoded(slot);
+      markBusySend();
+      const heroUrls = [];
       for (const slot of heroSlots) {
-        await persistHeroWebpFromFile(slot, session.accessToken);
+        const url = await persistHeroWebpFromFile(slot, session.accessToken);
+        if (url) heroUrls.push({ slot, url });
       }
+      let appearanceUrl = "";
       if (colorsDirty) {
         try {
           const next = normalizeAppearance(appearanceDraft);
-          markBusySend();
           await adminApi("/site/appearance", {
             method: "PUT",
             token: session.accessToken,
@@ -4571,8 +4569,24 @@
           });
           Object.assign(appearanceBaseline, next);
           Object.assign(appearanceDraft, { ...next });
-          const url = appearancePublicUrl();
-          await confirmCfKvReady(url, "Giao diện hero");
+          appearanceUrl = appearancePublicUrl();
+        } catch (error) {
+          appearanceWarn = appearanceSaveErrorMessage(error);
+          if (!heroDirtySaved) throw error;
+        }
+      }
+      if (heroUrls.length || appearanceUrl) {
+        setBusyProgress(busyPagesStep());
+      }
+      for (const item of heroUrls) {
+        await confirmCfHeroReady(item.url);
+        if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
+          await window.MintHeroImage.applyFromApi(item.slot);
+        }
+      }
+      if (appearanceUrl) {
+        try {
+          await confirmCfKvReady(appearanceUrl, "Giao diện hero");
         } catch (error) {
           appearanceWarn = appearanceSaveErrorMessage(error);
           if (!heroDirtySaved) throw error;
