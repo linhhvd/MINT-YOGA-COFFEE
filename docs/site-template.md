@@ -43,7 +43,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 **Mint Yoga & Coffee — đã chốt:**
 - Nền page: kem (`--bg` / `#f3efe6`).
 - Band mặc định: trong suốt (bỏ nền section xen kẽ).
-- **Khoảng dọc giữa band:** `3ch` (`margin-top` trên `.section + .section`) — ngoại lệ template mặc định 0.
+- **Khoảng dọc giữa band:** `0` (các band sát nhau). **Nội dung** cách mép trên/dưới band: `2ch` hẹp, `3ch` TB, `4ch` rộng (`--band-pad-y` trên `.section` và hero).
 - Ngoại lệ band: **hero** (`#home`, `section--hero`, ảnh); band **liên lạc** (`#contact`, `section--contact`, `#143833`).
 
 Code tham chiếu trong repo này:

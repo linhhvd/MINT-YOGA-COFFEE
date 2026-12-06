@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Band sát nhau (margin 0). Nội dung cách mép trên/dưới: 2ch hẹp, 3ch TB, 4ch rộng. Liên lạc thu cao theo cụm nút + đệm đó.
+
 - [x] Ô thư: pad trên/dưới 3ch mọi màn. Trái/phải và mép trái chân dung 1ch hẹp, 2ch TB+rộng. Mép dưới chân dung 1ch hẹp, 1.5ch TB+rộng.
 - [x] Viền chân dung (radio Viền) lấy màu chữ: trắng kem, đen, xanh. Không viền và Mờ không có nét.
 

@@ -47,11 +47,25 @@
   /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤499; TB 500–900; rộng ≥901. */
   /* Quy tắc 4 — lớp chứa trong band */
   --band-inner-pad-x: 1ch;
+  /* Nội dung cách mép trên/dưới band. Hẹp 2ch; TB/rộng ghi đè. */
+  --band-pad-y: 2ch;
 }
 
 @media (min-width: 901px) {
   :root {
     --window-inset: 2ch;
+  }
+}
+
+@media (min-width: 500px) {
+  :root {
+    --band-pad-y: 3ch;
+  }
+}
+
+@media (min-width: 901px) {
+  :root {
+    --band-pad-y: 4ch;
   }
 }
 
@@ -691,7 +705,7 @@ html[data-site-slogan="mint"]
   flex-direction: column;
   justify-content: flex-end;
   /* Quy tắc 2: band hero — pad ngang 0; ảnh full band. */
-  padding: calc(var(--header) + 1.5rem) 0 2.8rem;
+  padding: var(--band-pad-y) 0;
   overflow: hidden;
 }
 
@@ -832,15 +846,16 @@ html[data-site-slogan="mint"]
 }
 
 .section {
-  /* Quy tắc 2: shell pad ngang 0; Mint — khoảng dọc giữa band = 3ch (margin). */
-  padding: 0;
+  /* Shell pad ngang 0. Các band sát nhau. Nội dung cách mép trên/dưới = --band-pad-y. */
+  padding-block: var(--band-pad-y);
+  padding-inline: 0;
   margin: 0;
   box-sizing: border-box;
   background: transparent;
 }
 
 .section + .section {
-  margin-top: 3ch;
+  margin-top: 0;
 }
 
 /* Band bài viết: kem đậm hơn nền trang, cùng tông (--bg → --bg-deep). */
@@ -2742,8 +2757,6 @@ html.notch-lr-safe .event-overlay {
 
   .hero {
     min-height: 100svh;
-    padding-top: calc(var(--header) + 0.2rem);
-    padding-bottom: 2.2rem;
   }
 
   .hero__media::after {
@@ -2976,7 +2989,6 @@ html.notch-lr-safe .event-overlay {
     var(--intro-letter-h) + var(--intro-grid-gap) + var(--intro-video-h) + var(--intro-media-gap) +
       var(--intro-photo-h)
   );
-  padding-top: 1.2rem;
   overflow-x: hidden;
   max-width: 100%;
 }
@@ -3365,7 +3377,7 @@ html.notch-lr-safe .event-overlay {
 }
 
 .intro > .wrap > #intro-admin {
-  margin: 0 0 0.85rem;
+  margin: 0;
 }
 
 /* Admin bar section: viền đỏ, không pad trong; một nút Admin-<login> canh phải. */
@@ -4908,8 +4920,9 @@ html.notch-lr-safe .admin-busy {
 
 .section--contact {
   box-sizing: border-box;
-  height: calc(20.45rem * 0.75);
-  padding: 1.75rem 0;
+  height: calc(3 * 3.35rem + 2 * 0.7rem + 2 * var(--band-pad-y));
+  padding-block: var(--band-pad-y);
+  padding-inline: 0;
   display: flex;
   flex-direction: column;
   background: var(--mint-contact-band);
@@ -4921,7 +4934,8 @@ html.notch-lr-safe .admin-busy {
    Padding trên/dưới bằng nhau; JS đặt lề trái/phải ô chat = 1/2 lề đứng. */
 .section--contact.is-tall {
   height: var(--band-tall-h, calc(100svh - 3.226rem));
-  padding: 1.5rem 0;
+  padding-block: var(--band-pad-y);
+  padding-inline: 0;
 }
 
 .section--contact.is-tall .icon-btn {
