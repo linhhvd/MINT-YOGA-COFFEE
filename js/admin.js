@@ -232,6 +232,7 @@
   /** WebP đã nén lúc chọn, chưa Lưu. */
   const letterMediaPending = { background: null, portrait: null };
   const letterMediaStage = { background: 0, portrait: 0 };
+  let letterEncodeBusy = 0;
   let letterPickSlot = "background";
   const LETTER_IMG_EDGE = 1024;
   let botPromptText = "";
@@ -3882,6 +3883,10 @@
     return adminPlainMultilineText(letterTexts[k]);
   }
 
+  function letterInkValue(value) {
+    return value === "black" || value === "mint" ? value : "white";
+  }
+
   function syncLetterMediaFromForm() {
     const form = document.querySelector("[data-intro-admin-form]");
     if (!form) return;
@@ -3890,7 +3895,23 @@
     const ink = form.querySelector('input[name="letter-ink"]:checked');
     if (bg) letterMedia.background = bg.checked;
     if (portrait) letterMedia.portrait = portrait.checked;
-    if (ink) letterMedia.ink = ink.value === "black" || ink.value === "mint" ? ink.value : "white";
+    if (ink) letterMedia.ink = letterInkValue(ink.value);
+  }
+
+  /** Chụp lựa chọn khi ô còn bật. Busy tắt input trước, đọc lại dễ mất tick. */
+  function captureLetterSave() {
+    syncLetterDraftFromForm();
+    syncLetterMediaFromForm();
+    return {
+      background: letterMedia.background === true,
+      portrait: letterMedia.portrait === true,
+      ink: letterInkValue(letterMedia.ink),
+      pendingBg: letterMediaPending.background,
+      pendingPortrait: letterMediaPending.portrait,
+      aboutText: letterFormSnapshot("about"),
+      messageText: letterFormSnapshot("message"),
+      activeKind: letterKind,
+    };
   }
 
   function letterMediaIsDirty() {
@@ -4063,6 +4084,8 @@
       return;
     }
     const stageId = ++letterMediaStage[slot];
+    letterEncodeBusy += 1;
+    setStatus("Đang xử lý ảnh…");
     try {
       const webp = await fileToLetterWebpBytes(file);
       if (stageId !== letterMediaStage[slot]) return;
@@ -4078,16 +4101,19 @@
           ? "Chỉ nhận ảnh dọc."
           : (error && error.message) || "Không xử lý được ảnh."
       );
+    } finally {
+      letterEncodeBusy = Math.max(0, letterEncodeBusy - 1);
     }
   }
 
-  async function saveLetterMediaFiles(token) {
+  async function saveLetterMediaFiles(token, snap) {
+    const shot = snap || captureLetterSave();
     const flagsDirty =
-      letterMedia.background !== letterMediaBaseline.background ||
-      letterMedia.portrait !== letterMediaBaseline.portrait ||
-      letterMedia.ink !== letterMediaBaseline.ink;
-    const pendingBg = letterMediaPending.background;
-    const pendingPortrait = letterMediaPending.portrait;
+      shot.background !== letterMediaBaseline.background ||
+      shot.portrait !== letterMediaBaseline.portrait ||
+      shot.ink !== letterMediaBaseline.ink;
+    const pendingBg = shot.pendingBg;
+    const pendingPortrait = shot.pendingPortrait;
     if (!flagsDirty && !pendingBg && !pendingPortrait) return;
     markBusySend();
     const uploads = [
@@ -4108,24 +4134,24 @@
       }
       letterMediaPending[item.slot] = null;
     }
+    const mediaBody = {
+      background: shot.background === true,
+      portrait: shot.portrait === true,
+      ink: letterInkValue(shot.ink),
+    };
     try {
       await adminApi("/intro/media", {
         method: "PUT",
         token,
-        body: {
-          background: letterMedia.background === true,
-          portrait: letterMedia.portrait === true,
-          ink: letterMedia.ink === "black" || letterMedia.ink === "mint" ? letterMedia.ink : "white",
-        },
+        body: mediaBody,
       });
     } catch (error) {
       throw new Error(`Không lưu được tick ảnh: ${(error && error.message) || "lỗi mạng"}`);
     }
-    letterMediaBaseline = {
-      background: letterMedia.background === true,
-      portrait: letterMedia.portrait === true,
-      ink: letterMedia.ink === "black" || letterMedia.ink === "mint" ? letterMedia.ink : "white",
-    };
+    letterMedia.background = mediaBody.background;
+    letterMedia.portrait = mediaBody.portrait;
+    letterMedia.ink = mediaBody.ink;
+    letterMediaBaseline = { ...mediaBody };
     letterMediaPending.background = null;
     letterMediaPending.portrait = null;
   }
@@ -4225,20 +4251,21 @@
   }
 
   /** Luôn commit cả hai txt + `_active.txt` (checkbox = active). */
-  async function persistLetterData(token, activeKind) {
+  async function persistLetterData(token, activeKind, snap) {
     if (!busy) await beginBusyCheck();
     passBusyCheck();
+    const shot = snap || captureLetterSave();
     const activeUrl = letterActivePublicUrl();
-    const nextAbout = letterTextOut("about");
-    const nextMessage = letterTextOut("message");
+    const nextAbout = shot.aboutText.endsWith("\n") ? shot.aboutText : `${shot.aboutText}\n`;
+    const nextMessage = shot.messageText.endsWith("\n") ? shot.messageText : `${shot.messageText}\n`;
     const nextActive = letterActiveOut(activeKind);
     const textDirty =
-      letterFormSnapshot("about") !== letterBaselines.about ||
-      letterFormSnapshot("message") !== letterBaselines.message ||
-      activeKind !== letterActiveBaseline;
+      shot.aboutText !== letterBaselines.about ||
+      shot.messageText !== letterBaselines.message ||
+      shot.activeKind !== letterActiveBaseline;
     try {
-      /* Ảnh + tick trước: chờ chữ lên trang lỗi/hết giờ thì ảnh vẫn đã lưu. */
-      await saveLetterMediaFiles(token);
+      /* Ảnh + màu chữ trước. Không đụng chữ thì không chờ poll — poll kẹt sẽ quay lại overlay. */
+      await saveLetterMediaFiles(token, shot);
       if (!textDirty) {
         setBusyProgress(busyDoneStep());
         await finishBusyAndReload("intro");
@@ -4297,25 +4324,34 @@
   async function saveLetterEditor() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
-    await beginBusyCheck();
-    syncLetterDraftFromForm();
-    if (!letterIsDirty()) {
-      failBusyCheck();
+    if (letterEncodeBusy > 0) {
+      setStatus("Ảnh đang xử lý — đợi một chút rồi Lưu lại.", true);
       return;
     }
-    const aboutText = letterFormSnapshot("about");
-    const messageText = letterFormSnapshot("message");
-    if (!String(aboutText || "").trim() || !String(messageText || "").trim()) {
-      failBusyCheck();
+    const shot = captureLetterSave();
+    if (
+      shot.background === letterMediaBaseline.background &&
+      shot.portrait === letterMediaBaseline.portrait &&
+      shot.ink === letterMediaBaseline.ink &&
+      !shot.pendingBg &&
+      !shot.pendingPortrait &&
+      shot.aboutText === letterBaselines.about &&
+      shot.messageText === letterBaselines.message &&
+      shot.activeKind === letterActiveBaseline
+    ) {
+      return;
+    }
+    if (!String(shot.aboutText || "").trim() || !String(shot.messageText || "").trim()) {
       setStatus("Cả Về chúng tôi và Thông điệp đều cần có nội dung.", true);
       return;
     }
-    const ok = await persistLetterData(session.accessToken, letterKind);
+    await beginBusyCheck();
+    const ok = await persistLetterData(session.accessToken, shot.activeKind, shot);
     if (ok) {
       setStatus("");
-      letterBaselines.about = aboutText;
-      letterBaselines.message = messageText;
-      letterActiveBaseline = letterKind;
+      letterBaselines.about = shot.aboutText;
+      letterBaselines.message = shot.messageText;
+      letterActiveBaseline = shot.activeKind;
       renderLetterEditor();
     } else {
       await loadLetterData(session.accessToken).catch(() => {});
@@ -4870,6 +4906,7 @@
         </div>
         <div class="admin-overlay__body" data-intro-admin-body></div>
         <div class="admin-overlay__foot" data-intro-admin-foot>
+          <p class="admin__status" data-admin-status hidden></p>
           <button type="button" class="admin__btn admin__btn--cancel" data-intro-admin-cancel>Hủy</button>
           <button type="button" class="admin__btn admin__btn--primary is-empty" data-intro-admin-save disabled>Lưu</button>
         </div>

@@ -63,9 +63,17 @@ async function r2Head(env, key) {
   return { missingBinding: false, object: await env.MINT_MEDIA.head(key) };
 }
 
+function decodeBase64(contentBase64) {
+  const clean = String(contentBase64 || "").replace(/\s/g, "");
+  const bin = atob(clean);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 async function r2PutBase64(env, key, contentBase64, contentType) {
   if (!env.MINT_MEDIA) return { missingBinding: true };
-  const bin = Uint8Array.from(atob(String(contentBase64 || "")), (c) => c.charCodeAt(0));
+  const bin = decodeBase64(contentBase64);
   await env.MINT_MEDIA.put(key, bin, {
     httpMetadata: { contentType: contentType || contentTypeForName(key) },
   });
