@@ -11,6 +11,7 @@
 - [x] Thêm ảnh: chép file trước khi mở busy (input bị xóa làm Kiểm tra tưởng không có ảnh)
 - [x] Thêm ảnh: Kiểm tra — alert native nếu có ảnh không phải gif/png/jpg/jpeg/webp; cả lượt sai thì về overlay
 - [x] Ảnh hero: 1 file, xử lý WebP ngay khi chọn; sai loại thì alert OK và ở overlay
+- [x] Ảnh hero 2 nút: Ảnh ngang (≤2560, màn rộng hơn cao) và Ảnh đứng (≤2800, đứng hoặc vuông). Worker cần deploy tay thì PUT mới ghi 2 file R2
 - [x] Git: nhánh làm việc duy nhất `unpublished-version` — `PROJECT.md` + `scripts/cleanup-remote-branches.sh`
 - [x] Quy tắc 0. Viewport (= my-safe); Quy tắc 1 scrim trong viewport
 - [x] Quy tắc 2. Band/pad trang (kem, band trong suốt, hero + liên lạc ngoại lệ)

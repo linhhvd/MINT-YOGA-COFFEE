@@ -196,12 +196,12 @@
   let busy = false;
   const appearanceBaseline = { logo: "white", nav: "white", slogan: "white" };
   const appearanceDraft = { logo: "white", nav: "white", slogan: "white" };
-  /** @type {File|null} ảnh hero chọn nhưng chưa Lưu */
-  let heroPendingFile = null;
-  /** @type {Uint8Array|null} WebP đã nén lúc chọn ảnh. */
-  let heroPendingWebp = null;
-  /** Chọn lại ảnh nhanh — bỏ preview cũ nếu đã lỗi thời. */
-  let heroStageToken = 0;
+  /** Ảnh hero chọn nhưng chưa Lưu, theo hướng màn hình. */
+  const heroPending = { landscape: null, portrait: null };
+  /** Chọn lại cùng hướng — bỏ kết quả encode cũ nếu đã lỗi thời. */
+  const heroStageToken = { landscape: 0, portrait: 0 };
+  /** Nút Ảnh ngang / Ảnh đứng vừa bấm, trước khi hộp chọn file trả về. */
+  let heroPickSlot = "landscape";
   /** @type {Set<string>} keys `${year}/${name}` */
   let selected = new Set();
   /** @type {Set<string>} id thông báo */
@@ -1852,28 +1852,40 @@
     return appearanceSnapshot() !== JSON.stringify(normalizeAppearance(appearanceBaseline));
   }
 
-  function homeManageIsDirty() {
-    return appearanceIsDirty() || Boolean(heroPendingFile);
+  function heroHasPending() {
+    return Boolean(heroPending.landscape || heroPending.portrait);
   }
 
-  const HERO_PICK_HINT =
-    "JPG, PNG, WebP, GIF — lưu WebP trên host (R2 site/hero.webp).";
+  function homeManageIsDirty() {
+    return appearanceIsDirty() || heroHasPending();
+  }
+
+  const HERO_SLOT_HINT = {
+    landscape: "Màn ngang (rộng hơn cao). WebP, cạnh dài ≤ 2560px.",
+    portrait: "Màn đứng hoặc vuông. WebP, cạnh dài ≤ 2800px.",
+  };
 
   function updateHeroPickUi() {
-    const hint = document.querySelector("[data-hero-admin-file-hint]");
-    if (!hint) return;
-    hint.textContent = heroPendingFile
-      ? `${heroPendingFile.name} (đã chọn)`
-      : HERO_PICK_HINT;
+    for (const slot of ["landscape", "portrait"]) {
+      const hint = document.querySelector(`[data-hero-admin-file-hint="${slot}"]`);
+      if (!hint) continue;
+      const pending = heroPending[slot];
+      hint.textContent = pending ? `${pending.file.name} (đã chọn)` : HERO_SLOT_HINT[slot];
+    }
+  }
+
+  function resetHeroPending() {
+    heroPending.landscape = null;
+    heroPending.portrait = null;
+    heroStageToken.landscape += 1;
+    heroStageToken.portrait += 1;
   }
 
   function clearHeroPendingPreview() {
-    heroPendingFile = null;
-    heroPendingWebp = null;
-    if (window.MintHeroImage && typeof window.MintHeroImage.revokePreviewUrl === "function") {
-      window.MintHeroImage.revokePreviewUrl();
-    }
-    if (window.MintHeroImage && typeof window.MintHeroImage.loadFromCf === "function") {
+    resetHeroPending();
+    if (window.MintHeroImage && typeof window.MintHeroImage.clearPreviews === "function") {
+      window.MintHeroImage.clearPreviews();
+    } else if (window.MintHeroImage && typeof window.MintHeroImage.loadFromCf === "function") {
       window.MintHeroImage.loadFromCf();
     }
     updateHeroPickUi();
@@ -2256,8 +2268,7 @@
   async function finishBusyAndReload(sectionId) {
     if (sectionId === "home") {
       homeManageOpen = false;
-      heroPendingFile = null;
-      heroPendingWebp = null;
+      resetHeroPending();
       closeAdminCluster("admin-home");
       const homeOverlay = document.querySelector("[data-hero-admin-overlay]");
       if (homeOverlay) homeOverlay.hidden = true;
@@ -2433,79 +2444,42 @@
     );
   }
 
-  const HERO_MAX_EDGE = 2400;
-  const HERO_MAX_EDGE_NARROW = 1600;
-
-  function heroMaxEdgePx() {
-    const vv = window.visualViewport;
-    const w = vv && Number.isFinite(vv.width) ? vv.width : window.innerWidth;
-    return w > 0 && w <= 500 ? HERO_MAX_EDGE_NARROW : HERO_MAX_EDGE;
-  }
-
-  async function fileToHeroWebpBytes(file) {
-    const maxEdge = heroMaxEdgePx();
-    const img = await loadImageFromFile(file);
-    const w0 = img.naturalWidth || img.width;
-    const h0 = img.naturalHeight || img.height;
-    const scale = Math.min(1, maxEdge / Math.max(w0, h0));
-    const w = Math.max(1, Math.round(w0 * scale));
-    const h = Math.max(1, Math.round(h0 * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, w, h);
-    const blob = await new Promise((resolve) => {
-      let settled = false;
-      const finish = (value) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(timer);
-        resolve(value);
-      };
-      const timer = window.setTimeout(() => finish(null), 90000);
-      try {
-        canvas.toBlob((b) => finish(b), "image/webp", WEBP_QUALITY);
-      } catch (error) {
-        finish(null);
-      }
-    });
-    if (!blob) throw new Error("Trình duyệt không encode được WebP (thử ảnh nhỏ hơn hoặc JPG).");
-    const buf = await blob.arrayBuffer();
-    return new Uint8Array(buf);
-  }
-
-  async function persistHeroWebpFromFile(file, token) {
-    let webp = heroPendingWebp;
+  async function persistHeroWebpFromFile(slot, token) {
+    const pending = heroPending[slot];
+    if (!pending) return;
+    let webp = pending.webp;
     if (!webp) {
       setBusyProgress(BUSY_STEP_PREP, "Đang xử lý ảnh hero…");
-      webp = await fileToHeroWebpBytes(file);
+      if (!window.MintHeroImage || typeof window.MintHeroImage.encodeFile !== "function") {
+        throw new Error("Không xử lý được ảnh.");
+      }
+      webp = await window.MintHeroImage.encodeFile(pending.file, slot);
+      pending.webp = webp;
       const heroBlob = new Blob([webp], { type: "image/webp" });
-      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
-        await window.MintHeroImage.applyFromBlob(heroBlob);
+      if (typeof window.MintHeroImage.applyFromBlob === "function") {
+        await window.MintHeroImage.applyFromBlob(heroBlob, slot);
       }
     }
     markBusySend();
-    await adminApi("/media/hero", {
+    await adminApi(`/media/hero/${slot}`, {
       method: "PUT",
       token,
       body: { contentBase64: bytesToBase64(webp), contentType: "image/webp" },
     });
     const heroUrl =
-      (window.MintHeroImage && typeof window.MintHeroImage.apiUrl === "function"
-        ? window.MintHeroImage.apiUrl()
-        : "") ||
       (window.MintDataApi && typeof window.MintDataApi.mediaHeroUrl === "function"
-        ? window.MintDataApi.mediaHeroUrl()
-        : "") ||
-      `${dataApiBase()}/media/hero`;
+        ? window.MintDataApi.mediaHeroUrl(slot)
+        : "") || `${dataApiBase()}/media/hero/${slot}`;
     await confirmCfHeroReady(heroUrl);
     if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
-      await window.MintHeroImage.applyFromApi();
+      await window.MintHeroImage.applyFromApi(slot);
     }
+    heroPending[slot] = null;
+    updateHeroPickUi();
   }
 
-  async function stageHeroPendingFile(file) {
+  async function stageHeroPendingFile(file, slot) {
+    if (slot !== "landscape" && slot !== "portrait") return;
     if (!file) return;
     if (isHeicLike(file)) {
       window.alert(
@@ -2517,21 +2491,23 @@
       window.alert("Chỉ nhận jpg, png, gif, webp.");
       return;
     }
-    const stageId = ++heroStageToken;
+    const stageId = ++heroStageToken[slot];
     try {
-      const webp = await fileToHeroWebpBytes(file);
-      if (stageId !== heroStageToken) return;
-      heroPendingFile = file;
-      heroPendingWebp = webp;
+      if (!window.MintHeroImage || typeof window.MintHeroImage.encodeFile !== "function") {
+        throw new Error("Không xử lý được ảnh.");
+      }
+      const webp = await window.MintHeroImage.encodeFile(file, slot);
+      if (stageId !== heroStageToken[slot]) return;
+      heroPending[slot] = { file, webp };
       updateHeroPickUi();
       updateHomeAppearanceSaveState();
       const heroBlob = new Blob([webp], { type: "image/webp" });
-      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
-        await window.MintHeroImage.applyFromBlob(heroBlob);
+      if (typeof window.MintHeroImage.applyFromBlob === "function") {
+        await window.MintHeroImage.applyFromBlob(heroBlob, slot);
       }
       setStatus("");
     } catch (error) {
-      if (stageId !== heroStageToken) return;
+      if (stageId !== heroStageToken[slot]) return;
       window.alert(error.message || "Không xử lý được ảnh.");
     }
   }
@@ -4102,10 +4078,14 @@
       <fieldset class="notices-admin-form__field">
         <legend class="notices-admin-form__label">Ảnh nền hero</legend>
         <div class="home-appearance-form__hero-row">
-          <p class="admin-overlay__muted home-appearance-form__hero-hint" data-hero-admin-file-hint>${HERO_PICK_HINT}</p>
-          <button type="button" class="admin__btn admin__btn--clay" data-hero-admin-pick>Đổi ảnh</button>
-          <input type="file" accept="image/*" hidden data-hero-admin-file>
+          <button type="button" class="admin__btn admin__btn--clay" data-hero-admin-pick="landscape">Ảnh ngang</button>
+          <p class="admin-overlay__muted home-appearance-form__hero-hint" data-hero-admin-file-hint="landscape"></p>
         </div>
+        <div class="home-appearance-form__hero-row">
+          <button type="button" class="admin__btn admin__btn--clay" data-hero-admin-pick="portrait">Ảnh đứng</button>
+          <p class="admin-overlay__muted home-appearance-form__hero-hint" data-hero-admin-file-hint="portrait"></p>
+        </div>
+        <input type="file" accept="image/*" hidden data-hero-admin-file>
       </fieldset>
       <fieldset class="notices-admin-form__field">
         <legend class="notices-admin-form__label">Logo</legend>
@@ -4134,17 +4114,21 @@
     `;
     body.append(form);
     form.addEventListener("change", () => updateHomeAppearanceSaveState());
-    const pick = form.querySelector("[data-hero-admin-pick]");
     const fileInput = form.querySelector("[data-hero-admin-file]");
-    if (pick && fileInput) {
+    form.querySelectorAll("[data-hero-admin-pick]").forEach((pick) => {
       bindActivate(pick, () => {
-        if (busy) return;
+        if (busy || !fileInput) return;
+        const slot = pick.getAttribute("data-hero-admin-pick");
+        heroPickSlot = slot === "portrait" ? "portrait" : "landscape";
         fileInput.click();
       });
+    });
+    if (fileInput) {
       fileInput.addEventListener("change", () => {
         const chosen = fileInput.files && fileInput.files[0];
+        const slot = heroPickSlot;
         fileInput.value = "";
-        if (chosen) stageHeroPendingFile(chosen);
+        if (chosen) stageHeroPendingFile(chosen, slot);
       });
     }
     updateHeroPickUi();
@@ -4157,7 +4141,8 @@
     await beginBusyCheck();
     syncAppearanceDraftFromForm();
     const colorsDirty = appearanceIsDirty();
-    const heroDirty = Boolean(heroPendingFile);
+    const heroSlots = ["landscape", "portrait"].filter((slot) => heroPending[slot]);
+    const heroDirty = heroSlots.length > 0;
     if (!colorsDirty && !heroDirty) {
       failBusyCheck();
       return;
@@ -4167,11 +4152,8 @@
     const heroDirtySaved = heroDirty;
     let appearanceWarn = "";
     try {
-      if (heroDirty) {
-        await persistHeroWebpFromFile(heroPendingFile, session.accessToken);
-        heroPendingFile = null;
-        heroPendingWebp = null;
-        updateHeroPickUi();
+      for (const slot of heroSlots) {
+        await persistHeroWebpFromFile(slot, session.accessToken);
       }
       if (colorsDirty) {
         try {
@@ -4213,9 +4195,7 @@
     if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-home")) return;
-    heroPendingFile = null;
-    heroPendingWebp = null;
-    heroStageToken += 1;
+    resetHeroPending();
     homeManageOpen = true;
     activeBusySteps = BUSY_STEPS;
     openAdminCluster("admin-home", "[data-hero-admin-overlay]");
