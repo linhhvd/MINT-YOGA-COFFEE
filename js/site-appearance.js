@@ -4,12 +4,19 @@
 (function () {
   const DEFAULTS = { logo: "white", nav: "white", slogan: "white" };
 
+  const TEXT_COLORS = ["white", "black", "mint"];
+
+  function colorOf(value, fallback) {
+    return TEXT_COLORS.includes(value) ? value : fallback;
+  }
+
   function normalize(raw) {
     const o = raw && typeof raw === "object" ? raw : {};
-    const logo = ["white", "mint", "black"].includes(o.logo) ? o.logo : DEFAULTS.logo;
-    const nav = ["white", "black", "mint"].includes(o.nav) ? o.nav : DEFAULTS.nav;
-    const slogan = ["mint", "black", "white"].includes(o.slogan) ? o.slogan : DEFAULTS.slogan;
-    return { logo, nav, slogan };
+    return {
+      logo: colorOf(o.logo, DEFAULTS.logo),
+      nav: colorOf(o.nav, DEFAULTS.nav),
+      slogan: colorOf(o.slogan, DEFAULTS.slogan),
+    };
   }
 
   function apply(appearance) {

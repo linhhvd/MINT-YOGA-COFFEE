@@ -40,8 +40,14 @@ async function kvPut(env, key, value) {
   return { missingBinding: false };
 }
 
+const SITE_TEXT_COLORS = ["white", "black", "mint"];
+
+function siteTextColor(value, fallback) {
+  return SITE_TEXT_COLORS.includes(value) ? value : fallback;
+}
+
 function introInk(value) {
-  return value === "black" || value === "white" || value === "mint" ? value : "white";
+  return siteTextColor(value, "white");
 }
 
 function introMediaFromStored(parsed) {
@@ -624,12 +630,11 @@ export async function handleApiRequest(request, env, cors, path) {
 
   function normalizeSiteAppearance(raw) {
     const o = raw && typeof raw === "object" ? raw : {};
-    const logo = ["white", "mint", "black"].includes(o.logo) ? o.logo : SITE_APPEARANCE_DEFAULT.logo;
-    const nav = ["white", "black"].includes(o.nav) ? o.nav : SITE_APPEARANCE_DEFAULT.nav;
-    const slogan = ["mint", "black", "white"].includes(o.slogan)
-      ? o.slogan
-      : SITE_APPEARANCE_DEFAULT.slogan;
-    return { logo, nav, slogan };
+    return {
+      logo: siteTextColor(o.logo, SITE_APPEARANCE_DEFAULT.logo),
+      nav: siteTextColor(o.nav, SITE_APPEARANCE_DEFAULT.nav),
+      slogan: siteTextColor(o.slogan, SITE_APPEARANCE_DEFAULT.slogan),
+    };
   }
 
   if (path === "/api/site/appearance") {
