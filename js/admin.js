@@ -2526,6 +2526,8 @@
   }
 
   async function uploadFiles(fileList) {
+    /* FileList sống: phải chép trước mọi await / trước khi xóa input. */
+    const all = Array.from(fileList || []);
     const session = readSession();
     if (!session || !session.accessToken) {
       setStatus("Chưa đăng nhập — bấm Login trên menu.", true);
@@ -2537,20 +2539,15 @@
     }
     if (busy) return;
     await beginBusyCheck();
-
-    const all = [...fileList];
-    const heic = all.filter((f) => isHeicLike(f));
     const files = all.filter((f) => isAcceptableImageFile(f));
     const skipped = all.length - files.length;
     if (!files.length) {
-      setStatus(
-        heic.length
-          ? "Ảnh HEIC/HEIF không encode được trên web — iPhone: Cài đặt → Camera → Định dạng → «Tương thích nhất» (JPEG), hoặc chọn ảnh đã chuyển sang JPG."
-          : "Chỉ nhận jpg/png/gif/webp.",
-        true
-      );
+      window.alert("Ảnh chọn không hợp lệ, hãy chọn lại.");
       failBusyCheck();
       return;
+    }
+    if (skipped > 0) {
+      window.alert(`Có ${skipped} ảnh không hợp lệ sẽ bị bỏ qua.`);
     }
     passBusyCheck();
     setStatus(`Đang xử lý ${files.length} ảnh…`);
@@ -2645,9 +2642,7 @@
       );
 
       const summary =
-        `Đã lưu ${files.length} ảnh` +
-        (skipped ? ` (bỏ ${skipped} file không phải ảnh)` : "") +
-        ".";
+        `Đã lưu ${files.length} ảnh.`;
       let pagesOk = true;
       if (lastYear && lastName) {
         pagesOk = await waitPagesPoll(mediaPublicUrl(lastYear, lastName), true, summary);
@@ -2775,8 +2770,9 @@
     if (input) {
       input.addEventListener("change", () => {
         if (busy) return;
-        if (input.files && input.files.length) uploadFiles(input.files);
+        const picked = input.files ? Array.from(input.files) : [];
         input.value = "";
+        if (picked.length) uploadFiles(picked);
       });
     }
     if (libraryBtn) {
