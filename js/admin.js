@@ -3124,34 +3124,36 @@
       </label>
       <fieldset class="notices-admin-form__field notices-admin-form__colors">
         <legend>Loại thông báo</legend>
-        <div class="notices-admin-form__color-block">
-          <p class="notices-admin-form__color-caption">Thông báo thường</p>
-          <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Thông báo thường">
-            <label class="notices-admin-form__swatch-label" title="Kem">
-              <input type="radio" name="color" value="" ${creamOn ? "checked" : ""}>
-              <span class="notices-admin-form__swatch notices-admin-form__swatch--cream" aria-hidden="true"></span>
-              <span class="sr-only">Kem</span>
-            </label>
+        <div class="notices-admin-form__color-cols">
+          <div class="notices-admin-form__color-block">
+            <p class="notices-admin-form__color-caption">Thường</p>
+            <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Thường">
+              <label class="notices-admin-form__swatch-label">
+                <input type="radio" name="color" value="" ${creamOn ? "checked" : ""}>
+                <span class="notices-admin-form__swatch notices-admin-form__swatch--cream" aria-hidden="true"></span>
+                <span class="sr-only">Thường</span>
+              </label>
+            </div>
           </div>
-        </div>
-        <div class="notices-admin-form__color-block">
-          <p class="notices-admin-form__color-caption">Sự kiện</p>
-          <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Sự kiện">
-            <label class="notices-admin-form__swatch-label" title="Xanh mint">
-              <input type="radio" name="color" value="G" ${gOn ? "checked" : ""}>
-              <span class="notices-admin-form__swatch notices-admin-form__swatch--g" aria-hidden="true"></span>
-              <span class="sr-only">Xanh</span>
-            </label>
-            <label class="notices-admin-form__swatch-label" title="Tím">
-              <input type="radio" name="color" value="P" ${pOn ? "checked" : ""}>
-              <span class="notices-admin-form__swatch notices-admin-form__swatch--p" aria-hidden="true"></span>
-              <span class="sr-only">Tím</span>
-            </label>
-            <label class="notices-admin-form__swatch-label" title="Cam">
-              <input type="radio" name="color" value="O" ${oOn ? "checked" : ""}>
-              <span class="notices-admin-form__swatch notices-admin-form__swatch--o" aria-hidden="true"></span>
-              <span class="sr-only">Cam</span>
-            </label>
+          <div class="notices-admin-form__color-block">
+            <p class="notices-admin-form__color-caption">Sự kiện</p>
+            <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Sự kiện">
+              <label class="notices-admin-form__swatch-label">
+                <input type="radio" name="color" value="G" ${gOn ? "checked" : ""}>
+                <span class="notices-admin-form__swatch notices-admin-form__swatch--g" aria-hidden="true"></span>
+                <span class="sr-only">Xanh</span>
+              </label>
+              <label class="notices-admin-form__swatch-label">
+                <input type="radio" name="color" value="P" ${pOn ? "checked" : ""}>
+                <span class="notices-admin-form__swatch notices-admin-form__swatch--p" aria-hidden="true"></span>
+                <span class="sr-only">Tím</span>
+              </label>
+              <label class="notices-admin-form__swatch-label">
+                <input type="radio" name="color" value="O" ${oOn ? "checked" : ""}>
+                <span class="notices-admin-form__swatch notices-admin-form__swatch--o" aria-hidden="true"></span>
+                <span class="sr-only">Cam</span>
+              </label>
+            </div>
           </div>
         </div>
       </fieldset>

@@ -3991,9 +3991,13 @@ body.is-page-scroll-locked {
   padding: 0;
   border: 0;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
+}
+
+.notices-admin-form__color-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: clamp(0.6rem, 4vw, 2rem);
+  align-items: start;
 }
 
 .notices-admin-form__colors legend {
@@ -4011,9 +4015,12 @@ body.is-page-scroll-locked {
 
 .notices-admin-form__color-caption {
   margin: 0;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--muted);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.notices-admin-form__colors .notices-admin-form__color-row {
+  flex-wrap: nowrap;
 }
 
 .notices-admin-form__color-row {
