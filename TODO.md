@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Giới thiệu: radio Viền ảnh portrait — Viền / Không viền / Mờ. Lưu `edge` trong `intro/media.json`. Thiếu cờ = Mờ. Worker cần deploy thì Lưu mới giữ trên host
+
 - [x] Chân dung thư (Portrait bật): bỏ nét viền, mép mờ Gaussian theo bo góc 0.85rem. Chữ vẫn né cả khung (kể cả dải mờ)
 
 - [x] Menu rộng: Về chúng tôi · Lịch học · Thông báo · Bài viết · Liên lạc · Login. Hẹp+TB 2 cột giữ trái intro/Lịch/Thông báo, phải Bài viết/Liên lạc/Login

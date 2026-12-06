@@ -122,6 +122,7 @@
       img.onload = () => {
         img.classList.add("is-on");
         syncPortraitEdge();
+        applyPortraitEdge(img.dataset.portraitEdge);
         resolve(true);
       };
       img.onerror = () => {
@@ -172,37 +173,50 @@
     return value === "black" || value === "white" || value === "mint" ? value : "white";
   }
 
+  function normalizeEdge(value) {
+    return value === "border" || value === "none" || value === "blur" ? value : "blur";
+  }
+
   function applyInk(ink) {
     const el = panel();
     if (!el) return;
     el.dataset.letterInk = normalizeInk(ink);
   }
 
+  function applyPortraitEdge(edge) {
+    const img = portraitEl();
+    if (!img) return;
+    img.dataset.portraitEdge = normalizeEdge(edge);
+    if (img.dataset.portraitEdge === "blur") syncPortraitEdge();
+  }
+
   function flagsFromApi(data) {
     if (!data || typeof data !== "object") {
-      return { background: false, portrait: true, ink: "white" };
+      return { background: false, portrait: true, ink: "white", edge: "blur" };
     }
     return {
       background: data.background === true,
       portrait: data.portrait !== false,
       ink: normalizeInk(data.ink),
+      edge: normalizeEdge(data.edge),
     };
   }
 
   async function loadFlags() {
     try {
       if (!window.MintDataApi || typeof window.MintDataApi.introMedia !== "function") {
-        return { background: false, portrait: true };
+        return { background: false, portrait: true, ink: "white", edge: "blur" };
       }
       const data = await window.MintDataApi.introMedia();
       return flagsFromApi(data);
     } catch (error) {
-      return { background: false, portrait: true };
+      return { background: false, portrait: true, ink: "white", edge: "blur" };
     }
   }
 
   async function paint(flags, backgroundBlob, portraitBlob, token) {
     applyInk(flags && flags.ink);
+    applyPortraitEdge(flags && flags.edge);
     const bgOn = Boolean(flags && flags.background);
     const portOn = Boolean(flags && flags.portrait);
     if (bgOn) {
@@ -247,6 +261,7 @@
       background: Boolean(opts && opts.background),
       portrait: Boolean(opts && opts.portrait),
       ink: normalizeInk(opts && opts.ink),
+      edge: normalizeEdge(opts && opts.edge),
     };
     await paint(
       flags,

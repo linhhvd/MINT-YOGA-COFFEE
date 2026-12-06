@@ -3122,10 +3122,19 @@ html.notch-lr-safe .event-overlay {
   border: 0;
   background: none;
   shape-outside: margin-box;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.intro__portrait[data-portrait-edge="blur"] {
   -webkit-mask-image: url("#intro-portrait-edge");
   mask-image: url("#intro-portrait-edge");
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
+}
+
+.intro__portrait[data-portrait-edge="border"] {
+  border: 1px solid rgba(183, 228, 218, 0.28);
 }
 
 @media (min-width: 500px) {
