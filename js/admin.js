@@ -87,13 +87,17 @@
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
   /** Giữ bước «Hoàn thành» rồi tự đóng + F5 về đúng section. */
   const BUSY_DONE_HOLD_MS = 3000;
-  /** Cùng 4 bước mọi admin Lưu/upload: ảnh · thông báo · lịch · giới thiệu. */
+  /** Mọi admin Lưu/Xóa: Kiểm tra rồi mới Chuẩn bị. */
   const BUSY_STEPS = [
+    "Kiểm tra",
     "Chuẩn bị",
     "Chuyển yêu cầu lên host",
     "Chờ cập nhật trang",
     "Hoàn thành",
   ];
+  const BUSY_STEP_CHECK = 0;
+  const BUSY_STEP_PREP = 1;
+  const BUSY_STEP_SEND = 2;
   const NEWS_BUSY_STEPS = BUSY_STEPS;
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
   const LETTER_BUSY_STEPS = BUSY_STEPS;
@@ -290,7 +294,7 @@
     });
   }
 
-  /** stepIndex 0…3; `detail` bỏ — không còn dòng chú thích dưới. */
+  /** stepIndex 0…4; `detail` bỏ — không còn dòng chú thích dưới. */
   function setBusyProgress(stepIndex) {
     const modal = document.querySelector("[data-admin-busy]");
     const title = document.querySelector("[data-admin-busy-title]");
@@ -383,6 +387,13 @@
       .forEach((el) => {
         el.disabled = busy;
       });
+    document
+      .querySelectorAll(
+        "[data-notices-admin-form] input, [data-notices-admin-form] textarea, [data-hero-admin-form] input, .articles-admin-form input, .articles-admin-form textarea, .articles-admin-form button"
+      )
+      .forEach((el) => {
+        el.disabled = busy;
+      });
     if (!busy) hideBusyModal();
     updateNewsListActions();
     if (window.MintEssayAdmin && window.MintEssayAdmin.updateListActions) {
@@ -391,6 +402,29 @@
     updateScheduleSaveState();
     updateLetterSaveState();
     updateBotPromptSaveState();
+  }
+
+  /** Mở busy ngay ở bước Kiểm tra, vẽ xong rồi mới chạy code kiểm tra. */
+  async function beginBusyCheck() {
+    activeBusySteps = BUSY_STEPS;
+    setBusy(true);
+    setBusyProgress(BUSY_STEP_CHECK);
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+    return busy;
+  }
+
+  function failBusyCheck() {
+    setBusy(false);
+  }
+
+  function passBusyCheck() {
+    setBusyProgress(BUSY_STEP_PREP);
+  }
+
+  function markBusySend() {
+    setBusyProgress(BUSY_STEP_SEND);
   }
 
   /** Origin site trên Pages (project site). */
@@ -2162,14 +2196,14 @@
     window.location.reload();
   }
 
-  /** Lưu essays (meta/parts/index) với thanh busy giống thông báo/lịch. */
+  /** Lưu essays (meta/parts/index). Busy Kiểm tra đã mở ở nút Lưu/Xóa. */
   async function persistEssayFiles(token, files, message) {
-    if (busy) return false;
-    activeBusySteps = BUSY_STEPS;
-    setBusy(true);
-    setBusyProgress(0, "Chuẩn bị…");
+    if (!busy) {
+      await beginBusyCheck();
+      passBusyCheck();
+    }
     try {
-      setBusyProgress(1);
+      markBusySend();
       setStatus(useCfData() ? "Đang lưu bài viết lên host…" : "Đang commit bài viết…");
       await commitFiles(token, files, message);
       await finishBusyAndReload("articles");
@@ -2438,13 +2472,13 @@
   }
 
   async function persistHeroWebpFromFile(file, token) {
-    setBusyProgress(0, "Đang xử lý ảnh hero…");
+    setBusyProgress(BUSY_STEP_PREP, "Đang xử lý ảnh hero…");
     const webp = await fileToHeroWebpBytes(file);
     const heroBlob = new Blob([webp], { type: "image/webp" });
     if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
       await window.MintHeroImage.applyFromBlob(heroBlob);
     }
-    setBusyProgress(1, "Đang gửi ảnh hero…");
+    markBusySend();
     await adminApi("/media/hero", {
       method: "PUT",
       token,
@@ -2502,9 +2536,7 @@
       return;
     }
     if (busy) return;
-    setBusy(true);
-    activeBusySteps = BUSY_STEPS;
-    setBusyProgress(0, "Chuẩn bị…");
+    await beginBusyCheck();
 
     const all = [...fileList];
     const heic = all.filter((f) => isHeicLike(f));
@@ -2517,9 +2549,10 @@
           : "Chỉ nhận jpg/png/gif/webp.",
         true
       );
-      setBusy(false);
+      failBusyCheck();
       return;
     }
+    passBusyCheck();
     setStatus(`Đang xử lý ${files.length} ảnh…`);
     let lastYear = "";
     let lastName = "";
@@ -2540,10 +2573,10 @@
         return yearStates.get(year);
       }
 
-      setBusyProgress(0);
+      setBusyProgress(BUSY_STEP_PREP);
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
-        setBusyProgress(0);
+        setBusyProgress(BUSY_STEP_PREP);
         setStatus(`Ảnh ${i + 1}/${files.length}: ${file.name}…`);
         const taken = await takenDateForFile(file);
         const year = yearFromDate(taken);
@@ -2599,8 +2632,7 @@
         });
       }
 
-      activeBusySteps = BUSY_STEPS;
-      setBusyProgress(1);
+      markBusySend();
       setStatus(
         useCfData()
           ? `Đang lưu ${files.length} ảnh lên host…`
@@ -2673,9 +2705,8 @@
     ) {
       return;
     }
-    setBusy(true);
-    activeBusySteps = BUSY_STEPS;
-    setBusyProgress(0);
+    await beginBusyCheck();
+    passBusyCheck();
     setStatus(`Đang gỡ ${items.length} ảnh…`);
     try {
       const byYear = new Map();
@@ -2686,7 +2717,7 @@
       const changes = [];
       let pollYear = items[0].year;
       let pollName = items[0].name;
-      setBusyProgress(0);
+      setBusyProgress(BUSY_STEP_PREP);
       for (const [year, namesSet] of byYear) {
         const state = await loadYearState(session.accessToken, year);
         const newList = state.names.filter((n) => !namesSet.has(n));
@@ -2705,7 +2736,7 @@
           contentBase64: utf8ToBase64(`${JSON.stringify({ nextId }, null, 2)}\n`),
         });
       }
-      setBusyProgress(1);
+      markBusySend();
       await commitFiles(
         session.accessToken,
         changes,
@@ -3171,23 +3202,27 @@
     const colorEl = form.querySelector('input[name="color"]:checked');
     const body = adminPlainMultilineText(form.body.value);
     if (!title) {
+      failBusyCheck();
       setStatus("Cần tiêu đề.", true);
       form.title.focus();
       return null;
     }
     if (String(form.title.value || "").length > TITLE_MAX_CHARS) {
+      failBusyCheck();
       window.alert(`Tiêu đề tối đa ${TITLE_MAX_CHARS} ký tự.`);
       form.title.focus();
       return null;
     }
     const date = parseNewsDmY(dateRaw);
     if (!date) {
+      failBusyCheck();
       window.alert("Sai định dạng ngày.");
       form.date.focus();
       return null;
     }
     const expires = parseNewsDmY(expiresRaw);
     if (!expires) {
+      failBusyCheck();
       window.alert("Sai định dạng ngày.");
       form.expires.focus();
       return null;
@@ -3195,11 +3230,13 @@
     const dateVal = newsDateValue(date);
     const expiresVal = newsDateValue(expires);
     if (dateVal == null || expiresVal == null || expiresVal <= dateVal) {
+      failBusyCheck();
       window.alert("Ngày hết hạn phải sau ngày đăng");
       form.expires.focus();
       return null;
     }
     if (!colorEl) {
+      failBusyCheck();
       setStatus("Chọn loại thông báo (kem hoặc màu sự kiện).", true);
       return null;
     }
@@ -3217,9 +3254,8 @@
   }
 
   async function persistNewsItems(token, message) {
-    activeBusySteps = NEWS_BUSY_STEPS;
-    setBusy(true);
-    setBusyProgress(0, "Chuẩn bị…");
+    if (!busy) await beginBusyCheck();
+    passBusyCheck();
     let prevText = "";
     try {
       const prevRes = await fetch(`${newsPublicUrl()}?t=${Date.now()}`, {
@@ -3233,7 +3269,7 @@
     try {
       const payload = { nextId: newsNextId, items: newsItems };
       const jsonText = `${JSON.stringify(payload, null, 2)}\n`;
-      setBusyProgress(1);
+      markBusySend();
       setStatus(useCfData() ? "Đang lưu thông báo lên host…" : "Đang commit thông báo…");
       await commitFiles(token, [{ path: NEWS_JSON_PATH, contentBase64: utf8ToBase64(jsonText) }], message);
       const pagesOk = await waitPagesTextChanged(
@@ -3262,6 +3298,7 @@
   async function saveNewsEditor() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
+    await beginBusyCheck();
     const item = readNewsForm();
     if (!item) return;
     const wasNew = newsEditIndex === -1;
@@ -3309,6 +3346,12 @@
     if (!newsSelected.size) return;
     const n = newsSelected.size;
     if (!window.confirm(`Xóa ${n} thông báo đã chọn?`)) return;
+    await beginBusyCheck();
+    if (!newsSelected.size) {
+      failBusyCheck();
+      return;
+    }
+    passBusyCheck();
     newsItems = newsItems.filter((item) => !newsSelected.has(item.id));
     newsSelected = new Set();
     const ok = await persistNewsItems(session.accessToken, `Admin: xóa ${n} thông báo`);
@@ -3655,9 +3698,8 @@
   }
 
   async function persistScheduleData(token, message) {
-    activeBusySteps = SCHEDULE_BUSY_STEPS;
-    setBusy(true);
-    setBusyProgress(0, "Chuẩn bị…");
+    if (!busy) await beginBusyCheck();
+    passBusyCheck();
     let prevText = "";
     try {
       const prevRes = await fetch(`${schedulePublicUrl()}?t=${Date.now()}`, {
@@ -3670,7 +3712,7 @@
     }
     try {
       const csvText = serializeScheduleData(scheduleData);
-      setBusyProgress(1);
+      markBusySend();
       setStatus(useCfData() ? "Đang lưu lịch học lên host…" : "Đang commit lịch học…");
       await commitFiles(
         token,
@@ -3704,9 +3746,17 @@
   async function saveScheduleEditor() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
-    if (scheduleFormSnapshot() === scheduleBaseline) return;
+    await beginBusyCheck();
+    if (scheduleFormSnapshot() === scheduleBaseline) {
+      failBusyCheck();
+      return;
+    }
     const next = readScheduleFormIntoData();
-    if (!next) return;
+    if (!next) {
+      failBusyCheck();
+      return;
+    }
+    passBusyCheck();
     scheduleData = next;
     const ok = await persistScheduleData(session.accessToken, "Admin: cập nhật lịch học");
     if (ok) {
@@ -3946,9 +3996,8 @@
 
   /** Luôn commit cả hai txt + `_active.txt` (checkbox = active). */
   async function persistLetterData(token, activeKind) {
-    activeBusySteps = LETTER_BUSY_STEPS;
-    setBusy(true);
-    setBusyProgress(0, "Chuẩn bị…");
+    if (!busy) await beginBusyCheck();
+    passBusyCheck();
     const activeUrl = letterActivePublicUrl();
     const nextAbout = letterTextOut("about");
     const nextMessage = letterTextOut("message");
@@ -3969,7 +4018,7 @@
           contentBase64: utf8ToBase64(nextActive),
         },
       ];
-      setBusyProgress(1);
+      markBusySend();
       setStatus(
         useCfData()
           ? "Đang lưu giới thiệu lên host…"
@@ -4007,11 +4056,16 @@
   async function saveLetterEditor() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
+    await beginBusyCheck();
     syncLetterDraftFromForm();
-    if (!letterIsDirty()) return;
+    if (!letterIsDirty()) {
+      failBusyCheck();
+      return;
+    }
     const aboutText = letterFormSnapshot("about");
     const messageText = letterFormSnapshot("message");
     if (!String(aboutText || "").trim() || !String(messageText || "").trim()) {
+      failBusyCheck();
       setStatus("Cả Về chúng tôi và Thông điệp đều cần có nội dung.", true);
       return;
     }
@@ -4093,14 +4147,16 @@
   async function saveHomeAppearance() {
     const session = readSession();
     if (!session || !session.canWrite || busy) return;
+    await beginBusyCheck();
     syncAppearanceDraftFromForm();
     const colorsDirty = appearanceIsDirty();
     const heroDirty = Boolean(heroPendingFile);
-    if (!colorsDirty && !heroDirty) return;
+    if (!colorsDirty && !heroDirty) {
+      failBusyCheck();
+      return;
+    }
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
-    setBusy(true);
-    activeBusySteps = BUSY_STEPS;
-    setBusyProgress(0, "Chuẩn bị…");
+    passBusyCheck();
     const heroDirtySaved = heroDirty;
     let appearanceWarn = "";
     try {
@@ -4112,7 +4168,7 @@
       if (colorsDirty) {
         try {
           const next = normalizeAppearance(appearanceDraft);
-          setBusyProgress(1, "Đang gửi giao diện…");
+          markBusySend();
           await adminApi("/site/appearance", {
             method: "PUT",
             token: session.accessToken,
@@ -4297,9 +4353,8 @@
   }
 
   async function persistBotPromptData(token) {
-    activeBusySteps = BOT_PROMPT_BUSY_STEPS;
-    setBusy(true);
-    setBusyProgress(0, "Chuẩn bị…");
+    if (!busy) await beginBusyCheck();
+    passBusyCheck();
     let prevText = "";
     const publicUrl = botPromptPublicUrl();
     try {
@@ -4310,7 +4365,7 @@
     const nextText = botPromptFormSnapshot();
     const out = nextText.endsWith("\n") ? nextText : `${nextText}\n`;
     try {
-      setBusyProgress(1);
+      markBusySend();
       setStatus(useCfData() ? "Đang lưu prompt bot lên host…" : "Đang commit prompt bot…");
       await commitFiles(
         token,
@@ -4344,7 +4399,12 @@
   async function saveBotPromptEditor() {
     const session = readSession();
     if (!session || !canManageBot(session) || busy) return;
-    if (!botPromptIsDirty()) return;
+    await beginBusyCheck();
+    if (!botPromptIsDirty()) {
+      failBusyCheck();
+      return;
+    }
+    passBusyCheck();
     botPromptText = botPromptFormSnapshot();
     const ok = await persistBotPromptData(session.accessToken);
     if (ok) {
@@ -4740,6 +4800,10 @@
     commitFiles,
     finishBusyAndReload,
     persistEssayFiles,
+    beginBusyCheck,
+    failBusyCheck,
+    passBusyCheck,
+    markBusySend,
     closeEssayManageToMain,
     openAdminCluster,
     closeAdminCluster,
