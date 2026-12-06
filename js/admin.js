@@ -227,8 +227,8 @@
   /** Kind đang publish trên trang (đọc từ `_active.txt`; thiếu → about). */
   let letterActiveBaseline = "about";
   /** Cờ ảnh ô thư. Chưa lưu: nền tắt, portrait bật. */
-  let letterMedia = { background: false, portrait: true };
-  let letterMediaBaseline = { background: false, portrait: true };
+  let letterMedia = { background: false, portrait: true, ink: "white" };
+  let letterMediaBaseline = { background: false, portrait: true, ink: "white" };
   /** WebP đã nén lúc chọn, chưa Lưu. */
   const letterMediaPending = { background: null, portrait: null };
   const letterMediaStage = { background: 0, portrait: 0 };
@@ -1818,8 +1818,8 @@
     letterBaselines = { about: "", message: "" };
     letterKind = "about";
     letterActiveBaseline = "about";
-    letterMedia = { background: false, portrait: true };
-    letterMediaBaseline = { background: false, portrait: true };
+    letterMedia = { background: false, portrait: true, ink: "white" };
+    letterMediaBaseline = { background: false, portrait: true, ink: "white" };
     letterMediaPending.background = null;
     letterMediaPending.portrait = null;
     letterMediaStage.background += 1;
@@ -3887,8 +3887,10 @@
     if (!form) return;
     const bg = form.querySelector('input[name="letter-bg"]');
     const portrait = form.querySelector('input[name="letter-portrait"]');
+    const ink = form.querySelector('input[name="letter-ink"]:checked');
     if (bg) letterMedia.background = bg.checked;
     if (portrait) letterMedia.portrait = portrait.checked;
+    if (ink) letterMedia.ink = ink.value === "black" || ink.value === "mint" ? ink.value : "white";
   }
 
   function letterMediaIsDirty() {
@@ -3896,6 +3898,7 @@
     return (
       letterMedia.background !== letterMediaBaseline.background ||
       letterMedia.portrait !== letterMediaBaseline.portrait ||
+      letterMedia.ink !== letterMediaBaseline.ink ||
       Boolean(letterMediaPending.background) ||
       Boolean(letterMediaPending.portrait)
     );
@@ -3968,6 +3971,7 @@
         : {
             background: Boolean(data && data.background === true),
             portrait: !data || data.portrait !== false,
+            ink: data && (data.ink === "black" || data.ink === "mint") ? data.ink : "white",
           };
     letterMedia = { ...norm };
     letterMediaBaseline = { ...norm };
@@ -3984,6 +3988,7 @@
     window.MintIntroMedia.preview({
       background: letterMedia.background,
       portrait: letterMedia.portrait,
+      ink: letterMedia.ink,
       backgroundBlob: bg ? new Blob([bg.webp], { type: "image/webp" }) : null,
       portraitBlob: portrait ? new Blob([portrait.webp], { type: "image/webp" }) : null,
     });
@@ -4079,7 +4084,8 @@
   async function saveLetterMediaFiles(token) {
     const flagsDirty =
       letterMedia.background !== letterMediaBaseline.background ||
-      letterMedia.portrait !== letterMediaBaseline.portrait;
+      letterMedia.portrait !== letterMediaBaseline.portrait ||
+      letterMedia.ink !== letterMediaBaseline.ink;
     const pendingBg = letterMediaPending.background;
     const pendingPortrait = letterMediaPending.portrait;
     if (!flagsDirty && !pendingBg && !pendingPortrait) return;
@@ -4109,6 +4115,7 @@
         body: {
           background: letterMedia.background === true,
           portrait: letterMedia.portrait === true,
+          ink: letterMedia.ink === "black" || letterMedia.ink === "mint" ? letterMedia.ink : "white",
         },
       });
     } catch (error) {
@@ -4117,6 +4124,7 @@
     letterMediaBaseline = {
       background: letterMedia.background === true,
       portrait: letterMedia.portrait === true,
+      ink: letterMedia.ink === "black" || letterMedia.ink === "mint" ? letterMedia.ink : "white",
     };
     letterMediaPending.background = null;
     letterMediaPending.portrait = null;
@@ -4154,6 +4162,14 @@
           <button type="button" class="admin__btn admin__btn--clay" data-intro-admin-pick="portrait">Chọn ảnh</button>
         </div>
       </fieldset>
+      <fieldset class="notices-admin-form__field">
+        <legend class="notices-admin-form__label">Màu chữ</legend>
+        <div class="notices-admin-form__color-row" role="radiogroup" aria-label="Màu chữ">
+          <label class="notices-admin-form__color"><input type="radio" name="letter-ink" value="black" ${letterMedia.ink === "black" ? "checked" : ""}><span>Đen</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="letter-ink" value="white" ${letterMedia.ink === "black" || letterMedia.ink === "mint" ? "" : "checked"}><span>Trắng</span></label>
+          <label class="notices-admin-form__color"><input type="radio" name="letter-ink" value="mint" ${letterMedia.ink === "mint" ? "checked" : ""}><span>Xanh</span></label>
+        </div>
+      </fieldset>
       <label class="notices-admin-form__field intro-admin-form__body">
         <span class="sr-only">Nội dung file</span>
         <textarea name="body" rows="18" maxlength="50000" spellcheck="true"></textarea>
@@ -4170,7 +4186,7 @@
         setStatus("");
       });
     });
-    form.querySelectorAll('input[name="letter-bg"], input[name="letter-portrait"]').forEach((input) => {
+    form.querySelectorAll('input[name="letter-bg"], input[name="letter-portrait"], input[name="letter-ink"]').forEach((input) => {
       input.addEventListener("change", () => {
         if (busy) return;
         syncLetterMediaFromForm();

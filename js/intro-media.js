@@ -130,13 +130,24 @@
     return false;
   }
 
+  function normalizeInk(value) {
+    return value === "black" || value === "white" || value === "mint" ? value : "white";
+  }
+
+  function applyInk(ink) {
+    const el = panel();
+    if (!el) return;
+    el.dataset.letterInk = normalizeInk(ink);
+  }
+
   function flagsFromApi(data) {
     if (!data || typeof data !== "object") {
-      return { background: false, portrait: true };
+      return { background: false, portrait: true, ink: "white" };
     }
     return {
       background: data.background === true,
       portrait: data.portrait !== false,
+      ink: normalizeInk(data.ink),
     };
   }
 
@@ -153,6 +164,7 @@
   }
 
   async function paint(flags, backgroundBlob, portraitBlob, token) {
+    applyInk(flags && flags.ink);
     const bgOn = Boolean(flags && flags.background);
     const portOn = Boolean(flags && flags.portrait);
     if (bgOn) {
@@ -196,6 +208,7 @@
     const flags = {
       background: Boolean(opts && opts.background),
       portrait: Boolean(opts && opts.portrait),
+      ink: normalizeInk(opts && opts.ink),
     };
     await paint(
       flags,

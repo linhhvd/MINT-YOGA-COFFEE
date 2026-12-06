@@ -3,6 +3,7 @@
 ## Đang làm
 
 - [x] Giới thiệu: radio Về chúng tôi/Thông điệp; checkbox Ảnh nền + Portrait; 2 nút Chọn ảnh. Không file hoặc tải lỗi → như không tick. Ô file theo kiểu khối ảnh bài viết (không `hidden`, gốc overlay — iOS). Lưu: ảnh + tick trước, chữ sau; chỉ đổi ảnh thì không chờ Pages. Chọn ảnh xong tự tick ô tương ứng.
+- [x] Giới thiệu: Màu chữ Đen/Trắng/Xanh dưới nút và checkbox, cùng radio ảnh nền. Lưu `ink` trong `intro/media.json`. Worker cần deploy thì Lưu mới giữ màu trên host.
 - [x] Scrollbar mọi ô: `thin`; ô con xám (nền sáng) / trắng kem (nền tối); thanh trang mint
 - [ ] Deploy Worker `mint-oauth-exchange` — danh sách admin `lsthuytien`; `PUT /api/bot/prompt` chỉ `linhhvd`
 - [x] Login sau Logout: `prompt=select_account` — hiện lại chọn tài khoản GitHub

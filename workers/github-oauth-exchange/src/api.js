@@ -40,6 +40,19 @@ async function kvPut(env, key, value) {
   return { missingBinding: false };
 }
 
+function introInk(value) {
+  return value === "black" || value === "white" || value === "mint" ? value : "white";
+}
+
+function introMediaFromStored(parsed) {
+  const data = parsed && typeof parsed === "object" ? parsed : {};
+  return {
+    background: data.background === true,
+    portrait: data.portrait === true,
+    ink: introInk(data.ink),
+  };
+}
+
 async function r2Get(env, key) {
   if (!env.MINT_MEDIA) return { missingBinding: true, object: null };
   return { missingBinding: false, object: await env.MINT_MEDIA.get(key) };
@@ -237,23 +250,26 @@ export async function handleApiRequest(request, env, cors, path) {
       if (value == null) return json({ error: "not_found" }, 404, cors);
       try {
         const parsed = JSON.parse(value);
-        return json(
-          {
-            background: parsed.background === true,
-            portrait: parsed.portrait === true,
-          },
-          200,
-          cors
-        );
+        return json(introMediaFromStored(parsed), 200, cors);
       } catch (error) {
-        return json({ background: false, portrait: true }, 200, cors);
+        return json({ background: false, portrait: true, ink: "white" }, 200, cors);
       }
     }
     if (method === "PUT") {
       const body = await readJsonBody(request);
+      let prevInk = "white";
+      const prev = await kvGet(env, key);
+      if (!prev.missingBinding && prev.value != null) {
+        try {
+          prevInk = introInk(JSON.parse(prev.value).ink);
+        } catch (error) {
+          prevInk = "white";
+        }
+      }
       const next = {
         background: Boolean(body && body.background === true),
         portrait: Boolean(body && body.portrait === true),
+        ink: body && body.ink != null ? introInk(body.ink) : prevInk,
       };
       const { missingBinding } = await kvPut(env, key, JSON.stringify(next));
       if (missingBinding) return notConfigured(cors);
