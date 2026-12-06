@@ -570,18 +570,17 @@
   }
 
   /** R2 hero: HEAD vài lần sau PUT — không poll 90s (laptop/điện thoại cùng luồng). */
-  async function confirmCfHeroReady(url, label) {
+  async function confirmCfHeroReady(url) {
     const pagesStep = busyPagesStep();
     const doneStep = busyDoneStep();
     const heroUrl = String(url || "").replace(/\?$/, "");
-    const name = label || "ảnh hero";
     if (!heroUrl) {
       setBusyProgress(doneStep);
       return false;
     }
-    setBusyProgress(pagesStep, `Đang xác nhận ${name}…`);
+    setBusyProgress(pagesStep, "Đang xác nhận ảnh hero…");
     for (let n = 0; n < 6; n += 1) {
-      setBusyProgress(pagesStep, `${name}… (lần ${n + 1})`);
+      setBusyProgress(pagesStep, `Ảnh hero… (lần ${n + 1})`);
       try {
         const res = await fetch(`${heroUrl}?t=${Date.now()}`, {
           method: "HEAD",
@@ -4011,6 +4010,38 @@
     return new Uint8Array(buf);
   }
 
+  function ensureLetterImageInput() {
+    const overlay = document.querySelector("[data-intro-admin-overlay]");
+    if (!overlay) return null;
+    let input = overlay.querySelector("[data-intro-admin-file]");
+    if (!input) {
+      input = document.createElement("input");
+      input.type = "file";
+      input.accept = "image/*";
+      input.tabIndex = -1;
+      input.setAttribute("aria-hidden", "true");
+      input.setAttribute("data-intro-admin-file", "");
+      /* Không dùng attribute hidden / parent ẩn hay form bị disable — iOS hay bỏ change. */
+      input.style.cssText =
+        "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+      overlay.append(input);
+      input.addEventListener("change", () => {
+        const chosen = input.files && input.files[0];
+        const slot = letterPickSlot;
+        input.value = "";
+        if (chosen) stageLetterImage(chosen, slot);
+      });
+    }
+    return input;
+  }
+
+  function tickLetterMediaSlot(slot) {
+    const form = document.querySelector("[data-intro-admin-form]");
+    const box = form && form.querySelector(slot === "portrait" ? 'input[name="letter-portrait"]' : 'input[name="letter-bg"]');
+    if (box) box.checked = true;
+    letterMedia[slot === "portrait" ? "portrait" : "background"] = true;
+  }
+
   async function stageLetterImage(file, slot) {
     if (slot !== "background" && slot !== "portrait") return;
     if (!file) return;
@@ -4029,6 +4060,7 @@
       const webp = await fileToLetterWebpBytes(file);
       if (stageId !== letterMediaStage[slot]) return;
       letterMediaPending[slot] = { file, webp };
+      tickLetterMediaSlot(slot);
       updateLetterSaveState();
       applyLetterMediaPreview();
       setStatus("");
@@ -4050,37 +4082,35 @@
     const pendingPortrait = letterMediaPending.portrait;
     if (!flagsDirty && !pendingBg && !pendingPortrait) return;
     markBusySend();
-    await adminApi("/intro/media", {
-      method: "PUT",
-      token,
-      body: {
-        background: letterMedia.background === true,
-        portrait: letterMedia.portrait === true,
-      },
-    });
-    if (pendingBg) {
-      await adminApi("/media/intro/letter-bg.webp", {
-        method: "PUT",
-        token,
-        body: { contentBase64: bytesToBase64(pendingBg.webp), contentType: "image/webp" },
-      });
-      const bgUrl =
-        window.MintDataApi && typeof window.MintDataApi.mediaIntroUrl === "function"
-          ? window.MintDataApi.mediaIntroUrl("letter-bg.webp")
-          : `${dataApiBase()}/media/intro/${encodeURIComponent("letter-bg.webp")}`;
-      await confirmCfHeroReady(bgUrl, "ảnh nền");
+    const uploads = [
+      { pending: pendingBg, name: "letter-bg.webp", label: "ảnh nền", slot: "background" },
+      { pending: pendingPortrait, name: "portrait.webp", label: "portrait", slot: "portrait" },
+    ];
+    for (const item of uploads) {
+      if (!item.pending) continue;
+      setStatus(`Đang lưu ${item.label}…`);
+      try {
+        await adminApi(`/media/intro/${encodeURIComponent(item.name)}`, {
+          method: "PUT",
+          token,
+          body: { contentBase64: bytesToBase64(item.pending.webp), contentType: "image/webp" },
+        });
+      } catch (error) {
+        throw new Error(`Không lưu được ${item.label}: ${(error && error.message) || "lỗi mạng"}`);
+      }
+      letterMediaPending[item.slot] = null;
     }
-    if (pendingPortrait) {
-      await adminApi("/media/intro/portrait.webp", {
+    try {
+      await adminApi("/intro/media", {
         method: "PUT",
         token,
-        body: { contentBase64: bytesToBase64(pendingPortrait.webp), contentType: "image/webp" },
+        body: {
+          background: letterMedia.background === true,
+          portrait: letterMedia.portrait === true,
+        },
       });
-      const portraitUrl =
-        window.MintDataApi && typeof window.MintDataApi.mediaIntroUrl === "function"
-          ? window.MintDataApi.mediaIntroUrl("portrait.webp")
-          : `${dataApiBase()}/media/intro/${encodeURIComponent("portrait.webp")}`;
-      await confirmCfHeroReady(portraitUrl, "portrait");
+    } catch (error) {
+      throw new Error(`Không lưu được tick ảnh: ${(error && error.message) || "lỗi mạng"}`);
     }
     letterMediaBaseline = {
       background: letterMedia.background === true,
@@ -4121,7 +4151,6 @@
           </label>
           <button type="button" class="admin__btn admin__btn--clay" data-intro-admin-pick="portrait">Chọn ảnh</button>
         </div>
-        <input type="file" accept="image/*" hidden data-intro-admin-file>
       </fieldset>
       <label class="notices-admin-form__field intro-admin-form__body">
         <span class="sr-only">Nội dung file</span>
@@ -4147,23 +4176,20 @@
         applyLetterMediaPreview();
       });
     });
-    const fileInput = form.querySelector("[data-intro-admin-file]");
     form.querySelectorAll("[data-intro-admin-pick]").forEach((pick) => {
       bindActivate(pick, () => {
-        if (busy || !fileInput) return;
+        if (busy) return;
+        const input = ensureLetterImageInput();
+        if (!input) {
+          window.alert("Không mở được chọn ảnh — F5 rồi thử lại.");
+          return;
+        }
         const slot = pick.getAttribute("data-intro-admin-pick");
         letterPickSlot = slot === "portrait" ? "portrait" : "background";
-        fileInput.click();
+        input.value = "";
+        input.click();
       });
     });
-    if (fileInput) {
-      fileInput.addEventListener("change", () => {
-        const chosen = fileInput.files && fileInput.files[0];
-        const slot = letterPickSlot;
-        fileInput.value = "";
-        if (chosen) stageLetterImage(chosen, slot);
-      });
-    }
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       saveLetterEditor();
@@ -4188,8 +4214,19 @@
     const nextAbout = letterTextOut("about");
     const nextMessage = letterTextOut("message");
     const nextActive = letterActiveOut(activeKind);
-    const prevActive = (await fetchPagesText(activeUrl)) || "";
+    const textDirty =
+      letterFormSnapshot("about") !== letterBaselines.about ||
+      letterFormSnapshot("message") !== letterBaselines.message ||
+      activeKind !== letterActiveBaseline;
     try {
+      /* Ảnh + tick trước: chờ chữ lên trang lỗi/hết giờ thì ảnh vẫn đã lưu. */
+      await saveLetterMediaFiles(token);
+      if (!textDirty) {
+        setBusyProgress(busyDoneStep());
+        await finishBusyAndReload("intro");
+        return true;
+      }
+      const prevActive = (await fetchPagesText(activeUrl)) || "";
       const files = [
         {
           path: letterPathForKind("about"),
@@ -4224,7 +4261,6 @@
         setBusy(false);
         return false;
       }
-      await saveLetterMediaFiles(token);
       await finishBusyAndReload("intro");
       return true;
     } catch (error) {
