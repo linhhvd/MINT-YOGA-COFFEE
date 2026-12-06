@@ -229,6 +229,38 @@ export async function handleApiRequest(request, env, cors, path) {
     }
   }
 
+  if (path === "/api/intro/media") {
+    const key = KV.introMedia;
+    if (method === "GET") {
+      const { missingBinding, value } = await kvGet(env, key);
+      if (missingBinding) return notConfigured(cors);
+      if (value == null) return json({ error: "not_found" }, 404, cors);
+      try {
+        const parsed = JSON.parse(value);
+        return json(
+          {
+            background: parsed.background === true,
+            portrait: parsed.portrait === true,
+          },
+          200,
+          cors
+        );
+      } catch (error) {
+        return json({ background: false, portrait: true }, 200, cors);
+      }
+    }
+    if (method === "PUT") {
+      const body = await readJsonBody(request);
+      const next = {
+        background: Boolean(body && body.background === true),
+        portrait: Boolean(body && body.portrait === true),
+      };
+      const { missingBinding } = await kvPut(env, key, JSON.stringify(next));
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true, key, media: next }, 200, cors);
+    }
+  }
+
   if (path === "/api/intro/active" || path === "/api/intro/about" || path === "/api/intro/message") {
     const key =
       path.endsWith("/active")
@@ -626,6 +658,20 @@ export async function handleApiRequest(request, env, cors, path) {
           "Cache-Control": "public, max-age=60",
         },
       });
+    }
+    if (method === "PUT") {
+      const body = await readJsonBody(request);
+      if (!body || !body.contentBase64) {
+        return json({ error: "missing_contentBase64" }, 400, cors);
+      }
+      const { missingBinding } = await r2PutBase64(
+        env,
+        key,
+        body.contentBase64,
+        body.contentType || contentTypeForName(name)
+      );
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true, key }, 200, cors);
     }
   }
 

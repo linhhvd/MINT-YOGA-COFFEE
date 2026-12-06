@@ -13,7 +13,7 @@ alwaysApply: true
 2. Nút **Quản lý ảnh** → mở popup gallery admin
 3. Nút **Quản lý thông báo** → mở popup CRUD `data/thông báo/thông báo.json`
 4. Nút **Quản lý lịch học** → mở popup sửa `data/lịch học/lịch học.csv` (format cố định: chỉ ô ngày theo ca + giờ Lớp sáng/Lớp chiều; chi tiết `PROJECT.md`) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
-5. Nút **Quản lý giới thiệu** → popup sửa `về chúng tôi.txt` + `thông điệp.txt` + `_active.txt` (menu/panel theo checkbox; bar ngoài ô thư)
+5. Nút **Quản lý giới thiệu** → popup sửa nội dung + radio Về chúng tôi/Thông điệp; checkbox Ảnh nền và Portrait; nút Chọn ảnh (một file, ảnh dọc, WebP). Nền xanh ở CSS. Bar ngoài ô thư.
 6. Nút **Quản lý bài viết** → popup thêm / sửa / xóa bài (CF: `essays/_index.json` + `essays/{id}/_meta.json` + parts)
 7. Nút **Quản lý ảnh nền** (band `#home`, giống bar section khác) → popup: **Ảnh ngang** / **Ảnh dọc** (cùng cỡ; ghi chú «Dùng cho màn hình ngang/dọc»; R2 `site/hero-landscape.webp` cạnh dài ≤2560, `site/hero-portrait.webp` ≤2800; thiếu thì `site/hero.webp`), logo / menu / slogan (KV `site/appearance.json`); guest thấy cùng giao diện
 8. Nút **Quản lý prompt bot** (section `#contact`) → popup sửa KV `bot/prompt` (nội dung hướng dẫn Gemini; lịch học vẫn lấy từ KV `schedule/csv`)

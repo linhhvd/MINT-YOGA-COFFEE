@@ -226,6 +226,14 @@
   let letterKind = "about";
   /** Kind đang publish trên trang (đọc từ `_active.txt`; thiếu → about). */
   let letterActiveBaseline = "about";
+  /** Cờ ảnh ô thư. Chưa lưu: nền tắt, portrait bật. */
+  let letterMedia = { background: false, portrait: true };
+  let letterMediaBaseline = { background: false, portrait: true };
+  /** WebP đã nén lúc chọn, chưa Lưu. */
+  const letterMediaPending = { background: null, portrait: null };
+  const letterMediaStage = { background: 0, portrait: 0 };
+  let letterPickSlot = "background";
+  const LETTER_IMG_EDGE = 1024;
   let botPromptText = "";
   let botPromptBaseline = "";
   let activeBusySteps = BUSY_STEPS;
@@ -360,7 +368,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-cancel], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-manage], [data-hero-admin-pick], [data-hero-admin-save], [data-hero-admin-cancel], [data-bot-admin-save], [data-bot-admin-cancel]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-intro-admin-pick], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-cancel], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-manage], [data-hero-admin-pick], [data-hero-admin-save], [data-hero-admin-cancel], [data-bot-admin-save], [data-bot-admin-cancel]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -562,17 +570,18 @@
   }
 
   /** R2 hero: HEAD vài lần sau PUT — không poll 90s (laptop/điện thoại cùng luồng). */
-  async function confirmCfHeroReady(url) {
+  async function confirmCfHeroReady(url, label) {
     const pagesStep = busyPagesStep();
     const doneStep = busyDoneStep();
     const heroUrl = String(url || "").replace(/\?$/, "");
+    const name = label || "ảnh hero";
     if (!heroUrl) {
       setBusyProgress(doneStep);
       return false;
     }
-    setBusyProgress(pagesStep, "Đang xác nhận ảnh hero…");
+    setBusyProgress(pagesStep, `Đang xác nhận ${name}…`);
     for (let n = 0; n < 6; n += 1) {
-      setBusyProgress(pagesStep, `Ảnh hero… (lần ${n + 1})`);
+      setBusyProgress(pagesStep, `${name}… (lần ${n + 1})`);
       try {
         const res = await fetch(`${heroUrl}?t=${Date.now()}`, {
           method: "HEAD",
@@ -1810,6 +1819,15 @@
     letterBaselines = { about: "", message: "" };
     letterKind = "about";
     letterActiveBaseline = "about";
+    letterMedia = { background: false, portrait: true };
+    letterMediaBaseline = { background: false, portrait: true };
+    letterMediaPending.background = null;
+    letterMediaPending.portrait = null;
+    letterMediaStage.background += 1;
+    letterMediaStage.portrait += 1;
+    if (window.MintIntroMedia && typeof window.MintIntroMedia.applySaved === "function") {
+      window.MintIntroMedia.applySaved();
+    }
     closeAdminCluster("admin-letter");
     const overlay = document.querySelector("[data-intro-admin-overlay]");
     if (overlay) overlay.hidden = true;
@@ -3863,6 +3881,25 @@
     return adminPlainMultilineText(letterTexts[k]);
   }
 
+  function syncLetterMediaFromForm() {
+    const form = document.querySelector("[data-intro-admin-form]");
+    if (!form) return;
+    const bg = form.querySelector('input[name="letter-bg"]');
+    const portrait = form.querySelector('input[name="letter-portrait"]');
+    if (bg) letterMedia.background = bg.checked;
+    if (portrait) letterMedia.portrait = portrait.checked;
+  }
+
+  function letterMediaIsDirty() {
+    syncLetterMediaFromForm();
+    return (
+      letterMedia.background !== letterMediaBaseline.background ||
+      letterMedia.portrait !== letterMediaBaseline.portrait ||
+      Boolean(letterMediaPending.background) ||
+      Boolean(letterMediaPending.portrait)
+    );
+  }
+
   function letterIsDirty() {
     syncLetterDraftFromForm();
     const aboutDirty =
@@ -3870,7 +3907,7 @@
     const messageDirty =
       letterFormSnapshot("message") !== letterBaselines.message;
     const activeDirty = letterKind !== letterActiveBaseline;
-    return aboutDirty || messageDirty || activeDirty;
+    return aboutDirty || messageDirty || activeDirty || letterMediaIsDirty();
   }
 
   function updateLetterSaveState() {
@@ -3913,6 +3950,146 @@
     await loadLetterActive(token);
   }
 
+  async function loadLetterMedia() {
+    let data = null;
+    try {
+      const res = await fetch(`${dataApiBase()}/intro/media?t=${Date.now()}`, {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (res.ok) data = await res.json();
+    } catch (error) {
+      data = null;
+    }
+    const norm =
+      window.MintIntroMedia && typeof window.MintIntroMedia.flagsFromApi === "function"
+        ? window.MintIntroMedia.flagsFromApi(data)
+        : {
+            background: Boolean(data && data.background === true),
+            portrait: !data || data.portrait !== false,
+          };
+    letterMedia = { ...norm };
+    letterMediaBaseline = { ...norm };
+    letterMediaPending.background = null;
+    letterMediaPending.portrait = null;
+    letterMediaStage.background += 1;
+    letterMediaStage.portrait += 1;
+  }
+
+  function applyLetterMediaPreview() {
+    if (!window.MintIntroMedia || typeof window.MintIntroMedia.preview !== "function") return;
+    const bg = letterMediaPending.background;
+    const portrait = letterMediaPending.portrait;
+    window.MintIntroMedia.preview({
+      background: letterMedia.background,
+      portrait: letterMedia.portrait,
+      backgroundBlob: bg ? new Blob([bg.webp], { type: "image/webp" }) : null,
+      portraitBlob: portrait ? new Blob([portrait.webp], { type: "image/webp" }) : null,
+    });
+  }
+
+  async function fileToLetterWebpBytes(file) {
+    const img = await loadImageFromFile(file);
+    const w0 = img.naturalWidth || img.width;
+    const h0 = img.naturalHeight || img.height;
+    if (!(h0 >= w0)) {
+      const error = new Error("Chỉ nhận ảnh dọc.");
+      error.code = "not-portrait";
+      throw error;
+    }
+    const scale = Math.min(1, LETTER_IMG_EDGE / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", WEBP_QUALITY));
+    if (!blob) throw new Error("Trình duyệt không encode được WebP");
+    const buf = await blob.arrayBuffer();
+    return new Uint8Array(buf);
+  }
+
+  async function stageLetterImage(file, slot) {
+    if (slot !== "background" && slot !== "portrait") return;
+    if (!file) return;
+    if (isHeicLike(file)) {
+      window.alert(
+        "Ảnh HEIC không dùng được ở đây — iPhone: Cài đặt → Camera → Định dạng → «Tương thích nhất» (JPEG), hoặc chọn bản JPG."
+      );
+      return;
+    }
+    if (!isAcceptableImageFile(file)) {
+      window.alert("Chỉ nhận jpg, png, gif, webp.");
+      return;
+    }
+    const stageId = ++letterMediaStage[slot];
+    try {
+      const webp = await fileToLetterWebpBytes(file);
+      if (stageId !== letterMediaStage[slot]) return;
+      letterMediaPending[slot] = { file, webp };
+      updateLetterSaveState();
+      applyLetterMediaPreview();
+      setStatus("");
+    } catch (error) {
+      if (stageId !== letterMediaStage[slot]) return;
+      window.alert(
+        error && error.code === "not-portrait"
+          ? "Chỉ nhận ảnh dọc."
+          : (error && error.message) || "Không xử lý được ảnh."
+      );
+    }
+  }
+
+  async function saveLetterMediaFiles(token) {
+    const flagsDirty =
+      letterMedia.background !== letterMediaBaseline.background ||
+      letterMedia.portrait !== letterMediaBaseline.portrait;
+    const pendingBg = letterMediaPending.background;
+    const pendingPortrait = letterMediaPending.portrait;
+    if (!flagsDirty && !pendingBg && !pendingPortrait) return;
+    markBusySend();
+    await adminApi("/intro/media", {
+      method: "PUT",
+      token,
+      body: {
+        background: letterMedia.background === true,
+        portrait: letterMedia.portrait === true,
+      },
+    });
+    if (pendingBg) {
+      await adminApi("/media/intro/letter-bg.webp", {
+        method: "PUT",
+        token,
+        body: { contentBase64: bytesToBase64(pendingBg.webp), contentType: "image/webp" },
+      });
+      const bgUrl =
+        window.MintDataApi && typeof window.MintDataApi.mediaIntroUrl === "function"
+          ? window.MintDataApi.mediaIntroUrl("letter-bg.webp")
+          : `${dataApiBase()}/media/intro/${encodeURIComponent("letter-bg.webp")}`;
+      await confirmCfHeroReady(bgUrl, "ảnh nền");
+    }
+    if (pendingPortrait) {
+      await adminApi("/media/intro/portrait.webp", {
+        method: "PUT",
+        token,
+        body: { contentBase64: bytesToBase64(pendingPortrait.webp), contentType: "image/webp" },
+      });
+      const portraitUrl =
+        window.MintDataApi && typeof window.MintDataApi.mediaIntroUrl === "function"
+          ? window.MintDataApi.mediaIntroUrl("portrait.webp")
+          : `${dataApiBase()}/media/intro/${encodeURIComponent("portrait.webp")}`;
+      await confirmCfHeroReady(portraitUrl, "portrait");
+    }
+    letterMediaBaseline = {
+      background: letterMedia.background === true,
+      portrait: letterMedia.portrait === true,
+    };
+    letterMediaPending.background = null;
+    letterMediaPending.portrait = null;
+  }
+
   function renderLetterEditor() {
     const body = document.querySelector("[data-intro-admin-body]");
     if (!body) return;
@@ -3923,17 +4100,28 @@
     const aboutOn = letterKind === "about";
     form.innerHTML = `
       <fieldset class="notices-admin-form__field intro-admin-form__kinds">
-        <legend class="sr-only">Chọn nội dung menu</legend>
-        <div class="intro-admin-form__kind-row" role="group" aria-label="Loại nội dung">
-          <label class="intro-admin-form__kind">
-            <input type="checkbox" name="letter-kind" value="about" ${aboutOn ? "checked" : ""}>
+        <legend class="sr-only">Nội dung và ảnh ô thư</legend>
+        <div class="intro-admin-form__head">
+          <label class="intro-admin-form__choice">
+            <input type="radio" name="letter-kind" value="about" ${aboutOn ? "checked" : ""}>
             <span>Về chúng tôi</span>
           </label>
-          <label class="intro-admin-form__kind">
-            <input type="checkbox" name="letter-kind" value="message" ${aboutOn ? "" : "checked"}>
+          <label class="intro-admin-form__choice">
+            <input type="checkbox" name="letter-bg" ${letterMedia.background ? "checked" : ""}>
+            <span>Ảnh nền</span>
+          </label>
+          <button type="button" class="admin__btn admin__btn--clay" data-intro-admin-pick="background">Chọn ảnh</button>
+          <label class="intro-admin-form__choice">
+            <input type="radio" name="letter-kind" value="message" ${aboutOn ? "" : "checked"}>
             <span>Thông điệp</span>
           </label>
+          <label class="intro-admin-form__choice">
+            <input type="checkbox" name="letter-portrait" ${letterMedia.portrait ? "checked" : ""}>
+            <span>Portrait</span>
+          </label>
+          <button type="button" class="admin__btn admin__btn--clay" data-intro-admin-pick="portrait">Chọn ảnh</button>
         </div>
+        <input type="file" accept="image/*" hidden data-intro-admin-file>
       </fieldset>
       <label class="notices-admin-form__field intro-admin-form__body">
         <span class="sr-only">Nội dung file</span>
@@ -3941,28 +4129,41 @@
       </label>
     `;
     form.body.value = letterTexts[letterKind] || "";
-    const kindInputs = Array.from(form.querySelectorAll('input[name="letter-kind"]'));
-    kindInputs.forEach((input) => {
+    form.querySelectorAll('input[name="letter-kind"]').forEach((input) => {
       input.addEventListener("change", () => {
-        if (busy) {
-          input.checked = input.value === letterKind;
-          return;
-        }
-        if (!input.checked) {
-          /* Luôn giữ đúng một lựa chọn. */
-          input.checked = true;
-          return;
-        }
+        if (!input.checked || busy) return;
         syncLetterDraftFromForm();
-        kindInputs.forEach((other) => {
-          if (other !== input) other.checked = false;
-        });
         letterKind = input.value === "about" ? "about" : "message";
         form.body.value = letterTexts[letterKind] || "";
         updateLetterSaveState();
         setStatus("");
       });
     });
+    form.querySelectorAll('input[name="letter-bg"], input[name="letter-portrait"]').forEach((input) => {
+      input.addEventListener("change", () => {
+        if (busy) return;
+        syncLetterMediaFromForm();
+        updateLetterSaveState();
+        applyLetterMediaPreview();
+      });
+    });
+    const fileInput = form.querySelector("[data-intro-admin-file]");
+    form.querySelectorAll("[data-intro-admin-pick]").forEach((pick) => {
+      bindActivate(pick, () => {
+        if (busy || !fileInput) return;
+        const slot = pick.getAttribute("data-intro-admin-pick");
+        letterPickSlot = slot === "portrait" ? "portrait" : "background";
+        fileInput.click();
+      });
+    });
+    if (fileInput) {
+      fileInput.addEventListener("change", () => {
+        const chosen = fileInput.files && fileInput.files[0];
+        const slot = letterPickSlot;
+        fileInput.value = "";
+        if (chosen) stageLetterImage(chosen, slot);
+      });
+    }
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       saveLetterEditor();
@@ -4023,6 +4224,7 @@
         setBusy(false);
         return false;
       }
+      await saveLetterMediaFiles(token);
       await finishBusyAndReload("intro");
       return true;
     } catch (error) {
@@ -4256,6 +4458,7 @@
     }
     try {
       await loadLetterData(session.accessToken);
+      await loadLetterMedia();
       letterKind = letterActiveBaseline;
       renderLetterEditor();
     } catch (error) {
