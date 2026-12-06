@@ -3102,6 +3102,13 @@ html.notch-lr-safe .event-overlay {
   display: none;
 }
 
+.intro-portrait-mask {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
 .intro__portrait {
   float: right;
   display: block;
@@ -3112,9 +3119,13 @@ html.notch-lr-safe .event-overlay {
   object-position: center top;
   margin: 0 0 0.75rem 0.9rem;
   border-radius: 0.85rem;
-  border: 1px solid rgba(183, 228, 218, 0.28);
-  background: rgba(0, 0, 0, 0.15);
+  border: 0;
+  background: none;
   shape-outside: margin-box;
+  -webkit-mask-image: url("#intro-portrait-edge");
+  mask-image: url("#intro-portrait-edge");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
 @media (min-width: 500px) {

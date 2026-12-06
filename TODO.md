@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Chân dung thư (Portrait bật): bỏ nét viền, mép mờ Gaussian theo bo góc 0.85rem. Chữ vẫn né cả khung (kể cả dải mờ)
+
 - [x] Menu rộng: Về chúng tôi · Lịch học · Thông báo · Bài viết · Liên lạc · Login. Hẹp+TB 2 cột giữ trái intro/Lịch/Thông báo, phải Bài viết/Liên lạc/Login
 
 - [x] Giới thiệu: radio Về chúng tôi/Thông điệp; checkbox Ảnh nền + Portrait; 2 nút Chọn ảnh. Không file hoặc tải lỗi → như không tick. Ô file theo kiểu khối ảnh bài viết (không `hidden`, gốc overlay — iOS). Lưu: ảnh + tick trước, chữ sau; chỉ đổi ảnh thì không chờ Pages. Chọn ảnh xong tự tick ô tương ứng.
