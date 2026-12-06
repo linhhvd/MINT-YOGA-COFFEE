@@ -800,26 +800,33 @@
     const s = session();
     if (!s || !s.accessToken || !editDraft || !editingId) return;
     const form = document.querySelector(".articles-admin-form");
+    if (!form || !window.MintAdmin || !window.MintAdmin.beginBusyCheck) return;
+    await window.MintAdmin.beginBusyCheck();
     const titleEl = form.querySelector('[data-essay-field="title"]');
     const titleRaw = String(titleEl && titleEl.value ? titleEl.value : "");
     const title = titleRaw.trim();
     const dateEl = form.querySelector('[data-essay-field="date"]');
     const dateRaw = String(dateEl && dateEl.value ? dateEl.value : "").trim();
     if (!title) {
+      window.MintAdmin.failBusyCheck();
       window.alert("Cần tiêu đề.");
+      if (titleEl) titleEl.focus();
       return;
     }
     if (titleRaw.length > 90) {
+      window.MintAdmin.failBusyCheck();
       window.alert("Tiêu đề tối đa 90 ký tự.");
       if (titleEl) titleEl.focus();
       return;
     }
     const date = parseEssayDmY(dateRaw);
     if (!date) {
+      window.MintAdmin.failBusyCheck();
       window.alert("Sai định dạng ngày.");
       if (dateEl) dateEl.focus();
       return;
     }
+    window.MintAdmin.passBusyCheck();
     form.querySelectorAll("textarea[data-part-name]").forEach((ta) => {
       editDraft.texts[ta.dataset.partName] = ta.value;
     });
@@ -891,6 +898,7 @@
       editIsNew = false;
       editDraft = null;
     } catch (error) {
+      if (window.MintAdmin && window.MintAdmin.failBusyCheck) window.MintAdmin.failBusyCheck();
       window.alert(error.message || "Không lưu được.");
     }
   }
@@ -902,6 +910,10 @@
     const ids = [...essaySelected].map((id) => String(id).padStart(3, "0"));
     const n = ids.length;
     if (!window.confirm(`Xóa ${n} bài đã chọn? Không hoàn tác.`)) return;
+    if (!window.MintAdmin || !window.MintAdmin.beginBusyCheck) return;
+    await window.MintAdmin.beginBusyCheck();
+    window.MintAdmin.passBusyCheck();
+    window.MintAdmin.markBusySend();
     try {
       for (const id of ids) {
         await adminApi(`/essays/${encodeURIComponent(id)}`, {
@@ -924,6 +936,7 @@
       );
       if (!ok) return;
     } catch (error) {
+      if (window.MintAdmin && window.MintAdmin.failBusyCheck) window.MintAdmin.failBusyCheck();
       window.alert(error.message || "Không xóa được.");
     }
   }

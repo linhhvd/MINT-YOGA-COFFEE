@@ -7,6 +7,7 @@
 - [x] Login sau Logout: `prompt=select_account` — hiện lại chọn tài khoản GitHub
 - [x] Thumb ảnh trống hoặc lỗi: bấm không mở overlay (không rơi xuống ảnh đầu card)
 - [x] Card thiếu thumb, chưa đầy hàng: bấm chỗ trống không mở ảnh đầu
+- [x] Admin Lưu/Xóa: mở busy ngay, bước đầu Kiểm tra; không qua thì đóng busy, ở lại overlay
 - [x] Git: nhánh làm việc duy nhất `unpublished-version` — `PROJECT.md` + `scripts/cleanup-remote-branches.sh`
 - [x] Quy tắc 0. Viewport (= my-safe); Quy tắc 1 scrim trong viewport
 - [x] Quy tắc 2. Band/pad trang (kem, band trong suốt, hero + liên lạc ngoại lệ)
