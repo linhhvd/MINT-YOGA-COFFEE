@@ -198,6 +198,8 @@
   const appearanceDraft = { logo: "white", nav: "white", slogan: "white" };
   /** @type {File|null} ảnh hero chọn nhưng chưa Lưu */
   let heroPendingFile = null;
+  /** @type {Uint8Array|null} WebP đã nén lúc chọn ảnh. */
+  let heroPendingWebp = null;
   /** Chọn lại ảnh nhanh — bỏ preview cũ nếu đã lỗi thời. */
   let heroStageToken = 0;
   /** @type {Set<string>} keys `${year}/${name}` */
@@ -1867,6 +1869,7 @@
 
   function clearHeroPendingPreview() {
     heroPendingFile = null;
+    heroPendingWebp = null;
     if (window.MintHeroImage && typeof window.MintHeroImage.revokePreviewUrl === "function") {
       window.MintHeroImage.revokePreviewUrl();
     }
@@ -2254,6 +2257,7 @@
     if (sectionId === "home") {
       homeManageOpen = false;
       heroPendingFile = null;
+      heroPendingWebp = null;
       closeAdminCluster("admin-home");
       const homeOverlay = document.querySelector("[data-hero-admin-overlay]");
       if (homeOverlay) homeOverlay.hidden = true;
@@ -2472,11 +2476,14 @@
   }
 
   async function persistHeroWebpFromFile(file, token) {
-    setBusyProgress(BUSY_STEP_PREP, "Đang xử lý ảnh hero…");
-    const webp = await fileToHeroWebpBytes(file);
-    const heroBlob = new Blob([webp], { type: "image/webp" });
-    if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
-      await window.MintHeroImage.applyFromBlob(heroBlob);
+    let webp = heroPendingWebp;
+    if (!webp) {
+      setBusyProgress(BUSY_STEP_PREP, "Đang xử lý ảnh hero…");
+      webp = await fileToHeroWebpBytes(file);
+      const heroBlob = new Blob([webp], { type: "image/webp" });
+      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
+        await window.MintHeroImage.applyFromBlob(heroBlob);
+      }
     }
     markBusySend();
     await adminApi("/media/hero", {
@@ -2499,29 +2506,33 @@
   }
 
   async function stageHeroPendingFile(file) {
-    if (!file || !isAcceptableImageFile(file)) {
-      setStatus(
-        isHeicLike(file)
-          ? "Ảnh HEIC không dùng được trên web — chọn JPG/PNG/WebP."
-          : "Chỉ nhận jpg/png/gif/webp.",
-        true
+    if (!file) return;
+    if (isHeicLike(file)) {
+      window.alert(
+        "Ảnh HEIC không dùng được ở đây — iPhone: Cài đặt → Camera → Định dạng → «Tương thích nhất» (JPEG), hoặc chọn bản JPG."
       );
       return;
     }
+    if (!isAcceptableImageFile(file)) {
+      window.alert("Chỉ nhận jpg, png, gif, webp.");
+      return;
+    }
     const stageId = ++heroStageToken;
-    heroPendingFile = file;
-    updateHeroPickUi();
-    updateHomeAppearanceSaveState();
-    /* Preview = file gốc; nén WebP chỉ khi Lưu (một lần — laptop/điện thoại). */
     try {
-      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
-        await window.MintHeroImage.applyFromBlob(file);
-      }
+      const webp = await fileToHeroWebpBytes(file);
       if (stageId !== heroStageToken) return;
+      heroPendingFile = file;
+      heroPendingWebp = webp;
+      updateHeroPickUi();
+      updateHomeAppearanceSaveState();
+      const heroBlob = new Blob([webp], { type: "image/webp" });
+      if (window.MintHeroImage && typeof window.MintHeroImage.applyFromBlob === "function") {
+        await window.MintHeroImage.applyFromBlob(heroBlob);
+      }
       setStatus("");
     } catch (error) {
       if (stageId !== heroStageToken) return;
-      setStatus(error.message || "Không xem trước được ảnh hero.", true);
+      window.alert(error.message || "Không xử lý được ảnh.");
     }
   }
 
@@ -4159,6 +4170,7 @@
       if (heroDirty) {
         await persistHeroWebpFromFile(heroPendingFile, session.accessToken);
         heroPendingFile = null;
+        heroPendingWebp = null;
         updateHeroPickUi();
       }
       if (colorsDirty) {
@@ -4202,6 +4214,7 @@
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-home")) return;
     heroPendingFile = null;
+    heroPendingWebp = null;
     heroStageToken += 1;
     homeManageOpen = true;
     activeBusySteps = BUSY_STEPS;
