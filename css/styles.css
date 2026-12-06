@@ -3124,7 +3124,7 @@ html.notch-lr-safe .event-overlay {
   aspect-ratio: 360 / 477;
   object-fit: cover;
   object-position: center top;
-  margin: 0 0 2ch 1ch;
+  margin: 0 0 1ch 1ch;
   border-radius: 0.85rem;
   border: 0;
   background: none;
@@ -3147,7 +3147,7 @@ html.notch-lr-safe .event-overlay {
 @media (min-width: 500px) {
   .intro__portrait {
     width: 9.9rem;
-    margin: 0 0 3ch 2ch;
+    margin: 0 0 1.5ch 2ch;
   }
 }
 
