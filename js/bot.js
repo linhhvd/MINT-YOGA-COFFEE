@@ -9,7 +9,7 @@ const BOT_URL_SAME_ORIGIN =
 const BOT_FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
 const BOT_GREETING =
-  "Em chào anh/chị. Em là Mint Bot của Mint. Em giúp được gì cho anh/chị ạ.";
+  "Em chào anh/chị. Em là bot của Mint. Em giúp được gì cho anh/chị ạ.";
 
 const botLog = document.querySelector("#mint-bot-log");
 const botForm = document.querySelector("#mint-bot-form");
@@ -99,7 +99,6 @@ function formatSchedule(rows) {
 
 function answerFromKnowledge(question) {
   const folded = foldText(question);
-  if (/^(chao|xin chao|hello|hi|hey)\b/.test(folded)) return BOT_GREETING;
   if (isScheduleQuestion(folded) && scheduleRows.length) return formatSchedule(scheduleRows);
   return BOT_FALLBACK;
 }
@@ -423,6 +422,7 @@ async function bootBot() {
   setupBotToggle();
   if (!botLog || !botForm || !botInput) return;
   scheduleRows = await loadScheduleRows();
+  /* Lời chào chỉ do code, đúng một lần lúc tải trang. Mọi câu khách gửi đi qua AI. */
   session.push({ role: "bot", text: BOT_GREETING });
   addMessage(BOT_GREETING, "bot");
 

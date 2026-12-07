@@ -2,6 +2,9 @@
 
 ## Đang làm
 
+- [x] Bot: lời chào code 1 lần «Em là bot của Mint». Câu khách nói (kể cả chào) → AI, không trả lại greeting.
+- [x] Giới thiệu: chữ radio Viền / Không viền / Mờ và Đen / Trắng / Xanh cùng kiểu radio Về chúng tôi.
+
 - [x] Đóng overlay quản lý: trả về scrollY lúc mở, không kéo lên đỉnh band.
 - [x] Ảnh nền: font nút Ảnh ngang/dọc = footer; hint nhỏ, không đậm; Đen/Trắng/Xanh cùng cỡ «Ảnh nền hero», không đậm.
 - [x] Giới thiệu: chữ cạnh radio/checkbox cùng cỡ «Viền ảnh portrait», không đậm. Nút Chọn ảnh font = footer.
