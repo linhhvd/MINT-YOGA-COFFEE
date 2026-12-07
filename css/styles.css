@@ -4706,6 +4706,12 @@ html.notch-lr-safe .admin-busy {
   line-height: 1.35;
 }
 
+.schedule__table tbody tr:last-child,
+.schedule__table tbody tr:last-child th,
+.schedule__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 .schedule__table thead th {
   font-size: 0.82rem;
   letter-spacing: 0.06em;
