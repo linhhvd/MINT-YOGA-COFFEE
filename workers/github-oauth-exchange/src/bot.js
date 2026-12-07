@@ -97,15 +97,15 @@ export function normalizeGeminiModel(raw) {
 }
 
 /**
- * Ghép prompt. Vượt 100.000 token thì bỏ phần cũ: lượt chat cũ trước,
- * rồi đầu bản hướng dẫn, rồi đầu lịch.
+ * Ghép prompt. Hướng dẫn và lịch luôn giữ nguyên.
+ * Chạm 100.000 token thì bỏ khoảng nửa chat cũ; còn vượt thì bỏ nửa cũ của phần còn lại.
  */
 export function buildGeminiPrompt({ instruction, nowLine, schedule, historyLines, question }) {
-  let guide = String(instruction || "").trim();
+  const guide = String(instruction || "").trim();
   let turns = (historyLines || []).map((line) => String(line || "").trim()).filter(Boolean);
-  let scheduleText = String(schedule || "").trim();
+  const scheduleText = String(schedule || "").trim();
   const now = String(nowLine || "").trim();
-  let ask = String(question || "").trim();
+  const ask = String(question || "").trim();
 
   const assemble = () =>
     [
@@ -124,18 +124,9 @@ export function buildGeminiPrompt({ instruction, nowLine, schedule, historyLines
       ask,
     ].join("\n");
 
-  const over = () => estimateTokens(assemble()) > INPUT_TOKEN_CAP;
-  while (turns.length && over()) turns.shift();
-  while (guide && over()) {
-    const cut = Math.max(1, Math.ceil(guide.length * 0.1));
-    guide = guide.slice(cut).trimStart();
-  }
-  while (scheduleText && over()) {
-    const cut = Math.max(1, Math.ceil(scheduleText.length * 0.1));
-    scheduleText = scheduleText.slice(cut).replace(/^\n+/, "");
-  }
-  while (ask.length > 1 && over()) {
-    ask = ask.slice(Math.max(1, Math.ceil(ask.length * 0.1)));
+  while (turns.length && estimateTokens(assemble()) > INPUT_TOKEN_CAP) {
+    const drop = Math.max(1, Math.ceil(turns.length / 2));
+    turns = turns.slice(drop);
   }
   return assemble();
 }
