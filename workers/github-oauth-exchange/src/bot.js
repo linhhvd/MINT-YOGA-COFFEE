@@ -153,33 +153,62 @@ async function loadRepoKnowledge(env) {
   };
 }
 
+function geminiNote(status, body) {
+  try {
+    const data = JSON.parse(body || "{}");
+    const finish = String(
+      (data && data.candidates && data.candidates[0] && data.candidates[0].finishReason) ||
+        (data && data.error && data.error.status) ||
+        ""
+    );
+    const message = String((data && data.error && data.error.message) || "").slice(0, 160);
+    return { status, finish, message };
+  } catch (error) {
+    return { status, finish: "", message: "" };
+  }
+}
+
 async function callGemini(key, model, prompt, thinking) {
   const modelId = normalizeGeminiModel(model) || DEFAULT_GEMINI_MODEL;
   const url =
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent` +
     `?key=${encodeURIComponent(key)}`;
   const generationConfig = { temperature: 0.2 };
-  if (thinking) generationConfig.thinkingConfig = { thinkingLevel: "MINIMAL" };
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig,
-    }),
-  });
-  const body = await res.text();
-  const thinkingRejected =
-    res.status === 400 && /thinkingLevel|thinking_level|ThinkingConfig/i.test(body);
-  return {
-    limited:
-      res.status === 429 ||
-      res.status === 503 ||
-      /RESOURCE_EXHAUSTED|rate limit|tokens per minute|\bTPM\b|requests per minute|\bRPM\b/i.test(body),
-    ok: res.ok,
-    thinkingRejected,
-    body,
-  };
+  if (thinking) {
+    generationConfig.thinkingConfig = { thinkingLevel: "MINIMAL", includeThoughts: false };
+  }
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig,
+      }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const body = await res.text();
+    const thinkingRejected = res.status === 400 && Boolean(thinking);
+    return {
+      limited:
+        res.status === 429 ||
+        res.status === 503 ||
+        /RESOURCE_EXHAUSTED|rate limit|tokens per minute|\bTPM\b|requests per minute|\bRPM\b/i.test(body),
+      ok: res.ok,
+      thinkingRejected,
+      status: res.status,
+      body,
+    };
+  } catch (error) {
+    const timedOut = error && (error.name === "TimeoutError" || error.name === "AbortError");
+    return {
+      limited: false,
+      ok: false,
+      thinkingRejected: Boolean(thinking),
+      status: timedOut ? 0 : -1,
+      body: "",
+    };
+  }
 }
 
 function readAnswer(body) {
@@ -195,23 +224,36 @@ function readAnswer(body) {
   return { text, finish };
 }
 
-/** Một key. API từ chối thinkingLevel thì gọi lại không gắn mức suy nghĩ. */
+/** Không bật suy nghĩ trước. 400, hết giờ, hoặc chữ rỗng thì gọi lại có MINIMAL. */
 async function completeWithKey(key, model, prompt) {
-  let result = await callGemini(key, model, prompt, true);
-  if (result.thinkingRejected) result = await callGemini(key, model, prompt, false);
-  if (!result.ok) return { text: "", limited: result.limited };
-  try {
-    const parsed = readAnswer(result.body);
-    if (parsed.text) return { text: parsed.text, limited: false };
-  } catch (error) {
-    return { text: "", limited: false };
+  let result = await callGemini(key, model, prompt, false);
+  let note = geminiNote(result.status, result.body);
+  if (result.ok) {
+    try {
+      const parsed = readAnswer(result.body);
+      note.finish = parsed.finish;
+      if (parsed.text) return { text: parsed.text, limited: false, note };
+    } catch (error) {
+      note.parse = "fail";
+    }
   }
-  return { text: "", limited: false };
+  if (result.limited) return { text: "", limited: true, note };
+  const again = await callGemini(key, model, prompt, true);
+  note = geminiNote(again.status, again.body);
+  if (!again.ok) return { text: "", limited: again.limited, note };
+  try {
+    const parsed = readAnswer(again.body);
+    note.finish = parsed.finish;
+    if (parsed.text) return { text: parsed.text, limited: false, note };
+  } catch (error) {
+    note.parse = "fail";
+  }
+  return { text: "", limited: false, note };
 }
 
 async function askGemini(env, question, history, clientNow) {
   const keys = geminiKeysInOrder(env);
-  if (!keys.length) return FALLBACK;
+  if (!keys.length) return { text: FALLBACK, note: { status: "no_key" } };
 
   const knowledge = await loadRepoKnowledge(env);
   const historyLines = (history || []).map(
@@ -227,12 +269,14 @@ async function askGemini(env, question, history, clientNow) {
     question,
   });
 
+  let note = { status: "none" };
   for (let i = 0; i < keys.length; i += 1) {
     const result = await completeWithKey(keys[i], knowledge.model, prompt);
-    if (result.text) return result.text;
+    note = result.note || note;
+    if (result.text) return { text: result.text, note };
     if (!result.limited) break;
   }
-  return FALLBACK;
+  return { text: FALLBACK, note };
 }
 
 /** Xử lý GET /bot — trả { answer }. */
@@ -241,18 +285,24 @@ export async function handleBotRequest(request, env) {
   const question = String(url.searchParams.get("q") || "")
     .trim()
     .slice(0, 500);
+  const debug = url.searchParams.get("dbg") === "1";
   let answer = FALLBACK;
+  let note = null;
   if (question) {
     try {
-      answer = await askGemini(
+      const result = await askGemini(
         env,
         question,
         readHistory(url.searchParams.get("h")),
         readClientNow(url.searchParams.get("now"))
       );
+      answer = result.text || FALLBACK;
+      note = result.note || null;
     } catch (error) {
       answer = FALLBACK;
+      note = { thrown: String((error && error.message) || error).slice(0, 180) };
     }
   }
+  if (debug) return { answer, note };
   return { answer };
 }
