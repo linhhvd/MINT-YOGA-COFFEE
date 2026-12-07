@@ -38,11 +38,11 @@ Dashboard đã tạo:
 
 ### Deploy
 
-```bash
-cd workers/github-oauth-exchange
-npx wrangler login
-npx wrangler deploy
-```
+Push `main` (file trong `workers/github-oauth-exchange/`) chạy workflow **Deploy Worker**. Hoặc Actions → Deploy Worker → Run workflow, nhánh `main`.
+
+Một lần: GitHub → Settings → Secrets and variables → Actions → secret `CLOUDFLARE_API_TOKEN` (quyền Workers Scripts Edit). Không dán token vào chat. `account_id` nằm trong `wrangler.toml`.
+
+Secret Worker (`GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GITHUB_CLIENT_SECRET`) đã đặt bằng `wrangler secret put` thì deploy sau không xóa.
 
 ### Kiểm tra
 

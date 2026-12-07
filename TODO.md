@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [ ] Bot vẫn trả câu dự phòng trên Worker đã deploy 20:26. Sửa: gọi Gemini không bật suy nghĩ trước; lỗi/rỗng thì gọi lại MINIMAL. Cần `wrangler deploy` lại.
+- [ ] Bot: code gọi Gemini không bật suy nghĩ trước đã ở main. Workflow Deploy Worker chạy khi push main. Cần secret GitHub `CLOUDFLARE_API_TOKEN` thì job xanh và host đổi.
 - [x] Bot: đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. 429/TPM/RPM xoay hai key. Quản lý bot có ô tên mô hình (KV `bot/model`).
 - [x] Hẹp: bỏ trần cao cột thư/video/rail (giống TB) — hết thanh cuộn cả cột. Thư 30rem và rail giữ thanh riêng.
 - [x] Rail ảnh: lăn chuột cuộn được (lưới năm không còn nuốt wheel).

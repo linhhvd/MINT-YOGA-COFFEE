@@ -2,15 +2,10 @@
 name = "mint-oauth-exchange"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
+account_id = "0ac441e03e87cc044ffbc309add88b71"
 
-# Deploy (máy bạn):
-#   cd workers/github-oauth-exchange
-#   npx wrangler login
-#   # Điền id KV thật vào [[kv_namespaces]] bên dưới (Dashboard → Workers KV → mint-yoga-data → Namespace ID)
-#   npx wrangler secret put GITHUB_CLIENT_SECRET   # nếu chưa
-#   npx wrangler secret put GEMINI_API_KEY_1
-#   npx wrangler secret put GEMINI_API_KEY_2
-#   npx wrangler deploy
+# Deploy: push main → workflow Deploy Worker. Secret GitHub CLOUDFLARE_API_TOKEN (một lần).
+# Secret Worker (GEMINI_*, GITHUB_CLIENT_SECRET) giữ nguyên qua deploy, không ghi lại trong workflow.
 #
 # Routes:
 #   POST /exchange — OAuth admin
