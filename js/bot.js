@@ -208,54 +208,59 @@ function setupBotToggle() {
     return box.bottom + originTop;
   };
 
-  /** Cao band nở = đúng chiều cao my-safe viewport. */
+  /** Cao band nở = đúng chiều cao my-safe viewport. Không đổi khi bàn phím che. */
   const measureTallBand = () => Math.max(0, safeViewport().height);
-  /** Cao lúc chat mở, trước khi bàn phím ảo che. */
+  /** Cao đã chốt lúc chat mở xong. Bàn phím không được ghi đè. */
   let fullOpenHeight = 0;
+  let keyboardWasOpen = false;
 
-  /**
-   * position:fixed;top:0 đang bám layout viewport (rect.top ≈ 0) trong khi
-   * visual viewport đã dịch xuống (bàn phím) → phải cộng offsetTop.
-   * Nếu fixed đã nằm ở mép visual thì không cộng.
-   */
-  const visualShift = () => {
+  const keyboardOpen = () => {
     const vv = window.visualViewport;
-    if (!vv) return { top: 0, left: 0, height: measureTallBand() };
-    const height = vv.height;
-    if (vv.offsetTop < 0.5 && vv.offsetLeft < 0.5) {
-      return { top: 0, left: 0, height };
-    }
-    const probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;pointer-events:none";
-    document.documentElement.append(probe);
-    const atLayoutTop = Math.abs(probe.getBoundingClientRect().top) < 1;
-    probe.remove();
-    return {
-      top: atLayoutTop ? vv.offsetTop : 0,
-      left: atLayoutTop ? vv.offsetLeft : 0,
-      height,
-    };
+    if (!vv || !Number.isFinite(vv.height) || fullOpenHeight <= 0) return false;
+    return fullOpenHeight - vv.height > 140;
   };
 
-  /** Cao đang thấy: bàn phím mở thì lấy visual viewport, đóng thì full my-safe. */
-  const openBandHeight = () => {
-    const now = measureTallBand();
-    const vv = window.visualViewport;
-    const seen = vv && Number.isFinite(vv.height) ? vv.height : now;
-    const keyboard = fullOpenHeight > 0 && fullOpenHeight - seen > 140;
-    if (!keyboard) {
-      if (seen > fullOpenHeight) fullOpenHeight = seen;
-      return now;
-    }
-    return seen;
-  };
+  const tallTarget = () => (fullOpenHeight > 0 ? fullOpenHeight : measureTallBand());
 
   const applyTallBandVar = () => {
     const band = reach.closest(".section--contact");
     if (!band) return measureTallBand();
-    const tallH = band.classList.contains("is-vv") ? openBandHeight() : measureTallBand();
+    const tallH = tallTarget();
     band.style.setProperty("--band-tall-h", `${tallH}px`);
     return tallH;
+  };
+
+  /**
+   * Chỗ trống dưới trang bằng phần bàn phím che, để scroll đẩy được band lên.
+   * Footer thường ngắn hơn bàn phím nên không có pad thì band không nhích hết.
+   */
+  const setKeyboardPad = () => {
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    const pad = keyboardOpen() && vv && Number.isFinite(vv.height)
+      ? Math.max(0, fullOpenHeight - vv.height)
+      : 0;
+    if (pad > 0) root.style.paddingBottom = `${pad}px`;
+    else root.style.paddingBottom = "";
+    return pad;
+  };
+
+  /** Đáy band sát đáy vùng đang nhìn: hết phím = viewport; đang phím = mép trên phím. */
+  const snapBandBottom = () => {
+    const band = reach.closest(".section--contact");
+    if (!band || !band.classList.contains("is-tall")) return;
+    const pad = setKeyboardPad();
+    const vv = window.visualViewport;
+    const target = pad > 0 && vv && Number.isFinite(vv.height)
+      ? vv.height
+      : safeClientBottom();
+    const delta = band.getBoundingClientRect().bottom - target;
+    if (Math.abs(delta) < 1) return;
+    const root = document.documentElement;
+    const prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    scroller.scrollTop += delta;
+    root.style.scrollBehavior = prev;
   };
 
   const bandHeight = (tall) => {
@@ -344,7 +349,7 @@ function setupBotToggle() {
     const openLeft = bandBox.left - reachBox.left + gapX + (bandOpenW - openW) / 2;
     /* Cao = cả ô xanh (đích --band-tall-h), không lấy cao đang chạy transition. */
     const insetTop = reachBox.top - bandBox.top;
-    const openH = band.classList.contains("is-vv") ? openBandHeight() : measureTallBand();
+    const openH = tallTarget();
     const shift = openLeft + openPadLeft - reachW / 2 + iconW / 2;
     mid.style.setProperty("--bot-shift-to", `${shift}px`);
     mid.style.setProperty("--bot-shift-y-to", `${openPadTop - insetTop}px`);
@@ -374,30 +379,34 @@ function setupBotToggle() {
   });
 
   let followTimers = [];
-  /** Bàn phím ảo đổi visual viewport: thu theo vùng nhìn, đóng phím thì nở lại full. */
-  const followVisualViewport = () => {
+  /**
+   * Bàn phím đổi visual viewport: không đổi cao band.
+   * Phím mở thì kéo trang (header đi cùng) để đáy band sát mép trên phím.
+   * Phím đóng thì kéo đáy band về mép dưới viewport.
+   */
+  const followKeyboard = () => {
     if (!open || busy) return;
-    const band = reach.closest(".section--contact");
-    if (!band || !band.classList.contains("is-tall")) return;
-    const shift = visualShift();
-    band.style.setProperty("--band-vv-top", `${shift.top}px`);
-    band.style.setProperty("--band-vv-left", `${shift.left}px`);
-    band.style.transition = "none";
-    layoutBot();
-    band.offsetHeight;
-    band.style.transition = "";
+    const kb = keyboardOpen();
+    const changed = kb !== keyboardWasOpen;
+    keyboardWasOpen = kb;
+    if (!changed && !kb) return;
+    snapBandBottom();
   };
   const scheduleFollow = () => {
     followTimers.forEach((id) => window.clearTimeout(id));
-    followTimers = [0, 80, 350, 800].map((ms) => window.setTimeout(followVisualViewport, ms));
+    followKeyboard();
+    followTimers = [80, 350, 800].map((ms) => window.setTimeout(() => {
+      if (!open || busy) return;
+      const kb = keyboardOpen();
+      if (!kb && !keyboardWasOpen) return;
+      keyboardWasOpen = kb;
+      snapBandBottom();
+    }, ms));
   };
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", scheduleFollow);
     window.visualViewport.addEventListener("scroll", scheduleFollow);
   }
-  window.addEventListener("resize", () => {
-    if (open && !busy) scheduleFollow();
-  });
 
   bindActivate(
     panel,
@@ -410,40 +419,6 @@ function setupBotToggle() {
         !open && !busy && !event.target.closest(".mint-bot__chat"),
     }
   );
-
-  let pageLocked = false;
-  const botPageOn = () => document.documentElement.classList.contains("is-mint-bot-open");
-  const outsideBot = (event) => {
-    const target = event.target;
-    if (!(target instanceof Node)) return true;
-    return !(panel.contains(target) || mid.contains(target));
-  };
-  const lockBotPage = () => {
-    document.documentElement.classList.add("is-mint-bot-open");
-    if (pageLocked) return;
-    pageLocked = true;
-    window.MintPageScrollLock?.lock();
-  };
-  const unlockBotPage = () => {
-    document.documentElement.classList.remove("is-mint-bot-open");
-    if (!pageLocked) return;
-    pageLocked = false;
-    window.MintPageScrollLock?.unlock();
-  };
-  /* Capture: bấm/chạm ngoài ô đóng chat và không kích menu, link, header. */
-  document.addEventListener("pointerup", (event) => {
-    if (!open || busy) return;
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    if (!outsideBot(event)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    toggle.click();
-  }, true);
-  document.addEventListener("click", (event) => {
-    if (!botPageOn() || !outsideBot(event)) return;
-    event.preventDefault();
-    event.stopPropagation();
-  }, true);
 
   const closeBtn = panel.querySelector(".mint-bot__close");
   if (closeBtn) {
@@ -464,6 +439,7 @@ function setupBotToggle() {
       toggle.setAttribute("aria-expanded", "true");
       labelBtn?.setAttribute("aria-expanded", "true");
       returnScroll = scroller.scrollTop;
+      document.documentElement.classList.add("is-chat-flow");
       const from = band.offsetHeight;
       const to = bandHeight(true);
       // Neo đáy band → đáy my-safe: nở từ dưới lên, cao hết viewport.
@@ -479,7 +455,6 @@ function setupBotToggle() {
       layoutBot();
       mid.classList.add("is-small", "is-left");
       panel.classList.add("is-open");
-      lockBotPage();
       band.style.transition = "none";
       layoutBot();
       band.offsetHeight;
@@ -489,10 +464,10 @@ function setupBotToggle() {
       chat.removeAttribute("aria-hidden");
       await wait(motionMs);
       fullOpenHeight = measureTallBand();
-      band.classList.add("is-vv");
+      applyTallBandVar();
+      snapBandBottom();
       open = true;
       busy = false;
-      followVisualViewport();
       if (botInput) botInput.focus({ preventScroll: true });
       if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
       return;
@@ -501,9 +476,9 @@ function setupBotToggle() {
     followTimers.forEach((id) => window.clearTimeout(id));
     followTimers = [];
     fullOpenHeight = 0;
-    band.classList.remove("is-vv");
-    band.style.removeProperty("--band-vv-top");
-    band.style.removeProperty("--band-vv-left");
+    keyboardWasOpen = false;
+    document.documentElement.style.paddingBottom = "";
+    document.documentElement.classList.remove("is-chat-flow");
     panel.classList.remove("is-open");
     chat.inert = true;
     chat.setAttribute("aria-hidden", "true");
@@ -517,7 +492,6 @@ function setupBotToggle() {
       scroller.scrollTop = returnScroll + (scrollStart - returnScroll) * (1 - progress);
     });
     layoutBot();
-    unlockBotPage();
     toggle.setAttribute("aria-expanded", "false");
     labelBtn?.setAttribute("aria-expanded", "false");
     open = false;
