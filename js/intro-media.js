@@ -73,7 +73,7 @@
     img.removeAttribute("src");
   }
 
-  /** Mép mờ vào trong, bo ngoài khớp border-radius. Chữ vẫn né cả khung. */
+  /** Mép mờ vào trong, góc vuông (rx = border-radius, hiện 0). Chữ vẫn né cả khung. */
   const PORTRAIT_EDGE_BLUR = 4;
   const PORTRAIT_EDGE_INSET = 10;
   let portraitEdgeObserver = null;

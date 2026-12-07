@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Ô thư (ảnh nền giới thiệu), video, ảnh portrait: bỏ bo góc, mọi cỡ màn.
+
 - [x] Band lịch học cùng màu band bài viết (`--bg-deep`).
 
 - [x] Lịch: bỏ đệm 0.85rem; bỏ viền dưới của hàng cuối (mọi cỡ).
