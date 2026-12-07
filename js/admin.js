@@ -48,7 +48,16 @@
     return adminHostLogins().includes(String(login || "").toLowerCase());
   }
 
-  /** Chỉ các username này thấy và lưu «Quản lý prompt bot». */
+  const DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite";
+
+  function normalizeBotModel(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return DEFAULT_GEMINI_MODEL;
+    if (!/^gemini-[a-z0-9][a-z0-9._-]{0,79}$/i.test(text)) return "";
+    return text;
+  }
+
+  /** Chỉ các username này thấy và lưu «Quản lý bot». */
   function botAdminLogins() {
     const raw = cfg().adminBotLogin || "linhhvd";
     const list = Array.isArray(raw) ? raw : String(raw).split(/[\s,]+/);
@@ -75,7 +84,7 @@
     const status = error && error.status;
     if (status === 401 || /api_401/.test(msg)) return "Phiên hết hạn — đăng nhập lại.";
     if (status === 403 || /api_403/.test(msg)) {
-      if (/not_bot_admin/i.test(msg)) return "Tài khoản này không quản lý được prompt bot.";
+      if (/not_bot_admin/i.test(msg)) return "Tài khoản này không quản lý được bot.";
       if (/not_admin/i.test(msg)) return "Tài khoản này không được lưu lên host.";
       return "Không có quyền ghi (403).";
     }
@@ -288,6 +297,8 @@
   const LETTER_IMG_EDGE = 1024;
   let botPromptText = "";
   let botPromptBaseline = "";
+  let botModelName = DEFAULT_GEMINI_MODEL;
+  let botModelBaseline = DEFAULT_GEMINI_MODEL;
   let activeBusySteps = BUSY_STEPS;
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
@@ -1950,6 +1961,8 @@
     botPromptManageOpen = false;
     botPromptText = "";
     botPromptBaseline = "";
+    botModelName = DEFAULT_GEMINI_MODEL;
+    botModelBaseline = DEFAULT_GEMINI_MODEL;
     closeAdminCluster("admin-bot");
     const overlay = document.querySelector("[data-bot-admin-overlay]");
     if (overlay) overlay.hidden = true;
@@ -2306,6 +2319,8 @@
     letterActiveBaseline = "about";
     botPromptText = "";
     botPromptBaseline = "";
+    botModelName = DEFAULT_GEMINI_MODEL;
+    botModelBaseline = DEFAULT_GEMINI_MODEL;
     /* Nhớ pixel lúc mở overlay. Không cuộn tới đỉnh section sau F5. */
     const returnY = Math.max(0, Math.round(Number(adminReturnScroll) || 0));
     try {
@@ -4707,8 +4722,18 @@
     return adminPlainMultilineText(botPromptText);
   }
 
+  function botModelFormSnapshot() {
+    const form = document.querySelector("[data-bot-admin-form]");
+    const raw = form && form.model ? form.model.value : botModelName;
+    const text = String(raw || "").trim();
+    return text || DEFAULT_GEMINI_MODEL;
+  }
+
   function botPromptIsDirty() {
-    return botPromptFormSnapshot() !== botPromptBaseline;
+    return (
+      botPromptFormSnapshot() !== botPromptBaseline ||
+      botModelFormSnapshot() !== botModelBaseline
+    );
   }
 
   function updateBotPromptSaveState() {
@@ -4726,6 +4751,14 @@
       : "";
     botPromptText = text;
     botPromptBaseline = text;
+    let model = DEFAULT_GEMINI_MODEL;
+    if (window.MintDataApi && typeof window.MintDataApi.botModel === "function") {
+      const stored = await window.MintDataApi.botModel();
+      const normalized = normalizeBotModel(stored);
+      if (normalized) model = normalized;
+    }
+    botModelName = model;
+    botModelBaseline = model;
   }
 
   function renderBotPromptEditor() {
@@ -4736,11 +4769,16 @@
     form.className = "notices-admin-form intro-admin-form";
     form.setAttribute("data-bot-admin-form", "1");
     form.innerHTML = `
+      <label class="notices-admin-form__field bot-admin-form__model">
+        <span>Mô hình Gemini</span>
+        <input name="model" type="text" autocomplete="off" spellcheck="false" placeholder="${DEFAULT_GEMINI_MODEL}">
+      </label>
       <label class="notices-admin-form__field intro-admin-form__body">
-        <span class="sr-only">Nội dung prompt</span>
+        <span class="sr-only">Nội dung hướng dẫn</span>
         <textarea name="body" rows="22" spellcheck="true"></textarea>
       </label>
     `;
+    form.model.value = botModelName || DEFAULT_GEMINI_MODEL;
     form.body.value = botPromptText || "";
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -4749,6 +4787,7 @@
     bindAdminPlainTextInForm(form);
     form.addEventListener("input", () => {
       botPromptText = botPromptFormSnapshot();
+      botModelName = botModelFormSnapshot();
       updateBotPromptSaveState();
       setStatus("");
     });
@@ -4768,19 +4807,26 @@
       /* ignore */
     }
     const nextText = botPromptFormSnapshot();
+    const nextModel = botModelFormSnapshot();
     const out = nextText.endsWith("\n") ? nextText : `${nextText}\n`;
     try {
       markBusySend();
-      setStatus(useCfData() ? "Đang lưu prompt bot lên host…" : "Đang commit prompt bot…");
+      setStatus(useCfData() ? "Đang lưu bot lên host…" : "Đang commit bot…");
       await commitFiles(
         token,
         [{ path: BOT_PROMPT_PATH, contentBase64: utf8ToBase64(out) }],
-        "Admin: cập nhật prompt Mint bot"
+        "Admin: cập nhật Mint bot"
       );
-      const pagesOk = await waitPagesTextChanged(
-        prevText,
-        useCfData() ? "Đã lưu." : "Đã commit.",
-        publicUrl
+      await adminApi("/bot/model", {
+        method: "PUT",
+        token,
+        body: nextModel,
+        rawText: true,
+        contentType: "text/plain; charset=utf-8",
+      });
+      const pagesOk = await waitPagesAnyTextChanged(
+        [{ url: publicUrl, prev: prevText, next: out }],
+        useCfData() ? "Đã lưu." : "Đã commit."
       );
       if (!pagesOk) {
         setBusy(false);
@@ -4809,8 +4855,15 @@
       failBusyCheck();
       return;
     }
+    const model = botModelFormSnapshot();
+    if (!normalizeBotModel(model)) {
+      failBusyCheck();
+      setStatus("Tên mô hình không hợp lệ. Ví dụ gemini-3.1-flash-lite.", true);
+      return;
+    }
     passBusyCheck();
     botPromptText = botPromptFormSnapshot();
+    botModelName = model;
     const ok = await persistBotPromptData(session.accessToken);
     if (ok) {
       setStatus("");
@@ -4834,7 +4887,7 @@
     setStatus("");
     const body = document.querySelector("[data-bot-admin-body]");
     if (body) {
-      body.innerHTML = `<p class="admin-overlay__muted">Đang tải prompt…</p>`;
+      body.innerHTML = `<p class="admin-overlay__muted">Đang tải…</p>`;
     }
     try {
       await loadBotPromptData(session.accessToken);
@@ -4845,7 +4898,7 @@
           error.message || "lỗi"
         }</p>`;
       }
-      setStatus(error.message || "Không mở được quản lý prompt bot.", true);
+      setStatus(error.message || "Không mở được quản lý bot.", true);
     }
     pushAdminWindow("admin-bot", "[data-bot-admin-overlay]", "[data-bot-admin-close]", {
       isDirty: botPromptIsDirty,
@@ -4995,12 +5048,12 @@
       overlay.setAttribute("data-bot-admin-overlay", "1");
       overlay.setAttribute("role", "dialog");
       overlay.setAttribute("aria-modal", "true");
-      overlay.setAttribute("aria-label", "Quản lý prompt bot");
+      overlay.setAttribute("aria-label", "Quản lý bot");
       overlay.innerHTML = `
-        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý prompt bot" data-bot-admin-close></button>
+        <button type="button" class="photo-overlay__close" aria-label="Đóng quản lý bot" data-bot-admin-close></button>
         <div class="admin-overlay__chrome">
           <div class="admin-overlay__titles">
-            <h2 class="admin-overlay__title">Quản lý prompt bot</h2>
+            <h2 class="admin-overlay__title">Quản lý bot</h2>
             <p class="admin-overlay__who" data-bot-admin-overlay-who></p>
           </div>
         </div>
@@ -5175,7 +5228,7 @@
       botMount.innerHTML = `
       <div class="admin-bar bot-admin" data-bot-admin-bar data-state="guest">
         <div class="admin__actions">
-          <button type="button" class="admin__btn admin__btn--manage" data-bot-admin-manage hidden aria-label="Admin — prompt bot">Admin</button>
+          <button type="button" class="admin__btn admin__btn--manage" data-bot-admin-manage hidden aria-label="Admin — bot">Admin</button>
         </div>
         <p class="admin__status" data-admin-status hidden></p>
       </div>

@@ -8,6 +8,7 @@ export const KV = {
   /** Cờ ảnh ô thư: { background, portrait }. Nền xanh không nằm ở đây. */
   introMedia: "intro/media.json",
   botPrompt: "bot/prompt",
+  botModel: "bot/model",
   photoYears: "activity/years",
   photoYearList: (year) => `activity/${year}/list`,
   photoYearMeta: (year) => `activity/${year}/meta`,
