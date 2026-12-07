@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Bubble chờ hiện sau 1s. Chạm ngoài ô chat thì thu band và ô chat, header về fixed.
 - [x] Chat nằm trong band xanh, không khóa trang. Bàn phím đẩy cả trang (kể cả header), không đổi cao band. Phím đóng thì đáy band về mép viewport.
 - [x] Ô xanh khi nở cao bằng full my-safe viewport (phủ header). Thu về thì cao như cũ.
 - [x] Chat: cao phủ kín ô xanh; bề ngang và cách nở/thu giữ. Mở thì khóa menu + scroll. Bấm ngoài ô hoặc nút thu thì về chỗ cũ.
