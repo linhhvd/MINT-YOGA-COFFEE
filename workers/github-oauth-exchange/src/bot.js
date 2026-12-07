@@ -6,7 +6,10 @@
 
 import { KV } from "./keys.js";
 
-const MODEL = "gemini-3.1-flash-lite";
+/** Context của gemini-3.1-flash-lite. Đầu vào chỉ dùng một nửa. */
+export const CONTEXT_TOKEN_LIMIT = 1_048_576;
+export const INPUT_TOKEN_CAP = Math.floor(CONTEXT_TOKEN_LIMIT * 0.5);
+export const DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite";
 const FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
 
@@ -76,9 +79,66 @@ function geminiKeysInOrder(env) {
     .map((value) => String(value || "").trim())
     .filter(Boolean);
   if (keys.length < 2) return keys;
-  /* Xoay theo giờ — không cần KV; gặp 429 vẫn thử khóa kia. */
+  /* Key nào đi trước đổi theo giờ. Chạm 429 / TPM / RPM thì thử key còn lại. */
   const start = Math.floor(Date.now() / 3_600_000) % keys.length;
   return [keys[start], keys[(start + 1) % keys.length]];
+}
+
+/** 2 ký tự ≈ 1 token — ước lượng chặt cho tiếng Việt, để không vượt nửa context. */
+export function estimateTokens(text) {
+  return Math.ceil(String(text || "").length / 2);
+}
+
+/** Rỗng hoặc hợp lệ → tên mô hình. Sai định dạng → chuỗi rỗng. */
+export function normalizeGeminiModel(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return DEFAULT_GEMINI_MODEL;
+  if (!/^gemini-[a-z0-9][a-z0-9._-]{0,79}$/i.test(text)) return "";
+  return text;
+}
+
+/**
+ * Ghép prompt. Vượt nửa context thì bỏ phần cũ: lượt chat cũ trước,
+ * rồi đầu bản hướng dẫn, rồi đầu lịch.
+ */
+export function buildGeminiPrompt({ instruction, nowLine, schedule, historyLines, question }) {
+  let guide = String(instruction || "").trim();
+  let turns = (historyLines || []).map((line) => String(line || "").trim()).filter(Boolean);
+  let scheduleText = String(schedule || "").trim();
+  const now = String(nowLine || "").trim();
+  let ask = String(question || "").trim();
+
+  const assemble = () =>
+    [
+      guide,
+      "",
+      "BÂY GIỜ (bắt buộc dùng khi hiểu hôm nay / ngày mai / thứ mấy / còn lớp nào):",
+      now,
+      "",
+      "LỊCH HỌC MỚI NHẤT (file lịch học.csv, ưu tiên hơn bảng lịch trong mục 4 nếu khác nhau):",
+      scheduleText || "(chưa tải được)",
+      "",
+      "LỊCH SỬ PHIÊN NÀY:",
+      turns.length ? turns.join("\n") : "(chưa có)",
+      "",
+      "CÂU HỎI MỚI:",
+      ask,
+    ].join("\n");
+
+  const over = () => estimateTokens(assemble()) > INPUT_TOKEN_CAP;
+  while (turns.length && over()) turns.shift();
+  while (guide && over()) {
+    const cut = Math.max(1, Math.ceil(guide.length * 0.1));
+    guide = guide.slice(cut).trimStart();
+  }
+  while (scheduleText && over()) {
+    const cut = Math.max(1, Math.ceil(scheduleText.length * 0.1));
+    scheduleText = scheduleText.slice(cut).replace(/^\n+/, "");
+  }
+  while (ask.length > 1 && over()) {
+    ask = ask.slice(Math.max(1, Math.ceil(ask.length * 0.1)));
+  }
+  return assemble();
 }
 
 function formatScheduleCsv(text) {
@@ -91,26 +151,24 @@ function formatScheduleCsv(text) {
 }
 
 async function loadRepoKnowledge(env) {
-  const [prompt, scheduleRaw] = await Promise.all([
+  const [prompt, scheduleRaw, modelRaw] = await Promise.all([
     kvText(env, KV.botPrompt),
     kvText(env, KV.schedule),
+    kvText(env, KV.botModel),
   ]);
   return {
     prompt: String(prompt || "").trim(),
     schedule: formatScheduleCsv(scheduleRaw),
+    model: normalizeGeminiModel(modelRaw) || DEFAULT_GEMINI_MODEL,
   };
 }
 
-async function callGemini(key, prompt, maxOutputTokens, thinking) {
+async function callGemini(key, model, prompt, thinking) {
+  const modelId = normalizeGeminiModel(model) || DEFAULT_GEMINI_MODEL;
   const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent` +
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent` +
     `?key=${encodeURIComponent(key)}`;
-  const generationConfig = {
-    temperature: 0.2,
-    /* Trần này tính cả token suy nghĩ. 400 làm Gemini 3 cắt giữa lúc nghĩ,
-       phần trả lời rỗng, Worker thay bằng câu «chưa có thông tin». */
-    maxOutputTokens,
-  };
+  const generationConfig = { temperature: 0.2 };
   if (thinking) generationConfig.thinkingConfig = { thinkingLevel: "MINIMAL" };
   const res = await fetch(url, {
     method: "POST",
@@ -127,7 +185,7 @@ async function callGemini(key, prompt, maxOutputTokens, thinking) {
     limited:
       res.status === 429 ||
       res.status === 503 ||
-      /RESOURCE_EXHAUSTED|rate limit/i.test(body),
+      /RESOURCE_EXHAUSTED|rate limit|tokens per minute|\bTPM\b|requests per minute|\bRPM\b/i.test(body),
     ok: res.ok,
     thinkingRejected,
     body,
@@ -147,33 +205,18 @@ function readAnswer(body) {
   return { text, finish };
 }
 
-/** Một key: gọi Gemini, bỏ thinkingLevel nếu API từ chối, gọi lại nếu bị cắt giữa lúc nghĩ. */
-async function completeWithKey(key, prompt) {
-  let useThinking = true;
-  let result = await callGemini(key, prompt, 2048, true);
-  if (result.thinkingRejected) {
-    useThinking = false;
-    result = await callGemini(key, prompt, 2048, false);
-  }
+/** Một key. API từ chối thinkingLevel thì gọi lại không gắn mức suy nghĩ. */
+async function completeWithKey(key, model, prompt) {
+  let result = await callGemini(key, model, prompt, true);
+  if (result.thinkingRejected) result = await callGemini(key, model, prompt, false);
   if (!result.ok) return { text: "", limited: result.limited };
-  let parsed;
   try {
-    parsed = readAnswer(result.body);
+    const parsed = readAnswer(result.body);
+    if (parsed.text) return { text: parsed.text, limited: false };
   } catch (error) {
     return { text: "", limited: false };
   }
-  if (!parsed.text && parsed.finish === "MAX_TOKENS") {
-    const again = await callGemini(key, prompt, 8192, useThinking);
-    if (again.ok) {
-      try {
-        const second = readAnswer(again.body);
-        if (second.text) return { text: second.text, limited: false };
-      } catch (error) {
-        /* giữ kết quả rỗng */
-      }
-    }
-  }
-  return { text: parsed.text, limited: false };
+  return { text: "", limited: false };
 }
 
 async function askGemini(env, question, history, clientNow) {
@@ -181,28 +224,21 @@ async function askGemini(env, question, history, clientNow) {
   if (!keys.length) return FALLBACK;
 
   const knowledge = await loadRepoKnowledge(env);
-  const historyText = (history || [])
-    .map((turn) => `${turn.role === "user" ? "Khách" : "Mint bot"}: ${turn.text}`)
-    .join("\n");
-  const prompt = [
-    knowledge.prompt ||
+  const historyLines = (history || []).map(
+    (turn) => `${turn.role === "user" ? "Khách" : "Mint bot"}: ${turn.text}`
+  );
+  const prompt = buildGeminiPrompt({
+    instruction:
+      knowledge.prompt ||
       `Bạn là Mint Bot của phòng tập Mint Yoga & Coffee. Chỉ trả lời dựa trên thông tin được cung cấp. Không bịa. Nếu không có thông tin, nói đúng câu: ${FALLBACK}`,
-    "",
-    "BÂY GIỜ (bắt buộc dùng khi hiểu hôm nay / ngày mai / thứ mấy / còn lớp nào):",
-    formatVietnamNow(clientNow),
-    "",
-    "LỊCH HỌC MỚI NHẤT (file lịch học.csv, ưu tiên hơn bảng lịch trong mục 4 nếu khác nhau):",
-    knowledge.schedule || "(chưa tải được)",
-    "",
-    "LỊCH SỬ PHIÊN NÀY:",
-    historyText || "(chưa có)",
-    "",
-    "CÂU HỎI MỚI:",
+    nowLine: formatVietnamNow(clientNow),
+    schedule: knowledge.schedule,
+    historyLines,
     question,
-  ].join("\n");
+  });
 
   for (let i = 0; i < keys.length; i += 1) {
-    const result = await completeWithKey(keys[i], prompt);
+    const result = await completeWithKey(keys[i], knowledge.model, prompt);
     if (result.text) return result.text;
     if (!result.limited) break;
   }

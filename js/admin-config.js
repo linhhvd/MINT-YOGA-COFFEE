@@ -4,7 +4,7 @@ window.MINT_ADMIN_CONFIG = {
   owner: "linhhvd",
   /** Khớp Worker ADMIN_GITHUB_LOGIN — danh sách username, cách nhau bởi dấu phẩy. */
   adminGithubLogin: "linhhvd,lsthuytien",
-  /** Chỉ những username này thấy nút Quản lý prompt bot. */
+  /** Chỉ những username này thấy nút Quản lý bot. */
   adminBotLogin: "linhhvd",
   repo: "MINT-YOGA-COFFEE",
   /** Phải khớp Authorization callback URL trên OAuth App. */

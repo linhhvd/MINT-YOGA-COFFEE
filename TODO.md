@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Bot: «Em chưa có thông tin này» khi Gemini bị cắt (maxOutputTokens 400 gồm token suy nghĩ). Trần 2048, thinking MINIMAL.
+- [x] Bot: đầu vào nửa context, không trần đầu ra. 429/TPM/RPM xoay hai key. Quản lý bot có ô tên mô hình (KV `bot/model`). Worker cần `wrangler deploy` thì ô Lưu mô hình và trần mới có hiệu lực.
 - [x] Hẹp: bỏ trần cao cột thư/video/rail (giống TB) — hết thanh cuộn cả cột. Thư 30rem và rail giữ thanh riêng.
 - [x] Rail ảnh: lăn chuột cuộn được (lưới năm không còn nuốt wheel).
 - [x] Favicon tab: logo trong suốt. Theme sáng = đen, theme tối = trắng. Không ô nền.

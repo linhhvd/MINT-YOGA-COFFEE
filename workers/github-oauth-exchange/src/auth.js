@@ -11,7 +11,7 @@ export function adminLoginList(env) {
     .filter(Boolean);
 }
 
-/** Quản lý prompt bot — hẹp hơn danh sách admin. */
+/** Quản lý bot — hẹp hơn danh sách admin. */
 export function botAdminLoginList(env) {
   const raw = String((env && env.ADMIN_BOT_LOGIN) || "linhhvd");
   return raw

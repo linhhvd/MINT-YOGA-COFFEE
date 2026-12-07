@@ -16,7 +16,7 @@ alwaysApply: true
 5. Nút **Quản lý giới thiệu** → popup sửa nội dung + radio Về chúng tôi/Thông điệp; checkbox Ảnh nền và Portrait; nút Chọn ảnh (một file, ảnh dọc, WebP). Nền xanh ở CSS. Bar ngoài ô thư.
 6. Nút **Quản lý bài viết** → popup thêm / sửa / xóa bài (CF: `essays/_index.json` + `essays/{id}/_meta.json` + parts)
 7. Nút **Quản lý ảnh nền** (band `#home`, giống bar section khác) → popup: **Ảnh ngang** / **Ảnh dọc** (cùng cỡ; ghi chú «Cho màn hình ngang/dọc»; Ảnh ngang chỉ nhận rộng > cao, Ảnh dọc chỉ nhận rộng ≤ cao; R2 `site/hero-landscape.webp` cạnh dài ≤2560, `site/hero-portrait.webp` ≤2800; thiếu thì `site/hero.webp`), logo / menu / slogan (KV `site/appearance.json`); guest thấy cùng giao diện
-8. Nút **Quản lý prompt bot** (section `#contact`) → popup sửa KV `bot/prompt` (nội dung hướng dẫn Gemini; lịch học vẫn lấy từ KV `schedule/csv`)
+8. Nút **Quản lý bot** (section `#contact`) → popup: ô **Mô hình Gemini** (KV `bot/model`, mặc định `gemini-3.1-flash-lite`) và nội dung hướng dẫn (KV `bot/prompt`). Lịch học vẫn lấy từ KV `schedule/csv`.
 
 (Menu **Login** / **Logout** chỉ để vào/ra phiên — không được làm lệch UI trang/guest.)
 

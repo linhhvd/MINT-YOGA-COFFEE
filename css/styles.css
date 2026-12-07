@@ -3393,6 +3393,10 @@ html.notch-lr-safe .event-overlay {
   height: auto;
 }
 
+.bot-admin-overlay .bot-admin-form__model {
+  flex: 0 0 auto;
+}
+
 .bot-admin-overlay .intro-admin-form__body {
   flex: 1 1 auto;
   min-height: 0;
