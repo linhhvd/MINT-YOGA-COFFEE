@@ -294,17 +294,17 @@ function setupBotToggle() {
     // Lề đứng band ↔ chat; lề ngang = 1/2 lề đứng.
     const gapY = (topPad + bottomPad) / 2;
     const gapX = gapY / 2;
-    const fullH = Math.max(0, measureTallBand() - topPad - bottomPad);
     const bandOpenW = Math.max(0, bandBox.width - 2 * gapX);
     const openW = Math.min(800, bandOpenW);
     const openLeft = bandBox.left - reachBox.left + gapX + (bandOpenW - openW) / 2;
-    const openH = band.classList.contains("is-tall") && reach.clientHeight > 0
-      ? reach.clientHeight
-      : fullH;
+    /* Cao = cả ô xanh (đích --band-tall-h), không lấy cao đang chạy transition. */
+    const insetTop = reachBox.top - bandBox.top;
+    const openH = measureTallBand();
     const shift = openLeft + openPadLeft - reachW / 2 + iconW / 2;
     mid.style.setProperty("--bot-shift-to", `${shift}px`);
-    mid.style.setProperty("--bot-shift-y-to", `${openPadTop}px`);
-    panel.style.setProperty("--chat-open", `${Math.round(openH)}px`);
+    mid.style.setProperty("--bot-shift-y-to", `${openPadTop - insetTop}px`);
+    panel.style.setProperty("--chat-open-top", `${-insetTop}px`);
+    panel.style.setProperty("--chat-open", `${openH}px`);
     panel.style.setProperty("--chat-open-w", `${Math.round(openW)}px`);
     panel.style.setProperty("--chat-open-left", `${Math.round(openLeft)}px`);
     if (!panel.classList.contains("is-open")) {
@@ -340,19 +340,39 @@ function setupBotToggle() {
     }
   );
 
-  bindActivate(
-    document,
-    () => {
-      if (!open || busy) return;
-      toggle.click();
-    },
-    {
-      shouldHandle: (event) => {
-        if (!open || busy) return false;
-        return !(panel.contains(event.target) || mid.contains(event.target));
-      },
-    }
-  );
+  let pageLocked = false;
+  const botPageOn = () => document.documentElement.classList.contains("is-mint-bot-open");
+  const outsideBot = (event) => {
+    const target = event.target;
+    if (!(target instanceof Node)) return true;
+    return !(panel.contains(target) || mid.contains(target));
+  };
+  const lockBotPage = () => {
+    document.documentElement.classList.add("is-mint-bot-open");
+    if (pageLocked) return;
+    pageLocked = true;
+    window.MintPageScrollLock?.lock();
+  };
+  const unlockBotPage = () => {
+    document.documentElement.classList.remove("is-mint-bot-open");
+    if (!pageLocked) return;
+    pageLocked = false;
+    window.MintPageScrollLock?.unlock();
+  };
+  /* Capture: bấm/chạm ngoài ô đóng chat và không kích menu, link, header. */
+  document.addEventListener("pointerup", (event) => {
+    if (!open || busy) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (!outsideBot(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggle.click();
+  }, true);
+  document.addEventListener("click", (event) => {
+    if (!botPageOn() || !outsideBot(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
 
   const closeBtn = panel.querySelector(".mint-bot__close");
   if (closeBtn) {
@@ -388,6 +408,8 @@ function setupBotToggle() {
       layoutBot();
       mid.classList.add("is-small", "is-left");
       panel.classList.add("is-open");
+      lockBotPage();
+      layoutBot();
       chat.inert = false;
       chat.removeAttribute("aria-hidden");
       await wait(motionMs);
@@ -411,6 +433,7 @@ function setupBotToggle() {
       scroller.scrollTop = returnScroll + (scrollStart - returnScroll) * (1 - progress);
     });
     layoutBot();
+    unlockBotPage();
     toggle.setAttribute("aria-expanded", "false");
     labelBtn?.setAttribute("aria-expanded", "false");
     open = false;

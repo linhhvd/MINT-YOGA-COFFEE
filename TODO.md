@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Chat: cao phủ kín ô xanh; bề ngang và cách nở/thu giữ. Mở thì khóa menu + scroll. Bấm ngoài ô hoặc nút thu thì về chỗ cũ.
+
 - [x] Bot: lời chào code 1 lần «Em là bot của Mint». Câu khách nói (kể cả chào) → AI, không trả lại greeting.
 - [x] Giới thiệu: chữ radio Viền / Không viền / Mờ và Đen / Trắng / Xanh cùng kiểu radio Về chúng tôi.
 

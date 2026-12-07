@@ -5081,7 +5081,7 @@ html.notch-lr-safe .admin-busy {
 }
 
 .mint-bot.is-open {
-  top: 0;
+  top: var(--chat-open-top, 0px);
   left: var(--chat-open-left, 0px);
   width: var(--chat-open-w, min(56rem, var(--chat-open-max)));
   height: var(--chat-open, 100%);
