@@ -3122,13 +3122,6 @@ html.notch-lr-safe .event-overlay {
   display: none;
 }
 
-.intro-portrait-mask {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
 .intro__portrait {
   float: right;
   display: block;
@@ -3146,9 +3139,17 @@ html.notch-lr-safe .event-overlay {
   mask-image: none;
 }
 
+/* Mép mờ vuông: dải 20px, giữa dải trùng mép cũ (lùi 10px). Chữ vẫn né cả khung. */
 .intro__portrait[data-portrait-edge="blur"] {
-  -webkit-mask-image: url("#intro-portrait-edge");
-  mask-image: url("#intro-portrait-edge");
+  --portrait-fade: 20px;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 var(--portrait-fade), #000 calc(100% - var(--portrait-fade)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--portrait-fade), #000 calc(100% - var(--portrait-fade)), transparent);
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--portrait-fade), #000 calc(100% - var(--portrait-fade)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--portrait-fade), #000 calc(100% - var(--portrait-fade)), transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }

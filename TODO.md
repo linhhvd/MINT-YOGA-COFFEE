@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Portrait Mờ: bỏ mask SVG + JS đo px. Dùng mask CSS gradient, góc vuông.
+
 - [x] Ô thư (ảnh nền giới thiệu), video, ảnh portrait: bỏ bo góc, mọi cỡ màn.
 
 - [x] Band lịch học cùng màu band bài viết (`--bg-deep`).

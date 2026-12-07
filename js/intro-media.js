@@ -73,42 +73,6 @@
     img.removeAttribute("src");
   }
 
-  /** Mép mờ vào trong, góc vuông (rx = border-radius, hiện 0). Chữ vẫn né cả khung. */
-  const PORTRAIT_EDGE_BLUR = 4;
-  const PORTRAIT_EDGE_INSET = 10;
-  let portraitEdgeObserver = null;
-
-  function syncPortraitEdge() {
-    const img = portraitEl();
-    const shape = document.getElementById("intro-portrait-edge-shape");
-    if (!img || !shape || !img.classList.contains("is-on")) return;
-    const w = img.clientWidth;
-    const h = img.clientHeight;
-    if (!w || !h) return;
-    const radius = parseFloat(getComputedStyle(img).borderTopLeftRadius) || 0;
-    const inset = PORTRAIT_EDGE_INSET;
-    const blur = document.querySelector("#intro-portrait-edge-blur feGaussianBlur");
-    if (blur) blur.setAttribute("stdDeviation", String(PORTRAIT_EDGE_BLUR));
-    const rx = Math.max(0, radius - inset);
-    shape.setAttribute("x", String(inset));
-    shape.setAttribute("y", String(inset));
-    shape.setAttribute("width", String(Math.max(0, w - inset * 2)));
-    shape.setAttribute("height", String(Math.max(0, h - inset * 2)));
-    shape.setAttribute("rx", String(rx));
-    shape.setAttribute("ry", String(rx));
-  }
-
-  function watchPortraitEdge(img) {
-    if (!img || typeof ResizeObserver !== "function") {
-      window.addEventListener("resize", syncPortraitEdge);
-      return;
-    }
-    if (!portraitEdgeObserver) {
-      portraitEdgeObserver = new ResizeObserver(() => syncPortraitEdge());
-    }
-    portraitEdgeObserver.observe(img);
-  }
-
   function showPortrait(url) {
     const img = ensurePortrait();
     if (!img || !url) {
@@ -117,11 +81,9 @@
     }
     img.classList.remove("is-on");
     img.loading = "eager";
-    watchPortraitEdge(img);
     return new Promise((resolve) => {
       img.onload = () => {
         img.classList.add("is-on");
-        syncPortraitEdge();
         applyPortraitEdge(img.dataset.portraitEdge);
         resolve(true);
       };
@@ -187,7 +149,6 @@
     const img = portraitEl();
     if (!img) return;
     img.dataset.portraitEdge = normalizeEdge(edge);
-    if (img.dataset.portraitEdge === "blur") syncPortraitEdge();
   }
 
   function flagsFromApi(data) {

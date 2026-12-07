@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Fraunces:ital,opsz,wght@0,9..144,560;1,9..144,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=intro-square-20251207">
+  <link rel="stylesheet" href="css/styles.css?v=portrait-css-mask-20251207">
   <script>
     (function () {
       var vv = window.visualViewport;
@@ -203,18 +203,6 @@
     </section>
   </main>
 
-  <svg class="intro-portrait-mask" width="0" height="0" aria-hidden="true">
-    <defs>
-      <filter id="intro-portrait-edge-blur" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
-        <feGaussianBlur stdDeviation="4"/>
-      </filter>
-      <!-- Hình chữ nhật do intro-media.js đặt theo px ảnh. Phần trăm không bám khung HTML. -->
-      <mask id="intro-portrait-edge" maskUnits="objectBoundingBox" maskContentUnits="userSpaceOnUse" mask-type="alpha">
-        <rect id="intro-portrait-edge-shape" fill="#fff" filter="url(#intro-portrait-edge-blur)"/>
-      </mask>
-    </defs>
-  </svg>
-
   <footer class="site-footer">
     <div class="wrap">
       <p class="footer-note"><span class="footer-address">11 Lê Sao, P Phú Thạnh, Tp HCM</span><br><a class="footer-phone" href="tel:+84981238486">098 123 8486</a> · cô Thủy Tiên</p>
@@ -233,7 +221,7 @@
   <script src="js/site-appearance.js?v=nav-mint-20251206" defer></script>
   <script src="js/image-encode.js?v=img-encode-20251206" defer></script>
   <script src="js/hero-image.js?v=hero-orient-pick-20251206" defer></script>
-  <script src="js/intro-media.js?v=intro-square-20251207" defer></script>
+  <script src="js/intro-media.js?v=portrait-css-mask-20251207" defer></script>
   <script src="js/main.js?v=intro-media-20251206" defer></script>
   <script src="js/bot.js?v=chat-max-800" defer></script>
   <script src="js/admin.js?v=form-defaults-20251207" defer></script>
