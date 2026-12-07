@@ -101,43 +101,79 @@ async function loadRepoKnowledge(env) {
   };
 }
 
-async function callGemini(key, prompt) {
+async function callGemini(key, prompt, maxOutputTokens, thinking) {
   const url =
     `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent` +
     `?key=${encodeURIComponent(key)}`;
+  const generationConfig = {
+    temperature: 0.2,
+    /* Trần này tính cả token suy nghĩ. 400 làm Gemini 3 cắt giữa lúc nghĩ,
+       phần trả lời rỗng, Worker thay bằng câu «chưa có thông tin». */
+    maxOutputTokens,
+  };
+  if (thinking) generationConfig.thinkingConfig = { thinkingLevel: "MINIMAL" };
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
+      generationConfig,
     }),
   });
   const body = await res.text();
+  const thinkingRejected =
+    res.status === 400 && /thinkingLevel|thinking_level|ThinkingConfig/i.test(body);
   return {
     limited:
       res.status === 429 ||
       res.status === 503 ||
       /RESOURCE_EXHAUSTED|rate limit/i.test(body),
     ok: res.ok,
+    thinkingRejected,
     body,
   };
 }
 
 function readAnswer(body) {
   const data = JSON.parse(body);
-  const parts =
-    (data &&
-      data.candidates &&
-      data.candidates[0] &&
-      data.candidates[0].content &&
-      data.candidates[0].content.parts) ||
-    [];
-  return parts
+  const candidate = data && data.candidates && data.candidates[0];
+  const parts = (candidate && candidate.content && candidate.content.parts) || [];
+  const text = parts
     .filter((part) => part.text && !part.thought)
     .map((part) => part.text)
     .join("")
     .trim();
+  const finish = String((candidate && candidate.finishReason) || "");
+  return { text, finish };
+}
+
+/** Một key: gọi Gemini, bỏ thinkingLevel nếu API từ chối, gọi lại nếu bị cắt giữa lúc nghĩ. */
+async function completeWithKey(key, prompt) {
+  let useThinking = true;
+  let result = await callGemini(key, prompt, 2048, true);
+  if (result.thinkingRejected) {
+    useThinking = false;
+    result = await callGemini(key, prompt, 2048, false);
+  }
+  if (!result.ok) return { text: "", limited: result.limited };
+  let parsed;
+  try {
+    parsed = readAnswer(result.body);
+  } catch (error) {
+    return { text: "", limited: false };
+  }
+  if (!parsed.text && parsed.finish === "MAX_TOKENS") {
+    const again = await callGemini(key, prompt, 8192, useThinking);
+    if (again.ok) {
+      try {
+        const second = readAnswer(again.body);
+        if (second.text) return { text: second.text, limited: false };
+      } catch (error) {
+        /* giữ kết quả rỗng */
+      }
+    }
+  }
+  return { text: parsed.text, limited: false };
 }
 
 async function askGemini(env, question, history, clientNow) {
@@ -165,27 +201,10 @@ async function askGemini(env, question, history, clientNow) {
     question,
   ].join("\n");
 
-  let lastBody = "";
   for (let i = 0; i < keys.length; i += 1) {
-    const result = await callGemini(keys[i], prompt);
-    lastBody = result.body;
-    if (result.ok) {
-      try {
-        const text = readAnswer(result.body);
-        if (text) return text;
-      } catch (error) {
-        /* thử key khác / fallback */
-      }
-    }
+    const result = await completeWithKey(keys[i], prompt);
+    if (result.text) return result.text;
     if (!result.limited) break;
-  }
-  if (lastBody) {
-    try {
-      const text = readAnswer(lastBody);
-      if (text) return text;
-    } catch (error) {
-      /* ignore */
-    }
   }
   return FALLBACK;
 }
