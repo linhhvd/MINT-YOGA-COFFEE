@@ -858,7 +858,8 @@ html[data-site-slogan="mint"]
   margin-top: 0;
 }
 
-/* Band bài viết: kem đậm hơn nền trang, cùng tông (--bg → --bg-deep). */
+/* Band lịch và bài viết: kem đậm hơn nền trang (--bg → --bg-deep). */
+#schedule,
 #articles {
   background: var(--bg-deep);
 }
