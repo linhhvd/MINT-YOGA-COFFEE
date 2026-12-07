@@ -3122,13 +3122,6 @@ html.notch-lr-safe .event-overlay {
   display: none;
 }
 
-.intro-portrait-mask {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
 .intro__portrait {
   float: right;
   display: block;
@@ -3146,9 +3139,17 @@ html.notch-lr-safe .event-overlay {
   mask-image: none;
 }
 
+/* Mép mờ vuông: dải 20px, giữa dải trùng mép cũ (lùi 10px). Chữ vẫn né cả khung. */
 .intro__portrait[data-portrait-edge="blur"] {
-  -webkit-mask-image: url("#intro-portrait-edge");
-  mask-image: url("#intro-portrait-edge");
+  --portrait-fade: 20px;
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 var(--portrait-fade), #000 calc(100% - var(--portrait-fade)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--portrait-fade), #000 calc(100% - var(--portrait-fade)), transparent);
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--portrait-fade), #000 calc(100% - var(--portrait-fade)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--portrait-fade), #000 calc(100% - var(--portrait-fade)), transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
@@ -3271,7 +3272,12 @@ html.notch-lr-safe .event-overlay {
   gap: 0.35em;
   min-width: 0;
   margin: 0;
-  font-weight: 600;
+  /* Cùng font/cỡ legend «Viền ảnh portrait» (1rem trong overlay), không đậm. */
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.3;
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
@@ -3309,9 +3315,15 @@ html.notch-lr-safe .event-overlay {
 
 .intro-admin-form__head [data-intro-admin-pick] {
   margin: 0;
-  padding: 0.28em 0.55em;
-  font-size: inherit;
-  line-height: 1.2;
+  /* Giữ kích thước nút (padding theo cỡ chữ cũ của hàng). Font = nút footer. */
+  padding: calc(0.28 * clamp(0.95rem, 2.8vw, 1.22rem)) calc(0.55 * clamp(0.95rem, 2.8vw, 1.22rem));
+  min-height: calc(0.7rem + 1.25 * clamp(0.95rem, 2.8vw, 1.22rem));
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
   white-space: nowrap;
   background: var(--clay);
   border-color: var(--clay);
@@ -3349,14 +3361,52 @@ html.notch-lr-safe .event-overlay {
   min-width: 0;
 }
 
+.home-appearance-form .admin-overlay__muted.home-appearance-form__hero-hint {
+  font-size: 0.8rem;
+  font-weight: 400;
+  font-style: italic;
+}
+
 .home-appearance-form [data-hero-admin-pick] {
   width: 100%;
   margin: 0;
   padding: 0.38rem 0.72rem;
-  font-size: 0.88rem;
+  /* Giữ cao nút lúc chữ 0.88rem. Font = nút footer (Hủy / Lưu). */
+  min-height: calc(0.7rem + 1.1rem);
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
   background: var(--clay);
   border-color: var(--clay);
   color: #fff;
+}
+
+.bot-admin-overlay .admin-overlay__body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bot-admin-overlay .intro-admin-form {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+}
+
+.bot-admin-overlay .intro-admin-form__body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.bot-admin-overlay .intro-admin-form__body textarea {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  resize: none;
+  overflow: auto;
 }
 
 /* Mount admin (cha .admin-bar): không viền vàng — chỉ .admin-bar viền đỏ. */
@@ -4179,6 +4229,15 @@ body.is-page-scroll-locked {
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
+}
+
+/* Đen / Trắng / Xanh ảnh nền: cùng cỡ «Ảnh nền hero», không đậm. */
+.home-appearance-form .notices-admin-form__color {
+  font-family: var(--sans);
+  font-size: 1rem;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.3;
 }
 
 .home-appearance-form .notices-admin-form__color input[type="radio"],

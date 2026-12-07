@@ -85,6 +85,8 @@
   const PAGES_POLL_MS = 4000;
   const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
+  /** Vị trí trang lúc mở overlay — đóng (kể cả sau F5) trả về đúng chỗ đó. */
+  const SCROLL_Y_KEY = "mint.admin.scrollY";
   /** Giữ bước «Hoàn thành» rồi tự đóng + F5 về đúng section. */
   const BUSY_DONE_HOLD_MS = 3000;
   /** Mọi admin Lưu/Xóa: Kiểm tra rồi mới Chuẩn bị. */
@@ -2304,9 +2306,11 @@
     letterActiveBaseline = "about";
     botPromptText = "";
     botPromptBaseline = "";
-    /* Không unlock/scroll trước unload — tránh lệch restoration về chỗ mở overlay. */
+    /* Nhớ pixel lúc mở overlay. Không cuộn tới đỉnh section sau F5. */
+    const returnY = Math.max(0, Math.round(Number(adminReturnScroll) || 0));
     try {
-      sessionStorage.setItem(AFTER_RELOAD_KEY, sectionId);
+      sessionStorage.setItem(SCROLL_Y_KEY, String(returnY));
+      sessionStorage.removeItem(AFTER_RELOAD_KEY);
     } catch (error) {
       /* ignore */
     }
@@ -2385,7 +2389,7 @@
     setStatus("");
   }
 
-  /** Sau «Hoàn thành»: hiện (3s)→(2s)→(1s) rồi F5 + cuộn đúng section. */
+  /** Sau «Hoàn thành»: hiện (3s)→(2s)→(1s) rồi F5, trả về scroll lúc mở overlay. */
   async function finishBusyAndReload(sectionId) {
     if (sectionId === "home") {
       homeManageOpen = false;
@@ -2502,25 +2506,18 @@
     window.dispatchEvent(new CustomEvent("mint-articles-admin-open", { detail: session }));
   }
 
-  function scrollToAdminReturnTarget(target) {
-    if (!target) return;
-    if (typeof window.scrollPageToSection === "function") {
-      window.scrollPageToSection(target, "auto");
-      return;
-    }
-    const el = document.getElementById(target);
-    if (el) el.scrollIntoView({ block: "start" });
-  }
-
   function maybeScrollAfterReload() {
-    let target = "";
+    let raw = null;
     try {
-      target = sessionStorage.getItem(AFTER_RELOAD_KEY) || "";
+      raw = sessionStorage.getItem(SCROLL_Y_KEY);
+      sessionStorage.removeItem(SCROLL_Y_KEY);
       sessionStorage.removeItem(AFTER_RELOAD_KEY);
     } catch (error) {
       return;
     }
-    if (!target) return;
+    if (raw == null || raw === "") return;
+    const y = Number(raw);
+    if (!Number.isFinite(y) || y < 0) return;
     if ("scrollRestoration" in history) {
       try {
         history.scrollRestoration = "manual";
@@ -2528,41 +2525,10 @@
         /* ignore */
       }
     }
-    /* Đồng bộ hash cho URL (sau khi đã F5 không hash) — không để browser cuộn sớm. */
-    try {
-      history.replaceState(null, "", `${location.pathname}${location.search}#${target}`);
-    } catch (error) {
-      /* ignore */
-    }
-    /*
-     * Ảnh/rail load âm thầm; ta chỉ giữ đúng section đích.
-     * Rail nở layout → cuộn lại khi rail đổi size + vài mốc thời gian.
-     */
-    const go = () => scrollToAdminReturnTarget(target);
+    const go = () => window.scrollTo(0, y);
     go();
     requestAnimationFrame(go);
     window.addEventListener("load", go, { once: true });
-    const rail = document.getElementById("photo-rail");
-    let ro = null;
-    if (rail && typeof ResizeObserver !== "undefined" && target !== "photo-rail") {
-      ro = new ResizeObserver(() => go());
-      ro.observe(rail);
-    }
-    const stopAt = window.setTimeout(() => {
-      if (ro) ro.disconnect();
-      go();
-    }, 3000);
-    [80, 200, 500, 1000, 1800, 2800].forEach((ms) => {
-      window.setTimeout(go, ms);
-    });
-    window.addEventListener(
-      "pagehide",
-      () => {
-        window.clearTimeout(stopAt);
-        if (ro) ro.disconnect();
-      },
-      { once: true }
-    );
   }
 
   /** Nén ảnh còn thiếu khi đang ở bước Chuẩn bị, trước lần Chuyển duy nhất. */
@@ -4766,10 +4732,6 @@
     const body = document.querySelector("[data-bot-admin-body]");
     if (!body) return;
     body.replaceChildren();
-    const hint = document.createElement("p");
-    hint.className = "admin-overlay__muted";
-    hint.textContent =
-      "Lịch học bot đọc riêng (Quản lý lịch học). Ô dưới = hướng dẫn / kiến thức cố định trong KV bot/prompt.";
     const form = document.createElement("form");
     form.className = "notices-admin-form intro-admin-form";
     form.setAttribute("data-bot-admin-form", "1");
@@ -4790,7 +4752,7 @@
       updateBotPromptSaveState();
       setStatus("");
     });
-    body.append(hint, form);
+    body.append(form);
     updateBotPromptSaveState();
     focusAdminClose("[data-bot-admin-close]");
   }

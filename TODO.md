@@ -2,6 +2,13 @@
 
 ## Đang làm
 
+- [x] Đóng overlay quản lý: trả về scrollY lúc mở, không kéo lên đỉnh band.
+- [x] Ảnh nền: font nút Ảnh ngang/dọc = footer; hint nhỏ, không đậm; Đen/Trắng/Xanh cùng cỡ «Ảnh nền hero», không đậm.
+- [x] Giới thiệu: chữ cạnh radio/checkbox cùng cỡ «Viền ảnh portrait», không đậm. Nút Chọn ảnh font = footer.
+- [x] Prompt bot: bỏ chú thích; một thanh cuộn (textarea).
+
+- [x] Portrait Mờ: bỏ mask SVG + JS đo px. Dùng mask CSS gradient, góc vuông.
+
 - [x] Ô thư (ảnh nền giới thiệu), video, ảnh portrait: bỏ bo góc, mọi cỡ màn.
 
 - [x] Band lịch học cùng màu band bài viết (`--bg-deep`).
