@@ -71,8 +71,6 @@ if (toggle && nav) {
   const scrim = document.querySelector("[data-nav-scrim]");
 
   const setMenu = (open) => {
-    /* Chat đang mở: menu khóa. Tap ngoài ô chat chỉ thu chat. */
-    if (document.documentElement.classList.contains("is-mint-bot-open")) return;
     /* Quy tắc 1 — scrim trong suốt; không khóa scroll (chặn tap; desktop giữ scrollbar). */
     placeSiteNavSafe();
     toggle.setAttribute("aria-expanded", String(open));

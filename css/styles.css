@@ -284,6 +284,10 @@ h3 {
   box-sizing: border-box;
 }
 
+html.is-chat-flow .site-header {
+  position: absolute;
+}
+
 .site-header {
   position: fixed;
   top: 0;
@@ -5005,42 +5009,13 @@ html.notch-lr-safe .admin-busy {
   transition: height 0.6s ease;
 }
 
-/* Nở: cao = full my-safe viewport, phủ lên header. Thu: bỏ class, về cao CSS thường.
-   is-vv: bám visual viewport (bàn phím ảo) — top/height do JS. */
+/* Nở: cao = full my-safe, nằm trong trang (không overlay). Bàn phím không đổi cao này. */
 .section--contact.is-tall {
   position: relative;
-  z-index: 30;
+  z-index: 1;
   height: var(--band-tall-h, 100svh);
   padding-block: var(--band-pad-y);
   padding-inline: 0;
-}
-
-.section--contact.is-tall.is-vv {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  margin: 0;
-  transform: none;
-}
-
-/* Bàn phím: top/left là tọa độ fixed để mép trên ô trùng mép visual viewport. */
-.section--contact.is-tall.is-vv.is-kb {
-  top: var(--band-vv-top, 0px);
-  left: var(--band-vv-left, 0px);
-  right: auto;
-  width: var(--band-vv-w, 100%);
-}
-
-html.notch-lr-safe .section--contact.is-tall.is-vv {
-  left: var(--safe-left);
-  right: var(--safe-right);
-}
-
-html.notch-lr-safe .section--contact.is-tall.is-vv.is-kb {
-  left: var(--band-vv-left, 0px);
-  right: auto;
-  width: var(--band-vv-w, 100%);
 }
 
 .section--contact.is-tall .icon-btn {
