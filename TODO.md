@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Lịch: viền xám hàng cuối hở mép dưới ô bo góc 0.85rem (mọi cỡ).
+
 - [x] Thêm bài: ngày đăng = hôm nay (VN). Thêm thông báo: hết hạn = hôm nay + 30, nội dung sẵn «Nội dung thông báo.», bỏ ghi chú text thuần. Lưu thiếu tiêu đề → «Thiếu tiêu đề»; nhiều lỗi một lần.
 
 - [x] Band sát nhau (margin 0). Nội dung cách mép trên/dưới: 2ch hẹp, 3ch TB, 4ch rộng. Liên lạc thu cao theo cụm nút + đệm đó.

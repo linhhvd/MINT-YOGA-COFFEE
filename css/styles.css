@@ -4688,6 +4688,8 @@ html.notch-lr-safe .admin-busy {
   border-radius: 1.2rem;
   background: var(--paper);
   box-shadow: var(--shadow);
+  /* Viền hàng cuối nằm trong ô, không dính mép bo góc. */
+  padding-bottom: 0.85rem;
 }
 
 .schedule__table {
