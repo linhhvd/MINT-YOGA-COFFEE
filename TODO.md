@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Rail ảnh: lăn chuột cuộn được (lưới năm không còn nuốt wheel). Thanh cuộn thứ hai hẹp/TB: chưa sửa.
 - [x] Favicon tab: logo trong suốt. Theme sáng = đen, theme tối = trắng. Không ô nền.
 - [x] Bubble chờ hiện sau 1s. Chạm ngoài ô chat thì thu band và ô chat, header về fixed.
 - [x] Chat nằm trong band xanh, không khóa trang. Bàn phím đẩy cả trang (kể cả header), không đổi cao band. Phím đóng thì đáy band về mép viewport.

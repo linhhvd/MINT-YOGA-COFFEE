@@ -4552,19 +4552,17 @@ html.notch-lr-safe .admin-busy {
   .photo-rail {
     max-height: var(--photo-rail-peek-h, var(--intro-photo-h));
   }
+}
 
-  .intro .photo-card__grid:not(.photo-card__grid--status) {
-    max-height: none;
-    overflow-y: visible;
-  }
+/* Lưới năm không phải ô cuộn. overflow-x:hidden kéo overflow-y thành auto;
+   overscroll contain rồi nuốt lăn chuột nên rail không cuộn. */
+.intro .photo-card__grid:not(.photo-card__grid--status) {
+  max-height: none;
+  overflow: visible;
+  overscroll-behavior: auto;
 }
 
 @media (min-width: 901px) {
-  .intro .photo-card__grid:not(.photo-card__grid--status) {
-    max-height: none;
-    overflow-y: visible;
-  }
-
   .intro__media-col > .photo-rail {
     overflow-y: auto;
     overflow-x: hidden;
