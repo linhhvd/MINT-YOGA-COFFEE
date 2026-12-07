@@ -5021,12 +5021,26 @@ html.notch-lr-safe .admin-busy {
   left: 0;
   right: 0;
   margin: 0;
-  transform: translate3d(var(--band-vv-left, 0px), var(--band-vv-top, 0px), 0);
+  transform: none;
+}
+
+/* Bàn phím: top/left là tọa độ fixed để mép trên ô trùng mép visual viewport. */
+.section--contact.is-tall.is-vv.is-kb {
+  top: var(--band-vv-top, 0px);
+  left: var(--band-vv-left, 0px);
+  right: auto;
+  width: var(--band-vv-w, 100%);
 }
 
 html.notch-lr-safe .section--contact.is-tall.is-vv {
   left: var(--safe-left);
   right: var(--safe-right);
+}
+
+html.notch-lr-safe .section--contact.is-tall.is-vv.is-kb {
+  left: var(--band-vv-left, 0px);
+  right: auto;
+  width: var(--band-vv-w, 100%);
 }
 
 .section--contact.is-tall .icon-btn {

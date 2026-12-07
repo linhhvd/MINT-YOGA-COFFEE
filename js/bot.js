@@ -212,28 +212,37 @@ function setupBotToggle() {
   const measureTallBand = () => Math.max(0, safeViewport().height);
   /** Cao lúc chat mở, trước khi bàn phím ảo che. */
   let fullOpenHeight = 0;
+  /** scrollTop lúc ô đã phủ viewport — iOS hay kéo trang khi focus ô nhập. */
+  let pinnedScroll = null;
 
   /**
-   * position:fixed;top:0 đang bám layout viewport (rect.top ≈ 0) trong khi
-   * visual viewport đã dịch xuống (bàn phím) → phải cộng offsetTop.
-   * Nếu fixed đã nằm ở mép visual thì không cộng.
+   * Bàn phím ảo: visual viewport thấp hơn lúc mở > 140px.
+   * fullOpenHeight giữ mốc trước khi phím mở (không lấy my-safe lúc này,
+   * vì my-safe cũng co theo visual viewport).
    */
-  const visualShift = () => {
+  const keyboardOpen = () => {
     const vv = window.visualViewport;
-    if (!vv) return { top: 0, left: 0, height: measureTallBand() };
-    const height = vv.height;
-    if (vv.offsetTop < 0.5 && vv.offsetLeft < 0.5) {
-      return { top: 0, left: 0, height };
-    }
-    const probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;pointer-events:none";
-    document.documentElement.append(probe);
-    const atLayoutTop = Math.abs(probe.getBoundingClientRect().top) < 1;
-    probe.remove();
+    if (!vv || !Number.isFinite(vv.height) || fullOpenHeight <= 0) return false;
+    return fullOpenHeight - vv.height > 140;
+  };
+
+  /**
+   * Hộp fixed phủ đúng vùng đang nhìn.
+   * getBoundingClientRect của fixed;top:0 là gốc layout trong tọa độ client.
+   * Edge/Chrome iOS: gốc đó âm khi bàn phím đẩy visual viewport xuống
+   * (ô nằm trên màn, trang lọt giữa ô và phím). top = -origin kéo ô về mép trên.
+   * Safari: origin ≈ 0, top giữ 0.
+   */
+  const keyboardBox = () => {
+    const vv = window.visualViewport;
+    const origin = typeof fixedLayoutOriginInClientSpace === "function"
+      ? fixedLayoutOriginInClientSpace()
+      : { top: 0, left: 0 };
     return {
-      top: atLayoutTop ? vv.offsetTop : 0,
-      left: atLayoutTop ? vv.offsetLeft : 0,
-      height,
+      top: -origin.top,
+      left: -origin.left,
+      width: vv && Number.isFinite(vv.width) ? vv.width : window.innerWidth,
+      height: vv && Number.isFinite(vv.height) ? vv.height : measureTallBand(),
     };
   };
 
@@ -242,8 +251,7 @@ function setupBotToggle() {
     const now = measureTallBand();
     const vv = window.visualViewport;
     const seen = vv && Number.isFinite(vv.height) ? vv.height : now;
-    const keyboard = fullOpenHeight > 0 && fullOpenHeight - seen > 140;
-    if (!keyboard) {
+    if (!keyboardOpen()) {
       if (seen > fullOpenHeight) fullOpenHeight = seen;
       return now;
     }
@@ -374,22 +382,38 @@ function setupBotToggle() {
   });
 
   let followTimers = [];
-  /** Bàn phím ảo đổi visual viewport: thu theo vùng nhìn, đóng phím thì nở lại full. */
+  /** Bàn phím ảo: phủ đúng vùng nhìn; đóng phím thì trả full my-safe. */
   const followVisualViewport = () => {
     if (!open || busy) return;
     const band = reach.closest(".section--contact");
     if (!band || !band.classList.contains("is-tall")) return;
-    const shift = visualShift();
-    band.style.setProperty("--band-vv-top", `${shift.top}px`);
-    band.style.setProperty("--band-vv-left", `${shift.left}px`);
+    if (pinnedScroll != null && Math.abs(scroller.scrollTop - pinnedScroll) > 0.5) {
+      scroller.scrollTop = pinnedScroll;
+    }
     band.style.transition = "none";
+    panel.style.transition = "none";
+    if (keyboardOpen()) {
+      const box = keyboardBox();
+      band.classList.add("is-kb");
+      band.style.setProperty("--band-vv-top", `${box.top}px`);
+      band.style.setProperty("--band-vv-left", `${box.left}px`);
+      band.style.setProperty("--band-vv-w", `${box.width}px`);
+      band.style.setProperty("--band-tall-h", `${box.height}px`);
+    } else {
+      band.classList.remove("is-kb");
+      band.style.removeProperty("--band-vv-top");
+      band.style.removeProperty("--band-vv-left");
+      band.style.removeProperty("--band-vv-w");
+    }
     layoutBot();
     band.offsetHeight;
     band.style.transition = "";
+    panel.style.transition = "";
   };
   const scheduleFollow = () => {
     followTimers.forEach((id) => window.clearTimeout(id));
-    followTimers = [0, 80, 350, 800].map((ms) => window.setTimeout(followVisualViewport, ms));
+    followVisualViewport();
+    followTimers = [80, 350, 800].map((ms) => window.setTimeout(followVisualViewport, ms));
   };
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", scheduleFollow);
@@ -398,6 +422,10 @@ function setupBotToggle() {
   window.addEventListener("resize", () => {
     if (open && !busy) scheduleFollow();
   });
+  scroller.addEventListener("scroll", () => {
+    if (!open || busy || pinnedScroll == null) return;
+    if (Math.abs(scroller.scrollTop - pinnedScroll) > 0.5) scroller.scrollTop = pinnedScroll;
+  }, { passive: true });
 
   bindActivate(
     panel,
@@ -489,6 +517,7 @@ function setupBotToggle() {
       chat.removeAttribute("aria-hidden");
       await wait(motionMs);
       fullOpenHeight = measureTallBand();
+      pinnedScroll = scroller.scrollTop;
       band.classList.add("is-vv");
       open = true;
       busy = false;
@@ -501,9 +530,11 @@ function setupBotToggle() {
     followTimers.forEach((id) => window.clearTimeout(id));
     followTimers = [];
     fullOpenHeight = 0;
-    band.classList.remove("is-vv");
+    pinnedScroll = null;
+    band.classList.remove("is-vv", "is-kb");
     band.style.removeProperty("--band-vv-top");
     band.style.removeProperty("--band-vv-left");
+    band.style.removeProperty("--band-vv-w");
     panel.classList.remove("is-open");
     chat.inert = true;
     chat.setAttribute("aria-hidden", "true");
