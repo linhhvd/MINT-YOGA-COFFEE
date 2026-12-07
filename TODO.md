@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Lịch: viền xám hàng cuối hở mép dưới ô bo góc 0.85rem (mọi cỡ).
+- [x] Lịch: bỏ đệm 0.85rem; bỏ viền dưới của hàng cuối (mọi cỡ).
 
 - [x] Thêm bài: ngày đăng = hôm nay (VN). Thêm thông báo: hết hạn = hôm nay + 30, nội dung sẵn «Nội dung thông báo.», bỏ ghi chú text thuần. Lưu thiếu tiêu đề → «Thiếu tiêu đề»; nhiều lỗi một lần.
 
