@@ -5,7 +5,7 @@ Một Worker:
 | Route | Việc |
 | --- | --- |
 | `POST /exchange` | Đổi GitHub OAuth `code` → `access_token` (admin) |
-| `GET /bot?q=&h=&now=` | Mint Bot → Gemini. Mô hình KV `bot/model` (mặc định `gemini-3.1-flash-lite`). Đầu vào tối đa nửa context, vượt thì cắt phần cũ. Không trần đầu ra. 429/TPM/RPM thì xoay key còn lại. |
+| `GET /bot?q=&h=&now=` | Mint Bot → Gemini. Mô hình KV `bot/model` (mặc định `gemini-3.1-flash-lite`). Đầu vào tối đa 100.000 token, vượt thì cắt phần cũ. Không trần đầu ra. 429/TPM/RPM thì xoay key còn lại. |
 | `GET/PUT /api/bot/prompt` | Nội dung hướng dẫn bot (KV `bot/prompt`; PUT cần Bearer admin bot) |
 | `GET/PUT /api/bot/model` | Tên mô hình Gemini (KV `bot/model`; thiếu = `gemini-3.1-flash-lite`) |
 | `GET /api/health` | Phase 1: kiểm tra binding **KV** + **R2** |

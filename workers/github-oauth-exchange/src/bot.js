@@ -6,9 +6,8 @@
 
 import { KV } from "./keys.js";
 
-/** Context của gemini-3.1-flash-lite. Đầu vào chỉ dùng một nửa. */
-export const CONTEXT_TOKEN_LIMIT = 1_048_576;
-export const INPUT_TOKEN_CAP = Math.floor(CONTEXT_TOKEN_LIMIT * 0.5);
+/** Đầu vào tối đa 100.000 token. Context mô hình là 1.048.576. */
+export const INPUT_TOKEN_CAP = 100_000;
 export const DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite";
 const FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
@@ -84,7 +83,7 @@ function geminiKeysInOrder(env) {
   return [keys[start], keys[(start + 1) % keys.length]];
 }
 
-/** 2 ký tự ≈ 1 token — ước lượng chặt cho tiếng Việt, để không vượt nửa context. */
+/** 2 ký tự ≈ 1 token — ước lượng chặt cho tiếng Việt, để không vượt 100.000 token. */
 export function estimateTokens(text) {
   return Math.ceil(String(text || "").length / 2);
 }
@@ -98,7 +97,7 @@ export function normalizeGeminiModel(raw) {
 }
 
 /**
- * Ghép prompt. Vượt nửa context thì bỏ phần cũ: lượt chat cũ trước,
+ * Ghép prompt. Vượt 100.000 token thì bỏ phần cũ: lượt chat cũ trước,
  * rồi đầu bản hướng dẫn, rồi đầu lịch.
  */
 export function buildGeminiPrompt({ instruction, nowLine, schedule, historyLines, question }) {
