@@ -420,6 +420,25 @@ function setupBotToggle() {
     }
   );
 
+  const outsideChat = (event) => {
+    const target = event.target;
+    if (!(target instanceof Node)) return true;
+    return !(panel.contains(target) || mid.contains(target));
+  };
+  document.addEventListener("pointerup", (event) => {
+    if (!open || busy) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (!outsideChat(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggle.click();
+  }, true);
+  document.addEventListener("click", (event) => {
+    if (!open || !outsideChat(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
   const closeBtn = panel.querySelector(".mint-bot__close");
   if (closeBtn) {
     bindActivate(closeBtn, (event) => {
@@ -514,7 +533,7 @@ async function bootBot() {
     if (!question) return;
     botInput.value = "";
     addMessage(question, "user");
-    /* Không cuộn trang. … chỉ nhét sau 3s nếu vẫn chờ trả lời. */
+    /* Không cuộn trang. … chỉ nhét sau 1s nếu vẫn chờ trả lời. */
     let pending = null;
     const pendingTimer = window.setTimeout(() => {
       pending = document.createElement("p");
@@ -523,7 +542,7 @@ async function bootBot() {
       for (let i = 0; i < 3; i += 1) pending.append(document.createElement("span"));
       botLog.append(pending);
       scrollBotLogToEnd();
-    }, 3000);
+    }, 1000);
     const answer = await askBot(question);
     window.clearTimeout(pendingTimer);
     if (pending) pending.remove();

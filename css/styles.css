@@ -2979,8 +2979,8 @@ html.notch-lr-safe .event-overlay {
 }
 
 .intro {
-  /* Hẹp: thư cố định; band trần = thư+video+ rail (JS: 5+⅓ hàng thumb, không 3 card năm).
-     TB+rộng: thư/band theo nội dung. */
+  /* Hẹp: thư cố định 30rem. Cột thư/video/rail không trần cao (giống TB).
+     TB+rộng: thư theo nội dung. */
   --intro-video-h: 16.875rem;
   --intro-card-h: 16.875rem;
   --intro-media-gap: 1rem;
@@ -2988,12 +2988,8 @@ html.notch-lr-safe .event-overlay {
   --intro-rail-gap: 0rem;
   --intro-grid-gap: 1.2rem;
   --intro-letter-h: 30rem;
-  /* Hẹp: JS gán --intro-photo-h = 5+⅓ hàng thumb (px). */
+  /* Hẹp: JS gán --intro-photo-h = 5+⅓ hàng thumb (px). Rail dùng, không trần cả cột. */
   --intro-photo-h: 52rem;
-  --intro-band-h: calc(
-    var(--intro-letter-h) + var(--intro-grid-gap) + var(--intro-video-h) + var(--intro-media-gap) +
-      var(--intro-photo-h)
-  );
   overflow-x: hidden;
   max-width: 100%;
 }
@@ -3005,7 +3001,7 @@ html.notch-lr-safe .event-overlay {
   align-items: start;
   box-sizing: border-box;
   height: auto;
-  max-height: var(--intro-band-h);
+  max-height: none;
   min-width: 0;
   max-width: 100%;
   overflow-x: hidden;
@@ -3015,12 +3011,10 @@ html.notch-lr-safe .event-overlay {
 @media (min-width: 500px) {
   .intro {
     --intro-letter-h: auto;
-    --intro-band-h: auto;
   }
 
   .intro__layout {
     height: auto;
-    max-height: none;
   }
 
   .intro__letter-panel {
@@ -3044,7 +3038,6 @@ html.notch-lr-safe .event-overlay {
     --intro-letter-min-h: calc(
       var(--intro-video-h) + var(--intro-media-gap) + 1 * var(--intro-card-h)
     );
-    --intro-band-h: auto;
   }
 
   .intro__layout {
@@ -4552,19 +4545,17 @@ html.notch-lr-safe .admin-busy {
   .photo-rail {
     max-height: var(--photo-rail-peek-h, var(--intro-photo-h));
   }
+}
 
-  .intro .photo-card__grid:not(.photo-card__grid--status) {
-    max-height: none;
-    overflow-y: visible;
-  }
+/* Lưới năm không phải ô cuộn. overflow-x:hidden kéo overflow-y thành auto;
+   overscroll contain rồi nuốt lăn chuột nên rail không cuộn. */
+.intro .photo-card__grid:not(.photo-card__grid--status) {
+  max-height: none;
+  overflow: visible;
+  overscroll-behavior: auto;
 }
 
 @media (min-width: 901px) {
-  .intro .photo-card__grid:not(.photo-card__grid--status) {
-    max-height: none;
-    overflow-y: visible;
-  }
-
   .intro__media-col > .photo-rail {
     overflow-y: auto;
     overflow-x: hidden;
