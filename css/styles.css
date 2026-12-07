@@ -953,7 +953,7 @@ html[data-site-slogan="mint"]
 
 .intro__video {
   border: 0;
-  border-radius: 1.4rem;
+  border-radius: 0;
   overflow: hidden;
   background: #10211f;
   aspect-ratio: 16 / 9;
@@ -3056,7 +3056,7 @@ html.notch-lr-safe .event-overlay {
   background-position: center;
   background-size: cover;
   color: #f6f1e6;
-  border-radius: 1.6rem;
+  border-radius: 0;
   /* Trên/dưới 3ch mọi màn. Trái/phải: 1ch hẹp, 2ch từ TB. */
   padding: 3ch 1ch;
   display: flex;
@@ -3138,7 +3138,7 @@ html.notch-lr-safe .event-overlay {
   object-fit: cover;
   object-position: center top;
   margin: 0 0 1ch 1ch;
-  border-radius: 0.85rem;
+  border-radius: 0;
   border: 0;
   background: none;
   shape-outside: margin-box;
