@@ -5005,10 +5005,11 @@ html.notch-lr-safe .admin-busy {
   transition: height 0.6s ease;
 }
 
-/* Mọi màn: nở từ dưới lên, đỉnh gần sát chân header trắng (cao do JS --band-tall-h).
-   Padding trên/dưới bằng nhau; JS đặt lề trái/phải ô chat = 1/2 lề đứng. */
+/* Nở: cao = full my-safe viewport, phủ lên header. Thu: bỏ class, về cao CSS thường. */
 .section--contact.is-tall {
-  height: var(--band-tall-h, calc(100svh - 3.226rem));
+  position: relative;
+  z-index: 30;
+  height: var(--band-tall-h, 100svh);
   padding-block: var(--band-pad-y);
   padding-inline: 0;
 }

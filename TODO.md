@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Ô xanh khi nở cao bằng full my-safe viewport (phủ header). Thu về thì cao như cũ.
 - [x] Chat: cao phủ kín ô xanh; bề ngang và cách nở/thu giữ. Mở thì khóa menu + scroll. Bấm ngoài ô hoặc nút thu thì về chỗ cũ.
 
 - [x] Bot: lời chào code 1 lần «Em là bot của Mint». Câu khách nói (kể cả chào) → AI, không trả lại greeting.

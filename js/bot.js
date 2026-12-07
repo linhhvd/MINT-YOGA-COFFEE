@@ -189,21 +189,27 @@ function setupBotToggle() {
     window.setTimeout(resolve, reduceMotion ? 0 : ms);
   });
 
-  // Chat: hẹp ≤499 đóng thấp hơn; mọi màn khi nở cao tới sát header trắng.
-  const phoneLayout = () => window.matchMedia("(max-width: 499px)").matches;
   const scroller = document.scrollingElement || document.documentElement;
   let returnScroll = 0;
 
-  /** Cao band nở: từ đáy header thật tới đáy visualViewport. */
-  const measureTallBand = () => {
-    const headerEl = document.querySelector(".site-header");
+  /** Hộp my-safe (client). Thiếu helper thì lấy visual viewport. */
+  const safeViewport = () => {
+    if (typeof mySafeViewportBox === "function") return mySafeViewportBox();
     const vv = window.visualViewport;
-    const headerBottom = headerEl
-      ? Math.max(0, Math.ceil(headerEl.getBoundingClientRect().bottom))
-      : 0;
-    const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
-    return Math.max(0, Math.round(visibleBottom - headerBottom));
+    const top = vv ? vv.offsetTop : 0;
+    const height = vv ? vv.height : window.innerHeight;
+    return { top, height, bottom: top + height, origin: { top: 0 } };
   };
+
+  /** Đáy my-safe theo tọa độ client (cùng hệ getBoundingClientRect). */
+  const safeClientBottom = () => {
+    const box = safeViewport();
+    const originTop = box.origin && Number.isFinite(box.origin.top) ? box.origin.top : 0;
+    return box.bottom + originTop;
+  };
+
+  /** Cao band nở = đúng chiều cao my-safe viewport. */
+  const measureTallBand = () => Math.max(0, safeViewport().height);
 
   const applyTallBandVar = () => {
     const band = reach.closest(".section--contact");
@@ -395,21 +401,25 @@ function setupBotToggle() {
       returnScroll = scroller.scrollTop;
       const from = band.offsetHeight;
       const to = bandHeight(true);
-      // Neo đáy band → đáy viewport: band nở từ dưới lên sát header.
+      // Neo đáy band → đáy my-safe: nở từ dưới lên, cao hết viewport.
       const startBottom = band.getBoundingClientRect().bottom;
-      const viewport = window.visualViewport;
-      const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const visibleBottom = safeClientBottom();
       const edge = () => band.getBoundingClientRect().bottom;
       band.classList.add("is-tall");
       await trackBand(band, from, to, (progress) => {
         const desired = startBottom + (visibleBottom - startBottom) * progress;
         scroller.scrollTop += edge() - desired;
       });
+      scroller.scrollTop += edge() - safeClientBottom();
       layoutBot();
       mid.classList.add("is-small", "is-left");
       panel.classList.add("is-open");
       lockBotPage();
+      band.style.transition = "none";
       layoutBot();
+      band.offsetHeight;
+      scroller.scrollTop += edge() - safeClientBottom();
+      band.style.transition = "";
       chat.inert = false;
       chat.removeAttribute("aria-hidden");
       await wait(motionMs);
