@@ -870,7 +870,8 @@ html[data-site-slogan="mint"]
 
 .schedule__head,
 .notices__head,
-.articles__head {
+.articles__head,
+.intro__head {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
@@ -2773,6 +2774,7 @@ html.notch-lr-safe .event-overlay {
   .schedule__head,
   .notices__head,
   .articles__head,
+  .intro__head,
   .cards,
   .days,
   .intro__layout {

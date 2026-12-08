@@ -375,10 +375,33 @@ function rememberActivePageSection(id) {
   lastActivePageSectionId = id;
 }
 
+/**
+ * Cao header trắng. Header trong suốt đầu trang cao hơn;
+ * scroll-padding phải theo header trắng, nếu không menu từ hero dừng sớm và lộ band trước.
+ */
+function whiteHeaderHeightPx() {
+  if (!header) return 0;
+  const white =
+    header.classList.contains("is-scrolled") ||
+    header.classList.contains("is-compact") ||
+    header.classList.contains("is-slogan-docked");
+  if (white) {
+    const h = Math.ceil(header.getBoundingClientRect().height);
+    if (h > 0) return h;
+  }
+  const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const rem = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--header-compact")
+  );
+  if (Number.isFinite(rootPx) && rootPx > 0 && Number.isFinite(rem) && rem > 0) {
+    return Math.ceil(rem * rootPx);
+  }
+  return 0;
+}
+
 /** Cuộn trang tới section: đỉnh band sát header trắng (trừ liên lạc → cuối trang). */
 function syncScrollPaddingToHeader() {
-  if (!header) return;
-  const h = Math.ceil(header.getBoundingClientRect().height);
+  const h = whiteHeaderHeightPx();
   if (h > 0) document.documentElement.style.scrollPaddingTop = `${h}px`;
 }
 
@@ -1359,9 +1382,11 @@ function normalizeIntroKind(raw) {
 
 /** Menu intro: luôn 1 dòng (hẹp / TB / rộng). */
 function setIntroNavLabel(kind) {
+  const label = kind === "about" ? "Về chúng tôi" : "Thông điệp";
   const link = document.querySelector("[data-intro-nav]");
-  if (!link) return;
-  link.textContent = kind === "about" ? "Về chúng tôi" : "Thông điệp";
+  if (link) link.textContent = label;
+  const title = document.querySelector("[data-intro-title]");
+  if (title) title.textContent = label;
 }
 
 function paintIntroMissing(root) {
