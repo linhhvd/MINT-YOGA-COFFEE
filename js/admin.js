@@ -18,7 +18,7 @@
     "Thứ bảy & CN",
   ];
   const SCHEDULE_DEFAULT_TEACHER = "Ms.Thủy Tiên";
-  const MAX_EDGE = 1800;
+  const MAX_EDGE = 1280;
   const WEBP_QUALITY = 0.82;
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
   /** MIME ảnh nhận (iPhone camera hay trả type, đuôi có thể lạ). */
@@ -306,7 +306,9 @@
   const letterMediaStage = { background: 0, portrait: 0 };
   let letterEncodeBusy = 0;
   let letterPickSlot = "background";
-  const LETTER_IMG_EDGE = 1024;
+  /** Ảnh nền thư: cạnh dài ≤1024. Portrait: cạnh dài ≤720. Cả hai chỉ nhận ảnh dọc. */
+  const LETTER_BG_EDGE = 1024;
+  const LETTER_PORTRAIT_EDGE = 720;
   let botPromptText = "";
   let botPromptBaseline = "";
   let botModelName = DEFAULT_GEMINI_MODEL;
@@ -4136,7 +4138,7 @@
     });
   }
 
-  async function fileToLetterWebpBytes(file) {
+  async function fileToLetterWebpBytes(file, slot) {
     const img = await loadImageFromFile(file);
     const w0 = img.naturalWidth || img.width;
     const h0 = img.naturalHeight || img.height;
@@ -4145,7 +4147,8 @@
       error.code = "not-portrait";
       throw error;
     }
-    const scale = Math.min(1, LETTER_IMG_EDGE / Math.max(w0, h0));
+    const edge = slot === "portrait" ? LETTER_PORTRAIT_EDGE : LETTER_BG_EDGE;
+    const scale = Math.min(1, edge / Math.max(w0, h0));
     const w = Math.max(1, Math.round(w0 * scale));
     const h = Math.max(1, Math.round(h0 * scale));
     const canvas = document.createElement("canvas");
@@ -4207,7 +4210,7 @@
     const stageId = ++letterMediaStage[slot];
     letterEncodeBusy += 1;
     try {
-      const encoded = await runImageEncode(() => fileToLetterWebpBytes(file));
+      const encoded = await runImageEncode(() => fileToLetterWebpBytes(file, slot));
       if (stageId !== letterMediaStage[slot]) return;
       letterMediaPending[slot] = { file, encoded };
       tickLetterMediaSlot(slot);

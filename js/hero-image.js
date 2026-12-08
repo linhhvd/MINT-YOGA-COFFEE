@@ -1,14 +1,14 @@
 /**
  * Ảnh hero theo hướng cửa sổ:
- * - ngang (rộng > cao): R2 site/hero-landscape.webp, cạnh dài ≤ 2560. Nút Ảnh ngang chỉ nhận ảnh này.
- * - dọc hoặc vuông (rộng ≤ cao): R2 site/hero-portrait.webp, cạnh dài ≤ 2800. Nút Ảnh dọc chỉ nhận ảnh này.
+ * - ngang (rộng > cao): R2 site/hero-landscape.webp, cạnh dài ≤ 2048. Nút Ảnh ngang chỉ nhận ảnh này.
+ * - dọc hoặc vuông (rộng ≤ cao): R2 site/hero-portrait.webp, cạnh dài ≤ 2048. Nút Ảnh dọc chỉ nhận ảnh này.
  * Chưa có file hướng đó → ảnh hero cũ site/hero.webp, rồi img/hero.jpg.
  */
 (function () {
   const HERO_SELECTOR = "[data-hero-image]";
   const STATIC_FALLBACK = "img/hero.jpg";
   const WEBP_QUALITY = 0.82;
-  const MAX_EDGE = { landscape: 2560, portrait: 2800 };
+  const MAX_EDGE = { landscape: 2048, portrait: 2048 };
 
   const previewBySlot = { landscape: null, portrait: null };
   let shownSlot = "";

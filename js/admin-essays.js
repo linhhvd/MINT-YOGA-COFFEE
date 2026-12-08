@@ -5,7 +5,7 @@
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
   const IMAGE_MIME = /^(image\/jpeg|image\/png|image\/gif|image\/webp)$/i;
   /** Cạnh dài tối đa khi lưu ảnh bài. Nhỏ hơn thì giữ số px, vẫn encode WebP. */
-  const ESSAY_MAX_EDGE = 1024;
+  const ESSAY_MAX_EDGE = 900;
   const ESSAY_WEBP_QUALITY = 0.82;
   const VID = /\.mp4$/i;
 
@@ -179,7 +179,7 @@
     });
   }
 
-  /** Giống ảnh hoạt động: cạnh dài ≤ ESSAY_MAX_EDGE, WebP q 0.82 (Safari: JPEG). */
+  /** Cạnh dài ≤ ESSAY_MAX_EDGE, WebP q 0.82 (Safari: JPEG). Ảnh nhỏ hơn giữ số pixel. */
   async function fileToEssayWebpBytes(file) {
     const img = await loadImageFromFile(file);
     const w0 = img.naturalWidth || img.width;
