@@ -5857,23 +5857,6 @@ html.notch-lr-safe .mint-d0-scrim {
   flex-direction: row;
 }
 
-.photo-overlay__zoom-label {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  top: 50%;
-  margin: 0;
-  transform: translate(-50%, -50%);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 3.15rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  opacity: 0.4;
-  pointer-events: none;
-  user-select: none;
-}
-
 .photo-overlay__video {
   pointer-events: auto;
   background: #000;
@@ -5989,6 +5972,7 @@ html.notch-lr-safe .mint-d0-scrim {
   color: var(--muted);
   font-size: 0.78rem;
   line-height: 1.3;
+  white-space: nowrap;
   pointer-events: none;
 }
 

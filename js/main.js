@@ -3793,15 +3793,8 @@ function syncPhotoActiveMedia() {
   });
   syncPhotoNavButtons();
   if (!slide) return;
-  if (slide.type === "year-gate") {
-    if (state.yearLabel) state.yearLabel.textContent = slide.year;
-    if (state.counter) state.counter.textContent = slide.year;
-    return;
-  }
   if (state.yearLabel) state.yearLabel.textContent = slide.year;
-  if (state.counter) {
-    state.counter.textContent = `${slide.mediaIndex + 1} / ${slide.mediaTotal}`;
-  }
+  paintPhotoCounter();
 }
 
 function enterPhotoYearFromGate(slide) {
@@ -3848,7 +3841,6 @@ function stepPhotoSlide(dir) {
 /** 300% kích thước file. Fit là sàn — không thu nhỏ hơn vừa ô. */
 const PHOTO_ZOOM_MAX = 3;
 const PHOTO_ZOOM_STEP = 1.25;
-const PHOTO_ZOOM_LABEL_MS = 3000;
 
 function photoZoomSlide() {
   const state = photoState;
@@ -3870,17 +3862,9 @@ function activePhotoZoomFrame() {
   return el ? el.querySelector(".photo-overlay__zoom") : null;
 }
 
-function clearPhotoZoomTimer() {
-  const state = photoState;
-  if (!state || !state.zoomLabelTimer) return;
-  window.clearTimeout(state.zoomLabelTimer);
-  state.zoomLabelTimer = 0;
-}
-
 function resetPhotoZoom() {
   const state = photoState;
   if (!state) return;
-  clearPhotoZoomTimer();
   state.zoomReady = false;
   state.zoomScale = 1;
   state.zoomFit = 1;
@@ -3898,7 +3882,7 @@ function resetPhotoZoom() {
       frame.classList.remove("is-measured");
     });
   }
-  if (state.zoomLabel) state.zoomLabel.hidden = true;
+  paintPhotoCounter();
   syncPhotoZoomTools();
 }
 
@@ -3944,15 +3928,25 @@ function syncPhotoZoomTools() {
   if (zoomOut) zoomOut.classList.toggle("is-limit", !state.zoomReady || photoZoomAtFit());
 }
 
-function showPhotoZoomLabel() {
+/** `1 / 10 (59%)` — % luôn hiện khi là ảnh, kể cả đang fit. */
+function paintPhotoCounter() {
   const state = photoState;
-  if (!state || !state.zoomLabel || !state.zoomReady) return;
-  clearPhotoZoomTimer();
-  state.zoomLabel.hidden = false;
-  state.zoomLabel.textContent = `${Math.round(state.zoomScale * 100)}%`;
-  state.zoomLabelTimer = window.setTimeout(() => {
-    if (state.zoomLabel) state.zoomLabel.hidden = true;
-  }, PHOTO_ZOOM_LABEL_MS);
+  if (!state || !state.counter || !state.slides) return;
+  const slide = state.slides[state.index];
+  if (!slide) return;
+  if (slide.type === "year-gate") {
+    state.counter.textContent = slide.year;
+    return;
+  }
+  let text = `${slide.mediaIndex + 1} / ${slide.mediaTotal}`;
+  if (state.zoomReady && photoZoomIsImage()) {
+    text += ` (${Math.round(state.zoomScale * 100)}%)`;
+  }
+  state.counter.textContent = text;
+}
+
+function showPhotoZoomLabel() {
+  paintPhotoCounter();
 }
 
 function setPhotoZoom(next, origin) {
@@ -4293,7 +4287,6 @@ function ensurePhotoOverlay() {
       <button type="button" data-photo-zoom="out" aria-label="Thu nhỏ">−</button>
       <button type="button" data-photo-zoom="in" aria-label="Phóng to">+</button>
     </div>
-    <p class="photo-overlay__zoom-label" hidden></p>
     <p class="photo-overlay__counter" aria-live="polite"></p>
   `;
   document.documentElement.append(backdrop, overlay);
@@ -4375,8 +4368,6 @@ function ensurePhotoOverlay() {
     counter: overlay.querySelector(".photo-overlay__counter"),
     yearLabel: overlay.querySelector(".photo-overlay__year"),
     zoomTools: overlay.querySelector(".photo-overlay__zoom-tools"),
-    zoomLabel: overlay.querySelector(".photo-overlay__zoom-label"),
-    zoomLabelTimer: 0,
     onKey,
     index: 0,
     dragOffset: 0,
