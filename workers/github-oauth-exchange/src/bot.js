@@ -9,6 +9,8 @@ import { KV } from "./keys.js";
 /** Đầu vào tối đa 100.000 token. Context mô hình là 1.048.576. */
 export const INPUT_TOKEN_CAP = 100_000;
 export const DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite";
+/** Khi model đang chọn báo quá tải, thử lần lượt các model này. */
+const SPARE_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
 const FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
 
@@ -274,12 +276,23 @@ async function askGemini(env, question, history, clientNow) {
     question,
   });
 
+  const models = [knowledge.model];
+  for (const extra of SPARE_MODELS) {
+    if (extra !== knowledge.model) models.push(extra);
+  }
+
   let note = { status: "none" };
-  for (let i = 0; i < keys.length; i += 1) {
-    const result = await completeWithKey(keys[i], knowledge.model, prompt);
-    note = result.note || note;
-    if (result.text) return { text: result.text, note };
-    if (!result.limited) break;
+  for (const model of models) {
+    let overloaded = false;
+    for (let i = 0; i < keys.length; i += 1) {
+      const result = await completeWithKey(keys[i], model, prompt);
+      note = result.note || note;
+      note.model = model;
+      if (result.text) return { text: result.text, note };
+      if (!result.limited) return { text: FALLBACK, note };
+      overloaded = true;
+    }
+    if (!overloaded) break;
   }
   return { text: FALLBACK, note };
 }
