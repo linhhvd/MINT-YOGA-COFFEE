@@ -36,7 +36,7 @@ Mở http://127.0.0.1:5500/
 1. Checkout: `git checkout unpublished-version && git pull origin unpublished-version` (lần đầu: `git fetch origin && git checkout -b unpublished-version origin/unpublished-version` hoặc tạo từ `main` rồi push `-u`).
 2. Sửa → commit → `git push origin unpublished-version`. Không tạo PR.
 3. Khi user bảo merge: tạo 1 PR **`unpublished-version` → `main`**, merge, rồi tiếp tục làm trên `unpublished-version`.
-4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-yoga-coffee` (trang + bot + `/api`) và `mint-oauth-exchange` đều Builds khi push `main`. Code đã gộp API vào Worker trang trên `unpublished-version`; xóa Worker cũ sau khi bản đó chạy ổn trên `main`. Secret trên `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay), `GITHUB_CLIENT_SECRET`.
+4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-yoga-coffee` (trang + bot + `/api`) Builds khi push `main`. Worker `mint-oauth-exchange` không còn cần; xóa Builds của nó trước rồi xóa Worker, kẻo push `main` tạo lại. Không xóa KV `mint-yoga-data` hay R2 `mint-yoga-media`. Secret trên `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay), `GITHUB_CLIENT_SECRET`.
 
 **Dọn nhánh remote thừa** (giữ `main` + `unpublished-version`):
 

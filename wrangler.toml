@@ -1,5 +1,5 @@
 # Trang + bot + /api: https://mint-yoga-coffee.linh-hvd.workers.dev
-# Worker mint-oauth-exchange vẫn chạy cùng code cho đến khi bỏ.
+# Không deploy Worker mint-oauth-exchange nữa. Code trong workers/github-oauth-exchange/ vẫn được Worker này gọi.
 # Secret đặt trên Worker này (dashboard), không ghi vào file:
 #   GEMINI_API_KEY_MINTYOGACOFFEE, GEMINI_API_KEY_LSTHUYTIEN, GITHUB_CLIENT_SECRET
 name = "mint-yoga-coffee"
