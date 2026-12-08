@@ -36,7 +36,7 @@ Mở http://127.0.0.1:5500/
 1. Checkout: `git checkout unpublished-version && git pull origin unpublished-version` (lần đầu: `git fetch origin && git checkout -b unpublished-version origin/unpublished-version` hoặc tạo từ `main` rồi push `-u`).
 2. Sửa → commit → `git push origin unpublished-version`. Không tạo PR.
 3. Khi user bảo merge: tạo 1 PR **`unpublished-version` → `main`**, merge, rồi tiếp tục làm trên `unpublished-version`.
-4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-oauth-exchange`: Cloudflare Workers Builds, nhánh `main`, thư mục `workers/github-oauth-exchange`, lệnh `npx wrangler deploy`, token Cloudflare «mint-yoga-coffee build token» (từ 29/11/2026). Không cần secret GitHub `CLOUDFLARE_API_TOKEN`.
+4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-oauth-exchange`: Cloudflare Workers Builds, nhánh `main`, thư mục `workers/github-oauth-exchange`, lệnh `npx wrangler deploy`, token Cloudflare «mint-yoga-coffee build token» (từ 29/11/2026).
 
 **Dọn nhánh remote thừa** (giữ `main` + `unpublished-version`):
 
