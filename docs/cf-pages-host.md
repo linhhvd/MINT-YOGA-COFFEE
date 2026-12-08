@@ -11,7 +11,7 @@ CF UI mới tạo app từ Git → subdomain `*.workers.dev` (không phải `*.p
 
 ## Config host tĩnh
 
-Root `wrangler.toml`: `workers/host-proxy` phục vụ trang và xử lý `/bot`, `/api`, `/exchange` tại chỗ (KV `MINT_DATA`, R2 `MINT_MEDIA`). Assets từ `scripts/prepare-cf-assets.sh`. Secret `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN`, `GITHUB_CLIENT_SECRET` đặt trên Worker `mint-yoga-coffee`. Hai key Gemini xoay khi bot trả lời. Worker `mint-oauth-exchange` đã xóa cùng Builds (8/12/2026). KV `mint-yoga-data` và R2 `mint-yoga-media` giữ.
+Root `wrangler.toml`: `workers/site` phục vụ trang và xử lý `/bot`, `/api`, `/exchange` tại chỗ (KV `MINT_DATA`, R2 `MINT_MEDIA`). Assets từ `scripts/prepare-cf-assets.sh`. Secret `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN`, `GITHUB_CLIENT_SECRET` đặt trên Worker `mint-yoga-coffee`. Hai key Gemini xoay khi bot trả lời. Worker `mint-oauth-exchange` đã xóa cùng Builds (8/12/2026). KV `mint-yoga-data` và R2 `mint-yoga-media` giữ.
 
 Deploy tay (nếu Builds đỏ, hoặc sau khi đổi `main` / proxy trong `wrangler.toml` — **Workers Builds có thể chỉ cập nhật assets, chưa kèm Worker script**):
 ```powershell
@@ -24,7 +24,7 @@ Kiểm tra proxy bot: `curl -s "https://mint-yoga-coffee.linh-hvd.workers.dev/bo
 
 ## API trên Worker trang
 
-Push `main` thì Builds của `mint-yoga-coffee` deploy cả trang và `/bot`, `/api`, `/exchange`. Code API vẫn nằm ở `workers/github-oauth-exchange/` và được Worker trang gọi trực tiếp.
+Push `main` thì Builds của `mint-yoga-coffee` deploy cả trang và `/bot`, `/api`, `/exchange`. Code nằm ở `workers/site/`.
 
 Kiểm tra sau deploy:
 

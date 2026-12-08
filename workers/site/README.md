@@ -76,9 +76,10 @@ Data chỉ KV/R2 — không rollback git `data/` (đã gỡ khỏi repo).
 ## Phase 2 — đọc API + migrate
 
 ```bash
-cd workers/github-oauth-exchange
 npx.cmd wrangler deploy
 ```
+
+Chạy từ gốc repo (`wrangler.toml` duy nhất).
 
 Đẩy data từ thư mục `data/` **local** (không còn trong git):
 

@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Đã xóa Worker `mint-oauth-exchange` và Builds của nó (12:39 8/12 giờ VN). Còn Worker `mint-yoga-coffee`, KV `mint-yoga-data`, R2 `mint-yoga-media`, 3 secret trên worker trang.
+- [x] Code Worker gom `workers/site/` (`index.js`, `bot.js`, `api.js`, `auth.js`, `keys.js`). Đã xóa Worker `mint-oauth-exchange` và Builds (12:39 8/12 giờ VN). Còn `mint-yoga-coffee`, KV `mint-yoga-data`, R2 `mint-yoga-media`, 3 secret.
 - [x] Chat không nở vì `bot.js` khai báo lại `const MINT_SITE` (trùng `admin-config.js`) nên script không chạy, chữ lệch phải. Đã bỏ tên trùng.
 - [x] Bot trên host: Cloudflare Workers Builds đã deploy bản không bật suy nghĩ trước lúc 20:57 7/12 (giờ VN), PR #536. Workflow GitHub Deploy Worker đã xóa — không tham gia deploy.
 - [x] Bot: đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. 429/TPM/RPM xoay hai key. Quản lý bot có ô tên mô hình (KV `bot/model`).

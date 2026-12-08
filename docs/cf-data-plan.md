@@ -39,4 +39,4 @@ Chốt với chủ site (2026-11-26). Template: `docs/site-template.md` Phần 0
 - KV binding name: `MINT_DATA` → namespace `mint-yoga-data`  
 - R2 binding name: `MINT_MEDIA` → bucket `mint-yoga-media`  
 
-Chi tiết lệnh: `workers/github-oauth-exchange/README.md`.
+Chi tiết lệnh: `workers/site/README.md`.

@@ -1,7 +1,7 @@
 /**
  * DEPRECATED — Mint Bot đã chuyển sang Cloudflare Worker.
  *
- * Worker: workers/github-oauth-exchange (GET /bot)
+ * Worker: workers/site (GET /bot)
  * URL trang: js/bot.js → BOT_URL = …/mint-oauth-exchange…/bot
  *
  * File này giữ để tham chiếu logic cũ. Không deploy Apps Script nữa.
