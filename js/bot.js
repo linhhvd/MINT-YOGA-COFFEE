@@ -1,9 +1,11 @@
 /** Cloudflare Worker `/bot` — Gemini key chỉ trên Worker trang. */
-const MINT_SITE = "https://mint-yoga-coffee.linh-hvd.workers.dev";
+const botHost =
+  (window.MINT_ADMIN_CONFIG && window.MINT_ADMIN_CONFIG.pagesBase) ||
+  "https://mint-yoga-coffee.linh-hvd.workers.dev";
 const BOT_URL =
-  typeof location !== "undefined" && location.origin === MINT_SITE
+  typeof location !== "undefined" && location.origin === botHost
     ? `${location.origin}/bot`
-    : `${MINT_SITE}/bot`;
+    : `${botHost}/bot`;
 const BOT_FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
 const BOT_GREETING =
