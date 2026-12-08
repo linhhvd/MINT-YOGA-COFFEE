@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Số % zoom: cỡ ×3, luôn ẩn sau 3s (fit hay không).
 - [x] Overlay ảnh: zoom trong ô (pinch, +/−, Ctrl+lăn). % theo file. Fit là sàn, 300% là trần. Double tap về fit. Không fit thì kéo ảnh.
 - [x] Lưu/Xóa ảnh thành công: hẹp+TB cuộn đầu `#photo-rail`; rộng vẫn đỉnh band giới thiệu.
 - [x] Tắt busy thì `updateChrome`: nút Quản lý hết `disabled` / hết mờ. Hero không còn là nút đỏ duy nhất.

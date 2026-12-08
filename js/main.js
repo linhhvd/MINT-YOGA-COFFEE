@@ -3950,11 +3950,9 @@ function showPhotoZoomLabel() {
   clearPhotoZoomTimer();
   state.zoomLabel.hidden = false;
   state.zoomLabel.textContent = `${Math.round(state.zoomScale * 100)}%`;
-  if (photoZoomAtFit()) {
-    state.zoomLabelTimer = window.setTimeout(() => {
-      if (state.zoomLabel && photoZoomAtFit()) state.zoomLabel.hidden = true;
-    }, PHOTO_ZOOM_LABEL_MS);
-  }
+  state.zoomLabelTimer = window.setTimeout(() => {
+    if (state.zoomLabel) state.zoomLabel.hidden = true;
+  }, PHOTO_ZOOM_LABEL_MS);
 }
 
 function setPhotoZoom(next, origin) {
