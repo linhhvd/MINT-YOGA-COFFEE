@@ -11,7 +11,7 @@ CF UI mới tạo app từ Git → subdomain `*.workers.dev` (không phải `*.p
 
 ## Config host tĩnh
 
-Root `wrangler.toml`: `workers/host-proxy` (proxy `/bot`, `/api` → `mint-oauth-exchange`) + assets `.cf-dist` từ `scripts/prepare-cf-assets.sh`.
+Root `wrangler.toml`: `workers/host-proxy` phục vụ trang và xử lý `/bot`, `/api`, `/exchange` tại chỗ (KV `MINT_DATA`, R2 `MINT_MEDIA`). Assets từ `scripts/prepare-cf-assets.sh`. Secret `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN`, `GITHUB_CLIENT_SECRET` đặt trên Worker `mint-yoga-coffee`. Hai key Gemini xoay khi bot trả lời. Worker `mint-oauth-exchange` giữ đến khi bản gộp chạy ổn.
 
 Deploy tay (nếu Builds đỏ, hoặc sau khi đổi `main` / proxy trong `wrangler.toml` — **Workers Builds có thể chỉ cập nhật assets, chưa kèm Worker script**):
 ```powershell
@@ -22,19 +22,14 @@ npx.cmd wrangler deploy
 
 Kiểm tra proxy bot: `curl -s "https://mint-yoga-coffee.linh-hvd.workers.dev/bot?q=chao"` → JSON `answer`, không phải trang HTML 404.
 
-## Redeploy Worker API (OAuth + bot + data)
+## API trên Worker trang
 
-Cần mỗi khi `main` thêm/sửa route trong `workers/github-oauth-exchange/` (vd. `GET/PUT /api/media/hero`, `GET/PUT /api/site/appearance` cho màu logo/menu/slogan). Site tự deploy khi push `main`; **Worker API không** — phải deploy tay (hoặc nối Git Worker riêng).
+Push `main` thì Builds của `mint-yoga-coffee` deploy cả trang và `/bot`, `/api`, `/exchange`. Code API vẫn nằm ở `workers/github-oauth-exchange/` và được Worker trang gọi trực tiếp.
 
-```powershell
-cd workers\github-oauth-exchange
-npx.cmd wrangler deploy
-```
-
-Kiểm tra nhanh sau deploy:
+Kiểm tra sau deploy:
 
 ```bash
-curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/site/appearance
+curl -s https://mint-yoga-coffee.linh-hvd.workers.dev/api/site/appearance
 ```
 
 Kỳ vọng JSON `{"logo":"white","nav":"white","slogan":"white"}` — không phải `{"error":"not_found",...}`.

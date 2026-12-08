@@ -74,9 +74,14 @@ function readHistory(raw) {
 }
 
 function geminiKeysInOrder(env) {
-  const keys = [env.GEMINI_API_KEY_1, env.GEMINI_API_KEY_2]
+  const named = [env.GEMINI_API_KEY_MINTYOGACOFFEE, env.GEMINI_API_KEY_LSTHUYTIEN]
     .map((value) => String(value || "").trim())
     .filter(Boolean);
+  const keys = named.length
+    ? named
+    : [env.GEMINI_API_KEY_1, env.GEMINI_API_KEY_2]
+        .map((value) => String(value || "").trim())
+        .filter(Boolean);
   if (keys.length < 2) return keys;
   /* Key nào đi trước đổi theo giờ. Chạm 429 / TPM / RPM thì thử key còn lại. */
   const start = Math.floor(Date.now() / 3_600_000) % keys.length;

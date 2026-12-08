@@ -1,11 +1,9 @@
-/** Cloudflare Worker `/bot` — Gemini key chỉ trên Worker (không qua Apps Script). */
-const BOT_URL = "https://mint-oauth-exchange.linh-hvd.workers.dev/bot";
-/** Khi proxy host `/bot` đã chạy, thử cùng origin trước (Simple Browser / Cursor). */
-const BOT_URL_SAME_ORIGIN =
-  typeof location !== "undefined" &&
-  location.hostname === "mint-yoga-coffee.linh-hvd.workers.dev"
+/** Cloudflare Worker `/bot` — Gemini key chỉ trên Worker trang. */
+const MINT_SITE = "https://mint-yoga-coffee.linh-hvd.workers.dev";
+const BOT_URL =
+  typeof location !== "undefined" && location.origin === MINT_SITE
     ? `${location.origin}/bot`
-    : "";
+    : `${MINT_SITE}/bot`;
 const BOT_FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
 const BOT_GREETING =
@@ -146,14 +144,7 @@ async function askBot(question) {
     return answer;
   }
   try {
-    let response = await fetch(botRequestUrl(question, BOT_URL));
-    if (
-      !response.ok &&
-      BOT_URL_SAME_ORIGIN &&
-      BOT_URL_SAME_ORIGIN !== BOT_URL
-    ) {
-      response = await fetch(botRequestUrl(question, BOT_URL_SAME_ORIGIN));
-    }
+    const response = await fetch(botRequestUrl(question, BOT_URL));
     if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
     const answer = (data.answer || "").trim().replace(/^Đáp:\s*/i, "") || answerFromKnowledge(question);

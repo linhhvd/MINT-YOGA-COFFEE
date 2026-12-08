@@ -5,7 +5,7 @@
  * - GET  /api/health — probe KV (MINT_DATA) + R2 (MINT_MEDIA)
  *
  * Secrets (wrangler secret put):
- *   GITHUB_CLIENT_SECRET, GEMINI_API_KEY_1, GEMINI_API_KEY_2
+ *   GITHUB_CLIENT_SECRET, GEMINI_API_KEY_MINTYOGACOFFEE, GEMINI_API_KEY_LSTHUYTIEN
  */
 
 import { handleBotRequest } from "./bot.js";
@@ -52,8 +52,7 @@ function json(data, status, extraHeaders) {
   });
 }
 
-export default {
-  async fetch(request, env) {
+export async function handleMintRequest(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     const path = url.pathname.replace(/\/$/, "") || "/";
@@ -180,5 +179,10 @@ export default {
       200,
       cors
     );
+}
+
+export default {
+  async fetch(request, env) {
+    return handleMintRequest(request, env);
   },
 };
