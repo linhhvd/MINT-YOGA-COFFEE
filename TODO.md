@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Ô chat nở cách mép trên và dưới band xanh `0.2rem` (`--chat-band-gap`).
+- [x] Ô chat nở cách mép trên và dưới band xanh `0.5rem` (`--chat-band-gap`).
 - [x] Code Worker gom `workers/site/`. Đã xóa file không còn gọi: `bot/Code.gs`, `img/still.jpg`, `img/mint-bot.jpg`, `favicon.svg`, `scripts/rename-english-layout.sh`. Giữ `Logo/`. Worker `mint-oauth-exchange` đã xóa (12:39 8/12 giờ VN).
 - [x] Chat không nở vì `bot.js` khai báo lại `const MINT_SITE` (trùng `admin-config.js`) nên script không chạy, chữ lệch phải. Đã bỏ tên trùng.
 - [x] Bot trên host: Cloudflare Workers Builds đã deploy bản không bật suy nghĩ trước lúc 20:57 7/12 (giờ VN), PR #536. Workflow GitHub Deploy Worker đã xóa — không tham gia deploy.

@@ -323,7 +323,7 @@ function setupBotToggle() {
     // Khớp --chat-open-pad-* với .mint-bot.is-open để mép bot ngang mép bubble.
     const openPadLeft = remToPx(style, "--chat-open-pad-x", 1);
     const openPadTop = remToPx(style, "--chat-open-pad-top", 0.55);
-    const bandGap = remToPx(style, "--chat-band-gap", 0.2);
+    const bandGap = remToPx(style, "--chat-band-gap", 0.5);
     // Icon ẩn khi band nở → lấy --icon cho chỗ robot thu nhỏ.
     const measuredIcon = icon.getBoundingClientRect().width;
     const iconW = measuredIcon > 0
