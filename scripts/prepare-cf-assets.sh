@@ -14,7 +14,6 @@ if command -v rsync >/dev/null 2>&1; then
     --exclude '.cursor/' \
     --exclude 'docs/' \
     --exclude 'scripts/' \
-    --exclude 'bot/' \
     --exclude 'node_modules/' \
     --exclude 'data/' \
     --exclude '.agents/' \
@@ -29,7 +28,7 @@ import os, shutil
 root = os.environ.get("ROOT") or os.getcwd()
 dest = os.path.join(root, ".cf-dist")
 skip_dirs = {
-    ".git", ".cf-dist", "workers", ".cursor", "docs", "scripts", "bot", "node_modules", "data",
+    ".git", ".cf-dist", "workers", ".cursor", "docs", "scripts", "node_modules", "data",
 }
 skip_files = {".assetsignore", "wrangler.toml", "wrangler.json", "wrangler.jsonc"}
 for dirpath, dirnames, filenames in os.walk(root):

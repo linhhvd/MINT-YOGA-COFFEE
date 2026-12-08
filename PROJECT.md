@@ -67,7 +67,6 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 - `js/main.js` — menu, lịch/tin/bài/ảnh/thư qua `MintDataApi` (KV/R2)
 - `js/bot.js` — Mint bot UI. Lời chào code đúng 1 lần («Em là bot của Mint») lúc tải trang. Mọi câu khách → Worker `GET /bot`. Lịch client chỉ khi AI lỗi
 - `workers/site/` — Worker: trang + `/exchange` + `/bot` + `/api/*`. Mô hình KV `bot/model` (mặc định `gemini-3.1-flash-lite`) và `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không model 2). TPM/RPM xoay key; model rớt thì sang model 2. Cả hai đều lỗi thì câu sập nguồn. Chữ model trả về thì giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ. Chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. Knowledge: KV `bot/prompt` + `schedule/csv`. README deploy + `wrangler secret`.
-- `bot/Code.gs` — DEPRECATED (tham chiếu); không deploy Apps Script.
 - `img/logo-white.png` — logo trắng trên header khi đầu trang. `img/logo-teal.png` — logo `#0D9488` khi header cuộn/thu gọn và ở footer. `img/logo-mint.png` giữ trong repo.
 - `img/mint-bot.png` — robot xanh lá mint, lá có cuống ở trên đầu, lắc sau mỗi lần chớp mắt, nền trong suốt, nút giữa mục liên lạc
 - `img/favicon.png` — icon tab
