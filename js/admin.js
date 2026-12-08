@@ -527,7 +527,11 @@
       .forEach((el) => {
         el.disabled = busy;
       });
-    if (!busy) hideBusyModal();
+    if (!busy) {
+      hideBusyModal();
+      /* Nút Quản lý bị khóa lúc đóng popup (busy còn bật). Vẽ lại cho hết mờ. */
+      updateChrome(readSession());
+    }
     updateNewsListActions();
     if (window.MintEssayAdmin && window.MintEssayAdmin.updateListActions) {
       window.MintEssayAdmin.updateListActions();
