@@ -491,7 +491,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-schedule-admin-cancel], [data-intro-admin-save], [data-intro-admin-cancel], [data-intro-admin-pick], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-cancel], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-manage], [data-hero-admin-pick], [data-hero-admin-save], [data-hero-admin-cancel], [data-bot-admin-save], [data-bot-admin-cancel]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-intro-admin-save], [data-intro-admin-pick], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-cancel], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-manage], [data-hero-admin-pick], [data-hero-admin-save], [data-bot-admin-save]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -3955,13 +3955,10 @@
   function bindScheduleOverlay() {
     const closeBtn = document.querySelector("[data-schedule-admin-close]");
     const saveBtn = document.querySelector("[data-schedule-admin-save]");
-    const cancelBtn = document.querySelector("[data-schedule-admin-cancel]");
     if (closeBtn) {
       bindActivate(closeBtn, () => requestAdminClose("admin-schedule"), { suppressClickThrough: true });
     }
     if (saveBtn) bindActivate(saveBtn, () => saveScheduleEditor());
-    /* Hủy = đóng; dirty → confirm qua MintWindowStack. */
-    if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-schedule"));
   }
 
   function normalizeLetterKind(raw) {
@@ -4696,12 +4693,10 @@
   function bindHomeOverlay() {
     const closeBtn = document.querySelector("[data-hero-admin-close]");
     const saveBtn = document.querySelector("[data-hero-admin-save]");
-    const cancelBtn = document.querySelector("[data-hero-admin-cancel]");
     if (closeBtn) {
       bindActivate(closeBtn, () => requestAdminClose("admin-home"), { suppressClickThrough: true });
     }
     if (saveBtn) bindActivate(saveBtn, () => saveHomeAppearance());
-    if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-home"));
   }
 
   async function openLetterManage() {
@@ -4980,23 +4975,19 @@
   function bindBotPromptOverlay() {
     const closeBtn = document.querySelector("[data-bot-admin-close]");
     const saveBtn = document.querySelector("[data-bot-admin-save]");
-    const cancelBtn = document.querySelector("[data-bot-admin-cancel]");
     if (closeBtn) {
       bindActivate(closeBtn, () => requestAdminClose("admin-bot"), { suppressClickThrough: true });
     }
     if (saveBtn) bindActivate(saveBtn, () => saveBotPromptEditor());
-    if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-bot"));
   }
 
   function bindLetterOverlay() {
     const closeBtn = document.querySelector("[data-intro-admin-close]");
     const saveBtn = document.querySelector("[data-intro-admin-save]");
-    const cancelBtn = document.querySelector("[data-intro-admin-cancel]");
     if (closeBtn) {
       bindActivate(closeBtn, () => requestAdminClose("admin-letter"), { suppressClickThrough: true });
     }
     if (saveBtn) bindActivate(saveBtn, () => saveLetterEditor());
-    if (cancelBtn) bindActivate(cancelBtn, () => requestAdminClose("admin-letter"));
   }
 
   function ensureShell() {
@@ -5074,7 +5065,6 @@
         </div>
         <div class="admin-overlay__body" data-schedule-admin-body></div>
         <div class="admin-overlay__foot" data-schedule-admin-foot>
-          <button type="button" class="admin__btn admin__btn--cancel" data-schedule-admin-cancel>Hủy</button>
           <button type="button" class="admin__btn admin__btn--primary is-empty" data-schedule-admin-save disabled>Lưu</button>
         </div>
       `;
@@ -5099,7 +5089,6 @@
         <div class="admin-overlay__body" data-hero-admin-body></div>
         <div class="admin-overlay__foot" data-hero-admin-foot>
           <p class="admin__status" data-admin-status hidden></p>
-          <button type="button" class="admin__btn admin__btn--cancel" data-hero-admin-cancel>Hủy</button>
           <button type="button" class="admin__btn admin__btn--primary is-empty" data-hero-admin-save disabled>Lưu</button>
         </div>
       `;
@@ -5123,7 +5112,6 @@
         </div>
         <div class="admin-overlay__body" data-bot-admin-body></div>
         <div class="admin-overlay__foot" data-bot-admin-foot>
-          <button type="button" class="admin__btn admin__btn--cancel" data-bot-admin-cancel>Hủy</button>
           <button type="button" class="admin__btn admin__btn--primary is-empty" data-bot-admin-save disabled>Lưu</button>
         </div>
       `;
@@ -5148,7 +5136,6 @@
         <div class="admin-overlay__body" data-intro-admin-body></div>
         <div class="admin-overlay__foot" data-intro-admin-foot>
           <p class="admin__status" data-admin-status hidden></p>
-          <button type="button" class="admin__btn admin__btn--cancel" data-intro-admin-cancel>Hủy</button>
           <button type="button" class="admin__btn admin__btn--primary is-empty" data-intro-admin-save disabled>Lưu</button>
         </div>
       `;
