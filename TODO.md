@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Bot: Quản lý bot có Mô hình 1 và Mô hình 2 (PR #544, build xong 11:42 8/12 giờ VN). TPM/RPM xoay key; model rớt thì sang model 2. Hết thì câu sập nguồn. Chữ model trả về giữ nguyên. Chưa xóa `mint-oauth-exchange`.
+- [x] Code Worker gom `workers/site/`. Đã xóa file không còn gọi: `bot/Code.gs`, `img/still.jpg`, `img/mint-bot.jpg`, `favicon.svg`, `scripts/rename-english-layout.sh`. Giữ `Logo/`. Worker `mint-oauth-exchange` đã xóa (12:39 8/12 giờ VN).
 - [x] Chat không nở vì `bot.js` khai báo lại `const MINT_SITE` (trùng `admin-config.js`) nên script không chạy, chữ lệch phải. Đã bỏ tên trùng.
 - [x] Bot trên host: Cloudflare Workers Builds đã deploy bản không bật suy nghĩ trước lúc 20:57 7/12 (giờ VN), PR #536. Workflow GitHub Deploy Worker đã xóa — không tham gia deploy.
 - [x] Bot: đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. 429/TPM/RPM xoay hai key. Quản lý bot có ô tên mô hình (KV `bot/model`).
@@ -50,7 +50,7 @@
 - [ ] Deploy Worker bản nhận ảnh nhị phân (chưa deploy thì client tự gửi JSON cũ — vẫn chạy)
 - [x] Giới thiệu Lưu: chụp tick/màu/ảnh trước khi busy tắt ô; lỗi hiện trong overlay; Worker giải mã ảnh bằng vòng lặp (tránh `Uint8Array.from` nuốt CPU rồi busy đóng, kẹt overlay).
 - [x] Scrollbar mọi ô: `thin`; ô con xám (nền sáng) / trắng kem (nền tối); thanh trang mint
-- [ ] Deploy Worker `mint-oauth-exchange` — danh sách admin `lsthuytien`; `PUT /api/bot/prompt` chỉ `linhhvd`
+- [x] Danh sách admin `lsthuytien` và `PUT /api/bot/prompt` chỉ `linhhvd` nằm trên Worker `mint-yoga-coffee`. Worker `mint-oauth-exchange` đã xóa.
 - [x] Login sau Logout: `prompt=select_account` — hiện lại chọn tài khoản GitHub
 - [x] Thumb ảnh trống hoặc lỗi: bấm không mở overlay (không rơi xuống ảnh đầu card)
 - [x] Card thiếu thumb, chưa đầy hàng: bấm chỗ trống không mở ảnh đầu

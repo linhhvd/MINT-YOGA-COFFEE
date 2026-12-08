@@ -36,7 +36,7 @@ Mở http://127.0.0.1:5500/
 1. Checkout: `git checkout unpublished-version && git pull origin unpublished-version` (lần đầu: `git fetch origin && git checkout -b unpublished-version origin/unpublished-version` hoặc tạo từ `main` rồi push `-u`).
 2. Sửa → commit → `git push origin unpublished-version`. Không tạo PR.
 3. Khi user bảo merge: tạo 1 PR **`unpublished-version` → `main`**, merge, rồi tiếp tục làm trên `unpublished-version`.
-4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-yoga-coffee` (trang + bot + `/api`) và `mint-oauth-exchange` đều Builds khi push `main`. Code đã gộp API vào Worker trang trên `unpublished-version`; xóa Worker cũ sau khi bản đó chạy ổn trên `main`. Secret trên `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay), `GITHUB_CLIENT_SECRET`.
+4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-yoga-coffee` (trang + bot + `/api`) Builds khi push `main`. Worker `mint-oauth-exchange` đã xóa cùng Builds (8/12/2026). KV `mint-yoga-data` và R2 `mint-yoga-media` giữ. Secret trên `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay), `GITHUB_CLIENT_SECRET`.
 
 **Dọn nhánh remote thừa** (giữ `main` + `unpublished-version`):
 
@@ -66,8 +66,7 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 - `js/image-encode.js` — nén ảnh admin dùng chung: WebP; Safari (không encode WebP, `toBlob` ra PNG nặng) thì JPEG. Tên file vẫn `.webp`, `Content-Type` theo định dạng thật. Upload: `putMediaBytes` (nhị phân, thử lại 3 lần khi rớt mạng/5xx; Worker cũ trả 400 thì gửi lại JSON base64). Hero, giới thiệu, bài viết: nén 1 ảnh lúc chọn, lớp phủ busy chỉ dòng «Đang xử lý ảnh…» (khóa như busy 5 bước, không vào 5 bước, không đụng khóa cuộn). Ảnh hoạt động vẫn nén trong bước Chuẩn bị
 - `js/main.js` — menu, lịch/tin/bài/ảnh/thư qua `MintDataApi` (KV/R2)
 - `js/bot.js` — Mint bot UI. Lời chào code đúng 1 lần («Em là bot của Mint») lúc tải trang. Mọi câu khách → Worker `GET /bot`. Lịch client chỉ khi AI lỗi
-- `workers/github-oauth-exchange/` — Worker: `/exchange` + `/bot` + `/api/*`. Mô hình KV `bot/model` (mặc định `gemini-3.1-flash-lite`) và `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không model 2). TPM/RPM xoay key; model rớt thì sang model 2. Cả hai đều lỗi thì câu sập nguồn. Chữ model trả về thì giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ. Chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. Knowledge: KV `bot/prompt` + `schedule/csv`. README deploy + `wrangler secret`.
-- `bot/Code.gs` — DEPRECATED (tham chiếu); không deploy Apps Script.
+- `workers/site/` — Worker: trang + `/exchange` + `/bot` + `/api/*`. Mô hình KV `bot/model` (mặc định `gemini-3.1-flash-lite`) và `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không model 2). TPM/RPM xoay key; model rớt thì sang model 2. Cả hai đều lỗi thì câu sập nguồn. Chữ model trả về thì giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ. Chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. Knowledge: KV `bot/prompt` + `schedule/csv`. README deploy + `wrangler secret`.
 - `img/logo-white.png` — logo trắng trên header khi đầu trang. `img/logo-teal.png` — logo `#0D9488` khi header cuộn/thu gọn và ở footer. `img/logo-mint.png` giữ trong repo.
 - `img/mint-bot.png` — robot xanh lá mint, lá có cuống ở trên đầu, lắc sau mỗi lần chớp mắt, nền trong suốt, nút giữa mục liên lạc
 - `img/favicon.png` — icon tab

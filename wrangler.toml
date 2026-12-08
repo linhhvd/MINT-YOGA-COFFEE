@@ -1,9 +1,9 @@
 # Trang + bot + /api: https://mint-yoga-coffee.linh-hvd.workers.dev
-# Worker mint-oauth-exchange vẫn chạy cùng code cho đến khi bỏ.
+# Code Worker: workers/site/
 # Secret đặt trên Worker này (dashboard), không ghi vào file:
 #   GEMINI_API_KEY_MINTYOGACOFFEE, GEMINI_API_KEY_LSTHUYTIEN, GITHUB_CLIENT_SECRET
 name = "mint-yoga-coffee"
-main = "workers/host-proxy/index.js"
+main = "workers/site/index.js"
 compatibility_date = "2024-11-01"
 account_id = "0ac441e03e87cc044ffbc309add88b71"
 

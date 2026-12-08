@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const WORKER = path.join(ROOT, "workers", "github-oauth-exchange");
+const WORKER = ROOT;
 const DATA = path.join(ROOT, "data");
 const BUCKET = "mint-yoga-media";
 const NS = "f30415a090b34bba8c61112e0af6171e";
@@ -87,7 +87,7 @@ function read(p) {
 }
 
 function main() {
-  if (!fs.existsSync(WORKER)) throw new Error(`Missing ${WORKER}`);
+  if (!fs.existsSync(path.join(ROOT, "wrangler.toml"))) throw new Error("Missing wrangler.toml");
   console.log(`Temp: ${TMP}`);
 
   kvPutFile("news/json", path.join(DATA, "thông báo", "thông báo.json"));

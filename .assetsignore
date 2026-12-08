@@ -7,7 +7,6 @@ workers/
 scripts/
 node_modules/
 docs/
-bot/
 *.md
 TODO.md
 PROJECT.md

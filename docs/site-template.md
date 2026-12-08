@@ -64,7 +64,7 @@ Code tham chiếu trong repo này:
 | `bindActivate` | `js/pointer-activate.js` |
 | Admin list ↔ form sửa trong overlay | `js/admin-edit-in-overlay.js` (`MintAdminEditInOverlay`) |
 | Meta viewport | `index.html` (`viewport-fit=cover`) |
-| Worker mẫu (OAuth + bot) | `workers/github-oauth-exchange/` |
+| Worker (trang + OAuth + bot + API) | `workers/site/` |
 
 ---
 

@@ -39,14 +39,14 @@ Dashboard đã tạo:
 
 ### Deploy
 
-Push `main` thì Cloudflare Workers Builds tự chạy `npx wrangler deploy` trong `workers/github-oauth-exchange`. Token nằm trên Cloudflare, tên «mint-yoga-coffee build token» (gắn repo từ 29/11/2026). Không cần secret GitHub.
+Push `main` thì Builds của Worker `mint-yoga-coffee` (root repo) tự deploy. Không gắn Builds lại cho `mint-oauth-exchange`. Token nằm trên Cloudflare, tên «mint-yoga-coffee build token». Không cần secret GitHub.
 
 Secret trên Worker `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay khi bot trả lời), `GITHUB_CLIENT_SECRET`. Deploy sau không xóa secret đã có.
 
 ### Kiểm tra
 
 ```bash
-curl -s https://mint-oauth-exchange.linh-hvd.workers.dev/api/health
+curl -s https://mint-yoga-coffee.linh-hvd.workers.dev/api/health
 ```
 
 Kỳ vọng `"ok": true` và `bindings.MINT_DATA` / `MINT_MEDIA` = `"ok"`.  
@@ -76,9 +76,10 @@ Data chỉ KV/R2 — không rollback git `data/` (đã gỡ khỏi repo).
 ## Phase 2 — đọc API + migrate
 
 ```bash
-cd workers/github-oauth-exchange
 npx.cmd wrangler deploy
 ```
+
+Chạy từ gốc repo (`wrangler.toml` duy nhất).
 
 Đẩy data từ thư mục `data/` **local** (không còn trong git):
 

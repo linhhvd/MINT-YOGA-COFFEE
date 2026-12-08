@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/.pages-dist}"
 rm -rf "$OUT"
 mkdir -p "$OUT"
-for f in index.html admin-oauth.html favicon.svg .nojekyll; do
+for f in index.html admin-oauth.html .nojekyll; do
   if [[ -f "$ROOT/$f" ]]; then
     cp "$ROOT/$f" "$OUT/"
   fi
