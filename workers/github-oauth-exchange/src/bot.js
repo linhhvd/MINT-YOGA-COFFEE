@@ -10,7 +10,7 @@ import { KV } from "./keys.js";
 export const INPUT_TOKEN_CAP = 100_000;
 export const DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite";
 /** Khi model đang chọn báo quá tải, thử lần lượt các model này. */
-const SPARE_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const SPARE_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
 const FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
 
@@ -201,6 +201,9 @@ async function callGemini(key, model, prompt, thinking) {
         res.status === 429 ||
         res.status === 503 ||
         /RESOURCE_EXHAUSTED|rate limit|tokens per minute|\bTPM\b|requests per minute|\bRPM\b/i.test(body),
+      missing:
+        res.status === 404 ||
+        /NOT_FOUND|no longer available|is not found/i.test(body),
       ok: res.ok,
       thinkingRejected,
       status: res.status,
@@ -210,6 +213,7 @@ async function callGemini(key, model, prompt, thinking) {
     const timedOut = error && (error.name === "TimeoutError" || error.name === "AbortError");
     return {
       limited: false,
+      missing: false,
       ok: false,
       thinkingRejected: Boolean(thinking),
       status: timedOut ? 0 : -1,
@@ -244,10 +248,14 @@ async function completeWithKey(key, model, prompt) {
       note.parse = "fail";
     }
   }
-  if (result.limited) return { text: "", limited: true, note };
+  if (result.limited || result.missing) {
+    return { text: "", limited: Boolean(result.limited), missing: Boolean(result.missing), note };
+  }
   const again = await callGemini(key, model, prompt, true);
   note = geminiNote(again.status, again.body);
-  if (!again.ok) return { text: "", limited: again.limited, note };
+  if (!again.ok) {
+    return { text: "", limited: again.limited, missing: Boolean(again.missing), note };
+  }
   try {
     const parsed = readAnswer(again.body);
     note.finish = parsed.finish;
@@ -289,6 +297,10 @@ async function askGemini(env, question, history, clientNow) {
       note = result.note || note;
       note.model = model;
       if (result.text) return { text: result.text, note };
+      if (result.missing) {
+        overloaded = true;
+        break;
+      }
       if (!result.limited) return { text: FALLBACK, note };
       overloaded = true;
     }
