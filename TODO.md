@@ -2,11 +2,11 @@
 
 ## Đang làm
 
-- [x] Đóng overlay quản lý (X và F5 sau Lưu): cuộn đỉnh band sát header trắng, không trả pixel lúc mở.
+- [x] X đóng overlay quản lý: không cuộn, không nội dung mới. Lưu/Xóa: Hoàn thành `...`, tải lại đúng section dưới busy, cuộn đỉnh band, đóng busy. Không F5.
 - [x] Title card thông báo và card bài viết: Be Vietnam Pro, 1.2rem.
 - [x] Đầu section giới thiệu có title Về chúng tôi / Thông điệp (cùng nhãn menu). Menu cuộn tới đỉnh section.
 - [x] Trần cạnh dài ảnh mới: hero 2048, nền thư 1024 (dọc), portrait 720 (dọc), hoạt động 1280, bài viết 900. Ảnh đã có trên CF không nén lại.
-- [x] Đóng 7 overlay quản lý: gỡ cửa sổ, không F5. X và F5 sau Lưu đều cuộn đỉnh band.
+- [x] Đóng 7 overlay quản lý: gỡ cửa sổ. X không cuộn. Lưu/Xóa tải lại đúng section rồi cuộn đỉnh band.
 - [x] Ô chat nở cách mép trên và dưới band xanh `0.5rem` (`--chat-band-gap`).
 - [x] Code Worker gom `workers/site/`. Đã xóa file không còn gọi: `bot/Code.gs`, `img/still.jpg`, `img/mint-bot.jpg`, `favicon.svg`, `scripts/rename-english-layout.sh`. Giữ `Logo/`. Worker `mint-oauth-exchange` đã xóa (12:39 8/12 giờ VN).
 - [x] Chat không nở vì `bot.js` khai báo lại `const MINT_SITE` (trùng `admin-config.js`) nên script không chạy, chữ lệch phải. Đã bỏ tên trùng.
