@@ -3,7 +3,12 @@
  */
 
 import { KV, R2, EssayR2, contentTypeForName } from "./keys.js";
-import { DEFAULT_GEMINI_MODEL, normalizeGeminiModel } from "./bot.js";
+import {
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_GEMINI_MODEL_2,
+  normalizeGeminiModel,
+  optionalGeminiModel,
+} from "./bot.js";
 import { requireAdmin, isBotAdminLogin } from "./auth.js";
 
 function json(data, status, extraHeaders) {
@@ -275,6 +280,26 @@ export async function handleApiRequest(request, env, cors, path) {
       const { missingBinding } = await kvPut(env, KV.botModel, model);
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true, key: KV.botModel, model }, 200, cors);
+    }
+  }
+
+  if (path === "/api/bot/model2") {
+    if (method === "GET") {
+      const { missingBinding, value } = await kvGet(env, KV.botModel2);
+      if (missingBinding) return notConfigured(cors);
+      if (value == null) return text(DEFAULT_GEMINI_MODEL_2, 200, cors, "text/plain; charset=utf-8");
+      return text(optionalGeminiModel(value), 200, cors, "text/plain; charset=utf-8");
+    }
+    if (method === "PUT") {
+      if (!isBotAdminLogin(env, writeAuth && writeAuth.login)) {
+        return json({ error: "not_bot_admin", login: writeAuth && writeAuth.login }, 403, cors);
+      }
+      const raw = String(await readTextBody(request) || "").trim();
+      const model = raw ? optionalGeminiModel(raw) : "";
+      if (raw && !model) return json({ error: "invalid_model" }, 400, cors);
+      const { missingBinding } = await kvPut(env, KV.botModel2, model);
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true, key: KV.botModel2, model }, 200, cors);
     }
   }
 

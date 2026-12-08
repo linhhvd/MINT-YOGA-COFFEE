@@ -83,6 +83,7 @@
     schedule: () => getText("/schedule"),
     botPrompt: () => getText("/bot/prompt"),
     botModel: () => getText("/bot/model"),
+    botModel2: () => getText("/bot/model2"),
     introActive: () => getText("/intro/active"),
     introAbout: () => getText("/intro/about"),
     introMessage: () => getText("/intro/message"),

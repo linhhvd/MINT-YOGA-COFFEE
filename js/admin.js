@@ -49,11 +49,23 @@
   }
 
   const DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite";
+  const DEFAULT_GEMINI_MODEL_2 = "gemini-3.5-flash-lite";
+
+  function geminiModelNameOk(text) {
+    return /^gemini-[a-z0-9][a-z0-9._-]{0,79}$/i.test(text);
+  }
 
   function normalizeBotModel(raw) {
     const text = String(raw || "").trim();
     if (!text) return DEFAULT_GEMINI_MODEL;
-    if (!/^gemini-[a-z0-9][a-z0-9._-]{0,79}$/i.test(text)) return "";
+    if (!geminiModelNameOk(text)) return "";
+    return text;
+  }
+
+  function optionalBotModel(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return "";
+    if (!geminiModelNameOk(text)) return "";
     return text;
   }
 
@@ -299,6 +311,8 @@
   let botPromptBaseline = "";
   let botModelName = DEFAULT_GEMINI_MODEL;
   let botModelBaseline = DEFAULT_GEMINI_MODEL;
+  let botModel2Name = DEFAULT_GEMINI_MODEL_2;
+  let botModel2Baseline = DEFAULT_GEMINI_MODEL_2;
   let activeBusySteps = BUSY_STEPS;
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
@@ -1963,6 +1977,8 @@
     botPromptBaseline = "";
     botModelName = DEFAULT_GEMINI_MODEL;
     botModelBaseline = DEFAULT_GEMINI_MODEL;
+    botModel2Name = DEFAULT_GEMINI_MODEL_2;
+    botModel2Baseline = DEFAULT_GEMINI_MODEL_2;
     closeAdminCluster("admin-bot");
     const overlay = document.querySelector("[data-bot-admin-overlay]");
     if (overlay) overlay.hidden = true;
@@ -2321,6 +2337,8 @@
     botPromptBaseline = "";
     botModelName = DEFAULT_GEMINI_MODEL;
     botModelBaseline = DEFAULT_GEMINI_MODEL;
+    botModel2Name = DEFAULT_GEMINI_MODEL_2;
+    botModel2Baseline = DEFAULT_GEMINI_MODEL_2;
     /* Nhớ pixel lúc mở overlay. Không cuộn tới đỉnh section sau F5. */
     const returnY = Math.max(0, Math.round(Number(adminReturnScroll) || 0));
     try {
@@ -4729,10 +4747,17 @@
     return text || DEFAULT_GEMINI_MODEL;
   }
 
+  function botModel2FormSnapshot() {
+    const form = document.querySelector("[data-bot-admin-form]");
+    const raw = form && form.model2 ? form.model2.value : botModel2Name;
+    return String(raw || "").trim();
+  }
+
   function botPromptIsDirty() {
     return (
       botPromptFormSnapshot() !== botPromptBaseline ||
-      botModelFormSnapshot() !== botModelBaseline
+      botModelFormSnapshot() !== botModelBaseline ||
+      botModel2FormSnapshot() !== botModel2Baseline
     );
   }
 
@@ -4759,6 +4784,13 @@
     }
     botModelName = model;
     botModelBaseline = model;
+    let model2 = DEFAULT_GEMINI_MODEL_2;
+    if (window.MintDataApi && typeof window.MintDataApi.botModel2 === "function") {
+      const stored2 = await window.MintDataApi.botModel2();
+      if (stored2 != null) model2 = optionalBotModel(stored2);
+    }
+    botModel2Name = model2;
+    botModel2Baseline = model2;
   }
 
   function renderBotPromptEditor() {
@@ -4770,8 +4802,12 @@
     form.setAttribute("data-bot-admin-form", "1");
     form.innerHTML = `
       <label class="notices-admin-form__field bot-admin-form__model">
-        <span>Mô hình Gemini</span>
+        <span>Mô hình 1</span>
         <input name="model" type="text" autocomplete="off" spellcheck="false" placeholder="${DEFAULT_GEMINI_MODEL}">
+      </label>
+      <label class="notices-admin-form__field bot-admin-form__model">
+        <span>Mô hình 2</span>
+        <input name="model2" type="text" autocomplete="off" spellcheck="false" placeholder="${DEFAULT_GEMINI_MODEL_2}">
       </label>
       <label class="notices-admin-form__field intro-admin-form__body">
         <span class="sr-only">Nội dung hướng dẫn</span>
@@ -4779,6 +4815,7 @@
       </label>
     `;
     form.model.value = botModelName || DEFAULT_GEMINI_MODEL;
+    form.model2.value = botModel2Name || "";
     form.body.value = botPromptText || "";
     form.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -4788,6 +4825,7 @@
     form.addEventListener("input", () => {
       botPromptText = botPromptFormSnapshot();
       botModelName = botModelFormSnapshot();
+      botModel2Name = botModel2FormSnapshot();
       updateBotPromptSaveState();
       setStatus("");
     });
@@ -4808,6 +4846,7 @@
     }
     const nextText = botPromptFormSnapshot();
     const nextModel = botModelFormSnapshot();
+    const nextModel2 = botModel2FormSnapshot();
     const out = nextText.endsWith("\n") ? nextText : `${nextText}\n`;
     try {
       markBusySend();
@@ -4821,6 +4860,13 @@
         method: "PUT",
         token,
         body: nextModel,
+        rawText: true,
+        contentType: "text/plain; charset=utf-8",
+      });
+      await adminApi("/bot/model2", {
+        method: "PUT",
+        token,
+        body: nextModel2,
         rawText: true,
         contentType: "text/plain; charset=utf-8",
       });
@@ -4856,14 +4902,21 @@
       return;
     }
     const model = botModelFormSnapshot();
+    const model2 = botModel2FormSnapshot();
     if (!normalizeBotModel(model)) {
       failBusyCheck();
       setStatus("Tên mô hình không hợp lệ. Ví dụ gemini-3.1-flash-lite.", true);
       return;
     }
+    if (model2 && !optionalBotModel(model2)) {
+      failBusyCheck();
+      setStatus("Tên mô hình 2 không hợp lệ. Ví dụ gemini-3.5-flash-lite.", true);
+      return;
+    }
     passBusyCheck();
     botPromptText = botPromptFormSnapshot();
     botModelName = model;
+    botModel2Name = model2;
     const ok = await persistBotPromptData(session.accessToken);
     if (ok) {
       setStatus("");

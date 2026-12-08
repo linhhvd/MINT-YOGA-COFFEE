@@ -9,6 +9,7 @@ export const KV = {
   introMedia: "intro/media.json",
   botPrompt: "bot/prompt",
   botModel: "bot/model",
+  botModel2: "bot/model2",
   photoYears: "activity/years",
   photoYearList: (year) => `activity/${year}/list`,
   photoYearMeta: (year) => `activity/${year}/meta`,
