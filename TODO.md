@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [ ] Bot: `gemini-3.1-flash-lite` 503; `gemini-2.5-flash-lite` 404 (Gemini bảo dùng `gemini-3.5-flash-lite`). Code bỏ model 404 rồi thử `gemini-3.5-flash-lite`, sau đó `gemini-2.5-flash`. Chưa xóa `mint-oauth-exchange`.
+- [x] Bot trả lời trên production (PR #542, build xong 11:18 8/12 giờ VN). KV `bot/model` vẫn `gemini-3.1-flash-lite` (503); câu đi qua `gemini-3.5-flash-lite`. Chưa xóa `mint-oauth-exchange`.
 - [x] Chat không nở vì `bot.js` khai báo lại `const MINT_SITE` (trùng `admin-config.js`) nên script không chạy, chữ lệch phải. Đã bỏ tên trùng.
 - [x] Bot trên host: Cloudflare Workers Builds đã deploy bản không bật suy nghĩ trước lúc 20:57 7/12 (giờ VN), PR #536. Workflow GitHub Deploy Worker đã xóa — không tham gia deploy.
 - [x] Bot: đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. 429/TPM/RPM xoay hai key. Quản lý bot có ô tên mô hình (KV `bot/model`).
