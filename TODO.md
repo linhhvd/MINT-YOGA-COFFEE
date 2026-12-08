@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] % zoom nằm sau thứ tự ảnh, dạng `(59%)`, luôn hiện kể cả fit.
 - [x] Overlay quản lý bỏ nút Hủy (lịch, ảnh nền, bot, giới thiệu, ảnh). Form sửa tin và bài viết giữ Hủy.
 - [x] Số % zoom: cỡ ×3, luôn ẩn sau 3s (fit hay không).
 - [x] Overlay ảnh: zoom trong ô (pinch, +/−, Ctrl+lăn). % theo file. Fit là sàn, 300% là trần. Double tap về fit. Không fit thì kéo ảnh.
