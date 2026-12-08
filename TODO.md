@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [ ] Bot: Quản lý bot có Mô hình 1 và Mô hình 2. TPM/RPM xoay key; model rớt thì sang model 2. Hết thì câu sập nguồn. Chữ model trả về giữ nguyên. Chưa xóa `mint-oauth-exchange`.
+- [x] Bot: Quản lý bot có Mô hình 1 và Mô hình 2 (PR #544, build xong 11:42 8/12 giờ VN). TPM/RPM xoay key; model rớt thì sang model 2. Hết thì câu sập nguồn. Chữ model trả về giữ nguyên. Chưa xóa `mint-oauth-exchange`.
 - [x] Chat không nở vì `bot.js` khai báo lại `const MINT_SITE` (trùng `admin-config.js`) nên script không chạy, chữ lệch phải. Đã bỏ tên trùng.
 - [x] Bot trên host: Cloudflare Workers Builds đã deploy bản không bật suy nghĩ trước lúc 20:57 7/12 (giờ VN), PR #536. Workflow GitHub Deploy Worker đã xóa — không tham gia deploy.
 - [x] Bot: đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. 429/TPM/RPM xoay hai key. Quản lý bot có ô tên mô hình (KV `bot/model`).
