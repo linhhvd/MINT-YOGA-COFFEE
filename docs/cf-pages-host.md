@@ -11,7 +11,7 @@ CF UI mới tạo app từ Git → subdomain `*.workers.dev` (không phải `*.p
 
 ## Config host tĩnh
 
-Root `wrangler.toml`: `workers/host-proxy` phục vụ trang và xử lý `/bot`, `/api`, `/exchange` tại chỗ (KV `MINT_DATA`, R2 `MINT_MEDIA`). Assets từ `scripts/prepare-cf-assets.sh`. Secret `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GITHUB_CLIENT_SECRET` đặt trên Worker `mint-yoga-coffee`. Worker `mint-oauth-exchange` giữ đến khi bản gộp chạy ổn.
+Root `wrangler.toml`: `workers/host-proxy` phục vụ trang và xử lý `/bot`, `/api`, `/exchange` tại chỗ (KV `MINT_DATA`, R2 `MINT_MEDIA`). Assets từ `scripts/prepare-cf-assets.sh`. Secret `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN`, `GITHUB_CLIENT_SECRET` đặt trên Worker `mint-yoga-coffee`. Hai key Gemini xoay khi bot trả lời. Worker `mint-oauth-exchange` giữ đến khi bản gộp chạy ổn.
 
 Deploy tay (nếu Builds đỏ, hoặc sau khi đổi `main` / proxy trong `wrangler.toml` — **Workers Builds có thể chỉ cập nhật assets, chưa kèm Worker script**):
 ```powershell

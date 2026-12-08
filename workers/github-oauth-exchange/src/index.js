@@ -5,7 +5,7 @@
  * - GET  /api/health — probe KV (MINT_DATA) + R2 (MINT_MEDIA)
  *
  * Secrets (wrangler secret put):
- *   GITHUB_CLIENT_SECRET, GEMINI_API_KEY_1, GEMINI_API_KEY_2
+ *   GITHUB_CLIENT_SECRET, GEMINI_API_KEY_MINTYOGACOFFEE, GEMINI_API_KEY_LSTHUYTIEN
  */
 
 import { handleBotRequest } from "./bot.js";

@@ -40,7 +40,7 @@ Dashboard đã tạo:
 
 Push `main` thì Cloudflare Workers Builds tự chạy `npx wrangler deploy` trong `workers/github-oauth-exchange`. Token nằm trên Cloudflare, tên «mint-yoga-coffee build token» (gắn repo từ 29/11/2026). Không cần secret GitHub.
 
-Secret Worker (`GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GITHUB_CLIENT_SECRET`) đã đặt bằng `wrangler secret put` thì deploy sau không xóa.
+Secret trên Worker `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay khi bot trả lời), `GITHUB_CLIENT_SECRET`. Deploy sau không xóa secret đã có.
 
 ### Kiểm tra
 
@@ -55,8 +55,8 @@ Nếu `"missing"` → chưa gắn binding hoặc chưa deploy lại.
 
 ```bash
 npx wrangler secret put GITHUB_CLIENT_SECRET
-npx wrangler secret put GEMINI_API_KEY_1
-npx wrangler secret put GEMINI_API_KEY_2
+npx wrangler secret put GEMINI_API_KEY_MINTYOGACOFFEE
+npx wrangler secret put GEMINI_API_KEY_LSTHUYTIEN
 ```
 
 ## GitHub OAuth App
