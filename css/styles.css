@@ -5750,6 +5750,7 @@ html.notch-lr-safe .mint-d0-scrim {
   justify-content: center;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   background: transparent;
   will-change: transform;
 }
@@ -5795,6 +5796,82 @@ html.notch-lr-safe .mint-d0-scrim {
 
 .photo-overlay__img {
   pointer-events: none;
+}
+
+.photo-overlay__zoom {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(calc(-50% + var(--pan-x, 0px)), calc(-50% + var(--pan-y, 0px))) scale(var(--photo-zoom, 1));
+  transform-origin: center center;
+  touch-action: none;
+}
+
+.photo-overlay__zoom.is-measured .photo-overlay__img {
+  width: var(--fit-w);
+  height: var(--fit-h);
+  max-width: none;
+  max-height: none;
+}
+
+.photo-overlay__zoom-tools {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.photo-overlay__zoom-tools[hidden] {
+  display: none;
+}
+
+.photo-overlay__zoom-tools button {
+  width: var(--btn-round);
+  height: var(--btn-round);
+  border: 1px solid rgba(92, 107, 102, 0.55);
+  border-radius: 999px;
+  background: rgba(246, 241, 230, 0.72);
+  color: rgba(20, 56, 51, 0.88);
+  font-family: var(--sans);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.photo-overlay__zoom-tools button.is-limit {
+  opacity: 0.4;
+}
+
+.photo-overlay--portrait .photo-overlay__zoom-tools {
+  right: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  flex-direction: column;
+}
+
+.photo-overlay--landscape .photo-overlay__zoom-tools {
+  left: 50%;
+  bottom: 0.85rem;
+  transform: translateX(-50%);
+  flex-direction: row;
+}
+
+.photo-overlay__zoom-label {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.4;
+  pointer-events: none;
+  user-select: none;
 }
 
 .photo-overlay__video {
