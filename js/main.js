@@ -444,11 +444,12 @@ let bandTopPin = 0;
 function scrollToBandTop(id, opts) {
   const once = Boolean(opts && opts.once);
   if (!id) return;
-  if (id === "photo-rail") id = "intro";
+  /* Ảnh hoạt động: hẹp+TB đầu rail; rộng đỉnh band giới thiệu. */
+  if (id === "photo-rail" && !mqMaxWidth(BP_TB_MAX_PX).matches) id = "intro";
   if (id === "main-content") id = "home";
   const el = document.getElementById(id);
   if (!el) return;
-  rememberActivePageSection(id);
+  rememberActivePageSection(id === "photo-rail" ? "intro" : id);
   const pin = ++bandTopPin;
   let stopped = false;
   let ro = null;

@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Lưu/Xóa ảnh thành công: hẹp+TB cuộn đầu `#photo-rail`; rộng vẫn đỉnh band giới thiệu.
 - [x] Tắt busy thì `updateChrome`: nút Quản lý hết `disabled` / hết mờ. Hero không còn là nút đỏ duy nhất.
 - [x] X đóng overlay quản lý: không cuộn, không nội dung mới. Lưu/Xóa: Hoàn thành `...`, tải lại đúng section dưới busy, cuộn đỉnh band, đóng busy. Không F5.
 - [x] Title card thông báo và card bài viết: Be Vietnam Pro, 1.2rem.
