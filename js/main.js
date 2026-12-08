@@ -1442,11 +1442,9 @@ function normalizeIntroKind(raw) {
   return "message";
 }
 
-/** Menu intro: luôn 1 dòng (hẹp / TB / rộng). */
+/** Title band giới thiệu. Menu là Home, không đổi theo _active. */
 function setIntroNavLabel(kind) {
   const label = kind === "about" ? "Về chúng tôi" : "Thông điệp";
-  const link = document.querySelector("[data-intro-nav]");
-  if (link) link.textContent = label;
   const title = document.querySelector("[data-intro-title]");
   if (title) title.textContent = label;
 }
