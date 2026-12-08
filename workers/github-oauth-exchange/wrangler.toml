@@ -1,4 +1,4 @@
-# Tên khớp Worker đang chạy: https://mint-oauth-exchange.linh-hvd.workers.dev
+# Worker mint-oauth-exchange đã xóa ngày 8/12/2026. Đừng wrangler deploy file này.
 name = "mint-oauth-exchange"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
