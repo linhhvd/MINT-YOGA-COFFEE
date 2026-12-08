@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Tắt busy thì `updateChrome`: nút Quản lý hết `disabled` / hết mờ. Hero không còn là nút đỏ duy nhất.
 - [x] X đóng overlay quản lý: không cuộn, không nội dung mới. Lưu/Xóa: Hoàn thành `...`, tải lại đúng section dưới busy, cuộn đỉnh band, đóng busy. Không F5.
 - [x] Title card thông báo và card bài viết: Be Vietnam Pro, 1.2rem.
 - [x] Đầu section giới thiệu có title Về chúng tôi / Thông điệp (cùng nhãn menu). Menu cuộn tới đỉnh section.
