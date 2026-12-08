@@ -5,9 +5,10 @@ Một Worker:
 | Route | Việc |
 | --- | --- |
 | `POST /exchange` | Đổi GitHub OAuth `code` → `access_token` (admin) |
-| `GET /bot?q=&h=&now=` | Mint Bot → Gemini. Mô hình KV `bot/model` (mặc định `gemini-3.1-flash-lite`). Đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. 429/503 thì xoay key; model 404 hoặc vẫn quá tải thì thử `gemini-3.5-flash-lite`. |
+| `GET /bot?q=&h=&now=` | Mint Bot → Gemini. Mô hình 1 KV `bot/model` (mặc định `gemini-3.1-flash-lite`). Mô hình 2 KV `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không dùng). TPM/RPM xoay key; model rớt thì sang model 2. Hết model và key thì câu sập nguồn. Chữ model trả về giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. |
 | `GET/PUT /api/bot/prompt` | Nội dung hướng dẫn bot (KV `bot/prompt`; PUT cần Bearer admin bot) |
-| `GET/PUT /api/bot/model` | Tên mô hình Gemini (KV `bot/model`; thiếu = `gemini-3.1-flash-lite`) |
+| `GET/PUT /api/bot/model` | Mô hình 1 (KV `bot/model`; thiếu = `gemini-3.1-flash-lite`) |
+| `GET/PUT /api/bot/model2` | Mô hình 2 (KV `bot/model2`; chưa lưu = `gemini-3.5-flash-lite`; PUT rỗng = không dùng) |
 | `GET /api/health` | Phase 1: kiểm tra binding **KV** + **R2** |
 | `GET/PUT /api/site/appearance` | Màu logo / menu / slogan (KV `site/appearance.json`) |
 | `GET/HEAD/PUT /api/media/hero` | Ảnh hero cũ (R2 `site/hero.webp`) |
