@@ -5055,6 +5055,7 @@ html.notch-lr-safe .admin-busy {
 .mint-bot {
   --chat-open-pad-x: 1ch;
   --chat-open-pad-top: 0.55rem;
+  --chat-band-gap: 0.2rem;
   position: absolute;
   z-index: 1;
   top: calc(var(--bot-size) * var(--bot-foot, 0.945));

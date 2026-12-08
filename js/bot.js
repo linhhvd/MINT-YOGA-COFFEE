@@ -323,6 +323,7 @@ function setupBotToggle() {
     // Khớp --chat-open-pad-* với .mint-bot.is-open để mép bot ngang mép bubble.
     const openPadLeft = remToPx(style, "--chat-open-pad-x", 1);
     const openPadTop = remToPx(style, "--chat-open-pad-top", 0.55);
+    const bandGap = remToPx(style, "--chat-band-gap", 0.2);
     // Icon ẩn khi band nở → lấy --icon cho chỗ robot thu nhỏ.
     const measuredIcon = icon.getBoundingClientRect().width;
     const iconW = measuredIcon > 0
@@ -342,11 +343,11 @@ function setupBotToggle() {
     const openLeft = bandBox.left - reachBox.left + gapX + (bandOpenW - openW) / 2;
     /* Cao = cả ô xanh (đích --band-tall-h), không lấy cao đang chạy transition. */
     const insetTop = reachBox.top - bandBox.top;
-    const openH = tallTarget();
+    const openH = Math.max(0, tallTarget() - 2 * bandGap);
     const shift = openLeft + openPadLeft - reachW / 2 + iconW / 2;
     mid.style.setProperty("--bot-shift-to", `${shift}px`);
-    mid.style.setProperty("--bot-shift-y-to", `${openPadTop - insetTop}px`);
-    panel.style.setProperty("--chat-open-top", `${-insetTop}px`);
+    mid.style.setProperty("--bot-shift-y-to", `${openPadTop - insetTop + bandGap}px`);
+    panel.style.setProperty("--chat-open-top", `${-insetTop + bandGap}px`);
     panel.style.setProperty("--chat-open", `${openH}px`);
     panel.style.setProperty("--chat-open-w", `${Math.round(openW)}px`);
     panel.style.setProperty("--chat-open-left", `${Math.round(openLeft)}px`);
