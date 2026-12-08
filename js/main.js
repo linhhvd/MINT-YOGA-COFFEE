@@ -435,6 +435,53 @@ function scrollPageToSection(id, behavior = "smooth") {
 /** Admin / overlay khác gọi sau khi đóng → cuộn đúng section. */
 window.scrollPageToSection = scrollPageToSection;
 
+/**
+ * Đỉnh band sát header trắng. Liên lạc cũng lấy đỉnh `#contact` (không phải cuối trang).
+ * Lặp lại đến khi cao trang ổn, vì ảnh/nội dung phía trên còn nở sau F5.
+ */
+let bandTopPin = 0;
+
+function scrollToBandTop(id) {
+  if (!id) return;
+  if (id === "photo-rail") id = "intro";
+  if (id === "main-content") id = "home";
+  const el = document.getElementById(id);
+  if (!el) return;
+  rememberActivePageSection(id);
+  const pin = ++bandTopPin;
+  let stopped = false;
+  let ro = null;
+
+  const apply = () => {
+    if (stopped || pin !== bandTopPin) return;
+    if (id === "home") {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      return;
+    }
+    syncScrollPaddingToHeader();
+    const headerH = whiteHeaderHeightPx();
+    const top = el.getBoundingClientRect().top + window.scrollY - headerH;
+    window.scrollTo({ top: Math.max(0, Math.round(top)), left: 0, behavior: "auto" });
+  };
+
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (ro) ro.disconnect();
+  };
+
+  if (typeof ResizeObserver === "function") {
+    ro = new ResizeObserver(() => apply());
+    ro.observe(document.documentElement);
+  }
+  apply();
+  requestAnimationFrame(apply);
+  window.addEventListener("load", apply, { once: true });
+  window.setTimeout(stop, 2500);
+}
+
+window.scrollToBandTop = scrollToBandTop;
+
 bindActivate(
   document,
   (event) => {
