@@ -106,7 +106,7 @@
   const PAGES_POLL_MS = 4000;
   const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
-  /** Vị trí trang lúc mở overlay — đóng (kể cả sau F5) trả về đúng chỗ đó. */
+  /** Vị trí trang lúc mở overlay — chỉ dùng khi F5 sau Lưu, để đứng lại đúng chỗ. */
   const SCROLL_Y_KEY = "mint.admin.scrollY";
   /** Giữ bước «Hoàn thành» rồi tự đóng + F5 về đúng section. */
   const BUSY_DONE_HOLD_MS = 3000;
@@ -2450,11 +2450,10 @@
     reloadAdminToSection(sectionId);
   }
 
-  /** Đóng overlay → F5 về phần ảnh hoạt động. */
+  /** Đóng overlay: gỡ cửa sổ, không F5, không cuộn trang. */
   function closeManageToMain() {
     if (busy) return;
-    stackRemove("admin-photos");
-    reloadAdminToSection("photo-rail");
+    softClosePhotosOverlay();
   }
 
   function exitNewsEditorToList() {
@@ -2501,16 +2500,12 @@
 
   function closeNewsManageToMain() {
     if (busy) return;
-    newsEditIndex = null;
-    newsEditorBaseline = "";
-    stackRemove("admin-news");
-    reloadAdminToSection("notices");
+    softCloseNewsOverlay();
   }
 
   function closeEssayManageToMain() {
     if (busy) return;
-    stackRemove("admin-essay");
-    reloadAdminToSection("articles");
+    softCloseEssayOverlay();
   }
 
   function requestAdminClose(id) {
@@ -3931,8 +3926,7 @@
 
   function closeScheduleManageToMain() {
     if (busy) return;
-    stackRemove("admin-schedule");
-    reloadAdminToSection("schedule");
+    softCloseScheduleOverlay();
   }
 
   function scheduleIsDirty() {
@@ -4728,8 +4722,7 @@
 
   function closeLetterManageToMain() {
     if (busy) return;
-    stackRemove("admin-letter");
-    reloadAdminToSection("intro");
+    softCloseLetterOverlay();
   }
 
   function botPromptFormSnapshot() {
@@ -4962,8 +4955,7 @@
 
   function closeBotPromptManageToMain() {
     if (busy) return;
-    stackRemove("admin-bot");
-    reloadAdminToSection("contact");
+    softCloseBotPromptOverlay();
   }
 
   function bindBotPromptOverlay() {
