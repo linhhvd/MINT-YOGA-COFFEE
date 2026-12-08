@@ -3546,9 +3546,13 @@ function placePhotoOverlay() {
   // Không applyMySafeViewport bằng px — Chrome/Edge lệch hit khác nhau.
   clearPhotoOverlayInlineBox(el);
   /* Scrim = MintD0Cluster (.mint-d0-scrim); backdrop legacy không dùng. */
-  state.overlay.classList.toggle("photo-overlay--portrait", isPortraitWindow());
-  state.overlay.classList.toggle("photo-overlay--landscape", !isPortraitWindow());
+  const portrait = isPortraitWindow();
+  const turned = state.overlay.classList.contains("photo-overlay--portrait") !== portrait;
+  state.overlay.classList.toggle("photo-overlay--portrait", portrait);
+  state.overlay.classList.toggle("photo-overlay--landscape", !portrait);
   layoutPhotoTrack(false);
+  if (turned) adoptActivePhotoZoom();
+  else refitPhotoZoom();
   if (PHOTO_CLOSE_HIT_DEBUG) {
     ensurePhotoCloseHitDebug(state.overlay);
     syncPhotoCloseHitRect();
@@ -3648,13 +3652,23 @@ function createPhotoSlideEl(slide) {
     video.addEventListener("error", () => fillPhotoMissingSlide(el, slide.name));
     el.append(video);
   } else {
+    const frame = document.createElement("div");
+    frame.className = "photo-overlay__zoom";
     const img = document.createElement("img");
     img.className = "photo-overlay__img";
     img.src = src;
     img.alt = label;
     img.draggable = false;
-    img.addEventListener("error", () => fillPhotoMissingSlide(el, slide.name));
-    el.append(img);
+    img.addEventListener("load", () => {
+      if (!photoState || Number(el.dataset.slideIndex) !== photoState.index) return;
+      measurePhotoZoom(img);
+    });
+    img.addEventListener("error", () => {
+      fillPhotoMissingSlide(el, slide.name);
+      if (photoState && Number(el.dataset.slideIndex) === photoState.index) resetPhotoZoom();
+    });
+    frame.append(img);
+    el.append(frame);
   }
   return el;
 }
@@ -3816,17 +3830,242 @@ function showPhotoSlide(index, options = {}) {
   }
   if (index < 0 || index >= total) return;
 
+  resetPhotoZoom();
   state.index = index;
   state.dragOffset = 0;
   syncPhotoTrackWindow();
   layoutPhotoTrack(animate);
   syncPhotoActiveMedia();
+  measureActivePhotoZoom();
 }
 
 function stepPhotoSlide(dir) {
   const state = photoState;
   if (!state) return;
   showPhotoSlide(state.index + dir);
+}
+
+/** 300% kích thước file. Fit là sàn — không thu nhỏ hơn vừa ô. */
+const PHOTO_ZOOM_MAX = 3;
+const PHOTO_ZOOM_STEP = 1.25;
+const PHOTO_ZOOM_LABEL_MS = 3000;
+
+function photoZoomSlide() {
+  const state = photoState;
+  if (!state || !state.slides) return null;
+  return state.slides[state.index] || null;
+}
+
+function photoZoomIsImage() {
+  const slide = photoZoomSlide();
+  return Boolean(
+    slide && slide.type === "media" && !slide.missing && !isPhotoVideo(slide.name)
+  );
+}
+
+function activePhotoZoomFrame() {
+  const state = photoState;
+  if (!state || !state.slideEls) return null;
+  const el = state.slideEls.find((node) => Number(node.dataset.slideIndex) === state.index);
+  return el ? el.querySelector(".photo-overlay__zoom") : null;
+}
+
+function clearPhotoZoomTimer() {
+  const state = photoState;
+  if (!state || !state.zoomLabelTimer) return;
+  window.clearTimeout(state.zoomLabelTimer);
+  state.zoomLabelTimer = 0;
+}
+
+function resetPhotoZoom() {
+  const state = photoState;
+  if (!state) return;
+  clearPhotoZoomTimer();
+  state.zoomReady = false;
+  state.zoomScale = 1;
+  state.zoomFit = 1;
+  state.zoomPanX = 0;
+  state.zoomPanY = 0;
+  state.zoomNatW = 0;
+  state.zoomNatH = 0;
+  if (state.track) {
+    state.track.querySelectorAll(".photo-overlay__zoom").forEach((frame) => {
+      frame.style.removeProperty("--photo-zoom");
+      frame.style.removeProperty("--pan-x");
+      frame.style.removeProperty("--pan-y");
+      frame.style.removeProperty("--fit-w");
+      frame.style.removeProperty("--fit-h");
+      frame.classList.remove("is-measured");
+    });
+  }
+  if (state.zoomLabel) state.zoomLabel.hidden = true;
+  syncPhotoZoomTools();
+}
+
+function photoZoomAtFit() {
+  const state = photoState;
+  if (!state || !state.zoomReady) return true;
+  return state.zoomScale <= state.zoomFit + 0.0008;
+}
+
+function clampPhotoPan() {
+  const state = photoState;
+  const stage = state && state.stage;
+  if (!state || !stage || !state.zoomReady) return;
+  const dw = state.zoomNatW * state.zoomScale;
+  const dh = state.zoomNatH * state.zoomScale;
+  const maxX = Math.max(0, (dw - stage.clientWidth) / 2);
+  const maxY = Math.max(0, (dh - stage.clientHeight) / 2);
+  state.zoomPanX = Math.max(-maxX, Math.min(maxX, state.zoomPanX));
+  state.zoomPanY = Math.max(-maxY, Math.min(maxY, state.zoomPanY));
+}
+
+function paintPhotoZoom() {
+  const state = photoState;
+  const frame = activePhotoZoomFrame();
+  if (!state || !frame || !state.zoomReady || !state.zoomFit) return;
+  frame.style.setProperty("--fit-w", `${state.zoomNatW * state.zoomFit}px`);
+  frame.style.setProperty("--fit-h", `${state.zoomNatH * state.zoomFit}px`);
+  frame.style.setProperty("--photo-zoom", String(state.zoomScale / state.zoomFit));
+  frame.style.setProperty("--pan-x", `${state.zoomPanX}px`);
+  frame.style.setProperty("--pan-y", `${state.zoomPanY}px`);
+  frame.classList.add("is-measured");
+}
+
+function syncPhotoZoomTools() {
+  const state = photoState;
+  if (!state || !state.zoomTools) return;
+  const image = photoZoomIsImage();
+  state.zoomTools.hidden = !image;
+  const zoomIn = state.zoomTools.querySelector("[data-photo-zoom='in']");
+  const zoomOut = state.zoomTools.querySelector("[data-photo-zoom='out']");
+  const max = state.zoomReady ? Math.max(state.zoomFit, PHOTO_ZOOM_MAX) : PHOTO_ZOOM_MAX;
+  if (zoomIn) zoomIn.classList.toggle("is-limit", !state.zoomReady || state.zoomScale >= max - 0.0008);
+  if (zoomOut) zoomOut.classList.toggle("is-limit", !state.zoomReady || photoZoomAtFit());
+}
+
+function showPhotoZoomLabel() {
+  const state = photoState;
+  if (!state || !state.zoomLabel || !state.zoomReady) return;
+  clearPhotoZoomTimer();
+  state.zoomLabel.hidden = false;
+  state.zoomLabel.textContent = `${Math.round(state.zoomScale * 100)}%`;
+  if (photoZoomAtFit()) {
+    state.zoomLabelTimer = window.setTimeout(() => {
+      if (state.zoomLabel && photoZoomAtFit()) state.zoomLabel.hidden = true;
+    }, PHOTO_ZOOM_LABEL_MS);
+  }
+}
+
+function setPhotoZoom(next, origin) {
+  const state = photoState;
+  if (!state || !state.zoomReady || !state.zoomFit) return;
+  const min = state.zoomFit;
+  const max = Math.max(min, PHOTO_ZOOM_MAX);
+  const prev = state.zoomScale;
+  let scale = Math.min(max, Math.max(min, next));
+  if (Math.abs(scale - min) < 0.0008) scale = min;
+  const stage = state.stage.getBoundingClientRect();
+  const sw = stage.width;
+  const sh = stage.height;
+  if (origin && prev > 0) {
+    const mx = origin.x - stage.left;
+    const my = origin.y - stage.top;
+    const dw = state.zoomNatW * prev;
+    const dh = state.zoomNatH * prev;
+    const left = sw / 2 - dw / 2 + state.zoomPanX;
+    const top = sh / 2 - dh / 2 + state.zoomPanY;
+    const fx = dw ? (mx - left) / dw : 0.5;
+    const fy = dh ? (my - top) / dh : 0.5;
+    const ndw = state.zoomNatW * scale;
+    const ndh = state.zoomNatH * scale;
+    state.zoomPanX = mx - fx * ndw - (sw / 2 - ndw / 2);
+    state.zoomPanY = my - fy * ndh - (sh / 2 - ndh / 2);
+  } else if (prev > 0) {
+    state.zoomPanX *= scale / prev;
+    state.zoomPanY *= scale / prev;
+  }
+  state.zoomScale = scale;
+  if (scale === min) {
+    state.zoomPanX = 0;
+    state.zoomPanY = 0;
+  }
+  clampPhotoPan();
+  paintPhotoZoom();
+  showPhotoZoomLabel();
+  syncPhotoZoomTools();
+}
+
+function measurePhotoZoom(img) {
+  const state = photoState;
+  const stage = state && state.stage;
+  if (!state || !stage || !img || !img.naturalWidth || !img.naturalHeight) return;
+  const fit = Math.min(stage.clientWidth / img.naturalWidth, stage.clientHeight / img.naturalHeight);
+  if (!fit) return;
+  state.zoomNatW = img.naturalWidth;
+  state.zoomNatH = img.naturalHeight;
+  state.zoomFit = fit;
+  state.zoomScale = fit;
+  state.zoomPanX = 0;
+  state.zoomPanY = 0;
+  state.zoomReady = true;
+  paintPhotoZoom();
+  showPhotoZoomLabel();
+  syncPhotoZoomTools();
+}
+
+function adoptActivePhotoZoom() {
+  resetPhotoZoom();
+  measureActivePhotoZoom();
+}
+
+function measureActivePhotoZoom() {
+  if (!photoZoomIsImage()) {
+    syncPhotoZoomTools();
+    return;
+  }
+  const frame = activePhotoZoomFrame();
+  const img = frame && frame.querySelector("img");
+  if (img && img.complete && img.naturalWidth) measurePhotoZoom(img);
+  else syncPhotoZoomTools();
+}
+
+/** Cùng hướng cửa sổ: giữ tỉ lệ file, cập nhật sàn fit. Xoay thì về fit. */
+function refitPhotoZoom() {
+  const state = photoState;
+  if (!state || !state.zoomReady || !photoZoomIsImage() || !state.stage) return;
+  const img = activePhotoZoomFrame() && activePhotoZoomFrame().querySelector("img");
+  if (!img || !img.naturalWidth || !img.naturalHeight) return;
+  const fit = Math.min(
+    state.stage.clientWidth / img.naturalWidth,
+    state.stage.clientHeight / img.naturalHeight
+  );
+  if (!fit) return;
+  const atFit = photoZoomAtFit();
+  state.zoomNatW = img.naturalWidth;
+  state.zoomNatH = img.naturalHeight;
+  state.zoomFit = fit;
+  if (atFit) {
+    state.zoomScale = fit;
+    state.zoomPanX = 0;
+    state.zoomPanY = 0;
+  } else {
+    state.zoomScale = Math.min(Math.max(fit, PHOTO_ZOOM_MAX), Math.max(fit, state.zoomScale));
+    clampPhotoPan();
+  }
+  paintPhotoZoom();
+  syncPhotoZoomTools();
+}
+
+function nudgePhotoZoom(dir) {
+  const state = photoState;
+  if (!state || !state.zoomReady) return;
+  const factor = dir > 0 ? PHOTO_ZOOM_STEP : 1 / PHOTO_ZOOM_STEP;
+  const stage = state.stage.getBoundingClientRect();
+  setPhotoZoom(state.zoomScale * factor, {
+    x: stage.left + stage.width / 2,
+    y: stage.top + stage.height / 2,
+  });
 }
 
 /** Khóa scroll trang — legacy fallback nếu chưa có MintD0Cluster. */
@@ -3853,15 +4092,73 @@ function bindPhotoSwipe(panel) {
   let tracking = false;
   let pointerId = null;
   let axis = null;
+  const pointers = new Map();
+  let pinch = null;
+  let panning = false;
+  let panPointer = null;
+  let panX0 = 0;
+  let panY0 = 0;
+  let panBaseX = 0;
+  let panBaseY = 0;
+  let hold = false;
+  let lastTapAt = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
+
+  const noteTap = (event, moved) => {
+    if (moved > 12) {
+      lastTapAt = 0;
+      return;
+    }
+    const now = Date.now();
+    const near =
+      now - lastTapAt < 320 &&
+      Math.hypot(event.clientX - lastTapX, event.clientY - lastTapY) < 28;
+    lastTapAt = now;
+    lastTapX = event.clientX;
+    lastTapY = event.clientY;
+    if (!near || !photoState || !photoState.zoomReady || !photoZoomIsImage()) return;
+    lastTapAt = 0;
+    setPhotoZoom(photoState.zoomFit, null);
+  };
 
   const onDown = (event) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    if (event.target.closest("[data-photo-close], .photo-overlay__nav")) return;
+    if (event.target.closest("[data-photo-close], .photo-overlay__nav, [data-photo-zoom]")) return;
     if (event.target.closest("video") && event.target.controls) return;
     const state = photoState;
     if (!state) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size >= 2 && state.zoomReady && photoZoomIsImage()) {
+      const pts = [...pointers.values()];
+      pinch = {
+        dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
+        scale: state.zoomScale,
+      };
+      tracking = false;
+      panning = false;
+      hold = true;
+      state.dragOffset = 0;
+      layoutPhotoTrack(false);
+      return;
+    }
+    if (pointers.size >= 2) return;
+    if (hold) return;
+    if (state.zoomReady && photoZoomIsImage() && !photoZoomAtFit()) {
+      panning = true;
+      panPointer = event.pointerId;
+      panX0 = event.clientX;
+      panY0 = event.clientY;
+      panBaseX = state.zoomPanX;
+      panBaseY = state.zoomPanY;
+      try {
+        panel.setPointerCapture(event.pointerId);
+      } catch (error) {
+        /* ignore */
+      }
+      return;
+    }
     tracking = true;
-    // Khóa trục theo hướng cửa sổ ngay — không đợi 8px rồi sai trục thì chết.
     axis = isPortraitWindow() ? "y" : "x";
     pointerId = event.pointerId;
     startX = event.clientX;
@@ -3876,6 +4173,27 @@ function bindPhotoSwipe(panel) {
   };
 
   const onMove = (event) => {
+    if (pointers.has(event.pointerId)) {
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (pinch && pointers.size >= 2 && photoState && photoState.zoomReady) {
+      const pts = [...pointers.values()];
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      if (event.cancelable) event.preventDefault();
+      setPhotoZoom(pinch.scale * (dist / pinch.dist), {
+        x: (pts[0].x + pts[1].x) / 2,
+        y: (pts[0].y + pts[1].y) / 2,
+      });
+      return;
+    }
+    if (panning && event.pointerId === panPointer && photoState) {
+      if (event.cancelable) event.preventDefault();
+      photoState.zoomPanX = panBaseX + (event.clientX - panX0);
+      photoState.zoomPanY = panBaseY + (event.clientY - panY0);
+      clampPhotoPan();
+      paintPhotoZoom();
+      return;
+    }
     if (!tracking || (pointerId != null && event.pointerId !== pointerId)) return;
     const state = photoState;
     if (!state || !axis) return;
@@ -3887,6 +4205,25 @@ function bindPhotoSwipe(panel) {
   };
 
   const onUp = (event) => {
+    pointers.delete(event.pointerId);
+    if (pinch) {
+      if (pointers.size < 2) {
+        pinch = null;
+        hold = pointers.size > 0;
+      }
+      if (!pointers.size) hold = false;
+      return;
+    }
+    if (hold) {
+      if (!pointers.size) hold = false;
+      return;
+    }
+    if (panning && event.pointerId === panPointer) {
+      panning = false;
+      panPointer = null;
+      noteTap(event, Math.hypot(event.clientX - panX0, event.clientY - panY0));
+      return;
+    }
     if (!tracking || (pointerId != null && event.pointerId !== pointerId)) return;
     tracking = false;
     const locked = axis;
@@ -3900,13 +4237,21 @@ function bindPhotoSwipe(panel) {
     state.dragOffset = 0;
     if (Math.abs(delta) < THRESH) {
       layoutPhotoTrack(true);
+      noteTap(event, Math.hypot(dx, dy));
       return;
     }
-    // Vuốt lên/trái = cũ hơn (+1, phải/dưới); xuống/phải = mới hơn (−1).
+    lastTapAt = 0;
     stepPhotoSlide(delta < 0 ? 1 : -1);
   };
 
   const onCancel = (event) => {
+    pointers.delete(event.pointerId);
+    if (pinch && pointers.size < 2) pinch = null;
+    if (!pointers.size) hold = false;
+    if (event.pointerId === panPointer) {
+      panning = false;
+      panPointer = null;
+    }
     if (pointerId != null && event.pointerId !== pointerId) return;
     tracking = false;
     pointerId = null;
@@ -3946,6 +4291,11 @@ function ensurePhotoOverlay() {
       <div class="photo-overlay__track"></div>
     </div>
     <button class="photo-overlay__nav photo-overlay__nav--next" type="button" aria-label="Ảnh cũ hơn"></button>
+    <div class="photo-overlay__zoom-tools" hidden>
+      <button type="button" data-photo-zoom="out" aria-label="Thu nhỏ">−</button>
+      <button type="button" data-photo-zoom="in" aria-label="Phóng to">+</button>
+    </div>
+    <p class="photo-overlay__zoom-label" hidden></p>
     <p class="photo-overlay__counter" aria-live="polite"></p>
   `;
   document.documentElement.append(backdrop, overlay);
@@ -3984,6 +4334,25 @@ function ensurePhotoOverlay() {
     event.preventDefault();
     stepPhotoSlide(1);
   });
+  overlay.querySelectorAll("[data-photo-zoom]").forEach((btn) => {
+    bindActivate(btn, (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (btn.classList.contains("is-limit")) return;
+      nudgePhotoZoom(btn.getAttribute("data-photo-zoom") === "in" ? 1 : -1);
+    });
+  });
+  overlay.addEventListener(
+    "wheel",
+    (event) => {
+      if (!event.ctrlKey) return;
+      if (!photoState || !photoState.zoomReady || !photoZoomIsImage()) return;
+      event.preventDefault();
+      const factor = Math.exp(-event.deltaY * 0.0016);
+      setPhotoZoom(photoState.zoomScale * factor, { x: event.clientX, y: event.clientY });
+    },
+    { passive: false }
+  );
   if (PHOTO_CLOSE_HIT_DEBUG) {
     ensurePhotoCloseHitDebug(overlay);
     overlay.addEventListener("pointerdown", onPhotoCloseHitDebugPointer, true);
@@ -4007,6 +4376,9 @@ function ensurePhotoOverlay() {
     navNext: overlay.querySelector(".photo-overlay__nav--next"),
     counter: overlay.querySelector(".photo-overlay__counter"),
     yearLabel: overlay.querySelector(".photo-overlay__year"),
+    zoomTools: overlay.querySelector(".photo-overlay__zoom-tools"),
+    zoomLabel: overlay.querySelector(".photo-overlay__zoom-label"),
+    zoomLabelTimer: 0,
     onKey,
     index: 0,
     dragOffset: 0,
@@ -4023,6 +4395,7 @@ function openPhotoOverlay(year, position = "start", mediaName) {
   closeSiteNav();
   const slides = buildPhotoSlides(year);
   if (!slides.length) return;
+  resetPhotoZoom();
   const wasOpen = !state.overlay.hidden;
   const mediaIndexes = slides
     .map((slide, i) => (slide.type === "media" ? i : -1))
@@ -4054,6 +4427,7 @@ function openPhotoOverlay(year, position = "start", mediaName) {
   placePhotoOverlay();
   layoutPhotoTrack(false);
   syncPhotoActiveMedia();
+  measureActivePhotoZoom();
   if (window.MintWindowStack) {
     window.MintWindowStack.push({
       id: "guest-photo",
@@ -4071,6 +4445,7 @@ function closePhotoOverlay() {
   const state = photoState;
   if (!state || !state.overlay || state.overlay.hidden) return;
   if (window.MintWindowStack) window.MintWindowStack.remove("guest-photo");
+  resetPhotoZoom();
   pausePhotoOverlayVideos();
   if (state.track) state.track.replaceChildren();
   state.slideEls = [];
