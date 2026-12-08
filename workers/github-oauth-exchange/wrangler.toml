@@ -4,8 +4,9 @@ main = "src/index.js"
 compatibility_date = "2024-11-01"
 account_id = "0ac441e03e87cc044ffbc309add88b71"
 
-# Deploy: push main → workflow Deploy Worker. Secret GitHub CLOUDFLARE_API_TOKEN (một lần).
-# Secret Worker (GEMINI_*, GITHUB_CLIENT_SECRET) giữ nguyên qua deploy, không ghi lại trong workflow.
+# Deploy: push main → Cloudflare Workers Builds (`npx wrangler deploy`).
+# Token Cloudflare «mint-yoga-coffee build token», không phải secret GitHub.
+# Secret Worker (GEMINI_*, GITHUB_CLIENT_SECRET) giữ nguyên qua deploy.
 #
 # Routes:
 #   POST /exchange — OAuth admin

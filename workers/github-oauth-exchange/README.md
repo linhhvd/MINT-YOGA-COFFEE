@@ -38,9 +38,7 @@ Dashboard đã tạo:
 
 ### Deploy
 
-Push `main` (file trong `workers/github-oauth-exchange/`) chạy workflow **Deploy Worker**. Hoặc Actions → Deploy Worker → Run workflow, nhánh `main`.
-
-Một lần: GitHub → Settings → Secrets and variables → Actions → secret `CLOUDFLARE_API_TOKEN` (quyền Workers Scripts Edit). Không dán token vào chat. `account_id` nằm trong `wrangler.toml`.
+Push `main` thì Cloudflare Workers Builds tự chạy `npx wrangler deploy` trong `workers/github-oauth-exchange`. Token nằm trên Cloudflare, tên «mint-yoga-coffee build token» (gắn repo từ 29/11/2026). Không cần secret GitHub.
 
 Secret Worker (`GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GITHUB_CLIENT_SECRET`) đã đặt bằng `wrangler secret put` thì deploy sau không xóa.
 
