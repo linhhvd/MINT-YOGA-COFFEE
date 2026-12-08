@@ -105,8 +105,9 @@
   }
   const PAGES_POLL_MS = 4000;
   const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
+  /** Section (đỉnh band) cần về sau F5 đóng overlay. */
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
-  /** Vị trí trang lúc mở overlay — chỉ dùng khi F5 sau Lưu, để đứng lại đúng chỗ. */
+  /** Pixel cũ — không còn dùng. Gỡ nếu phiên trước còn lưu. */
   const SCROLL_Y_KEY = "mint.admin.scrollY";
   /** Giữ bước «Hoàn thành» rồi tự đóng + F5 về đúng section. */
   const BUSY_DONE_HOLD_MS = 3000;
@@ -319,14 +320,15 @@
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
   let busyDotCount = 1;
-  /** Đếm ngược giây trên bước «Hoàn thành» (0 = không hiện). */
+  /** Đếm ngược giây trên bước «Hoàn thành» (0 = không hiện). Chỉ giao diện hero. */
   let busyDoneRemainSec = 0;
+  /** Lưu/Xóa nội dung: bước Hoàn thành hiện `...`, không đếm 3-2-1. */
+  let busyDoneAsDots = false;
   /** @type {ReturnType<typeof setInterval>|null} */
   let busyDotTimer = null;
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
   let gitWriteTail = Promise.resolve();
   /** Khóa scroll trang khi overlay admin mở (giống overlay ảnh). */
-  let adminReturnScroll = 0;
   let adminScrollLocked = false;
 
   function withGitWrite(task) {
@@ -370,7 +372,7 @@
         li.append(document.createTextNode(" "), tick);
       } else if (i === busyStepIndex) {
         li.className = "is-active";
-        if (i === doneIdx) {
+        if (i === doneIdx && !busyDoneAsDots) {
           if (busyDoneRemainSec > 0) {
             li.append(document.createTextNode(` (${busyDoneRemainSec}s)`));
           }
@@ -398,8 +400,8 @@
       busyDotCount = 1;
       busyDoneRemainSec = 0;
       stopBusyDots();
-      /* Dots chỉ các bước trước Hoàn thành; bước cuối dùng đếm ngược riêng. */
-      if (next !== busyDoneStep()) {
+      /* Hoàn thành của Lưu/Xóa cũng `...`. Đếm 3-2-1 chỉ khi giao diện hero tắt cờ này. */
+      if (next !== busyDoneStep() || busyDoneAsDots) {
         busyDotTimer = setInterval(() => {
           busyDotCount = (busyDotCount % 3) + 1;
           paintBusySteps();
@@ -424,6 +426,7 @@
     busyStepIndex = -1;
     busyDotCount = 1;
     busyDoneRemainSec = 0;
+    busyDoneAsDots = false;
     const modal = document.querySelector("[data-admin-busy]");
     if (modal) modal.hidden = true;
     restoreBusyChrome();
@@ -1903,7 +1906,7 @@
     if (api) api.remove(id);
   }
 
-  /** Đóng overlay: không giữ thông báo trên bar section. */
+  /** Đóng overlay (X hoặc sau Lưu): xóa status. Không cuộn — cuộn chỉ sau khi section tải lại. */
   function afterAdminOverlayClosed() {
     setStatus("");
     updateChrome(readSession());
@@ -1916,7 +1919,7 @@
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-photos");
-    afterAdminOverlayClosed();
+    afterAdminOverlayClosed("intro");
   }
 
   function softCloseNewsOverlay() {
@@ -1928,7 +1931,7 @@
     const overlay = document.querySelector("[data-notices-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-news");
-    afterAdminOverlayClosed();
+    afterAdminOverlayClosed("notices");
   }
 
   function softCloseScheduleOverlay() {
@@ -1939,7 +1942,7 @@
     const overlay = document.querySelector("[data-schedule-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-schedule");
-    afterAdminOverlayClosed();
+    afterAdminOverlayClosed("schedule");
   }
 
   function softCloseLetterOverlay() {
@@ -1961,7 +1964,7 @@
     const overlay = document.querySelector("[data-intro-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-letter");
-    afterAdminOverlayClosed();
+    afterAdminOverlayClosed("intro");
   }
 
   function softCloseEssayOverlay() {
@@ -1970,7 +1973,7 @@
     const overlay = document.querySelector("[data-articles-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-essay");
-    afterAdminOverlayClosed();
+    afterAdminOverlayClosed("articles");
   }
 
   function softCloseBotPromptOverlay() {
@@ -1985,7 +1988,7 @@
     const overlay = document.querySelector("[data-bot-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-bot");
-    afterAdminOverlayClosed();
+    afterAdminOverlayClosed("contact");
   }
 
   function normalizeAppearance(obj) {
@@ -2111,7 +2114,7 @@
     const overlay = document.querySelector("[data-hero-admin-overlay]");
     if (overlay) overlay.hidden = true;
     stackRemove("admin-home");
-    afterAdminOverlayClosed();
+    afterAdminOverlayClosed("home");
   }
 
   /**
@@ -2211,19 +2214,13 @@
     if (window.MintD0Cluster) {
       window.MintD0Cluster.open({ id, panel });
       adminScrollLocked = window.MintD0Cluster.size() > 0;
-      adminReturnScroll =
-        (window.MintPageScrollLock && window.MintPageScrollLock.savedY()) ||
-        adminReturnScroll ||
-        window.scrollY ||
-        0;
       return;
     }
     if (adminScrollLocked) {
       panel.hidden = false;
       return;
     }
-    const lock = window.MintPageScrollLock;
-    adminReturnScroll = lock ? lock.lock() : window.scrollY || 0;
+    if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
     adminScrollLocked = true;
     panel.hidden = false;
   }
@@ -2242,8 +2239,7 @@
   function lockAdminPageScroll() {
     /* Legacy: ưu tiên openAdminCluster. Giữ khi fallback không có panel. */
     if (adminScrollLocked) return;
-    const lock = window.MintPageScrollLock;
-    adminReturnScroll = lock ? lock.lock() : window.scrollY || 0;
+    if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
     adminScrollLocked = true;
   }
 
@@ -2341,11 +2337,10 @@
     botModelBaseline = DEFAULT_GEMINI_MODEL;
     botModel2Name = DEFAULT_GEMINI_MODEL_2;
     botModel2Baseline = DEFAULT_GEMINI_MODEL_2;
-    /* Nhớ pixel lúc mở overlay. Không cuộn tới đỉnh section sau F5. */
-    const returnY = Math.max(0, Math.round(Number(adminReturnScroll) || 0));
+    /* Sau F5: đỉnh band, không pixel lúc mở (pixel bị kẹp khi trang còn thấp). */
     try {
-      sessionStorage.setItem(SCROLL_Y_KEY, String(returnY));
-      sessionStorage.removeItem(AFTER_RELOAD_KEY);
+      sessionStorage.setItem(AFTER_RELOAD_KEY, sectionId || "");
+      sessionStorage.removeItem(SCROLL_Y_KEY);
     } catch (error) {
       /* ignore */
     }
@@ -2424,35 +2419,57 @@
     setStatus("");
   }
 
-  /** Sau «Hoàn thành»: hiện (3s)→(2s)→(1s) rồi F5, trả về scroll lúc mở overlay. */
-  async function finishBusyAndReload(sectionId) {
-    if (sectionId === "home") {
-      homeManageOpen = false;
-      resetHeroPending();
-      closeAdminCluster("admin-home");
-      const homeOverlay = document.querySelector("[data-hero-admin-overlay]");
-      if (homeOverlay) homeOverlay.hidden = true;
-      stackRemove("admin-home");
-      const session = readSession();
-      if (session) updateChrome(session);
+  /** Đóng đúng popup vừa Lưu/Xóa. Không cuộn. */
+  function closeSavedAdminOverlay(sectionId) {
+    if (sectionId === "articles") softCloseEssayOverlay();
+    else if (sectionId === "photo-rail") softClosePhotosOverlay();
+    else if (sectionId === "notices") softCloseNewsOverlay();
+    else if (sectionId === "schedule") softCloseScheduleOverlay();
+    else if (sectionId === "intro") softCloseLetterOverlay();
+    else if (sectionId === "home") softCloseHomeOverlay();
+    else if (sectionId === "contact") softCloseBotPromptOverlay();
+  }
+
+  /** Tải lại đúng band dưới busy. Bot không có chữ trên band liên lạc. */
+  function reloadPublicSection(sectionId) {
+    const api = window.MintBandReload;
+    if (sectionId === "schedule" && api && api.schedule) return api.schedule();
+    if (sectionId === "notices" && api && api.notices) return api.notices();
+    if (sectionId === "articles" && api && api.articles) return api.articles();
+    if (sectionId === "intro" && api && api.intro) return api.intro();
+    if (sectionId === "photo-rail" && api && api.photos) return api.photos();
+    if (
+      sectionId === "home" &&
+      window.MintHeroImage &&
+      typeof window.MintHeroImage.loadFromCf === "function"
+    ) {
+      return window.MintHeroImage.loadFromCf();
     }
-    stopBusyDots();
-    busyStepIndex = busyDoneStep();
-    let remain = Math.max(1, Math.round(BUSY_DONE_HOLD_MS / 1000));
-    busyDoneRemainSec = remain;
-    paintBusySteps();
-    while (remain > 0) {
-      await sleep(1000);
-      remain -= 1;
-      busyDoneRemainSec = remain;
-      paintBusySteps();
+    return Promise.resolve();
+  }
+
+  /**
+   * Sau host đã lưu: Hoàn thành hiện `...`, đóng popup, tải lại đúng section dưới busy,
+   * cuộn đỉnh band, rồi đóng busy. Không F5.
+   */
+  async function finishBusyAndReload(sectionId) {
+    busyDoneAsDots = true;
+    if (busyStepIndex === busyDoneStep()) busyStepIndex = -1;
+    setBusyProgress(busyDoneStep());
+    closeSavedAdminOverlay(sectionId);
+    try {
+      await reloadPublicSection(sectionId);
+    } catch (error) {
+      /* Host đã lưu. Vẫn cuộn và đóng busy. */
+    }
+    if (typeof window.scrollToBandTop === "function") {
+      window.scrollToBandTop(sectionId, { once: true });
     }
     setBusy(false);
     setStatus("");
-    reloadAdminToSection(sectionId);
   }
 
-  /** Đóng overlay: gỡ cửa sổ, không F5, không cuộn trang. */
+  /** Đóng overlay: gỡ cửa sổ. Không tải lại, không cuộn. */
   function closeManageToMain() {
     if (busy) return;
     softClosePhotosOverlay();
@@ -2537,17 +2554,15 @@
   }
 
   function maybeScrollAfterReload() {
-    let raw = null;
+    let sectionId = "";
     try {
-      raw = sessionStorage.getItem(SCROLL_Y_KEY);
-      sessionStorage.removeItem(SCROLL_Y_KEY);
+      sectionId = sessionStorage.getItem(AFTER_RELOAD_KEY) || "";
       sessionStorage.removeItem(AFTER_RELOAD_KEY);
+      sessionStorage.removeItem(SCROLL_Y_KEY);
     } catch (error) {
       return;
     }
-    if (raw == null || raw === "") return;
-    const y = Number(raw);
-    if (!Number.isFinite(y) || y < 0) return;
+    if (!sectionId) return;
     if ("scrollRestoration" in history) {
       try {
         history.scrollRestoration = "manual";
@@ -2555,10 +2570,7 @@
         /* ignore */
       }
     }
-    const go = () => window.scrollTo(0, y);
-    go();
-    requestAnimationFrame(go);
-    window.addEventListener("load", go, { once: true });
+    if (typeof window.scrollToBandTop === "function") window.scrollToBandTop(sectionId);
   }
 
   /** Nén ảnh còn thiếu khi đang ở bước Chuẩn bị, trước lần Chuyển duy nhất. */

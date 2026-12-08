@@ -435,6 +435,66 @@ function scrollPageToSection(id, behavior = "smooth") {
 /** Admin / overlay khác gọi sau khi đóng → cuộn đúng section. */
 window.scrollPageToSection = scrollPageToSection;
 
+/**
+ * Đỉnh band sát header trắng. Liên lạc cũng lấy đỉnh `#contact` (không phải cuối trang).
+ * `once`: một lần, ngay (sau khi section vừa tải lại). Không `once`: giữ đến khi cao trang ổn.
+ */
+let bandTopPin = 0;
+
+function scrollToBandTop(id, opts) {
+  const once = Boolean(opts && opts.once);
+  if (!id) return;
+  if (id === "photo-rail") id = "intro";
+  if (id === "main-content") id = "home";
+  const el = document.getElementById(id);
+  if (!el) return;
+  rememberActivePageSection(id);
+  const pin = ++bandTopPin;
+  let stopped = false;
+  let ro = null;
+
+  const apply = () => {
+    if (stopped || pin !== bandTopPin) return;
+    const root = document.documentElement;
+    const prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    try {
+      if (id === "home") {
+        window.scrollTo(0, 0);
+        return;
+      }
+      syncScrollPaddingToHeader();
+      const headerH = whiteHeaderHeightPx();
+      const top = el.getBoundingClientRect().top + window.scrollY - headerH;
+      window.scrollTo(0, Math.max(0, Math.round(top)));
+    } finally {
+      root.style.scrollBehavior = prev;
+    }
+  };
+
+  if (once) {
+    apply();
+    return;
+  }
+
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (ro) ro.disconnect();
+  };
+
+  if (typeof ResizeObserver === "function") {
+    ro = new ResizeObserver(() => apply());
+    ro.observe(document.documentElement);
+  }
+  apply();
+  requestAnimationFrame(apply);
+  window.addEventListener("load", apply, { once: true });
+  window.setTimeout(stop, 2500);
+}
+
+window.scrollToBandTop = scrollToBandTop;
+
 bindActivate(
   document,
   (event) => {
@@ -579,6 +639,7 @@ fitFooterAddress();
 let essayOverlayState = null;
 let eventOverlayState = null;
 let photoState = null;
+let photoRailViewportBound = false;
 
 /** Chiều cao vùng nhìn thấy (lấy min để không tràn dưới khi thanh URL/Edge). */
 function viewportHeight() {
@@ -4097,11 +4158,33 @@ async function initPhotoGallery() {
 
   /* Không đóng overlay ảnh từ header — tap header hay mở nhầm popup / cuộn home. */
 
-  window.addEventListener("viewport-refresh", () => {
-    if (!photoState || !photoState.years.length) return;
-    refreshPhotoCards();
-    placePhotoOverlay();
-  });
+  if (!photoRailViewportBound) {
+    photoRailViewportBound = true;
+    window.addEventListener("viewport-refresh", () => {
+      if (!photoState || !photoState.years.length) return;
+      refreshPhotoCards();
+      placePhotoOverlay();
+    });
+  }
 }
 
 initPhotoGallery();
+
+/** Admin gọi sau Lưu/Xóa: tải lại đúng band, không F5 cả trang. */
+window.MintBandReload = {
+  schedule() {
+    return loadSchedule();
+  },
+  notices() {
+    return loadNoticesFromList(NOTICES_SECTION);
+  },
+  articles() {
+    return loadArticlesFromList(ARTICLES_SECTION);
+  },
+  intro() {
+    return loadIntroSection();
+  },
+  photos() {
+    return initPhotoGallery();
+  },
+};
