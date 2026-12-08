@@ -367,8 +367,8 @@
       <div class="admin-overlay__foot" data-articles-admin-foot-form hidden>
         <p class="admin__status" data-admin-status hidden></p>
         <button type="button" class="admin__btn admin__btn--cancel" data-articles-admin-cancel>Hủy</button>
-        <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-text>Thêm text</button>
-        <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-img>Thêm ảnh</button>
+        <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-text>+ Text</button>
+        <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-img>+ Ảnh</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-save>Lưu</button>
       </div>
       <input type="file" data-articles-admin-image-file accept="image/*" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none">

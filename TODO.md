@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Menu Home (hàng chữ và 2 cột) về đầu trang. Band giới thiệu giữ title. Form bài: + Text, + Ảnh.
 - [x] % zoom nằm sau thứ tự ảnh, dạng `(59%)`, luôn hiện kể cả fit.
 - [x] Overlay quản lý bỏ nút Hủy (lịch, ảnh nền, bot, giới thiệu, ảnh). Form sửa tin và bài viết giữ Hủy.
 - [x] Số % zoom: cỡ ×3, luôn ẩn sau 3s (fit hay không).
