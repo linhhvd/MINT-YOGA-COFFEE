@@ -146,7 +146,7 @@
 
   function dataApiBase() {
     return String(
-      cfg().dataApiBase || "https://mint-oauth-exchange.linh-hvd.workers.dev/api"
+      cfg().dataApiBase || "https://mint-yoga-coffee.linh-hvd.workers.dev/api"
     ).replace(/\/$/, "");
   }
 
@@ -629,7 +629,7 @@
 
   function appearanceApiUnavailableError() {
     const err = new Error(
-      "Worker chưa có API giao diện (/api/site/appearance). Redeploy workers/github-oauth-exchange (wrangler deploy) — xem docs/cf-pages-host.md."
+      "Worker chưa có API giao diện (/api/site/appearance). Xem docs/cf-pages-host.md."
     );
     err.status = 404;
     return err;

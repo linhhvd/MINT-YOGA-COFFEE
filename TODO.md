@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [ ] Gộp API vào `mint-yoga-coffee` đã có trên `unpublished-version`. Chưa merge, chưa xóa `mint-oauth-exchange`. Trước merge: thêm secret `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`, `GITHUB_CLIENT_SECRET` lên Worker `mint-yoga-coffee`.
 - [x] Bot trên host: Cloudflare Workers Builds đã deploy bản không bật suy nghĩ trước lúc 20:57 7/12 (giờ VN), PR #536. Workflow GitHub Deploy Worker đã xóa — không tham gia deploy.
 - [x] Bot: đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. 429/TPM/RPM xoay hai key. Quản lý bot có ô tên mô hình (KV `bot/model`).
 - [x] Hẹp: bỏ trần cao cột thư/video/rail (giống TB) — hết thanh cuộn cả cột. Thư 30rem và rail giữ thanh riêng.

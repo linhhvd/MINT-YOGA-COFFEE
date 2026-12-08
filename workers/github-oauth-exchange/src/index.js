@@ -52,8 +52,7 @@ function json(data, status, extraHeaders) {
   });
 }
 
-export default {
-  async fetch(request, env) {
+export async function handleMintRequest(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     const path = url.pathname.replace(/\/$/, "") || "/";
@@ -180,5 +179,10 @@ export default {
       200,
       cors
     );
+}
+
+export default {
+  async fetch(request, env) {
+    return handleMintRequest(request, env);
   },
 };

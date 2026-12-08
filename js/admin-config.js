@@ -1,4 +1,8 @@
 /** Cấu hình admin gallery (Client ID công khai). Secret chỉ trên Worker. */
+const MINT_SITE = "https://mint-yoga-coffee.linh-hvd.workers.dev";
+const mintApiOrigin =
+  typeof location !== "undefined" && location.origin === MINT_SITE ? location.origin : MINT_SITE;
+
 window.MINT_ADMIN_CONFIG = {
   clientId: "Ov23liaxvKQHCWoQvVSe",
   owner: "linhhvd",
@@ -9,12 +13,12 @@ window.MINT_ADMIN_CONFIG = {
   repo: "MINT-YOGA-COFFEE",
   /** Phải khớp Authorization callback URL trên OAuth App. */
   redirectUri: "https://mint-yoga-coffee.linh-hvd.workers.dev/admin-oauth.html",
-  /** Cloudflare Worker đổi code → token. */
-  exchangeUrl: "https://mint-oauth-exchange.linh-hvd.workers.dev/exchange",
-  /** Worker gốc (OAuth + bot + /api). */
-  workerBase: "https://mint-oauth-exchange.linh-hvd.workers.dev",
-  /** Data API (KV/R2). Dùng Worker API trực tiếp — proxy host `/api` chỉ khi đã bật (tránh 404 làm trắng trang). */
-  dataApiBase: "https://mint-oauth-exchange.linh-hvd.workers.dev/api",
+  /** Cloudflare Worker đổi code → token. Cùng host trang. */
+  exchangeUrl: `${mintApiOrigin}/exchange`,
+  /** Worker trang (OAuth + bot + /api). */
+  workerBase: mintApiOrigin,
+  /** Data API (KV/R2) trên Worker trang. */
+  dataApiBase: `${mintApiOrigin}/api`,
   /** Host public (Cloudflare Pages). */
   pagesBase: "https://mint-yoga-coffee.linh-hvd.workers.dev",
   /** Scope OAuth — chứng minh admin (Worker kiểm tra login). */

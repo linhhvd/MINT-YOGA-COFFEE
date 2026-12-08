@@ -6,7 +6,7 @@
 
   function apiBase() {
     const raw = String(
-      cfg().dataApiBase || "https://mint-oauth-exchange.linh-hvd.workers.dev/api"
+      cfg().dataApiBase || "https://mint-yoga-coffee.linh-hvd.workers.dev/api"
     ).replace(/\/$/, "");
     return raw || "";
   }
