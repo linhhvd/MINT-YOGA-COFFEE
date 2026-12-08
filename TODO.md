@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Title card thông báo và card bài viết: Be Vietnam Pro, 1.2rem.
 - [x] Đầu section giới thiệu có title Về chúng tôi / Thông điệp (cùng nhãn menu). Menu cuộn tới đỉnh section.
 - [x] Trần cạnh dài ảnh mới: hero 2048, nền thư 1024 (dọc), portrait 720 (dọc), hoạt động 1280, bài viết 900. Ảnh đã có trên CF không nén lại.
 - [x] Đóng 7 overlay quản lý: gỡ cửa sổ, không F5, không cuộn trang. F5 sau Lưu vẫn trả về pixel lúc mở.

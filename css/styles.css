@@ -1089,8 +1089,8 @@ html[data-site-slogan="mint"]
 .card h3 {
   margin: 0;
   min-width: 0;
-  font-family: var(--serif);
-  font-size: 1.55rem;
+  font-family: var(--sans);
+  font-size: 1.2rem;
   font-weight: 560;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -1555,7 +1555,7 @@ html[data-site-slogan="mint"]
 .article-card__title {
   margin: 0;
   font-family: var(--sans);
-  font-size: 0.98rem;
+  font-size: 1.2rem;
   font-weight: 700;
   line-height: 1.45;
   color: var(--ink);
@@ -2917,10 +2917,6 @@ html.notch-lr-safe .event-overlay {
   }
 
   /* Liên lạc: hẹp giữ cùng cỡ nút / bot / khoảng cách với TB+rộng (không thu nhỏ). */
-
-  .card--lead h3 {
-    font-size: 1.55rem;
-  }
 }
 
 
@@ -4988,10 +4984,6 @@ html.notch-lr-safe .admin-busy {
     min-height: 0;
     overflow: visible;
   }
-}
-
-.card--lead h3 {
-  font-size: clamp(2rem, 4vw, 3rem);
 }
 
 .section--contact {
