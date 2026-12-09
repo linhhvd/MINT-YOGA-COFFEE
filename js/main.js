@@ -1190,6 +1190,16 @@ function articleBandLazyRootMargin(band) {
 function articleLazySetThumb(img, load) {
   const url = img.dataset.articleThumbSrc;
   if (!url || !load) return;
+  if (img.dataset.thumbLocked === "1") return;
+  if (isGifMediaUrl(url)) {
+    img.dataset.thumbLocked = "1";
+    stillFrameUrl(url)
+      .then((still) => {
+        if (img.isConnected) img.src = still;
+      })
+      .catch(() => {});
+    return;
+  }
   if (img.getAttribute("src") !== url) img.src = url;
 }
 
@@ -3188,9 +3198,45 @@ function photoRailLazyRootMargin() {
   return `${pad}px 0px ${pad}px 0px`;
 }
 
+function isGifMediaUrl(url) {
+  return /\.gif(\?|#|$)/i.test(String(url || ""));
+}
+
+/** Khung đầu của GIF, để rail và card đứng yên. Overlay vẫn dùng file gốc. */
+function stillFrameUrl(url) {
+  return new Promise((resolve, reject) => {
+    const probe = new Image();
+    probe.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = probe.naturalWidth || 1;
+        canvas.height = probe.naturalHeight || 1;
+        canvas.getContext("2d").drawImage(probe, 0, 0);
+        resolve(canvas.toDataURL("image/webp", 0.8));
+      } catch (error) {
+        resolve(url);
+      }
+    };
+    probe.onerror = () => reject(new Error("thumb"));
+    probe.src = url;
+  });
+}
+
 function photoLazySetThumb(img, load) {
   const url = img.dataset.photoSrc;
   if (!url || !load) return;
+  if (img.dataset.thumbLocked === "1") return;
+  if (isGifMediaUrl(url)) {
+    img.dataset.thumbLocked = "1";
+    stillFrameUrl(url)
+      .then((still) => {
+        if (img.isConnected) img.src = still;
+      })
+      .catch(() => {
+        if (img.isConnected) img.dispatchEvent(new Event("error"));
+      });
+    return;
+  }
   if (img.getAttribute("src") !== url) img.src = url;
 }
 
@@ -3638,17 +3684,28 @@ function createPhotoSlideEl(slide) {
   const label = `${slide.year} · ${slide.mediaIndex + 1} / ${slide.mediaTotal}`;
   if (isPhotoVideo(slide.name)) {
     el.classList.add("photo-overlay__slide--video");
+    const frame = document.createElement("div");
+    frame.className = "photo-overlay__zoom";
     const video = document.createElement("video");
     video.className = "photo-overlay__video";
     video.src = src;
     video.muted = true;
+    video.loop = true;
     video.playsInline = true;
     video.setAttribute("playsinline", "");
     video.preload = "metadata";
     video.setAttribute("aria-label", label);
-    video.addEventListener("pointerdown", (event) => event.stopPropagation());
+    video.addEventListener("loadedmetadata", () => {
+      const measureIfActive = () => {
+        if (!photoState || Number(el.dataset.slideIndex) !== photoState.index) return;
+        measurePhotoZoom(video);
+      };
+      if (Number.isFinite(Number(el.dataset.slideIndex))) measureIfActive();
+      else window.requestAnimationFrame(measureIfActive);
+    });
     video.addEventListener("error", () => fillPhotoMissingSlide(el, slide.name));
-    el.append(video);
+    frame.append(video);
+    el.append(frame);
   } else {
     const frame = document.createElement("div");
     frame.className = "photo-overlay__zoom";
@@ -3774,21 +3831,21 @@ function syncPhotoActiveMedia() {
   if (!state || !state.slides || !state.slideEls) return;
   const slide = state.slides[state.index];
   pausePhotoOverlayVideos();
+  let activeVideo = null;
   state.slideEls.forEach((el) => {
     const video = el.querySelector("video");
     if (!video) return;
     const i = Number(el.dataset.slideIndex);
     const active = i === state.index;
-    video.controls = active;
-    video.muted = !active;
-    if (!active) {
-      try {
-        video.pause();
-      } catch (error) {
-        /* ignore */
-      }
-    }
+    video.controls = false;
+    video.muted = true;
+    video.loop = true;
+    if (active) activeVideo = video;
   });
+  if (activeVideo) {
+    const play = activeVideo.play();
+    if (play && typeof play.catch === "function") play.catch(() => {});
+  }
   syncPhotoNavButtons();
   if (!slide) return;
   if (state.yearLabel) state.yearLabel.textContent = slide.year;
@@ -3846,11 +3903,15 @@ function photoZoomSlide() {
   return state.slides[state.index] || null;
 }
 
+/** Ảnh tĩnh, GIF động và video đều zoom được. Ô năm và file thiếu thì không. */
 function photoZoomIsImage() {
   const slide = photoZoomSlide();
-  return Boolean(
-    slide && slide.type === "media" && !slide.missing && !isPhotoVideo(slide.name)
-  );
+  return Boolean(slide && slide.type === "media" && !slide.missing);
+}
+
+function photoZoomIsVideo() {
+  const slide = photoZoomSlide();
+  return Boolean(slide && photoZoomIsImage() && isPhotoVideo(slide.name));
 }
 
 function activePhotoZoomFrame() {
@@ -3926,7 +3987,7 @@ function syncPhotoZoomTools() {
   if (zoomOut) zoomOut.classList.toggle("is-limit", !state.zoomReady || photoZoomAtFit());
 }
 
-/** `1 / 10 (59%)` — % luôn hiện khi là ảnh, kể cả đang fit. */
+/** `1 / 10 (59%)` — % luôn hiện với ảnh, GIF và video, kể cả đang fit. */
 function paintPhotoCounter() {
   const state = photoState;
   if (!state || !state.counter || !state.slides) return;
@@ -3986,14 +4047,28 @@ function setPhotoZoom(next, origin) {
   syncPhotoZoomTools();
 }
 
+function activePhotoZoomMedia() {
+  const frame = activePhotoZoomFrame();
+  return frame ? frame.querySelector("img, video") : null;
+}
+
+function mediaPixelSize(el) {
+  if (!el) return null;
+  const w = el.tagName === "VIDEO" ? el.videoWidth : el.naturalWidth;
+  const h = el.tagName === "VIDEO" ? el.videoHeight : el.naturalHeight;
+  if (!w || !h) return null;
+  return { w, h };
+}
+
 function measurePhotoZoom(img) {
   const state = photoState;
   const stage = state && state.stage;
-  if (!state || !stage || !img || !img.naturalWidth || !img.naturalHeight) return;
-  const fit = Math.min(stage.clientWidth / img.naturalWidth, stage.clientHeight / img.naturalHeight);
+  const size = mediaPixelSize(img);
+  if (!state || !stage || !size) return;
+  const fit = Math.min(stage.clientWidth / size.w, stage.clientHeight / size.h);
   if (!fit) return;
-  state.zoomNatW = img.naturalWidth;
-  state.zoomNatH = img.naturalHeight;
+  state.zoomNatW = size.w;
+  state.zoomNatH = size.h;
   state.zoomFit = fit;
   state.zoomScale = fit;
   state.zoomPanX = 0;
@@ -4014,26 +4089,33 @@ function measureActivePhotoZoom() {
     syncPhotoZoomTools();
     return;
   }
-  const frame = activePhotoZoomFrame();
-  const img = frame && frame.querySelector("img");
-  if (img && img.complete && img.naturalWidth) measurePhotoZoom(img);
+  const media = activePhotoZoomMedia();
+  const size = mediaPixelSize(media);
+  if (size) measurePhotoZoom(media);
   else syncPhotoZoomTools();
 }
 
 /** Cùng hướng cửa sổ: giữ tỉ lệ file, cập nhật sàn fit. Xoay thì về fit. */
+function toggleActivePhotoVideo() {
+  const media = activePhotoZoomMedia();
+  if (!media || media.tagName !== "VIDEO") return;
+  if (media.paused) {
+    const play = media.play();
+    if (play && typeof play.catch === "function") play.catch(() => {});
+  } else {
+    media.pause();
+  }
+}
+
 function refitPhotoZoom() {
   const state = photoState;
-  if (!state || !state.zoomReady || !photoZoomIsImage() || !state.stage) return;
-  const img = activePhotoZoomFrame() && activePhotoZoomFrame().querySelector("img");
-  if (!img || !img.naturalWidth || !img.naturalHeight) return;
-  const fit = Math.min(
-    state.stage.clientWidth / img.naturalWidth,
-    state.stage.clientHeight / img.naturalHeight
-  );
+  const size = mediaPixelSize(activePhotoZoomMedia());
+  if (!state || !state.zoomReady || !photoZoomIsImage() || !state.stage || !size) return;
+  const fit = Math.min(state.stage.clientWidth / size.w, state.stage.clientHeight / size.h);
   if (!fit) return;
   const atFit = photoZoomAtFit();
-  state.zoomNatW = img.naturalWidth;
-  state.zoomNatH = img.naturalHeight;
+  state.zoomNatW = size.w;
+  state.zoomNatH = size.h;
   state.zoomFit = fit;
   if (atFit) {
     state.zoomScale = fit;
@@ -4094,10 +4176,18 @@ function bindPhotoSwipe(panel) {
   let lastTapAt = 0;
   let lastTapX = 0;
   let lastTapY = 0;
+  let tapTimer = 0;
+
+  const clearTapTimer = () => {
+    if (!tapTimer) return;
+    window.clearTimeout(tapTimer);
+    tapTimer = 0;
+  };
 
   const noteTap = (event, moved) => {
     if (moved > 12) {
       lastTapAt = 0;
+      clearTapTimer();
       return;
     }
     const now = Date.now();
@@ -4107,9 +4197,18 @@ function bindPhotoSwipe(panel) {
     lastTapAt = now;
     lastTapX = event.clientX;
     lastTapY = event.clientY;
-    if (!near || !photoState || !photoState.zoomReady || !photoZoomIsImage()) return;
-    lastTapAt = 0;
-    setPhotoZoom(photoState.zoomFit, null);
+    if (near && photoState && photoState.zoomReady && photoZoomIsImage()) {
+      lastTapAt = 0;
+      clearTapTimer();
+      setPhotoZoom(photoState.zoomFit, null);
+      return;
+    }
+    if (!photoZoomIsVideo()) return;
+    clearTapTimer();
+    tapTimer = window.setTimeout(() => {
+      tapTimer = 0;
+      toggleActivePhotoVideo();
+    }, 340);
   };
 
   const onDown = (event) => {
@@ -4120,6 +4219,7 @@ function bindPhotoSwipe(panel) {
     if (!state) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (pointers.size >= 2 && state.zoomReady && photoZoomIsImage()) {
+      clearTapTimer();
       const pts = [...pointers.values()];
       pinch = {
         dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
@@ -4231,6 +4331,7 @@ function bindPhotoSwipe(panel) {
       return;
     }
     lastTapAt = 0;
+    clearTapTimer();
     stepPhotoSlide(delta < 0 ? 1 : -1);
   };
 

@@ -5807,7 +5807,8 @@ html.notch-lr-safe .mint-d0-scrim {
   touch-action: none;
 }
 
-.photo-overlay__zoom.is-measured .photo-overlay__img {
+.photo-overlay__zoom.is-measured .photo-overlay__img,
+.photo-overlay__zoom.is-measured .photo-overlay__video {
   width: var(--fit-w);
   height: var(--fit-h);
   max-width: none;
@@ -5858,7 +5859,7 @@ html.notch-lr-safe .mint-d0-scrim {
 }
 
 .photo-overlay__video {
-  pointer-events: auto;
+  pointer-events: none;
   background: #000;
 }
 

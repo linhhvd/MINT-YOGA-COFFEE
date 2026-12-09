@@ -18,7 +18,7 @@
     "Thứ bảy & CN",
   ];
   const SCHEDULE_DEFAULT_TEACHER = "Ms.Thủy Tiên";
-  const MAX_EDGE = 1280;
+  const MAX_EDGE = 1024;
   const WEBP_QUALITY = 0.82;
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
   /** MIME ảnh nhận (iPhone camera hay trả type, đuôi có thể lạ). */
@@ -307,9 +307,9 @@
   const letterMediaStage = { background: 0, portrait: 0 };
   let letterEncodeBusy = 0;
   let letterPickSlot = "background";
-  /** Ảnh nền thư: cạnh dài ≤1024. Portrait: cạnh dài ≤720. Cả hai chỉ nhận ảnh dọc. */
+  /** Ảnh nền thư: cạnh dài ≤1024. Portrait: cạnh dài ≤521. Cả hai chỉ nhận ảnh dọc. */
   const LETTER_BG_EDGE = 1024;
-  const LETTER_PORTRAIT_EDGE = 720;
+  const LETTER_PORTRAIT_EDGE = 521;
   let botPromptText = "";
   let botPromptBaseline = "";
   let botModelName = DEFAULT_GEMINI_MODEL;
@@ -1627,22 +1627,28 @@
     });
   }
 
-  async function fileToWebpBytes(file) {
-    const img = await loadImageFromFile(file);
-    const w0 = img.naturalWidth || img.width;
-    const h0 = img.naturalHeight || img.height;
-    const scale = Math.min(1, MAX_EDGE / Math.max(w0, h0));
-    const w = Math.max(1, Math.round(w0 * scale));
-    const h = Math.max(1, Math.round(h0 * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, w, h);
-    const out = await window.MintImageEncode.encodeCanvas(canvas, WEBP_QUALITY);
-    canvas.width = 0;
-    canvas.height = 0;
-    return out;
+  function isActivityVideoFile(file) {
+    if (!file) return false;
+    if (/\.mp4$/i.test(file.name || "")) return true;
+    return String(file.type || "").toLowerCase() === "video/mp4";
+  }
+
+  /** Ảnh tĩnh → WebP/JPEG cạnh dài ≤1024. GIF động giữ .gif. MP4 giữ nguyên. */
+  async function prepareActivityFile(file) {
+    if (isActivityVideoFile(file)) {
+      return {
+        bytes: new Uint8Array(await file.arrayBuffer()),
+        type: "video/mp4",
+        ext: ".mp4",
+      };
+    }
+    if (!window.MintImageEncode || typeof window.MintImageEncode.prepareRaster !== "function") {
+      throw new Error("Không xử lý được ảnh.");
+    }
+    return window.MintImageEncode.prepareRaster(file, MAX_EDGE, {
+      keepAnimatedGif: true,
+      quality: WEBP_QUALITY,
+    });
   }
 
   async function refreshPermissions(session) {
@@ -2663,7 +2669,7 @@
     }
     if (busy) return;
     await beginBusyCheck();
-    const files = all.filter((f) => isAcceptableImageFile(f));
+    const files = all.filter((f) => isAcceptableImageFile(f) || isActivityVideoFile(f));
     const skipped = all.length - files.length;
     if (!files.length) {
       window.alert("Ảnh chọn không hợp lệ, hãy chọn lại.");
@@ -2681,6 +2687,7 @@
       const yearStates = new Map();
       const changesByPath = new Map();
       const addedNames = [];
+      const oversized = [];
       const rootYears = new Set();
 
       async function yearState(year) {
@@ -2701,12 +2708,21 @@
         setStatus(`Ảnh ${i + 1}/${files.length}: ${file.name}…`);
         const taken = await takenDateForFile(file);
         const year = yearFromDate(taken);
+        let encoded;
+        try {
+          encoded = await prepareActivityFile(file);
+        } catch (error) {
+          if (error && error.code === "gif-too-big") {
+            oversized.push(error.message);
+            continue;
+          }
+          throw error;
+        }
         rootYears.add(year);
-        const encoded = await fileToWebpBytes(file);
         const state = await yearState(year);
         const id = state.nextId;
         state.nextId = id + 1;
-        const fileName = `${padId(id)}.webp`;
+        const fileName = `${padId(id)}${encoded.ext || ".webp"}`;
         state.names.push(fileName);
         changesByPath.set(`${yearDir(year)}/${fileName}`, {
           path: `${yearDir(year)}/${fileName}`,
@@ -2754,11 +2770,18 @@
         });
       }
 
+      if (!addedNames.length) {
+        window.alert(oversized.join("\n") || "Không xử lý được ảnh.");
+        setStatus("Không có ảnh để lưu.", true);
+        setBusy(false);
+        return;
+      }
+      if (oversized.length) window.alert(oversized.join("\n"));
       markBusySend();
       setStatus(
         useCfData()
-          ? `Đang lưu ${files.length} ảnh lên host…`
-          : `Đang commit ${files.length} ảnh lên GitHub…`
+          ? `Đang lưu ${addedNames.length} ảnh lên host…`
+          : `Đang commit ${addedNames.length} ảnh lên GitHub…`
       );
       await commitFiles(
         session.accessToken,
@@ -2767,7 +2790,7 @@
       );
 
       const summary =
-        `Đã lưu ${files.length} ảnh.`;
+        `Đã lưu ${addedNames.length} ảnh.`;
       let pagesOk = true;
       if (lastYear && lastName) {
         pagesOk = await waitPagesPoll(mediaPublicUrl(lastYear, lastName), true, summary);
@@ -5011,7 +5034,7 @@
         <div class="admin-overlay__foot">
           <button type="button" class="admin__btn admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
           <button type="button" class="admin__btn admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa (0)</button>
-          <input type="file" data-admin-file accept="image/*" multiple hidden>
+          <input type="file" data-admin-file accept="image/*,video/mp4" multiple hidden>
           <p class="admin__status admin-overlay__status" data-admin-status hidden></p>
         </div>
       `;
