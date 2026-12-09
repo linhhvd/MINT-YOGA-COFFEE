@@ -46,6 +46,12 @@ async function kvPut(env, key, value) {
   return { missingBinding: false };
 }
 
+async function kvDelete(env, key) {
+  if (!env.MINT_DATA) return { missingBinding: true };
+  await env.MINT_DATA.delete(key);
+  return { missingBinding: false };
+}
+
 const SITE_TEXT_COLORS = ["white", "black", "mint"];
 
 function siteTextColor(value, fallback) {
@@ -151,6 +157,107 @@ async function photoTextPut(env, r2Key, kvKey, body, contentType) {
   /* Dual-write KV (backup); lỗi KV không fail request. */
   try {
     await kvPut(env, kvKey, body);
+  } catch (error) {
+    /* ignore */
+  }
+  return { missingBinding: false };
+}
+
+const PHOTO_MEDIA_NAME = /\.(webp|jpe?g|png|gif|mp4)$/i;
+const PHOTO_YEARS_REPAIRED = "activity/repaired-empty-years-v1";
+
+async function listR2Keys(env, prefix) {
+  if (!env.MINT_MEDIA) return { missingBinding: true, keys: [] };
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.MINT_MEDIA.list({ prefix, cursor, limit: 1000 });
+    for (const obj of page.objects || []) keys.push(obj.key);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return { missingBinding: false, keys };
+}
+
+/**
+ * Một lần: năm không còn file ảnh thì gỡ list, meta và tên năm.
+ * Năm còn file nhưng list trống thì viết lại list từ file, không xóa ảnh.
+ */
+async function repairEmptyPhotoYears(env) {
+  const flag = await kvGet(env, PHOTO_YEARS_REPAIRED);
+  if (flag.missingBinding || flag.value) return;
+  const listed = await listR2Keys(env, "activity/");
+  if (listed.missingBinding) return;
+  const mediaByYear = new Map();
+  for (const key of listed.keys) {
+    const match = key.match(/^activity\/(\d{4})\/(.+)$/);
+    if (!match || !PHOTO_MEDIA_NAME.test(match[2])) continue;
+    if (!mediaByYear.has(match[1])) mediaByYear.set(match[1], []);
+    mediaByYear.get(match[1]).push(match[2]);
+  }
+  const yearsGet = await photoTextGet(env, R2.photoYears, KV.photoYears);
+  if (yearsGet.missingBinding) return;
+  const named = String(yearsGet.value || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((year) => /^\d{4}$/.test(year));
+  const allYears = new Set([...named, ...mediaByYear.keys()]);
+  const kept = [...allYears].sort((a, b) => Number(b) - Number(a));
+  const stay = [];
+  for (const year of kept) {
+    const names = [...(mediaByYear.get(year) || [])].sort();
+    if (!names.length) {
+      await photoTextDelete(env, R2.photoYearList(year), KV.photoYearList(year));
+      await photoTextDelete(env, R2.photoYearMeta(year), KV.photoYearMeta(year));
+      continue;
+    }
+    stay.push(year);
+    const listText = `${names.join("\n")}\n`;
+    const current = await photoTextGet(env, R2.photoYearList(year), KV.photoYearList(year));
+    const currentNames = String(current.value || "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const same =
+      currentNames.length === names.length && currentNames.every((name, index) => name === names[index]);
+    if (!same) {
+      await photoTextPut(env, R2.photoYearList(year), KV.photoYearList(year), listText);
+    }
+    const metaRaw = await photoTextGet(env, R2.photoYearMeta(year), KV.photoYearMeta(year));
+    let nextId = 1;
+    try {
+      const parsed = JSON.parse(metaRaw.value || "");
+      if (parsed && Number.isFinite(parsed.nextId) && parsed.nextId >= 1) nextId = Math.floor(parsed.nextId);
+    } catch (error) {
+      nextId = 1;
+    }
+    const maxId = names.reduce((max, name) => {
+      const id = parseInt((String(name).match(/^(\d+)/) || [])[1] || "0", 10);
+      return Math.max(max, id);
+    }, 0);
+    const want = Math.max(nextId, maxId + 1);
+    if (metaRaw.value == null || want !== nextId) {
+      await photoTextPut(
+        env,
+        R2.photoYearMeta(year),
+        KV.photoYearMeta(year),
+        `${JSON.stringify({ nextId: want }, null, 2)}\n`,
+        "application/json; charset=utf-8"
+      );
+    }
+  }
+  const yearsText = stay.length ? `${stay.join("\n")}\n` : "";
+  if (String(yearsGet.value || "") !== yearsText) {
+    await photoTextPut(env, R2.photoYears, KV.photoYears, yearsText);
+  }
+  await kvPut(env, PHOTO_YEARS_REPAIRED, "1");
+}
+
+/** Xóa list/meta trên R2 và KV. KV còn thì lần đọc sau copy ngược lại R2. */
+async function photoTextDelete(env, r2Key, kvKey) {
+  const r2 = await r2Delete(env, r2Key);
+  if (r2.missingBinding) return r2;
+  try {
+    await kvDelete(env, kvKey);
   } catch (error) {
     /* ignore */
   }
@@ -388,6 +495,11 @@ export async function handleApiRequest(request, env, cors, path) {
 
   if (path === "/api/photo/years" || path === "/api/activity/years") {
     if (method === "GET") {
+      try {
+        await repairEmptyPhotoYears(env);
+      } catch (error) {
+        /* Danh sách năm vẫn đọc được nếu dọn lỗi. */
+      }
       const { missingBinding, value } = await photoTextGet(
         env,
         R2.photoYears,
@@ -434,6 +546,15 @@ export async function handleApiRequest(request, env, cors, path) {
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true }, 200, cors);
     }
+    if (method === "DELETE") {
+      const { missingBinding } = await photoTextDelete(
+        env,
+        R2.photoYearList(year),
+        KV.photoYearList(year)
+      );
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true }, 200, cors);
+    }
   }
 
   const yearMeta = path.match(/^\/api\/(?:photo|activity)\/(\d{4})\/meta$/);
@@ -457,6 +578,15 @@ export async function handleApiRequest(request, env, cors, path) {
         KV.photoYearMeta(year),
         body,
         "application/json; charset=utf-8"
+      );
+      if (missingBinding) return notConfigured(cors);
+      return json({ ok: true }, 200, cors);
+    }
+    if (method === "DELETE") {
+      const { missingBinding } = await photoTextDelete(
+        env,
+        R2.photoYearMeta(year),
+        KV.photoYearMeta(year)
       );
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true }, 200, cors);
