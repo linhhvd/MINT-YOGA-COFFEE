@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Xóa bài gỡ mọi file R2 trong thư mục bài và meta KV. Bài không còn trong index thì dọn file và meta sót (code cũ chỉ xóa `parts` và meta R2).
 - [x] Xóa hết ảnh một năm thì gỡ card, list và meta năm đó. Năm đang trống không còn file ảnh thì dọn khỏi danh sách năm.
 - [x] Ảnh mới: hero 2048, thư 1024 dọc, portrait 521 dọc, hoạt động 1024, bài 900. GIF động giữ ở hoạt động và bài viết. Video overlay zoom, chạm dừng. % hiện cả GIF và video.
 - [x] Menu Home (hàng chữ và 2 cột) về đầu trang. Band giới thiệu giữ title. Form bài: + Text, + Ảnh.
