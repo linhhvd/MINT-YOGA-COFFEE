@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [ ] Code khớp định nghĩa viewport: ngang thụt hai bên = cao tai thỏ + 5px (hiện mỗi cạnh = `env(safe-*)`). Ô chat neo cạnh dưới visual viewport (hiện đáy band theo my-safe, trừ vạch home khi đứng).
 - [x] Chat trên điện thoại: chỉ kéo trang lúc bàn phím hiện hoặc ẩn. Sau đó thanh cuộn trang tự do.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.
 - [x] Xóa bài gỡ mọi file R2 trong thư mục bài và meta KV. Bài không còn trong index thì dọn file và meta sót (code cũ chỉ xóa `parts` và meta R2).
