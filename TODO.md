@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Chat trên điện thoại: chỉ kéo trang lúc bàn phím hiện hoặc ẩn. Sau đó thanh cuộn trang tự do.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.
 - [x] Xóa bài gỡ mọi file R2 trong thư mục bài và meta KV. Bài không còn trong index thì dọn file và meta sót (code cũ chỉ xóa `parts` và meta R2).
 - [x] CF production đã dọn bài sót sau merge #561 (19:22 giờ VN): R2 còn `essays/_index.json`; KV còn `essays/index` và cờ dọn. Meta 008/037 và ảnh 008 trả 404.

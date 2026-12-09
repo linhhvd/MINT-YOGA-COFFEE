@@ -373,34 +373,55 @@ function setupBotToggle() {
   });
 
   let followTimers = [];
+  /** Vài nhịp sau lúc phím đổi, để cao phím kịp ổn. Hết nhịp thì không kéo nữa. */
+  let keyboardSettling = false;
+  /** Đang tự cuộn — sự kiện scroll này không phải người dùng. */
+  let snapping = false;
   /**
    * Bàn phím đổi visual viewport: không đổi cao band.
-   * Phím mở thì kéo trang (header đi cùng) để đáy band sát mép trên phím.
-   * Phím đóng thì kéo đáy band về mép dưới viewport.
+   * Chỉ lúc phím hiện hoặc ẩn: kéo đáy band sát mép trên phím, hoặc về mép viewport.
+   * Sau đó trang cuộn tự do.
    */
+  const clearKeyboardSettle = () => {
+    followTimers.forEach((id) => window.clearTimeout(id));
+    followTimers = [];
+    keyboardSettling = false;
+  };
+  /** Bỏ qua scroll do chính mình vừa đặt, kể cả sự kiện đến trễ một khung hình. */
+  let ignoreScrollUntil = 0;
+  const snapFromKeyboard = () => {
+    snapping = true;
+    ignoreScrollUntil = performance.now() + 48;
+    snapBandBottom();
+    snapping = false;
+  };
+  const armKeyboardSettle = () => {
+    clearKeyboardSettle();
+    keyboardSettling = true;
+    followTimers = [80, 350, 800].map((ms, index) => window.setTimeout(() => {
+      if (!keyboardSettling || !open || busy) return;
+      const kb = keyboardOpen();
+      if (kb !== keyboardWasOpen) keyboardWasOpen = kb;
+      snapFromKeyboard();
+      if (index === 2) keyboardSettling = false;
+    }, ms));
+  };
   const followKeyboard = () => {
     if (!open || busy) return;
     const kb = keyboardOpen();
-    const changed = kb !== keyboardWasOpen;
+    if (kb === keyboardWasOpen) return;
     keyboardWasOpen = kb;
-    if (!changed && !kb) return;
-    snapBandBottom();
-  };
-  const scheduleFollow = () => {
-    followTimers.forEach((id) => window.clearTimeout(id));
-    followKeyboard();
-    followTimers = [80, 350, 800].map((ms) => window.setTimeout(() => {
-      if (!open || busy) return;
-      const kb = keyboardOpen();
-      if (!kb && !keyboardWasOpen) return;
-      keyboardWasOpen = kb;
-      snapBandBottom();
-    }, ms));
+    armKeyboardSettle();
+    snapFromKeyboard();
   };
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", scheduleFollow);
-    window.visualViewport.addEventListener("scroll", scheduleFollow);
+    window.visualViewport.addEventListener("resize", followKeyboard);
   }
+  window.addEventListener("scroll", () => {
+    if (!keyboardSettling) return;
+    if (snapping || performance.now() < ignoreScrollUntil) return;
+    clearKeyboardSettle();
+  }, { passive: true });
 
   bindActivate(
     panel,
@@ -486,8 +507,7 @@ function setupBotToggle() {
       return;
     }
     if (botInput) botInput.blur();
-    followTimers.forEach((id) => window.clearTimeout(id));
-    followTimers = [];
+    clearKeyboardSettle();
     fullOpenHeight = 0;
     keyboardWasOpen = false;
     document.documentElement.style.paddingBottom = "";
@@ -510,7 +530,7 @@ function setupBotToggle() {
     open = false;
     busy = false;
   });
-  return scheduleFollow;
+  return followKeyboard;
 }
 
 async function bootBot() {
