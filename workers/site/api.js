@@ -3,6 +3,7 @@
  */
 
 import { KV, R2, EssayR2, contentTypeForName } from "./keys.js";
+import { essayDeleteKeys, orphanEssayStorageKeys } from "./essay-cleanup.mjs";
 import {
   DEFAULT_GEMINI_MODEL,
   DEFAULT_GEMINI_MODEL_2,
@@ -166,6 +167,20 @@ async function photoTextPut(env, r2Key, kvKey, body, contentType) {
 const PHOTO_MEDIA_NAME = /\.(webp|jpe?g|png|gif|mp4)$/i;
 const PHOTO_YEARS_REPAIRED = "activity/repaired-empty-years-v1";
 
+async function listKvKeys(env, prefix) {
+  if (!env.MINT_DATA) return { missingBinding: true, keys: [] };
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.MINT_DATA.list({ prefix, cursor, limit: 1000 });
+    for (const row of page.keys || []) {
+      if (row && row.name) keys.push(row.name);
+    }
+    cursor = page.list_complete === false ? page.cursor : undefined;
+  } while (cursor);
+  return { missingBinding: false, keys };
+}
+
 async function listR2Keys(env, prefix) {
   if (!env.MINT_MEDIA) return { missingBinding: true, keys: [] };
   const keys = [];
@@ -268,6 +283,29 @@ async function r2Delete(env, key) {
   if (!env.MINT_MEDIA) return { missingBinding: true };
   await env.MINT_MEDIA.delete(key);
   return { missingBinding: false };
+}
+
+const ESSAYS_ORPHANS_REPAIRED = "essays/repaired-orphans-v1";
+
+/**
+ * Một lần: bài không còn trong index thì gỡ file R2 và meta KV.
+ * Code xóa cũ chỉ xóa `parts` và meta R2, nên meta KV và file ngoài `parts` còn sót.
+ */
+async function repairOrphanEssays(env) {
+  const flag = await kvGet(env, ESSAYS_ORPHANS_REPAIRED);
+  if (flag.missingBinding || flag.value) return;
+  const index = await photoTextGet(env, EssayR2.index, KV.essaysIndex);
+  if (index.missingBinding || index.value == null) return;
+  const r2 = await listR2Keys(env, "essays/");
+  if (r2.missingBinding) return;
+  const kv = await listKvKeys(env, "essays/");
+  if (kv.missingBinding) return;
+  const dropR2 = orphanEssayStorageKeys(index.value, r2.keys);
+  const dropKv = orphanEssayStorageKeys(index.value, kv.keys);
+  if (!dropR2 || !dropKv) return;
+  for (const key of dropR2) await r2Delete(env, key);
+  for (const key of dropKv) await kvDelete(env, key);
+  await kvPut(env, ESSAYS_ORPHANS_REPAIRED, "1");
 }
 
 async function readTextBody(request) {
@@ -643,6 +681,11 @@ export async function handleApiRequest(request, env, cors, path) {
 
   if (path === "/api/essays/index") {
     if (method === "GET") {
+      try {
+        await repairOrphanEssays(env);
+      } catch (error) {
+        /* Index vẫn đọc được nếu dọn lỗi. */
+      }
       const { missingBinding, value } = await photoTextGet(
         env,
         EssayR2.index,
@@ -696,21 +739,17 @@ export async function handleApiRequest(request, env, cors, path) {
   const essayDelete = path.match(/^\/api\/essays\/(\d{3,})$/);
   if (essayDelete && method === "DELETE") {
     const id = essayDelete[1];
-    const metaRes = await photoTextGet(env, EssayR2.meta(id), `essays/${id}/meta`);
-    if (metaRes.missingBinding) return notConfigured(cors);
-    let parts = [];
-    if (metaRes.value) {
+    const listed = await listR2Keys(env, `essays/${id}/`);
+    if (listed.missingBinding) return notConfigured(cors);
+    const plan = essayDeleteKeys(id, listed.keys);
+    for (const key of plan.r2) await r2Delete(env, key);
+    for (const key of plan.kv) {
       try {
-        const meta = JSON.parse(metaRes.value);
-        parts = Array.isArray(meta.parts) ? meta.parts : [];
+        await kvDelete(env, key);
       } catch (error) {
         /* ignore */
       }
     }
-    for (const name of parts) {
-      await r2Delete(env, EssayR2.part(id, name));
-    }
-    await r2Delete(env, EssayR2.meta(id));
     return json({ ok: true, id }, 200, cors);
   }
 
