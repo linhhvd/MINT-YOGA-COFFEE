@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Xóa hết ảnh một năm thì gỡ card, list và meta năm đó. Năm đang trống không còn file ảnh thì dọn khỏi danh sách năm.
 - [x] Ảnh mới: hero 2048, thư 1024 dọc, portrait 521 dọc, hoạt động 1024, bài 900. GIF động giữ ở hoạt động và bài viết. Video overlay zoom, chạm dừng. % hiện cả GIF và video.
 - [x] Menu Home (hàng chữ và 2 cột) về đầu trang. Band giới thiệu giữ title. Form bài: + Text, + Ảnh.
 - [x] % zoom nằm sau thứ tự ảnh, dạng `(59%)`, luôn hiện kể cả fit.

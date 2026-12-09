@@ -1227,13 +1227,19 @@
       const p = String(file.path || "");
       if (file.delete) {
         const rest = photoRel(p);
-        if (rest && rest.includes("/") && !rest.endsWith("/_list.txt") && !rest.endsWith("/_meta.json")) {
+        if (rest && rest.includes("/")) {
           const [year, ...nameParts] = rest.split("/");
           const name = nameParts.join("/");
-          await adminApi(`/media/photo/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
-            method: "DELETE",
-            token,
-          });
+          if (name === "_list.txt") {
+            await adminApi(`/photo/${encodeURIComponent(year)}/list`, { method: "DELETE", token });
+          } else if (name === "_meta.json") {
+            await adminApi(`/photo/${encodeURIComponent(year)}/meta`, { method: "DELETE", token });
+          } else {
+            await adminApi(`/media/photo/${encodeURIComponent(year)}/${encodeURIComponent(name)}`, {
+              method: "DELETE",
+              token,
+            });
+          }
         }
         continue;
       }
@@ -2858,6 +2864,7 @@
         byYear.get(year).add(name);
       });
       const changes = [];
+      const droppedYears = [];
       let pollYear = items[0].year;
       let pollName = items[0].name;
       setBusyProgress(BUSY_STEP_PREP);
@@ -2870,13 +2877,29 @@
           pollYear = year;
           pollName = name;
         });
+        if (!newList.length) {
+          changes.push({ path: listPath(year), delete: true });
+          changes.push({ path: metaPath(year), delete: true });
+          droppedYears.push(year);
+          continue;
+        }
         changes.push({
           path: listPath(year),
-          contentBase64: utf8ToBase64(newList.length ? `${newList.join("\n")}\n` : ""),
+          contentBase64: utf8ToBase64(`${newList.join("\n")}\n`),
         });
         changes.push({
           path: metaPath(year),
           contentBase64: utf8ToBase64(`${JSON.stringify({ nextId }, null, 2)}\n`),
+        });
+      }
+      if (droppedYears.length) {
+        const root = await getFileIfExists(session.accessToken, rootListPath());
+        const rootYearsList = root
+          ? parseListText(decodeContent(root)).filter((year) => !droppedYears.includes(year))
+          : [];
+        changes.push({
+          path: rootListPath(),
+          contentBase64: utf8ToBase64(rootYearsList.length ? `${rootYearsList.join("\n")}\n` : ""),
         });
       }
       markBusySend();
