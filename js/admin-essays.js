@@ -272,11 +272,21 @@
     const ids = Array.isArray(indexData.ids) ? indexData.ids : [];
     catalog = [];
     for (const id of ids) {
+      const padded = String(id).padStart(3, "0");
       const metaRaw = await window.MintDataApi.essayMeta(id);
-      if (!metaRaw) continue;
+      if (!metaRaw) {
+        catalog.push({
+          id: padded,
+          title: "not found",
+          date: "",
+          parts: [],
+          missing: true,
+        });
+        continue;
+      }
       const meta = JSON.parse(metaRaw);
       catalog.push({
-        id: String(id).padStart(3, "0"),
+        id: padded,
         title: String(meta.title || "").trim(),
         date: String(meta.date || "").trim(),
         parts: Array.isArray(meta.parts) ? [...meta.parts] : [],
@@ -415,8 +425,9 @@
     const editSelectedBtn = document.querySelector("[data-articles-admin-edit-selected]");
     if (editSelectedBtn) {
       const one = n === 1;
+      const only = one ? catalog.find((item) => item.id === [...essaySelected][0]) : null;
       editSelectedBtn.hidden = editing;
-      editSelectedBtn.disabled = isBusy() || !one;
+      editSelectedBtn.disabled = isBusy() || !one || Boolean(only && only.missing);
       editSelectedBtn.classList.toggle("is-empty", !one);
     }
     const addBtn = document.querySelector("[data-articles-admin-add]");
@@ -481,11 +492,11 @@
       title.textContent = item.title;
       const dates = document.createElement("span");
       dates.className = "notices-admin-row__meta";
-      dates.textContent = item.date || "—";
+      dates.textContent = item.missing ? item.id : item.date || "—";
       const kind = document.createElement("span");
       kind.className = "notices-admin-row__kind";
       const nParts = Array.isArray(item.parts) ? item.parts.length : 0;
-      kind.textContent = nParts ? `${nParts} khối` : "Không khối";
+      kind.textContent = item.missing ? "not found" : nParts ? `${nParts} khối` : "Không khối";
       main.append(title, dates, kind);
       row.classList.toggle("is-selected", check.checked);
       row.append(check, main);
@@ -543,7 +554,7 @@
   async function openEdit(id) {
     if (isBusy()) return;
     const item = catalog.find((e) => e.id === id);
-    if (!item) return;
+    if (!item || item.missing) return;
     editIsNew = false;
     editingId = id;
     essaySelected = new Set();

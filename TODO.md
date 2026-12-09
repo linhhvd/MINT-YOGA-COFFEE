@@ -2,8 +2,9 @@
 
 ## Đang làm
 
+- [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.
 - [x] Xóa bài gỡ mọi file R2 trong thư mục bài và meta KV. Bài không còn trong index thì dọn file và meta sót (code cũ chỉ xóa `parts` và meta R2).
-- [ ] CF production còn sót bài (file 008 + meta KV các bài đã xóa). Token agent chỉ đọc. Dọn khi Worker bản này lên `main`: lần đọc `/api/essays/index` đầu.
+- [x] CF production đã dọn bài sót sau merge #561 (19:22 giờ VN): R2 còn `essays/_index.json`; KV còn `essays/index` và cờ dọn. Meta 008/037 và ảnh 008 trả 404.
 - [x] Xóa hết ảnh một năm thì gỡ card, list và meta năm đó. Năm đang trống không còn file ảnh thì dọn khỏi danh sách năm.
 - [x] Ảnh mới: hero 2048, thư 1024 dọc, portrait 521 dọc, hoạt động 1024, bài 900. GIF động giữ ở hoạt động và bài viết. Video overlay zoom, chạm dừng. % hiện cả GIF và video.
 - [x] Menu Home (hàng chữ và 2 cột) về đầu trang. Band giới thiệu giữ title. Form bài: + Text, + Ảnh.
