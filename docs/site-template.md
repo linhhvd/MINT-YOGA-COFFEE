@@ -13,9 +13,9 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 | Thuật ngữ | Nghĩa |
 |----------|--------|
 | **viewport** | Trong toàn bộ quy tắc/template, **viewport** = **my-safe-viewport** — không dùng nghĩa full màn physical/API. |
-| **my-safe-viewport** | Trang vẽ trong my-safe. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ:** my-safe thụt **cả hai bên** một đoạn = chiều cao tai thỏ + **5px**. |
+| **my-safe-viewport** | Trang vẽ trong my-safe. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ** (`env(safe-left)` hoặc `safe-right` > 0): thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`. |
 | **Header neo** | Khi có yêu cầu neo: dính ngay dưới cạnh trên **visual viewport**. |
-| **Ô chat Mint bot** | Khi xuất hiện: luôn neo ngay trên cạnh dưới **visual viewport**. |
+| **Band xanh chat** | Khi nở: cạnh dưới band dính cạnh dưới **visual viewport**. |
 | **`notch-lr-safe`** | Class trên `html` khi trái hoặc phải > 0 — JS `syncNotchLrSafe()` (Mint). |
 | **Nội dung / scrim / overlay** | Chỉ trong my-safe (Quy tắc 1). |
 | **Ngoài my-safe** | Nền `html` **#000**; Mint: `.mint-safe-edge` trái/phải khi `.notch-lr-safe`. |
@@ -265,7 +265,7 @@ Cursor/agent code trên **repo Git** (thường GitHub). Cloudflare **không** c
 | Lớp | Việc cần làm |
 |-----|----------------|
 | **Trang** | UI/scrim trong **my-safe** (A4). |
-| **Notch cạnh trái/phải** | Thụt **cả hai** cạnh ngang một đoạn = chiều cao tai thỏ + **5px**; ngoài = đen (`html`, `.mint-safe-edge`). |
+| **Notch cạnh trái/phải** | Thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`; ngoài = đen (`html`, `.mint-safe-edge`). |
 | **Đứng / không tai thỏ ngang** | my-safe trùng viewport; không pad safe. |
 | **Overlay / scrim** | Khớp my-safe — không tràn (Quy tắc 0, Quy tắc 1). |
 | **Admin (Mint)** | Viền đỏ 2px = **đúng mép my-safe** (guest không có viền). |
@@ -320,14 +320,14 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 
 ```
 Đứng: my-safe = viewport
-Ngang và có tai thỏ: thụt cả hai bên = chiều cao tai thỏ + 5px
+Ngang và có tai thỏ: thụt hai bên theo env(safe-area-inset-left/right)
 Header khi neo: ngay dưới cạnh trên visual viewport
-Ô chat khi xuất hiện: ngay trên cạnh dưới visual viewport
+Band xanh khi nở: cạnh dưới dính cạnh dưới visual viewport
 ```
 
 | Điều kiện | Padding |
 |-----------|---------|
-| **Ngang, có tai thỏ** | Trái + phải = chiều cao tai thỏ + 5px; trên/dưới = 0 |
+| **Ngang, có tai thỏ** | Trái = `env(safe-left)`, phải = `env(safe-right)`; trên/dưới = 0 |
 | **Đứng, hoặc không tai thỏ ngang** | Không pad safe; my-safe trùng viewport |
 
 ### Áp overlay (Mint) — CSS `fixed`, không JS px

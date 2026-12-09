@@ -194,11 +194,11 @@ function setupBotToggle() {
     return { top, height, bottom: top + height, origin: { top: 0 } };
   };
 
-  /** Đáy my-safe theo tọa độ client (cùng hệ getBoundingClientRect). */
-  const safeClientBottom = () => {
-    const box = safeViewport();
-    const originTop = box.origin && Number.isFinite(box.origin.top) ? box.origin.top : 0;
-    return box.bottom + originTop;
+  /** Cạnh dưới visual viewport, cùng hệ getBoundingClientRect. */
+  const visualClientBottom = () => {
+    const vv = window.visualViewport;
+    if (vv && Number.isFinite(vv.height) && vv.height > 0) return vv.height;
+    return window.innerHeight;
   };
 
   /** Cao band nở = đúng chiều cao my-safe viewport. Không đổi khi bàn phím che. */
@@ -238,15 +238,12 @@ function setupBotToggle() {
     return pad;
   };
 
-  /** Đáy band sát đáy vùng đang nhìn: hết phím = viewport; đang phím = mép trên phím. */
+  /** Đáy band dính cạnh dưới visual viewport (có phím thì mép đó là mép trên phím). */
   const snapBandBottom = () => {
     const band = reach.closest(".section--contact");
     if (!band || !band.classList.contains("is-tall")) return;
-    const pad = setKeyboardPad();
-    const vv = window.visualViewport;
-    const target = pad > 0 && vv && Number.isFinite(vv.height)
-      ? vv.height
-      : safeClientBottom();
+    setKeyboardPad();
+    const target = visualClientBottom();
     const delta = band.getBoundingClientRect().bottom - target;
     if (Math.abs(delta) < 1) return;
     const root = document.documentElement;
@@ -476,23 +473,23 @@ function setupBotToggle() {
       document.documentElement.classList.add("is-chat-flow");
       const from = band.offsetHeight;
       const to = bandHeight(true);
-      // Neo đáy band → đáy my-safe: nở từ dưới lên, cao hết viewport.
+      // Neo đáy band → cạnh dưới visual viewport: nở từ dưới lên.
       const startBottom = band.getBoundingClientRect().bottom;
-      const visibleBottom = safeClientBottom();
+      const visibleBottom = visualClientBottom();
       const edge = () => band.getBoundingClientRect().bottom;
       band.classList.add("is-tall");
       await trackBand(band, from, to, (progress) => {
         const desired = startBottom + (visibleBottom - startBottom) * progress;
         scroller.scrollTop += edge() - desired;
       });
-      scroller.scrollTop += edge() - safeClientBottom();
+      scroller.scrollTop += edge() - visualClientBottom();
       layoutBot();
       mid.classList.add("is-small", "is-left");
       panel.classList.add("is-open");
       band.style.transition = "none";
       layoutBot();
       band.offsetHeight;
-      scroller.scrollTop += edge() - safeClientBottom();
+      scroller.scrollTop += edge() - visualClientBottom();
       band.style.transition = "";
       chat.inert = false;
       chat.removeAttribute("aria-hidden");
