@@ -4,7 +4,7 @@
   const IMG = /\.(jpe?g|png|gif|webp)$/i;
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
   const IMAGE_MIME = /^(image\/jpeg|image\/png|image\/gif|image\/webp)$/i;
-  /** Cạnh dài tối đa khi lưu ảnh bài. Nhỏ hơn thì giữ số px, vẫn encode WebP. */
+  /** Cạnh dài tối đa ảnh bài. Ảnh tĩnh → WebP. GIF động trong trần thì giữ nguyên. */
   const ESSAY_MAX_EDGE = 900;
   const ESSAY_WEBP_QUALITY = 0.82;
   const VID = /\.mp4$/i;
@@ -163,41 +163,6 @@
     return false;
   }
 
-  function loadImageFromFile(file) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve(img);
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error("Không đọc được ảnh"));
-      };
-      img.src = url;
-    });
-  }
-
-  /** Cạnh dài ≤ ESSAY_MAX_EDGE, WebP q 0.82 (Safari: JPEG). Ảnh nhỏ hơn giữ số pixel. */
-  async function fileToEssayWebpBytes(file) {
-    const img = await loadImageFromFile(file);
-    const w0 = img.naturalWidth || img.width;
-    const h0 = img.naturalHeight || img.height;
-    const scale = Math.min(1, ESSAY_MAX_EDGE / Math.max(w0, h0));
-    const w = Math.max(1, Math.round(w0 * scale));
-    const h = Math.max(1, Math.round(h0 * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, w, h);
-    const out = await window.MintImageEncode.encodeCanvas(canvas, ESSAY_WEBP_QUALITY);
-    canvas.width = 0;
-    canvas.height = 0;
-    return out;
-  }
-
   async function onEssayImageInputChange(event) {
     const input = (event && event.target) || document.querySelector("[data-articles-admin-image-file]");
     const file = input && input.files && input.files[0];
@@ -217,14 +182,20 @@
       window.alert("Chỉ nhận jpg, png, gif, webp.");
       return;
     }
-    /* Tên khối cố định theo id bài — luôn .webp sau khi thu nhỏ. */
-    const name = uniquePartName(`${editingId}-anh`, ".webp");
     try {
       const encode = window.MintAdmin && window.MintAdmin.runImageEncode;
-      const encoded = encode
-        ? await encode(() => fileToEssayWebpBytes(file))
-        : await fileToEssayWebpBytes(file);
+      const prepare = () => {
+        if (!window.MintImageEncode || typeof window.MintImageEncode.prepareRaster !== "function") {
+          throw new Error("Không xử lý được ảnh.");
+        }
+        return window.MintImageEncode.prepareRaster(file, ESSAY_MAX_EDGE, {
+          keepAnimatedGif: true,
+          quality: ESSAY_WEBP_QUALITY,
+        });
+      };
+      const encoded = encode ? await encode(prepare) : await prepare();
       if (!editDraft || !editingId) return;
+      const name = uniquePartName(`${editingId}-anh`, encoded.ext || ".webp");
       appendPart(name, {
         imageBytes: encoded.bytes,
         contentType: encoded.type,
