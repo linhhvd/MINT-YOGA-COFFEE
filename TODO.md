@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Chat overlay: header = bot + nút đóng; bubble 95% rộng (bot trái, khách phải). Thu: cuộn cuối trang rồi đóng. Bot bay đúng chỗ trong band, không giật lại.
+- [ ] Tạm: scrim chat `#ff0000` để nhìn phần overlay không che. Bỏ sau khi check xong.
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.

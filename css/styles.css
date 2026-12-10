@@ -5682,6 +5682,11 @@ html.notch-lr-safe .admin-busy {
   display: none !important;
 }
 
+/* Tạm: scrim chat đỏ để nhìn phần overlay không che. */
+.mint-d0-scrim[data-d0-scrim="mint-chat"] {
+  background: #ff0000;
+}
+
 /* Full my-safe: inset 0; notch ngang → khớp body (không --window-inset). */
 html.notch-lr-safe .article-overlay--portrait,
 html.notch-lr-safe .article-overlay--landscape,
