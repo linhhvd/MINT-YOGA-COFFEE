@@ -27,6 +27,11 @@ function foldText(value) {
 }
 
 /** Luôn đưa đáy ô chat vào tầm nhìn (câu hỏi / … đang suy nghĩ / trả lời). */
+function scrollBotLogToEnd() {
+  if (!botLog) return;
+  botLog.scrollTop = botLog.scrollHeight;
+}
+
 function syncLogTouch() {
   if (!botLog) return;
   const room = botLog.scrollHeight - botLog.clientHeight;
