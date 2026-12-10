@@ -5084,7 +5084,7 @@ html.notch-lr-safe .admin-busy {
   background: #f3efe6;
   color: var(--ink);
   border-radius: 1.2rem;
-  padding: var(--chat-open-pad-top) var(--chat-open-pad-x) 1.6rem;
+  padding: var(--chat-open-pad-top) var(--chat-open-pad-x) 0.75rem;
 }
 
 .mint-bot__close {
