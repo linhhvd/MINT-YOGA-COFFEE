@@ -177,10 +177,12 @@ function setupBotToggle() {
   let open = false;
 
   const scroller = document.scrollingElement || document.documentElement;
-  /** Dưới ngưỡng này thì không vẽ lại band (tránh giật vì visual viewport nhích 1px). */
+  /** Dưới ngưỡng này thì không vẽ lại (1px do focus / hết biên). Bàn phím đổi cao và offsetTop hàng trăm px. */
   const BAND_REDRAW_PX = 20;
   let pinnedW = 0;
   let pinnedH = 0;
+  let pinnedOffT = 0;
+  let pinnedOffL = 0;
   let bandDirty = true;
 
   const safeBox = () => {
@@ -193,28 +195,51 @@ function setupBotToggle() {
     return { top, left, width, height };
   };
 
-  /** Band fixed phủ my-safe. Chỉ ghi khi force hoặc kích thước đổi hơn 20px. Ghi một lần, đo từ top 0 rồi dịch cho khớp visual viewport. */
+  const visualOffset = () => {
+    const vv = window.visualViewport;
+    return {
+      top: vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0,
+      left: vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0,
+    };
+  };
+
+  /**
+   * Band fixed phủ my-safe. Ghi khi force, hoặc khi rộng / cao / offset visual đổi hơn 20px.
+   * top lấy offsetTop (layout → vùng đang nhìn), rồi chỉnh nếu rect chưa khớp visual viewport.
+   */
   const pinBandToVisual = (force) => {
     const band = reach.closest(".section--contact");
     if (!band || !band.classList.contains("is-tall")) return null;
     const box = safeBox();
+    const off = visualOffset();
     const same = pinnedW > 0
       && Math.abs(box.width - pinnedW) <= BAND_REDRAW_PX
-      && Math.abs(box.height - pinnedH) <= BAND_REDRAW_PX;
+      && Math.abs(box.height - pinnedH) <= BAND_REDRAW_PX
+      && Math.abs(off.top - pinnedOffT) <= BAND_REDRAW_PX
+      && Math.abs(off.left - pinnedOffL) <= BAND_REDRAW_PX;
     if (!force && same) return { width: pinnedW, height: pinnedH, skipped: true };
-    const wantTop = box.visual ? box.visual.top + (box.shortEdge?.top || 0) : 0;
-    const wantLeft = box.visual ? box.visual.left + (box.shortEdge?.left || 0) : 0;
+    const safeTop = box.shortEdge?.top || 0;
+    const safeLeft = box.shortEdge?.left || 0;
+    const top = off.top + safeTop;
+    const left = off.left + safeLeft;
     band.style.transition = "none";
     band.style.setProperty("--band-tall-h", `${box.height}px`);
     band.style.width = `${box.width}px`;
-    band.style.top = "0px";
-    band.style.left = "0px";
+    band.style.top = `${top}px`;
+    band.style.left = `${left}px`;
+    band.style.bottom = "auto";
     band.style.transform = "";
     const rect = band.getBoundingClientRect();
-    band.style.top = `${wantTop - rect.top}px`;
-    band.style.left = `${wantLeft - rect.left}px`;
+    const dy = rect.top - safeTop;
+    const dx = rect.left - safeLeft;
+    if (Math.abs(dy) >= 1 || Math.abs(dx) >= 1) {
+      band.style.top = `${top - dy}px`;
+      band.style.left = `${left - dx}px`;
+    }
     pinnedW = box.width;
     pinnedH = box.height;
+    pinnedOffT = off.top;
+    pinnedOffL = off.left;
     bandDirty = true;
     return { width: box.width, height: box.height, skipped: false };
   };
@@ -222,10 +247,13 @@ function setupBotToggle() {
   const unpinBand = (band) => {
     pinnedW = 0;
     pinnedH = 0;
+    pinnedOffT = 0;
+    pinnedOffL = 0;
     bandDirty = true;
     band.style.transition = "";
     band.style.top = "";
     band.style.left = "";
+    band.style.bottom = "";
     band.style.width = "";
     band.style.transform = "";
     band.style.removeProperty("--band-tall-h");
@@ -312,16 +340,22 @@ function setupBotToggle() {
   };
 
   layoutBot();
-  let pinTimer = 0;
-  const PIN_SETTLE_MS = 120;
+  let pinFrame = 0;
   const followVisual = () => {
     if (!open || busy) return;
-    window.clearTimeout(pinTimer);
-    pinTimer = window.setTimeout(() => {
-      pinTimer = 0;
+    if (pinFrame) return;
+    pinFrame = window.requestAnimationFrame(() => {
+      pinFrame = 0;
       if (!open || busy) return;
       layoutBot();
-    }, PIN_SETTLE_MS);
+    });
+  };
+  const nudgeBand = () => {
+    [0, 80, 200, 400, 700].forEach((ms) => {
+      window.setTimeout(() => {
+        if (open && !busy) layoutBot();
+      }, ms);
+    });
   };
   const onViewport = () => {
     if (open) followVisual();
@@ -335,6 +369,11 @@ function setupBotToggle() {
   });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", followVisual);
+    window.visualViewport.addEventListener("scroll", followVisual);
+  }
+  if (botInput) {
+    botInput.addEventListener("focus", nudgeBand);
+    botInput.addEventListener("blur", nudgeBand);
   }
 
   const bandEl = reach.closest(".section--contact");
@@ -431,8 +470,10 @@ function setupBotToggle() {
       return;
     }
     open = false;
-    window.clearTimeout(pinTimer);
-    pinTimer = 0;
+    if (pinFrame) {
+      window.cancelAnimationFrame(pinFrame);
+      pinFrame = 0;
+    }
     if (botInput) botInput.blur();
     const root = document.documentElement;
     root.style.overflowAnchor = "none";
