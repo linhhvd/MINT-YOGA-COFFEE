@@ -254,39 +254,52 @@ function setupBotToggle() {
   const releaseBot = () => {
     window.clearTimeout(dockTimer);
     dockTimer = 0;
-    const from = toggle.getBoundingClientRect();
+    const from = mid.getBoundingClientRect();
+    toggle.style.transition = "none";
     mid.style.transition = "none";
     mid.classList.remove("is-docked", "is-small");
     mid.style.top = "";
     mid.style.left = "";
     mid.style.width = "";
     mid.style.height = "";
-    const home = toggle.getBoundingClientRect();
+    const home = mid.getBoundingClientRect();
     mid.classList.add("is-docked");
+    mid.style.transform = "none";
     mid.style.top = `${from.top}px`;
     mid.style.left = `${from.left}px`;
     mid.style.width = `${from.width}px`;
     mid.style.height = `${from.height}px`;
+    toggle.style.width = `${from.width}px`;
+    toggle.style.height = `${from.height}px`;
     mid.getBoundingClientRect();
     window.requestAnimationFrame(() => {
-      mid.style.transition = "top 0.45s ease, left 0.45s ease, width 0.45s ease, height 0.45s ease";
+      const move = "0.45s ease";
+      mid.style.transition = `top ${move}, left ${move}, width ${move}, height ${move}`;
+      toggle.style.transition = `width ${move}, height ${move}`;
       mid.style.top = `${home.top}px`;
       mid.style.left = `${home.left}px`;
       mid.style.width = `${home.width}px`;
       mid.style.height = `${home.height}px`;
+      toggle.style.width = `${home.width}px`;
+      toggle.style.height = `${home.height}px`;
     });
     window.setTimeout(() => {
       mid.style.transition = "none";
+      toggle.style.transition = "none";
       mid.classList.remove("is-docked");
       mid.style.top = "";
       mid.style.left = "";
       mid.style.width = "";
       mid.style.height = "";
+      mid.style.transform = "";
+      toggle.style.width = "";
+      toggle.style.height = "";
       mid.getBoundingClientRect();
       mid.style.transition = "";
+      toggle.style.transition = "";
       band.classList.remove("is-chat-open");
       busy = false;
-    }, 480);
+    }, 500);
   };
 
   const openChat = () => {
