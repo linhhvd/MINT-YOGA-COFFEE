@@ -193,7 +193,7 @@ function setupBotToggle() {
     return { top, left, width, height };
   };
 
-  /** Band fixed phủ my-safe. Chỉ ghi style khi force hoặc kích thước đổi hơn 20px. Khi ghi thì neo lại visual viewport. */
+  /** Band fixed phủ my-safe. Chỉ ghi khi force hoặc kích thước đổi hơn 20px. Ghi một lần, đo từ top 0 rồi dịch cho khớp visual viewport. */
   const pinBandToVisual = (force) => {
     const band = reach.closest(".section--contact");
     if (!band || !band.classList.contains("is-tall")) return null;
@@ -202,21 +202,17 @@ function setupBotToggle() {
       && Math.abs(box.width - pinnedW) <= BAND_REDRAW_PX
       && Math.abs(box.height - pinnedH) <= BAND_REDRAW_PX;
     if (!force && same) return { width: pinnedW, height: pinnedH, skipped: true };
-    band.style.transition = "none";
-    band.style.setProperty("--band-tall-h", `${box.height}px`);
-    band.style.top = `${box.top}px`;
-    band.style.left = `${box.left}px`;
-    band.style.width = `${box.width}px`;
-    band.style.transform = "";
-    const rect = band.getBoundingClientRect();
     const wantTop = box.visual ? box.visual.top + (box.shortEdge?.top || 0) : 0;
     const wantLeft = box.visual ? box.visual.left + (box.shortEdge?.left || 0) : 0;
-    const dy = rect.top - wantTop;
-    const dx = rect.left - wantLeft;
-    if (Math.abs(dy) >= 0.5 || Math.abs(dx) >= 0.5) {
-      band.style.top = `${(parseFloat(band.style.top) || 0) - dy}px`;
-      band.style.left = `${(parseFloat(band.style.left) || 0) - dx}px`;
-    }
+    band.style.transition = "none";
+    band.style.setProperty("--band-tall-h", `${box.height}px`);
+    band.style.width = `${box.width}px`;
+    band.style.top = "0px";
+    band.style.left = "0px";
+    band.style.transform = "";
+    const rect = band.getBoundingClientRect();
+    band.style.top = `${wantTop - rect.top}px`;
+    band.style.left = `${wantLeft - rect.left}px`;
     pinnedW = box.width;
     pinnedH = box.height;
     bandDirty = true;
@@ -316,17 +312,27 @@ function setupBotToggle() {
   };
 
   layoutBot();
-  window.addEventListener("resize", layoutBot);
-  window.addEventListener("load", layoutBot);
-  window.addEventListener("viewport-refresh", layoutBot);
-  window.addEventListener("orientationchange", () => {
-    window.setTimeout(layoutBot, 280);
-  });
-
+  let pinTimer = 0;
+  const PIN_SETTLE_MS = 120;
   const followVisual = () => {
     if (!open || busy) return;
-    layoutBot();
+    window.clearTimeout(pinTimer);
+    pinTimer = window.setTimeout(() => {
+      pinTimer = 0;
+      if (!open || busy) return;
+      layoutBot();
+    }, PIN_SETTLE_MS);
   };
+  const onViewport = () => {
+    if (open) followVisual();
+    else layoutBot();
+  };
+  window.addEventListener("resize", onViewport);
+  window.addEventListener("load", layoutBot);
+  window.addEventListener("viewport-refresh", onViewport);
+  window.addEventListener("orientationchange", () => {
+    window.setTimeout(onViewport, 280);
+  });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", followVisual);
   }
@@ -425,6 +431,8 @@ function setupBotToggle() {
       return;
     }
     open = false;
+    window.clearTimeout(pinTimer);
+    pinTimer = 0;
     if (botInput) botInput.blur();
     const root = document.documentElement;
     root.style.overflowAnchor = "none";

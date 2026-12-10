@@ -5000,7 +5000,7 @@ html.notch-lr-safe .admin-busy {
   transition: height 0.6s ease;
 }
 
-/* Nở: fixed phủ my-safe. JS đặt lại top/left/width và --band-tall-h cho khớp visual viewport khi kích thước đổi > 20px. */
+/* Nở: fixed phủ my-safe. JS chờ viewport đứng yên, rồi đặt top/left/width và --band-tall-h cho khớp visual viewport khi kích thước đổi > 20px. */
 .section--contact.is-tall {
   position: fixed;
   z-index: 12;

@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Band nở: phủ my-safe, chặn tap xuyên, quẹt và lăn không kéo trang dưới band. History chỉ cuộn trong ô. Không khóa cuộn, vẽ lại khi viewport đổi > 20px và neo lại visual viewport. Thu thì cuộn cuối trang. Tap ngoài ô chat thì thu.
+- [x] Band nở: phủ my-safe, chặn tap xuyên, quẹt và lăn không kéo trang dưới band. History chỉ cuộn trong ô. Không khóa cuộn. Viewport đổi > 20px và đứng yên thì vẽ một lần, neo visual viewport. Thu thì cuộn cuối trang. Tap ngoài ô chat thì thu.
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.
