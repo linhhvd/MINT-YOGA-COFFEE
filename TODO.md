@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [ ] Tạm: scrim chat `#ff0000` để nhìn phần overlay không che. Bỏ sau khi check xong.
+- [x] Scrim chat về `var(--window-scrim)` như các overlay khác (bỏ đỏ tạm).
 - [x] Ô chat chưa cuộn được: `touch-action: none` + nuốt `touchmove`. `pan-y` lúc trống khiến iOS kéo trang và bỏ qua nuốt.
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
