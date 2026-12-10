@@ -193,7 +193,7 @@ function setupBotToggle() {
     return { top, left, width, height };
   };
 
-  /** Band fixed phủ my-safe. Chỉ ghi style khi force hoặc kích thước đổi hơn 20px. */
+  /** Band fixed phủ my-safe. Chỉ ghi style khi force hoặc kích thước đổi hơn 20px. Khi ghi thì neo lại visual viewport. */
   const pinBandToVisual = (force) => {
     const band = reach.closest(".section--contact");
     if (!band || !band.classList.contains("is-tall")) return null;
@@ -208,6 +208,15 @@ function setupBotToggle() {
     band.style.left = `${box.left}px`;
     band.style.width = `${box.width}px`;
     band.style.transform = "";
+    const rect = band.getBoundingClientRect();
+    const wantTop = box.visual ? box.visual.top + (box.shortEdge?.top || 0) : 0;
+    const wantLeft = box.visual ? box.visual.left + (box.shortEdge?.left || 0) : 0;
+    const dy = rect.top - wantTop;
+    const dx = rect.left - wantLeft;
+    if (Math.abs(dy) >= 0.5 || Math.abs(dx) >= 0.5) {
+      band.style.top = `${(parseFloat(band.style.top) || 0) - dy}px`;
+      band.style.left = `${(parseFloat(band.style.left) || 0) - dx}px`;
+    }
     pinnedW = box.width;
     pinnedH = box.height;
     bandDirty = true;
