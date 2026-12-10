@@ -179,24 +179,7 @@ function setupBotToggle() {
   const scroller = document.scrollingElement || document.documentElement;
   let returnScroll = 0;
 
-  /** Cao và cạnh dưới visual viewport. Band nở chiếm trọn vùng này. */
-  const visualHeight = () => {
-    const vv = window.visualViewport;
-    if (vv && Number.isFinite(vv.height) && vv.height > 0) return vv.height;
-    return window.innerHeight;
-  };
-  const measureTallBand = () => Math.max(0, visualHeight());
-  const tallTarget = () => measureTallBand();
-
-  const applyTallBandVar = () => {
-    const band = reach.closest(".section--contact");
-    if (!band) return measureTallBand();
-    const tallH = tallTarget();
-    band.style.setProperty("--band-tall-h", `${tallH}px`);
-    return tallH;
-  };
-
-  /** Gốc của position:fixed so với client. Safari thường (0,0); một số trình duyệt lệch. */
+  /** Gốc position:fixed so với visual viewport. Layout-fixed thì top = -offsetTop. */
   const fixedOrigin = () => {
     const probe = document.createElement("div");
     probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;visibility:hidden;pointer-events:none;";
@@ -206,30 +189,50 @@ function setupBotToggle() {
     return { left: rect.left, top: rect.top };
   };
 
+  const inputFocused = () => document.activeElement === botInput;
+
+  /**
+   * Band phủ vùng đang nhìn.
+   * Bàn phím: cao = visualViewport.height, dịch đúng một lần (-origin).
+   * Không cộng thêm offsetTop — origin đã chứa độ dịch đó.
+   * Ô nhập không focus: bỏ offset kẹt sau khi ẩn bàn phím, cao = layout viewport.
+   */
+  const readFrame = () => {
+    const vv = window.visualViewport;
+    const layoutW = window.innerWidth;
+    const layoutH = window.innerHeight;
+    if (!vv || !inputFocused()) {
+      return { width: layoutW, height: layoutH, shiftX: 0, shiftY: 0 };
+    }
+    const origin = fixedOrigin();
+    const width = Number.isFinite(vv.width) && vv.width > 0 ? vv.width : layoutW;
+    const height = Number.isFinite(vv.height) && vv.height > 0 ? vv.height : layoutH;
+    return { width, height, shiftX: -origin.left, shiftY: -origin.top };
+  };
+
   /** Band fixed phủ đúng visual viewport. Không đụng scrollTop. */
   const pinBandToVisual = () => {
     const band = reach.closest(".section--contact");
-    if (!band || !band.classList.contains("is-tall")) return;
-    const vv = window.visualViewport;
-    const height = visualHeight();
-    const width = vv && Number.isFinite(vv.width) && vv.width > 0 ? vv.width : window.innerWidth;
-    const offsetTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-    const offsetLeft = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
-    const origin = fixedOrigin();
+    if (!band || !band.classList.contains("is-tall")) return null;
+    const frame = readFrame();
     const prev = band.style.transition;
     band.style.transition = "none";
-    applyTallBandVar();
-    band.style.top = `${offsetTop - origin.top}px`;
-    band.style.left = `${offsetLeft - origin.left}px`;
-    band.style.width = `${width}px`;
+    band.style.setProperty("--band-tall-h", `${frame.height}px`);
+    band.style.top = "0";
+    band.style.left = "0";
+    band.style.width = `${frame.width}px`;
+    const idle = Math.abs(frame.shiftX) < 0.5 && Math.abs(frame.shiftY) < 0.5;
+    band.style.transform = idle ? "" : `translate3d(${frame.shiftX}px, ${frame.shiftY}px, 0)`;
     band.offsetHeight;
     band.style.transition = prev;
+    return frame;
   };
 
   const unpinBand = (band) => {
     band.style.top = "";
     band.style.left = "";
     band.style.width = "";
+    band.style.transform = "";
     band.style.removeProperty("--band-tall-h");
   };
 
@@ -269,7 +272,7 @@ function setupBotToggle() {
     const iconW = measuredIcon > 0
       ? measuredIcon
       : remToPx(getComputedStyle(reach), "--icon", 3.35);
-    if (band.classList.contains("is-tall")) pinBandToVisual();
+    const frame = band.classList.contains("is-tall") ? pinBandToVisual() : null;
     const snapOpen = panel.classList.contains("is-open");
     const prevPanelTransition = panel.style.transition;
     if (snapOpen) panel.style.transition = "none";
@@ -284,7 +287,8 @@ function setupBotToggle() {
     const openLeft = bandBox.left - reachBox.left + gapX + (bandOpenW - openW) / 2;
     /* Cao = cả ô xanh (đích --band-tall-h), không lấy cao đang chạy transition. */
     const insetTop = reachBox.top - bandBox.top;
-    const openH = Math.max(0, tallTarget() - 2 * bandGap);
+    const bandH = frame ? frame.height : band.getBoundingClientRect().height;
+    const openH = Math.max(0, bandH - 2 * bandGap);
     const shift = openLeft + openPadLeft - reachW / 2 + iconW / 2;
     mid.style.setProperty("--bot-shift-to", `${shift}px`);
     mid.style.setProperty("--bot-shift-y-to", `${openPadTop - insetTop + bandGap}px`);
@@ -321,10 +325,26 @@ function setupBotToggle() {
     if (!open || busy) return;
     layoutBot();
   };
+  let pinFrame = 0;
+  let pinTimers = [];
+  /** Safari báo offsetTop = 0 trong sự kiện, vài chục ms sau mới đúng — lần bàn phím thứ hai. */
+  const schedulePin = () => {
+    if (!open) return;
+    if (!pinFrame) {
+      pinFrame = window.requestAnimationFrame(() => {
+        pinFrame = 0;
+        followVisual();
+      });
+    }
+    pinTimers.forEach((id) => window.clearTimeout(id));
+    pinTimers = [50, 150, 350].map((ms) => window.setTimeout(followVisual, ms));
+  };
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", followVisual);
-    window.visualViewport.addEventListener("scroll", followVisual, { passive: true });
+    window.visualViewport.addEventListener("resize", schedulePin);
+    window.visualViewport.addEventListener("scroll", schedulePin, { passive: true });
   }
+  document.addEventListener("focusin", schedulePin);
+  document.addEventListener("focusout", schedulePin);
 
   bindActivate(
     panel,
@@ -391,6 +411,7 @@ function setupBotToggle() {
       open = true;
       busy = false;
       if (botInput) botInput.focus({ preventScroll: true });
+      schedulePin();
       if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
       return;
     }
@@ -421,7 +442,7 @@ function setupBotToggle() {
     open = false;
     busy = false;
   });
-  return followVisual;
+  return schedulePin;
 }
 
 async function bootBot() {

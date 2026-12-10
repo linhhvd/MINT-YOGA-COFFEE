@@ -4998,7 +4998,7 @@ html.notch-lr-safe .admin-busy {
   transition: height 0.6s ease;
 }
 
-/* Nở: fixed phủ visual viewport. JS đặt top/left/width và --band-tall-h. */
+/* Nở: fixed phủ visual viewport. JS đặt top/left/width, transform và --band-tall-h. */
 .section--contact.is-tall {
   position: fixed;
   z-index: 12;

@@ -15,7 +15,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 | **viewport** | Trong toàn bộ quy tắc/template, **viewport** = **my-safe-viewport** — không dùng nghĩa full màn physical/API. |
 | **my-safe-viewport** | Trang vẽ trong my-safe. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ** (`env(safe-left)` hoặc `safe-right` > 0): thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`. |
 | **Header neo** | Khi có yêu cầu neo: dính ngay dưới cạnh trên **visual viewport**. |
-| **Band xanh chat** | Khi nở: khóa cuộn trang, `position: fixed` phủ visual viewport. Visual viewport đổi thì chỉ sửa `top` và cao. Thu thì bỏ fixed, mở khóa, về chỗ cuộn cũ. |
+| **Band xanh chat** | Khi nở: khóa cuộn trang, `position: fixed` phủ visual viewport. Bàn phím: cao = visual viewport, dịch một lần theo gốc fixed (không cộng `offsetTop` lần hai); đo lại vì Safari báo muộn ở lần hiện sau. Ô nhập hết focus thì bỏ offset kẹt. Thu thì bỏ fixed, mở khóa, về chỗ cuộn cũ. |
 | **`notch-lr-safe`** | Class trên `html` khi trái hoặc phải > 0 — JS `syncNotchLrSafe()` (Mint). |
 | **Nội dung / scrim / overlay** | Chỉ trong my-safe (Quy tắc 1). |
 | **Ngoài my-safe** | Nền `html` **#000**; Mint: `.mint-safe-edge` trái/phải khi `.notch-lr-safe`. |
@@ -322,7 +322,7 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 Đứng: my-safe = viewport
 Ngang và có tai thỏ: thụt hai bên theo env(safe-area-inset-left/right)
 Header khi neo: ngay dưới cạnh trên visual viewport
-Band xanh khi nở: khóa cuộn, fixed phủ visual viewport. Đổi visual viewport thì chỉ sửa top và cao. Thu thì bỏ fixed, mở khóa, về chỗ cuộn cũ
+Band xanh khi nở: khóa cuộn, fixed phủ visual viewport. Bàn phím dịch visual viewport thì ghim một lần, đo lại vài nhịp. Ô nhập hết focus thì bỏ offset kẹt. Thu thì bỏ fixed, mở khóa, về chỗ cuộn cũ
 ```
 
 | Điều kiện | Padding |
