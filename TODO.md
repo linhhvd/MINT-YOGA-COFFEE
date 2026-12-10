@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.
 - [x] Xóa bài gỡ mọi file R2 trong thư mục bài và meta KV. Bài không còn trong index thì dọn file và meta sót (code cũ chỉ xóa `parts` và meta R2).
