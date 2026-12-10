@@ -346,7 +346,7 @@ function setupBotToggle() {
   });
 
   /** Trang đứng yên bấy lâu thì mới đặt scrollTop. */
-  const SCROLL_QUIET_MS = 2000;
+  const SCROLL_QUIET_MS = 100;
   let scrollSnapTimer = 0;
   let snapPending = false;
   /** Đang tự cuộn — sự kiện scroll này không phải người dùng. */
