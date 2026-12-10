@@ -254,25 +254,39 @@ function setupBotToggle() {
   const releaseBot = () => {
     window.clearTimeout(dockTimer);
     dockTimer = 0;
-    const reachRect = reach.getBoundingClientRect();
-    const font = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const size = 8.5 * font;
-    mid.classList.remove("is-small");
-    mid.style.transition = "";
+    const from = toggle.getBoundingClientRect();
+    mid.style.transition = "none";
+    mid.classList.remove("is-docked", "is-small");
+    mid.style.top = "";
+    mid.style.left = "";
     mid.style.width = "";
     mid.style.height = "";
-    mid.style.left = `${reachRect.left + reachRect.width / 2 - size / 2}px`;
-    mid.style.top = `${reachRect.top + reachRect.height / 2 - size * 0.55}px`;
+    const home = toggle.getBoundingClientRect();
+    mid.classList.add("is-docked");
+    mid.style.top = `${from.top}px`;
+    mid.style.left = `${from.left}px`;
+    mid.style.width = `${from.width}px`;
+    mid.style.height = `${from.height}px`;
+    mid.getBoundingClientRect();
+    window.requestAnimationFrame(() => {
+      mid.style.transition = "top 0.45s ease, left 0.45s ease, width 0.45s ease, height 0.45s ease";
+      mid.style.top = `${home.top}px`;
+      mid.style.left = `${home.left}px`;
+      mid.style.width = `${home.width}px`;
+      mid.style.height = `${home.height}px`;
+    });
     window.setTimeout(() => {
+      mid.style.transition = "none";
       mid.classList.remove("is-docked");
       mid.style.top = "";
       mid.style.left = "";
       mid.style.width = "";
       mid.style.height = "";
+      mid.getBoundingClientRect();
       mid.style.transition = "";
       band.classList.remove("is-chat-open");
       busy = false;
-    }, 460);
+    }, 480);
   };
 
   const openChat = () => {
@@ -297,12 +311,17 @@ function setupBotToggle() {
     if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
   };
 
-  const closeChat = () => {
-    open = false;
-    if (pinFrame) {
-      window.cancelAnimationFrame(pinFrame);
-      pinFrame = 0;
-    }
+  const pinScrollEnd = () => {
+    const scroller = document.scrollingElement;
+    if (!scroller) return;
+    const root = document.documentElement;
+    const prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    scroller.scrollTop = scroller.scrollHeight;
+    root.style.scrollBehavior = prev;
+  };
+
+  const hideOverlay = () => {
     if (botInput) botInput.blur();
     if (window.MintD0Cluster && window.MintD0Cluster.isOpen("mint-chat")) {
       window.MintD0Cluster.close({ id: "mint-chat" });
@@ -316,7 +335,24 @@ function setupBotToggle() {
     chat.setAttribute("aria-hidden", "true");
     toggle.setAttribute("aria-expanded", "false");
     label?.setAttribute("aria-expanded", "false");
-    releaseBot();
+  };
+
+  const closeChat = () => {
+    open = false;
+    if (pinFrame) {
+      window.cancelAnimationFrame(pinFrame);
+      pinFrame = 0;
+    }
+    pinScrollEnd();
+    window.requestAnimationFrame(() => {
+      pinScrollEnd();
+      hideOverlay();
+      pinScrollEnd();
+      window.requestAnimationFrame(() => {
+        pinScrollEnd();
+        releaseBot();
+      });
+    });
   };
 
   if (window.visualViewport) {

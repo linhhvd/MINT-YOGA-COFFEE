@@ -15,7 +15,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 | **viewport** | Trong toàn bộ quy tắc/template, **viewport** = **my-safe-viewport** — không dùng nghĩa full màn physical/API. |
 | **my-safe-viewport** | Trang vẽ trong my-safe. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ** (`env(safe-left)` hoặc `safe-right` > 0): thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`. |
 | **Header neo** | Khi có yêu cầu neo: dính ngay dưới cạnh trên **visual viewport**. |
-| **Chat** | Overlay `#chat-overlay`, scrim + khóa cuộn, phủ my-safe như cửa sổ khác. Band xanh không đổi cao, không `fixed`. Bàn phím: chỉ sửa `top`/`bottom` khi visual viewport đổi hơn 20px. |
+| **Chat** | Overlay `#chat-overlay`, scrim + khóa cuộn. Header: bot + nút đóng. Bubble 95% rộng (bot trái, khách phải). Thu: cuộn cuối trang rồi đóng, bot bay về một nhịp. |
 | **`notch-lr-safe`** | Class trên `html` khi trái hoặc phải > 0 — JS `syncNotchLrSafe()` (Mint). |
 | **Nội dung / scrim / overlay** | Chỉ trong my-safe (Quy tắc 1). |
 | **Ngoài my-safe** | Nền `html` **#000**; Mint: `.mint-safe-edge` trái/phải khi `.notch-lr-safe`. |
@@ -322,7 +322,7 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 Đứng: my-safe = viewport
 Ngang và có tai thỏ: thụt hai bên theo env(safe-area-inset-left/right)
 Header khi neo: ngay dưới cạnh trên visual viewport
-Chat là overlay, scrim và khóa cuộn như cửa sổ khác. Band xanh không đổi cao và không fixed. Khi bàn phím làm visual viewport đổi hơn 20px thì overlay chỉ sửa top và bottom. Thu chat thì bot về band, trang giữ chỗ cuộn.
+Chat là overlay, scrim và khóa cuộn như cửa sổ khác. Band xanh không đổi cao và không fixed. Header overlay là bot và nút đóng; bubble phía dưới rộng 95% (bot trái, khách phải). Khi bàn phím làm visual viewport đổi hơn 20px thì overlay chỉ sửa top và bottom. Thu: cuộn cuối trang, rồi đóng overlay, bot bay về một nhịp.
 ```
 
 | Điều kiện | Padding |

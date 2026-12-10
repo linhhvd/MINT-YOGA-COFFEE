@@ -5073,12 +5073,35 @@ html.notch-lr-safe .admin-busy {
   border-radius: 0;
   flex: 1 1 auto;
   min-height: 0;
+  padding: 0.7rem 0 0.75rem;
   transition: none;
 }
 
-.chat-overlay .mint-bot__log {
-  padding-left: calc(3.35rem + 1.2rem);
-  padding-right: 3.2rem;
+.chat-overlay .mint-bot__mark {
+  height: 3.35rem;
+}
+
+.chat-overlay .mint-bot.is-open .mint-bot__close {
+  top: calc(0.7rem + (3.35rem - var(--btn-round)) / 2);
+  right: 2.5%;
+}
+
+.chat-overlay .mint-bot__log,
+.chat-overlay .mint-bot.is-open .mint-bot__form {
+  width: 95%;
+  max-width: 95%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.chat-overlay .mint-bot__msg--bot {
+  align-self: flex-start;
+}
+
+.chat-overlay .mint-bot__msg--user {
+  align-self: flex-end;
 }
 
 .section--contact > .wrap {

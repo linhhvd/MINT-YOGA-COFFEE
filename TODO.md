@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Chat là overlay `#chat-overlay` (scrim + khóa cuộn), tách khỏi band. Band không fixed, không đổi cao. Bot nhảy vào / nhảy ra; 6 nút ẩn khi mở. Bàn phím: overlay sửa top/bottom khi visual viewport đổi > 20px. Thu không cuộn trang.
+- [x] Chat overlay: header = bot + nút đóng; bubble 95% rộng (bot trái, khách phải). Thu: cuộn cuối trang rồi đóng, bot bay về một nhịp (không chạy thêm từ dưới lên).
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.
