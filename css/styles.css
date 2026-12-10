@@ -5096,6 +5096,16 @@ html.notch-lr-safe .admin-busy {
   padding-right: 0;
 }
 
+.chat-overlay .mint-bot__log {
+  touch-action: pan-y;
+}
+
+.chat-overlay .mint-bot__form,
+.chat-overlay .mint-bot__mark,
+.chat-overlay .mint-bot.is-open .mint-bot__close {
+  touch-action: none;
+}
+
 .chat-overlay .mint-bot__msg--bot {
   align-self: flex-start;
 }
