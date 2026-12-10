@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Quy tắc 1: không chặn quẹt/lăn; cha nhớ `scrollTop` và phục hồi trước khi đóng; con và busy không nhớ. Lưu/Xóa thành công: tải lại → phục hồi → đóng cha → tắt busy.
 - [x] Scrim chat về `var(--window-scrim)` như các overlay khác (bỏ đỏ tạm).
 - [x] Ô chat chưa cuộn được: `touch-action: none` + nuốt `touchmove`. `pan-y` lúc trống khiến iOS kéo trang và bỏ qua nuốt.
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).

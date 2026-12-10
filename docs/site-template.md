@@ -15,7 +15,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 | **viewport** | Trong toàn bộ quy tắc/template, **viewport** = **my-safe-viewport** — không dùng nghĩa full màn physical/API. |
 | **my-safe-viewport** | Trang vẽ trong my-safe. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ** (`env(safe-left)` hoặc `safe-right` > 0): thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`. |
 | **Header neo** | Khi có yêu cầu neo: dính ngay dưới cạnh trên **visual viewport**. |
-| **Chat** | Overlay `#chat-overlay`, scrim + khóa cuộn. Header: bot + nút đóng. Bubble 95% rộng (bot trái, khách phải). Thu: cuộn cuối trang rồi đóng, bot bay về một nhịp. |
+| **Chat** | Overlay `#chat-overlay`, scrim 50%. Header: bot + nút đóng. Bubble 95% rộng (bot trái, khách phải). Thu: phục hồi `scrollTop` rồi đóng, bot bay về một nhịp. |
 | **`notch-lr-safe`** | Class trên `html` khi trái hoặc phải > 0 — JS `syncNotchLrSafe()` (Mint). |
 | **Nội dung / scrim / overlay** | Chỉ trong my-safe (Quy tắc 1). |
 | **Ngoài my-safe** | Nền `html` **#000**; Mint: `.mint-safe-edge` trái/phải khi `.notch-lr-safe`. |
@@ -100,7 +100,7 @@ Code tham chiếu trong repo này:
 |---------|-----|
 | CSS | `(max-width: 499px)` hẹp; `(max-width: 900px)` hẹp+TB chung (menu…); `(min-width: 500px) and (max-width: 900px)` chỉ TB; `(min-width: 901px)` rộng |
 | JS | `BP_NARROW_MAX_PX` 499 (`narrowLayout`); `BP_TB_MAX_PX` 900 (`phoneHeader`); `BP_WIDE_MIN_PX` 901 (`wideLayout`) |
-| Popup cửa sổ | Cỡ panel: **Quy tắc 6**; scrim/lock: **Quy tắc 1** + Phần D |
+| Popup cửa sổ | Cỡ panel: **Quy tắc 6**; scrim / `scrollTop`: **Quy tắc 1** + Phần D |
 
 Site khác có thể đổi số px — ghi rõ trong `PROJECT.md`; template mặc định theo bảng trên (chốt từ Mint Yoga).
 
@@ -161,7 +161,7 @@ Header/footer vẫn dùng `.wrap` riêng (không thuộc Quy tắc 4 band — l�
 
 # Quy tắc 6. Cửa sổ / overlay mẫu — cỡ panel và chrome trong
 
-**Ưu tiên:** không vi phạm Quy tắc 0–5. **Phạm vi:** **cửa sổ / popup / window** dùng shell chung (admin, guest theo khung D…) — sau **Quy tắc 1** (scrim → lock → panel). **Không** gồm: menu hẹp/TB (Phần E), modal **busy** admin, popup site ghi ngoại lệ trong `PROJECT.md`.
+**Ưu tiên:** không vi phạm Quy tắc 0–5. **Phạm vi:** **cửa sổ / popup / window** dùng shell chung (admin, guest theo khung D…) — sau **Quy tắc 1** (scrim + nhớ `scrollTop` + panel). **Không** gồm: menu hẹp/TB (Phần E), modal **busy** admin, popup site ghi ngoại lệ trong `PROJECT.md`.
 
 **Thuật ngữ:** **viewport** = my-safe-viewport (Quy tắc 0). **Scrim** (Quy tắc 1) vẫn phủ đủ viewport; **panel kem** (`--paper`) là khối nằm **bên trong** my-safe, **thụt đều** so với **bốn mép** my-safe như bảng dưới (không “full sát” my-safe).
 
@@ -214,7 +214,7 @@ Các cửa sổ guest (xem bài / ảnh) **cỡ panel** theo bảng inset trên;
 | **`main`** | `#main-content` (skip link); không dùng làm mục menu. |
 | **Band `id`** | `#home` (`section--hero`), `#intro`, `#schedule`, `#notices`, `#articles`, `#contact` (`section--contact`). |
 | **Lớp chứa band** | Mỗi band **một** `.wrap` (Quy tắc 4); con trong wrap (Quy tắc 5). |
-| **Cửa sổ mẫu** | Cỡ + chrome trong: **Quy tắc 6**; scrim/lock: **Quy tắc 1** + Phần D. |
+| **Cửa sổ mẫu** | Cỡ + chrome trong: **Quy tắc 6**; scrim / `scrollTop`: **Quy tắc 1** + Phần D. |
 | **Admin shell chung** | `admin-overlay`, `admin__btn`, `admin-busy` — dùng mọi popup admin. |
 | **Admin mount** | `#intro-admin`, `#photo-admin`, `#schedule-admin`, `#notices-admin`, `#articles-admin`. |
 | **Ảnh hoạt động** | `photo-rail`, `photo-card`, `photo-overlay` (không `activity`). |
@@ -322,7 +322,7 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 Đứng: my-safe = viewport
 Ngang và có tai thỏ: thụt hai bên theo env(safe-area-inset-left/right)
 Header khi neo: ngay dưới cạnh trên visual viewport
-Chat là overlay, scrim và khóa cuộn như cửa sổ khác. Band xanh không đổi cao và không fixed. Header overlay là bot và nút đóng; bubble phía dưới rộng 95% (bot trái, khách phải). Khi bàn phím làm visual viewport đổi hơn 20px thì overlay chỉ sửa top và bottom. Ô chat chưa cuộn được thì `touch-action: none` và nuốt `touchmove`. History còn chỗ thì `pan-y`. Thu: cuộn cuối trang, rồi đóng overlay, bot bay về một nhịp.
+Chat là overlay, scrim 50% như cửa sổ khác, không khóa cuộn. Band xanh không đổi cao và không fixed. Header overlay là bot và nút đóng; bubble phía dưới rộng 95% (bot trái, khách phải). Khi bàn phím làm visual viewport đổi hơn 20px thì overlay chỉ sửa top và bottom. Thu: phục hồi scrollTop, rồi đóng overlay, bot bay về một nhịp.
 ```
 
 | Điều kiện | Padding |
@@ -506,33 +506,37 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 # Phần D — Cửa sổ (window / popup)
 
-**Thuật ngữ:** *popup* = *cửa sổ* = *window*. Trong docs ưu tiên **cửa sổ**; nói “popup” / “window” cùng nghĩa. *Overlay* khi mở kèm khóa trang cũng theo quy trình dưới (trừ khi site ghi ngoại lệ).
+**Thuật ngữ:** *popup* = *cửa sổ* = *window*. Trong docs ưu tiên **cửa sổ**; nói “popup” / “window” cùng nghĩa. *Overlay* thường theo quy trình dưới (trừ khi site ghi ngoại lệ).
 
-## Quy tắc 1. Overlay-scrim-lock
+## Quy tắc 1. Overlay và scrim
 
-*(Tên cũ trong docs: D0 — cùng nghĩa.)*
+*(Tên cũ trong docs: D0 / Overlay-scrim-lock — cùng cụm mở/đóng.)*
 
-**Phạm vi:** chỉ **scrim + khóa** tương tác/scroll với lớp dưới khi mở/đóng overlay · popup · cửa sổ. **Không** quy định kích thước / cỡ panel (**cỡ + pad trong** = **Quy tắc 6**; hành vi X/Escape/footer = Phần D).
+**Phạm vi:** scrim, chặn click/tap, và `scrollTop` khi mở/đóng overlay · popup · cửa sổ. **Không** quy định kích thước panel (**cỡ + pad trong** = **Quy tắc 6**).
 
-**Mở = luôn một cụm 3 bước tuần tự** (mọi lần mở — kể cả đã có lớp dưới):
+**Quẹt và lăn chuột:** để mặc định. Không `preventDefault` trên `touchmove` / `wheel` để chặn xuyên. Không `overflow: hidden` trên trang khi mở overlay.
 
-1. **Scrim 50%** — `rgba(16, 28, 26, 0.5)` che **viewport** (Quy tắc 0 — my-safe; **không** tràn ra ngoài viewport).  
-2. **Khóa scroll trang + phần tử con đang hiện** (dưới cụm mới) — scrim một mình không đủ chặn scroll xuyên. Helper: `MintPageScrollLock`. **Không** khóa vùng cuộn **trong** panel của cụm này (`overscroll-behavior: contain`).  
-3. **Mở panel trên cùng** — z-index trên scrim của cụm.
+**Mở overlay cha** (chưa có cụm nào):
 
-**Đóng = làm ngược** cụm đỉnh: gỡ panel → bỏ scrim cụm đó → `unlock` tương ứng cụm (depth). Còn lớp dưới → **quay lại** lớp dưới (scrim + khóa của dưới vẫn giữ). Hết lớp → trang tương tác lại bình thường.
+1. **Scrim 50%** — `rgba(16, 28, 26, 0.5)` che viewport (Quy tắc 0). Scrim chặn click và tap xuyên.
+2. **Panel** trên scrim. Panel chặn click và tap xuyên.
+3. **Nhớ `scrollTop`.** Không khóa cuộn.
 
-**Chồng lớp:** đang có cụm A, mở thêm overlay B → lại chạy đủ 3 bước cho B (scrim B + khóa thêm / depth + panel B). Đóng B → còn A.
+**Đóng overlay cha** (cụm cuối): phục hồi `scrollTop` đã nhớ **trước**, rồi gỡ panel và scrim.
 
-**Ngoại lệ — menu popup (hẹp/TB):** vẫn đủ 3 bước (scrim → khóa → panel) và đóng ngược; **chỉ khác** bước 1: scrim **trong suốt**, vẫn **chỉ trong viewport**, vẫn bắt tap để đóng. Mọi overlay/popup/cửa sổ khác → scrim **50%** như trên.
+**Overlay con** (đã có cụm cha): scrim 50% + panel, cùng chặn click/tap. Không nhớ và không phục hồi `scrollTop`. Đóng con chỉ gỡ cụm con. `scrollTop` trang chỉ do cha giữ.
 
-**JS:** `js/d0-cluster.js` (`MintD0Cluster`) — cửa sổ/overlay; menu dùng `[data-nav-scrim]` / `.site-nav-scrim` (trong suốt). Không dùng `box-shadow` thay scrim.
+**Busy** (`data-admin-busy`): không phải cửa sổ. Lớp phủ kín, nền chính là scrim 50%, card ở giữa, chặn click và tap. Không khóa cuộn, không nhớ `scrollTop`. Lưu hoặc Xóa **thành công:** tải lại section dưới busy → phục hồi `scrollTop` của cha → đóng overlay cha → tắt busy. **Thất bại:** chỉ tắt busy; cha và `scrollTop` giữ nguyên. Maintenance lúc login không có cha: tắt busy, không nhảy `scrollTop`.
+
+**Menu hẹp/TB:** không phải cửa sổ. Scrim trong suốt, chặn tap. Không nhớ `scrollTop`. Chi tiết Phần E.
+
+**JS:** `js/d0-cluster.js` (`MintD0Cluster`) mở/đóng cụm. `js/page-scroll-lock.js` (`MintPageScrollLock`) chỉ nhớ và phục hồi `scrollTop` của cha. Menu dùng `[data-nav-scrim]` / `.site-nav-scrim`. Không dùng `box-shadow` thay scrim.
 
 ## D1. Mặc định (trừ khi site ghi ngoại lệ)
 
 | Mục | Chuẩn |
 |-----|--------|
-| **Lock** | Mọi overlay/popup/cửa sổ (và menu hẹp/TB): theo **Quy tắc 1** (menu = ngoại lệ scrim trong suốt). Kỹ thuật: `MintD0Cluster` + `MintPageScrollLock` (depth); trong panel: `overscroll-behavior: contain`. **Quy tắc 1 ≠ cỡ panel** (cỡ ở **Quy tắc 6**). |
+| **Scroll** | Không khóa cuộn. Cha nhớ `scrollTop`, đóng thì phục hồi trước khi gỡ scrim. Con và busy không nhớ. Quẹt và lăn để mặc định. **Quy tắc 1 ≠ cỡ panel** (cỡ ở **Quy tắc 6**). |
 | **Scrim** | Mặc định `rgba(16, 28, 26, 0.5)` — 50%, **trong viewport** (Quy tắc 0). **Ngoại lệ:** menu hẹp/TB = trong suốt. |
 | **Nền cửa sổ** | `--paper: #fffcf7` (kem). |
 | **Cỡ panel** | **Quy tắc 6** — hẹp+TB: inset **`1ch`** mỗi cạnh my-safe; rộng: **`2ch`**. |
@@ -588,7 +592,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 
 ## D3. Checklist cửa sổ
 
-1. **Quy tắc 1. Overlay-scrim-lock:** mỗi lần mở = scrim 50% → khóa scroll → panel; đóng = ngược; chồng = đóng trên còn dưới (không đụng cỡ panel)  
+1. **Quy tắc 1:** scrim 50% + panel chặn click/tap; cha nhớ `scrollTop` và phục hồi trước khi đóng; con không nhớ; không chặn quẹt/lăn  
 2. Cỡ panel (**Quy tắc 6**): hẹp+TB inset `1ch`; rộng inset `2ch` (trừ ngoại lệ `PROJECT.md`)  
 3. Nền `#fffcf7` (`--paper`) trừ ngoại lệ  
 4. Header / body / footer + pad `1ch` (**Quy tắc 6**, mẫu `admin-overlay__*`)  
@@ -596,9 +600,9 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 6. Cascade focus đúng lớp đỉnh  
 7. Footer (nếu có): Thêm/Lưu xanh, Sửa cam, Xóa/Hủy đỏ, disable xám; nút khối vuông bằng cao footer; không nút Đóng trùng X  
 
-**JS (Quy tắc 1):** `MintD0Cluster` — xem mục Quy tắc 1 ở trên. **JS stack:** `js/window-stack.js` (`MintWindowStack`) — Escape / dirty / focus X. **Lock:** `js/page-scroll-lock.js` (`MintPageScrollLock`).
+**JS (Quy tắc 1):** `MintD0Cluster` — xem mục Quy tắc 1 ở trên. **JS stack:** `js/window-stack.js` (`MintWindowStack`) — Escape / dirty / focus X. **`scrollTop` cha:** `js/page-scroll-lock.js` (`MintPageScrollLock`).
 
-**Không phải cửa sổ:** modal **busy** admin (`data-admin-busy`) — chỉ progress; không áp checklist popup; Escape vẫn bị chặn khi busy chạy. **Menu hẹp/TB** — Phần E (panel dưới header, không khung 90%/`--paper`/X góc cửa sổ).
+**Không phải cửa sổ:** modal **busy** admin (`data-admin-busy`) — progress, scrim 50% của chính lớp đó; không áp checklist popup; Escape vẫn bị chặn khi busy chạy. Lưu/Xóa thành công theo Quy tắc 1. **Menu hẹp/TB** — Phần E (panel dưới header, không khung 90%/`--paper`/X góc cửa sổ).
 
 ---
 
@@ -613,7 +617,7 @@ Menu **không** phải cửa sổ Phần D. Ba case màn (xem `.cursor/rules/res
 | **Mở** | Nút **Menu** trên header → panel; nút thành **X** khi mở. |
 | **Panel** | `--nav-panel-top` = đáy header đang hiện (JS); sát mép dưới header (đầu trang cao lớn / cuộn thu gọn); full ngang; `--menu-teal-glass` 70%; chữ trắng; Login đỏ; nút Menu cùng glass. |
 | **Scrim** | **Dưới đáy panel** (`--nav-scrim-top` JS); trong suốt, chặn tap; tap → đóng (không cuộn). |
-| **Lock** | **Không** khóa scroll (`overflow` / `MintPageScrollLock`); scrim chặn tap/click xuyên; vẫn cuộn được (desktop giữ scrollbar, không giật layout). |
+| **Cuộn** | Không nhớ `scrollTop`. Scrim chặn tap/click xuyên. Quẹt và lăn để mặc định. |
 | **Lưới** | **2 cột bằng nhau**, mỗi cột **3 mục** (trái: Về chúng tôi/Thông điệp · Lịch học · Thông báo; phải: Bài viết · Liên lạc · Login); mỗi mục **một dòng**. |
 | **Chữ** | `white-space: nowrap`; dài hơn ô → `text-overflow: ellipsis` (`…`). `li` / `a`: `min-width: 0` / `max-width: 100%`. |
 | **Đóng** | X / tap scrim / tap ngoài panel → đóng, không cuộn. Tap **logo/slogan** hoặc **nền header trắng** (menu đang mở) → đóng + `#home`. Tap mục → đóng + `scrollPageToSection`. Login/Logout → đóng + auth (+ logout: reload, `#home`). |
@@ -731,11 +735,11 @@ Tiêu đề trên card: **luôn 2 dòng** cao (ngắn vẫn chừa chỗ); dài 
 
 **Overlay / viewport:** `fixed` + pad `env(safe)` **cạnh ngắn** (CSS); không JS px size. Chi tiết Phần A.
 
-**Quy tắc 1. Overlay-scrim-lock:** mở = scrim (trong viewport) → lock → panel; đóng = ngược; chồng = mỗi lớp một cụm. Scrim **50%**; menu = trong suốt; không đụng cỡ panel. Chi tiết Phần D.
+**Quy tắc 1. Overlay và scrim:** cha = scrim 50% + panel chặn click/tap + nhớ `scrollTop`; đóng cha = phục hồi `scrollTop` rồi gỡ. Con và busy không nhớ `scrollTop`. Không chặn quẹt/lăn. Menu = scrim trong suốt. Chi tiết Phần D.
 
-**Menu:** hẹp/TB = panel dưới header + 2 cột + lock + scrim trong suốt; rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Shell pad ngang 0 (Quy tắc 2). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
+**Menu:** hẹp/TB = panel dưới header + 2 cột + scrim trong suốt (chặn tap, không nhớ `scrollTop`); rộng = hàng chữ. Mục 1 dòng + `…` nếu dài. Shell pad ngang 0 (Quy tắc 2). **Không** áp checklist cửa sổ D. Chi tiết Phần E.
 
-**Cuộn section:** đỉnh sát header (`scrollPageToSection`); liên lạc = cuối trang. **Resize/xoay** (đổi bề ngang): neo lại section đang xem. Đổi cao alone / popup lock → không. Chi tiết Phần F.
+**Cuộn section:** đỉnh sát header (`scrollPageToSection`); liên lạc = cuối trang. **Resize/xoay** (đổi bề ngang): neo lại section đang xem. Đổi cao alone / popup đang mở → không. Chi tiết Phần F.
 
 **Tiêu đề tin/bài:** mốc 90; ô không `maxlength`; «Dư N» = ký tự lố (ẩn nếu N=0; đỏ nếu N>0); Lưu lố → chặn. Card bài: title ≤ 2 dòng + `…`. Chi tiết Phần G.
 

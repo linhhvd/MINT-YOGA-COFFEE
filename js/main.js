@@ -2039,8 +2039,8 @@ function closeEventOverlay() {
   state.overlay.style.top = "";
   if (window.MintD0Cluster) window.MintD0Cluster.close({ id: EVENT_WINDOW_ID });
   else {
-    state.overlay.hidden = true;
     if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+    state.overlay.hidden = true;
   }
   if (state.stack) {
     state.stack.replaceChildren();
@@ -2690,8 +2690,8 @@ function closeEssayOverlay() {
   state.currentItem = null;
   if (window.MintD0Cluster) window.MintD0Cluster.close({ id: "guest-essay" });
   else {
-    state.overlay.hidden = true;
     if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+    state.overlay.hidden = true;
   }
 }
 
@@ -4542,9 +4542,9 @@ function closePhotoOverlay() {
   document.removeEventListener("keydown", state.onKey);
   if (window.MintD0Cluster) window.MintD0Cluster.close({ id: "guest-photo" });
   else {
+    unlockPhotoBodyScroll();
     state.overlay.hidden = true;
     if (state.backdrop) state.backdrop.hidden = true;
-    unlockPhotoBodyScroll();
   }
 }
 

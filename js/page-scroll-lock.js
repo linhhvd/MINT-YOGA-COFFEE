@@ -1,22 +1,17 @@
 /**
- * Khóa scroll trang khi popup/overlay/scrim mở — Phần D, không ngoại lệ.
- * iOS: body fixed + top âm; touchmove trên shell (passive:false) chặn xuyên.
+ * Nhớ scrollTop của overlay cha. Không khóa cuộn trang.
+ * Không nuốt touchmove / wheel — quẹt và lăn để mặc định.
+ * Overlay con chỉ tăng depth: không nhớ, không phục hồi.
  */
 (function (global) {
   let depth = 0;
   let savedY = 0;
-
-  const SCROLL_ALLOW =
-    ".admin-overlay__body, .article-overlay__layout, .article-overlay__text, " +
-    ".article-overlay__photos, .event-overlay__panel, " +
-    ".event-overlay__main, .articles-admin-parts, .schedule-admin-form, .notices-admin-form, " +
-    ".intro-admin-form, .photo-overlay__stage, .mint-bot__log";
+  let hasSaved = false;
 
   function lock() {
     if (depth === 0) {
       savedY = window.scrollY || 0;
-      document.documentElement.classList.add("is-page-scroll-locked");
-      document.body.classList.add("is-page-scroll-locked");
+      hasSaved = true;
     }
     depth += 1;
     return savedY;
@@ -25,39 +20,18 @@
   function unlock() {
     if (depth <= 0) return;
     depth -= 1;
-    if (depth === 0) {
-      document.documentElement.classList.remove("is-page-scroll-locked");
-      document.body.classList.remove("is-page-scroll-locked");
-      document.body.style.top = "";
-      /* Không scrollTo: trang không đổi vị trí khi lock (chỉ overflow hidden). */
-    }
+    if (depth > 0 || !hasSaved) return;
+    const y = savedY;
+    hasSaved = false;
+    const root = document.documentElement;
+    const prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, y);
+    root.style.scrollBehavior = prev;
   }
 
-  function onTouchShield(event) {
-    if (depth <= 0) return;
-    if (event.target.closest("video") && event.target.controls) return;
-    if (event.target.closest("input, textarea, select, option, [contenteditable='true']")) {
-      return;
-    }
-    if (
-      event.target.closest(
-        "button, a, [data-photo-close], .photo-overlay__nav, " +
-          "[data-event-dismiss], [data-essay-close]"
-      )
-    ) {
-      return;
-    }
-    if (event.target.closest(SCROLL_ALLOW)) return;
-    event.preventDefault();
-  }
-
-  const boundRoots = new WeakSet();
-
-  function bindTouchShield(root) {
-    if (!root || boundRoots.has(root)) return;
-    root.addEventListener("touchmove", onTouchShield, { passive: false });
-    boundRoots.add(root);
-  }
+  /** Giữ tên cũ. Không gắn listener nuốt quẹt. */
+  function bindTouchShield() {}
 
   global.MintPageScrollLock = {
     lock,

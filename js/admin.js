@@ -436,9 +436,8 @@
   }
 
   /**
-   * Nén 1 ảnh (hero, giới thiệu, bài viết): cùng lớp phủ và khóa của busy,
-   * chỉ một dòng giữa màn. Không đi vào 5 bước. Không khóa/mở cuộn —
-   * overlay quản lý đang mở giữ khóa sẵn.
+   * Nén 1 ảnh (hero, giới thiệu, bài viết): cùng lớp phủ busy,
+   * chỉ một dòng giữa màn. Không đi vào 5 bước. Không đụng scrollTop.
    */
   async function runImageEncode(task) {
     if (busy) return task();
@@ -2227,7 +2226,7 @@
     });
   }
 
-  /** Quy tắc 1. Overlay-scrim-lock: scrim → lock → panel (mỗi overlay một cụm). */
+  /** Quy tắc 1: scrim 50% + panel. Cha nhớ scrollTop. Không khóa cuộn. */
   function openAdminCluster(id, overlaySel) {
     const panel = document.querySelector(overlaySel);
     if (!panel) return;
@@ -2424,8 +2423,8 @@
       busyDoneRemainSec = remain;
       paintBusySteps();
     }
-    setBusy(false);
     softCloseHomeOverlay();
+    setBusy(false);
     const session = readSession();
     if (session) updateChrome(session);
     if (window.MintSiteAppearance && typeof window.MintSiteAppearance.loadFromCf === "function") {
@@ -2439,7 +2438,7 @@
     setStatus("");
   }
 
-  /** Đóng đúng popup vừa Lưu/Xóa. Không cuộn. */
+  /** Đóng đúng popup vừa Lưu/Xóa. Cụm cuối phục hồi scrollTop trước khi gỡ. */
   function closeSavedAdminOverlay(sectionId) {
     if (sectionId === "articles") softCloseEssayOverlay();
     else if (sectionId === "photo-rail") softClosePhotosOverlay();
@@ -2469,22 +2468,19 @@
   }
 
   /**
-   * Sau host đã lưu: Hoàn thành hiện `...`, đóng popup, tải lại đúng section dưới busy,
-   * cuộn đỉnh band, rồi đóng busy. Không F5.
+   * Lưu/Xóa thành công: tải lại section dưới busy, phục hồi scrollTop,
+   * đóng overlay cha, rồi tắt busy. Không F5. Không cuộn đỉnh band.
    */
   async function finishBusyAndReload(sectionId) {
     busyDoneAsDots = true;
     if (busyStepIndex === busyDoneStep()) busyStepIndex = -1;
     setBusyProgress(busyDoneStep());
-    closeSavedAdminOverlay(sectionId);
     try {
       await reloadPublicSection(sectionId);
     } catch (error) {
-      /* Host đã lưu. Vẫn cuộn và đóng busy. */
+      /* Host đã lưu. Vẫn phục hồi scrollTop và đóng. */
     }
-    if (typeof window.scrollToBandTop === "function") {
-      window.scrollToBandTop(sectionId, { once: true });
-    }
+    closeSavedAdminOverlay(sectionId);
     setBusy(false);
     setStatus("");
   }

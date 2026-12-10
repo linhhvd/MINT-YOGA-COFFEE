@@ -1,10 +1,11 @@
 /**
- * Quy tắc 1. Overlay-scrim-lock
+ * Quy tắc 1. Overlay và scrim
  * (docs/site-template.md — tên cũ docs: D0).
  *
- * Mở = luôn: (1) scrim trong viewport (Quy tắc 0) → (2) lock → (3) panel.
- * Đóng = ngược. Chồng lớp: mỗi `id` một cụm (scrim riêng + depth+1); đóng trên → còn dưới.
- * Chỉ scrim+khóa — không đụng kích thước panel.
+ * Mở cha: scrim 50% + panel (chặn click/tap) + nhớ scrollTop. Không khóa cuộn.
+ * Mở con: cùng scrim và panel, không nhớ scrollTop.
+ * Đóng cụm cuối: phục hồi scrollTop trước, rồi gỡ panel và scrim.
+ * Không nuốt quẹt / lăn. Không đụng kích thước panel.
  */
 (function (global) {
   const BASE_Z = 90000;
@@ -33,7 +34,7 @@
    *   externalScrim?: boolean
    * }} opts
    * `scrim` nằm trong `panel` → không tạo scrim ngoài (vd. event-overlay).
-   * Cùng `id` đã mở → chỉ đảm bảo hiện panel, không lock thêm.
+   * Cùng `id` đã mở → chỉ đảm bảo hiện panel, không nhớ scrollTop thêm.
    */
   function open(opts) {
     const id = opts && opts.id;
@@ -63,10 +64,7 @@
       panel.style.zIndex = String(z);
     }
 
-    if (global.MintPageScrollLock) {
-      global.MintPageScrollLock.lock();
-      global.MintPageScrollLock.bindTouchShield(panel);
-    }
+    if (global.MintPageScrollLock) global.MintPageScrollLock.lock();
 
     panel.hidden = false;
     active.set(id, { scrim, panel, externalScrim: Boolean(external) });
@@ -74,13 +72,17 @@
 
   /**
    * @param {{ id: string, hidePanel?: boolean }} opts
-   * `hidePanel` mặc định true. Đóng cụm đỉnh/đúng id: panel → scrim → unlock.
+   * `hidePanel` mặc định true.
+   * Cụm cuối: phục hồi scrollTop khi panel còn hiện, rồi gỡ panel và scrim.
+   * Cụm con: không đụng scrollTop.
    */
   function close(opts) {
     const id = opts && opts.id;
     if (!id || !active.has(id)) return;
     const entry = active.get(id);
     active.delete(id);
+
+    if (global.MintPageScrollLock) global.MintPageScrollLock.unlock();
 
     const hidePanel = !opts || opts.hidePanel !== false;
     if (hidePanel) entry.panel.hidden = true;
@@ -90,8 +92,6 @@
       entry.scrim.hidden = true;
       entry.scrim.style.zIndex = "";
     }
-
-    if (global.MintPageScrollLock) global.MintPageScrollLock.unlock();
   }
 
   global.MintD0Cluster = {
