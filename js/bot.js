@@ -218,15 +218,14 @@ function setupBotToggle() {
     root.style.scrollBehavior = prev;
   };
 
-  /** Gán cao band = visual viewport rồi kéo đáy band dính cạnh dưới vùng đó. */
-  const fitBandToVisual = () => {
+  /** Chỉ đổi cao band. scrollTop chờ trang đứng yên. */
+  const applyVisualHeight = () => {
     const band = reach.closest(".section--contact");
     if (!band || !band.classList.contains("is-tall")) return;
     const prev = band.style.transition;
     band.style.transition = "none";
     applyTallBandVar();
     band.offsetHeight;
-    snapBandBottom();
     band.style.transition = prev;
   };
 
@@ -346,50 +345,51 @@ function setupBotToggle() {
     window.setTimeout(layoutBot, 280);
   });
 
-  let followTimers = [];
-  /** Vài nhịp sau khi visual viewport đổi cao, để kịp ổn. Hết nhịp thì không kéo nữa. */
-  let visualSettling = false;
+  /** Trang đứng yên bấy lâu thì mới đặt scrollTop. */
+  const SCROLL_QUIET_MS = 2000;
+  let scrollSnapTimer = 0;
+  let snapPending = false;
   /** Đang tự cuộn — sự kiện scroll này không phải người dùng. */
   let snapping = false;
   /** Bỏ qua scroll do chính mình vừa đặt, kể cả sự kiện đến trễ một khung hình. */
   let ignoreScrollUntil = 0;
   let lastVisualH = 0;
-  const clearVisualSettle = () => {
-    followTimers.forEach((id) => window.clearTimeout(id));
-    followTimers = [];
-    visualSettling = false;
+  const clearScrollSnap = () => {
+    window.clearTimeout(scrollSnapTimer);
+    scrollSnapTimer = 0;
+    snapPending = false;
   };
-  const snapFromVisual = () => {
-    snapping = true;
-    ignoreScrollUntil = performance.now() + 48;
-    fitBandToVisual();
-    snapping = false;
+  const scheduleScrollSnap = () => {
+    window.clearTimeout(scrollSnapTimer);
+    snapPending = true;
+    scrollSnapTimer = window.setTimeout(() => {
+      scrollSnapTimer = 0;
+      snapPending = false;
+      if (!open || busy) return;
+      snapping = true;
+      ignoreScrollUntil = performance.now() + 48;
+      snapBandBottom();
+      snapping = false;
+    }, SCROLL_QUIET_MS);
   };
-  const armVisualSettle = () => {
-    clearVisualSettle();
-    visualSettling = true;
-    followTimers = [80, 350, 800].map((ms, index) => window.setTimeout(() => {
-      if (!visualSettling || !open || busy) return;
-      snapFromVisual();
-      if (index === 2) visualSettling = false;
-    }, ms));
+  const notePageMotion = () => {
+    if (!snapPending) return;
+    if (snapping || performance.now() < ignoreScrollUntil) return;
+    scheduleScrollSnap();
   };
   const followVisual = () => {
     if (!open || busy) return;
     const h = measureTallBand();
-    if (Math.abs(h - lastVisualH) < 1 && !visualSettling) return;
+    if (Math.abs(h - lastVisualH) < 1) return;
     lastVisualH = h;
-    armVisualSettle();
-    snapFromVisual();
+    applyVisualHeight();
+    scheduleScrollSnap();
   };
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", followVisual);
+    window.visualViewport.addEventListener("scroll", notePageMotion, { passive: true });
   }
-  window.addEventListener("scroll", () => {
-    if (!visualSettling) return;
-    if (snapping || performance.now() < ignoreScrollUntil) return;
-    clearVisualSettle();
-  }, { passive: true });
+  window.addEventListener("scroll", notePageMotion, { passive: true });
 
   bindActivate(
     panel,
@@ -475,7 +475,7 @@ function setupBotToggle() {
       return;
     }
     if (botInput) botInput.blur();
-    clearVisualSettle();
+    clearScrollSnap();
     lastVisualH = 0;
     document.documentElement.style.paddingBottom = "";
     document.documentElement.classList.remove("is-chat-flow");

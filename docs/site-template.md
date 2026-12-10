@@ -15,7 +15,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 | **viewport** | Trong toàn bộ quy tắc/template, **viewport** = **my-safe-viewport** — không dùng nghĩa full màn physical/API. |
 | **my-safe-viewport** | Trang vẽ trong my-safe. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ** (`env(safe-left)` hoặc `safe-right` > 0): thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`. |
 | **Header neo** | Khi có yêu cầu neo: dính ngay dưới cạnh trên **visual viewport**. |
-| **Band xanh chat** | Khi nở: cao = cao **visual viewport**, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. |
+| **Band xanh chat** | Khi nở: cao = cao **visual viewport**, đổi ngay khi visual viewport đổi. `scrollTop` chỉ sau khi trang ngưng cuộn hẳn 2 giây, rồi cạnh dưới dính cạnh dưới visual viewport. |
 | **`notch-lr-safe`** | Class trên `html` khi trái hoặc phải > 0 — JS `syncNotchLrSafe()` (Mint). |
 | **Nội dung / scrim / overlay** | Chỉ trong my-safe (Quy tắc 1). |
 | **Ngoài my-safe** | Nền `html` **#000**; Mint: `.mint-safe-edge` trái/phải khi `.notch-lr-safe`. |
@@ -322,7 +322,7 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 Đứng: my-safe = viewport
 Ngang và có tai thỏ: thụt hai bên theo env(safe-area-inset-left/right)
 Header khi neo: ngay dưới cạnh trên visual viewport
-Band xanh khi nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport; cạnh dưới dính cạnh dưới visual viewport
+Band xanh khi nở: cao = cao visual viewport, đổi ngay khi visual viewport đổi. scrollTop chờ trang đứng yên 2 giây, rồi cạnh dưới dính cạnh dưới visual viewport
 ```
 
 | Điều kiện | Padding |
