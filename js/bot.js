@@ -179,35 +179,6 @@ function setupBotToggle() {
   const KEY_PX = 20;
   let pinnedH = 0;
   let pinnedOffT = 0;
-  let chatTouchY = 0;
-
-  const logCanScroll = (log, dy) => {
-    const room = log.scrollHeight - log.clientHeight;
-    if (room <= 1) return false;
-    if (dy > 0) return log.scrollTop > 0;
-    if (dy < 0) return log.scrollTop < room - 1;
-    return false;
-  };
-
-  const onChatTouchStart = (event) => {
-    const touch = event.touches && event.touches[0];
-    if (!touch) return;
-    chatTouchY = touch.clientY;
-  };
-
-  const onChatTouchMove = (event) => {
-    if (!open || !event.cancelable) return;
-    if (!event.touches || event.touches.length !== 1) return;
-    const touch = event.touches[0];
-    const dy = touch.clientY - chatTouchY;
-    chatTouchY = touch.clientY;
-    const log = event.target && event.target.closest && event.target.closest(".mint-bot__log");
-    if (log && logCanScroll(log, dy)) return;
-    event.preventDefault();
-  };
-
-  overlay.addEventListener("touchstart", onChatTouchStart, { passive: true, capture: true });
-  overlay.addEventListener("touchmove", onChatTouchMove, { passive: false, capture: true });
 
   const placeOverlay = (force) => {
     if (!open && !force) return;
