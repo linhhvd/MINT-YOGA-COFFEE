@@ -173,14 +173,8 @@ function setupBotToggle() {
     || document.querySelector(".contact__side .icon-btn");
   if (!toggle || !mid || !reach || !panel || !chat || !icon) return;
 
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const motionMs = 620;
   let busy = false;
   let open = false;
-
-  const wait = (ms) => new Promise((resolve) => {
-    window.setTimeout(resolve, reduceMotion ? 0 : ms);
-  });
 
   const scroller = document.scrollingElement || document.documentElement;
   let returnScroll = 0;
@@ -191,8 +185,6 @@ function setupBotToggle() {
     if (vv && Number.isFinite(vv.height) && vv.height > 0) return vv.height;
     return window.innerHeight;
   };
-  const visualClientBottom = () => visualHeight();
-
   const measureTallBand = () => Math.max(0, visualHeight());
   const tallTarget = () => measureTallBand();
 
@@ -204,67 +196,42 @@ function setupBotToggle() {
     return tallH;
   };
 
-  /** Đáy band dính cạnh dưới visual viewport. Cao band = cao vùng đó. */
-  const snapBandBottom = () => {
-    const band = reach.closest(".section--contact");
-    if (!band || !band.classList.contains("is-tall")) return;
-    const target = visualClientBottom();
-    const delta = band.getBoundingClientRect().bottom - target;
-    if (Math.abs(delta) < 1) return;
-    const root = document.documentElement;
-    const prev = root.style.scrollBehavior;
-    root.style.scrollBehavior = "auto";
-    scroller.scrollTop += delta;
-    root.style.scrollBehavior = prev;
+  /** Gốc của position:fixed so với client. Safari thường (0,0); một số trình duyệt lệch. */
+  const fixedOrigin = () => {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;visibility:hidden;pointer-events:none;";
+    document.documentElement.append(probe);
+    const rect = probe.getBoundingClientRect();
+    probe.remove();
+    return { left: rect.left, top: rect.top };
   };
 
-  /** Chỉ đổi cao band. scrollTop chờ trang đứng yên. */
-  const applyVisualHeight = () => {
+  /** Band fixed phủ đúng visual viewport. Không đụng scrollTop. */
+  const pinBandToVisual = () => {
     const band = reach.closest(".section--contact");
     if (!band || !band.classList.contains("is-tall")) return;
+    const vv = window.visualViewport;
+    const height = visualHeight();
+    const width = vv && Number.isFinite(vv.width) && vv.width > 0 ? vv.width : window.innerWidth;
+    const offsetTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+    const offsetLeft = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
+    const origin = fixedOrigin();
     const prev = band.style.transition;
     band.style.transition = "none";
     applyTallBandVar();
+    band.style.top = `${offsetTop - origin.top}px`;
+    band.style.left = `${offsetLeft - origin.left}px`;
+    band.style.width = `${width}px`;
     band.offsetHeight;
     band.style.transition = prev;
   };
 
-  const bandHeight = (tall) => {
-    if (tall) return applyTallBandVar();
-    const probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;box-sizing:border-box;";
-    /* Band thu: cùng cao mọi màn (khớp CSS .section--contact). */
-    probe.style.height = "calc(20.45rem * 0.75)";
-    document.body.appendChild(probe);
-    const height = probe.offsetHeight;
-    probe.remove();
-    return height;
+  const unpinBand = (band) => {
+    band.style.top = "";
+    band.style.left = "";
+    band.style.width = "";
+    band.style.removeProperty("--band-tall-h");
   };
-
-  const trackBand = (band, from, to, place) => new Promise((resolve) => {
-    const root = document.documentElement;
-    root.style.scrollBehavior = "auto";
-    if (reduceMotion || Math.abs(to - from) < 1) {
-      place(1);
-      root.style.scrollBehavior = "";
-      resolve();
-      return;
-    }
-    const started = performance.now();
-    const step = () => {
-      const height = band.offsetHeight;
-      const progress = Math.min(1, Math.max(0, (height - from) / (to - from)));
-      place(progress);
-      if (Math.abs(height - to) <= 1 || performance.now() - started > 1000) {
-        place(1);
-        root.style.scrollBehavior = "";
-        resolve();
-        return;
-      }
-      window.requestAnimationFrame(step);
-    };
-    window.requestAnimationFrame(step);
-  });
 
   const layoutBot = () => {
     const reachW = reach.clientWidth;
@@ -302,9 +269,10 @@ function setupBotToggle() {
     const iconW = measuredIcon > 0
       ? measuredIcon
       : remToPx(getComputedStyle(reach), "--icon", 3.35);
-    if (band.classList.contains("is-tall") || panel.classList.contains("is-open")) {
-      applyTallBandVar();
-    }
+    if (band.classList.contains("is-tall")) pinBandToVisual();
+    const snapOpen = panel.classList.contains("is-open");
+    const prevPanelTransition = panel.style.transition;
+    if (snapOpen) panel.style.transition = "none";
     const bandBox = band.getBoundingClientRect();
     const topPad = Number.parseFloat(bandStyle.paddingTop) || 0;
     const bottomPad = Number.parseFloat(bandStyle.paddingBottom) || 0;
@@ -335,6 +303,10 @@ function setupBotToggle() {
       panel.style.setProperty("--chat-closed-w", `${closedW}px`);
       panel.style.setProperty("--chat-left", `${closedLeft}px`);
     }
+    if (snapOpen) {
+      panel.offsetHeight;
+      panel.style.transition = prevPanelTransition;
+    }
   };
 
   layoutBot();
@@ -345,51 +317,14 @@ function setupBotToggle() {
     window.setTimeout(layoutBot, 280);
   });
 
-  /** Trang đứng yên bấy lâu thì mới đặt scrollTop. */
-  const SCROLL_QUIET_MS = 100;
-  let scrollSnapTimer = 0;
-  let snapPending = false;
-  /** Đang tự cuộn — sự kiện scroll này không phải người dùng. */
-  let snapping = false;
-  /** Bỏ qua scroll do chính mình vừa đặt, kể cả sự kiện đến trễ một khung hình. */
-  let ignoreScrollUntil = 0;
-  let lastVisualH = 0;
-  const clearScrollSnap = () => {
-    window.clearTimeout(scrollSnapTimer);
-    scrollSnapTimer = 0;
-    snapPending = false;
-  };
-  const scheduleScrollSnap = () => {
-    window.clearTimeout(scrollSnapTimer);
-    snapPending = true;
-    scrollSnapTimer = window.setTimeout(() => {
-      scrollSnapTimer = 0;
-      snapPending = false;
-      if (!open || busy) return;
-      snapping = true;
-      ignoreScrollUntil = performance.now() + 48;
-      snapBandBottom();
-      snapping = false;
-    }, SCROLL_QUIET_MS);
-  };
-  const notePageMotion = () => {
-    if (!snapPending) return;
-    if (snapping || performance.now() < ignoreScrollUntil) return;
-    scheduleScrollSnap();
-  };
   const followVisual = () => {
     if (!open || busy) return;
-    const h = measureTallBand();
-    if (Math.abs(h - lastVisualH) < 1) return;
-    lastVisualH = h;
-    applyVisualHeight();
-    scheduleScrollSnap();
+    layoutBot();
   };
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", followVisual);
-    window.visualViewport.addEventListener("scroll", notePageMotion, { passive: true });
+    window.visualViewport.addEventListener("scroll", followVisual, { passive: true });
   }
-  window.addEventListener("scroll", notePageMotion, { passive: true });
 
   bindActivate(
     panel,
@@ -441,33 +376,18 @@ function setupBotToggle() {
       toggle.setAttribute("aria-expanded", "true");
       labelBtn?.setAttribute("aria-expanded", "true");
       returnScroll = scroller.scrollTop;
+      if (window.MintPageScrollLock) {
+        window.MintPageScrollLock.lock();
+        window.MintPageScrollLock.bindTouchShield(document.documentElement);
+      }
       document.documentElement.classList.add("is-chat-flow");
-      const from = band.offsetHeight;
-      const to = bandHeight(true);
-      // Neo đáy band → cạnh dưới visual viewport: nở từ dưới lên.
-      const startBottom = band.getBoundingClientRect().bottom;
-      const visibleBottom = visualClientBottom();
-      const edge = () => band.getBoundingClientRect().bottom;
       band.classList.add("is-tall");
-      await trackBand(band, from, to, (progress) => {
-        const desired = startBottom + (visibleBottom - startBottom) * progress;
-        scroller.scrollTop += edge() - desired;
-      });
-      scroller.scrollTop += edge() - visualClientBottom();
+      pinBandToVisual();
       layoutBot();
       mid.classList.add("is-small", "is-left");
       panel.classList.add("is-open");
-      band.style.transition = "none";
-      layoutBot();
-      band.offsetHeight;
-      scroller.scrollTop += edge() - visualClientBottom();
-      band.style.transition = "";
       chat.inert = false;
       chat.removeAttribute("aria-hidden");
-      await wait(motionMs);
-      lastVisualH = measureTallBand();
-      applyTallBandVar();
-      snapBandBottom();
       open = true;
       busy = false;
       if (botInput) botInput.focus({ preventScroll: true });
@@ -475,22 +395,26 @@ function setupBotToggle() {
       return;
     }
     if (botInput) botInput.blur();
-    clearScrollSnap();
-    lastVisualH = 0;
-    document.documentElement.style.paddingBottom = "";
+    const root = document.documentElement;
+    root.style.overflowAnchor = "none";
+    unpinBand(band);
+    band.classList.remove("is-tall");
     document.documentElement.classList.remove("is-chat-flow");
+    if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+    const prevScroll = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    scroller.scrollTop = returnScroll;
+    root.style.scrollBehavior = prevScroll;
+    window.requestAnimationFrame(() => {
+      root.style.scrollBehavior = "auto";
+      scroller.scrollTop = returnScroll;
+      root.style.scrollBehavior = prevScroll;
+      root.style.overflowAnchor = "";
+    });
     panel.classList.remove("is-open");
     chat.inert = true;
     chat.setAttribute("aria-hidden", "true");
     mid.classList.remove("is-left", "is-small");
-    await wait(motionMs);
-    const from = band.offsetHeight;
-    const to = bandHeight(false);
-    const scrollStart = scroller.scrollTop;
-    band.classList.remove("is-tall");
-    await trackBand(band, from, to, (progress) => {
-      scroller.scrollTop = returnScroll + (scrollStart - returnScroll) * (1 - progress);
-    });
     layoutBot();
     toggle.setAttribute("aria-expanded", "false");
     labelBtn?.setAttribute("aria-expanded", "false");
