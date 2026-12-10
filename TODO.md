@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Không bàn phím: vuốt history không ghim band lại từng pixel (hết giật). Có bàn phím giữ như đã ổn.
+- [x] Band nở: phủ my-safe, chặn tap xuyên, không khóa cuộn, vẽ lại khi viewport đổi > 20px. Thu thì cuộn cuối trang.
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.
@@ -31,9 +31,9 @@
 - [x] Rail ảnh: lăn chuột cuộn được (lưới năm không còn nuốt wheel).
 - [x] Favicon tab: logo trong suốt. Theme sáng = đen, theme tối = trắng. Không ô nền.
 - [x] Bubble chờ hiện sau 1s. Chạm ngoài ô chat thì thu band và ô chat, header về fixed.
-- [x] Chat nằm trong band xanh. Band nở khóa cuộn và `fixed` phủ visual viewport. Thu thì mở khóa, về chỗ cuộn cũ.
+- [x] Chat nằm trong band xanh. Band nở không khóa cuộn, `fixed` phủ my-safe. Thu thì cuộn cuối trang.
 - [x] Ô xanh khi nở cao bằng full my-safe viewport (phủ header). Thu về thì cao như cũ.
-- [x] Chat phủ kín band. Menu vẫn mở được phía trên band. Bấm ngoài ô hoặc nút thu thì về chỗ cũ.
+- [x] Chat phủ kín band. Menu vẫn mở được phía trên band. Bấm ngoài ô hoặc nút thu thì cuộn cuối trang.
 
 - [x] Bot: lời chào code 1 lần «Em là bot của Mint». Câu khách nói (kể cả chào) → AI, không trả lại greeting.
 - [x] Giới thiệu: chữ radio Viền / Không viền / Mờ và Đen / Trắng / Xanh cùng kiểu radio Về chúng tôi.

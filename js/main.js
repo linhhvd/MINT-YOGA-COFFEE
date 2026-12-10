@@ -799,6 +799,7 @@ function applyMySafeViewport(el) {
 }
 
 window.applyMySafeViewport = applyMySafeViewport;
+window.mySafeViewportBox = mySafeViewportBox;
 
 function placeEssayOverlay() {
   const state = essayOverlayState;
