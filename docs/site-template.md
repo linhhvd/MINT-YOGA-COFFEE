@@ -322,7 +322,7 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 Đứng: my-safe = viewport
 Ngang và có tai thỏ: thụt hai bên theo env(safe-area-inset-left/right)
 Header khi neo: ngay dưới cạnh trên visual viewport
-Chat là overlay, scrim và khóa cuộn như cửa sổ khác. Band xanh không đổi cao và không fixed. Header overlay là bot và nút đóng; bubble phía dưới rộng 95% (bot trái, khách phải). Khi bàn phím làm visual viewport đổi hơn 20px thì overlay chỉ sửa top và bottom. History và ô nhập nằm trong ô cuộn `overscroll-behavior: contain`, cùng kiểu phần thân overlay quản lý. Thu: cuộn cuối trang, rồi đóng overlay, bot bay về một nhịp.
+Chat là overlay, scrim và khóa cuộn như cửa sổ khác. Band xanh không đổi cao và không fixed. Header overlay là bot và nút đóng; bubble phía dưới rộng 95% (bot trái, khách phải). Khi bàn phím làm visual viewport đổi hơn 20px thì overlay chỉ sửa top và bottom. History và ô nhập nằm trong ô cuộn `overscroll-behavior: contain`. Ô chưa cuộn được, hoặc hết biên, thì nuốt `touchmove` để trang không bị kéo. Thu: cuộn cuối trang, rồi đóng overlay, bot bay về một nhịp.
 ```
 
 | Điều kiện | Padding |
