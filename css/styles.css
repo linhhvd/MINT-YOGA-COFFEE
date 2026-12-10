@@ -4998,7 +4998,7 @@ html.notch-lr-safe .admin-busy {
   transition: height 0.6s ease;
 }
 
-/* Nở: cao = full my-safe, nằm trong trang (không overlay). Bàn phím không đổi cao này. */
+/* Nở: cao = visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. */
 .section--contact.is-tall {
   position: relative;
   z-index: 1;

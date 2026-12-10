@@ -185,35 +185,16 @@ function setupBotToggle() {
   const scroller = document.scrollingElement || document.documentElement;
   let returnScroll = 0;
 
-  /** Hộp my-safe (client). Thiếu helper thì lấy visual viewport. */
-  const safeViewport = () => {
-    if (typeof mySafeViewportBox === "function") return mySafeViewportBox();
-    const vv = window.visualViewport;
-    const top = vv ? vv.offsetTop : 0;
-    const height = vv ? vv.height : window.innerHeight;
-    return { top, height, bottom: top + height, origin: { top: 0 } };
-  };
-
-  /** Cạnh dưới visual viewport, cùng hệ getBoundingClientRect. */
-  const visualClientBottom = () => {
+  /** Cao và cạnh dưới visual viewport. Band nở chiếm trọn vùng này. */
+  const visualHeight = () => {
     const vv = window.visualViewport;
     if (vv && Number.isFinite(vv.height) && vv.height > 0) return vv.height;
     return window.innerHeight;
   };
+  const visualClientBottom = () => visualHeight();
 
-  /** Cao band nở = đúng chiều cao my-safe viewport. Không đổi khi bàn phím che. */
-  const measureTallBand = () => Math.max(0, safeViewport().height);
-  /** Cao đã chốt lúc chat mở xong. Bàn phím không được ghi đè. */
-  let fullOpenHeight = 0;
-  let keyboardWasOpen = false;
-
-  const keyboardOpen = () => {
-    const vv = window.visualViewport;
-    if (!vv || !Number.isFinite(vv.height) || fullOpenHeight <= 0) return false;
-    return fullOpenHeight - vv.height > 140;
-  };
-
-  const tallTarget = () => (fullOpenHeight > 0 ? fullOpenHeight : measureTallBand());
+  const measureTallBand = () => Math.max(0, visualHeight());
+  const tallTarget = () => measureTallBand();
 
   const applyTallBandVar = () => {
     const band = reach.closest(".section--contact");
@@ -223,26 +204,10 @@ function setupBotToggle() {
     return tallH;
   };
 
-  /**
-   * Chỗ trống dưới trang bằng phần bàn phím che, để scroll đẩy được band lên.
-   * Footer thường ngắn hơn bàn phím nên không có pad thì band không nhích hết.
-   */
-  const setKeyboardPad = () => {
-    const root = document.documentElement;
-    const vv = window.visualViewport;
-    const pad = keyboardOpen() && vv && Number.isFinite(vv.height)
-      ? Math.max(0, fullOpenHeight - vv.height)
-      : 0;
-    if (pad > 0) root.style.paddingBottom = `${pad}px`;
-    else root.style.paddingBottom = "";
-    return pad;
-  };
-
-  /** Đáy band dính cạnh dưới visual viewport (có phím thì mép đó là mép trên phím). */
+  /** Đáy band dính cạnh dưới visual viewport. Cao band = cao vùng đó. */
   const snapBandBottom = () => {
     const band = reach.closest(".section--contact");
     if (!band || !band.classList.contains("is-tall")) return;
-    setKeyboardPad();
     const target = visualClientBottom();
     const delta = band.getBoundingClientRect().bottom - target;
     if (Math.abs(delta) < 1) return;
@@ -251,6 +216,18 @@ function setupBotToggle() {
     root.style.scrollBehavior = "auto";
     scroller.scrollTop += delta;
     root.style.scrollBehavior = prev;
+  };
+
+  /** Gán cao band = visual viewport rồi kéo đáy band dính cạnh dưới vùng đó. */
+  const fitBandToVisual = () => {
+    const band = reach.closest(".section--contact");
+    if (!band || !band.classList.contains("is-tall")) return;
+    const prev = band.style.transition;
+    band.style.transition = "none";
+    applyTallBandVar();
+    band.offsetHeight;
+    snapBandBottom();
+    band.style.transition = prev;
   };
 
   const bandHeight = (tall) => {
@@ -370,54 +347,48 @@ function setupBotToggle() {
   });
 
   let followTimers = [];
-  /** Vài nhịp sau lúc phím đổi, để cao phím kịp ổn. Hết nhịp thì không kéo nữa. */
-  let keyboardSettling = false;
+  /** Vài nhịp sau khi visual viewport đổi cao, để kịp ổn. Hết nhịp thì không kéo nữa. */
+  let visualSettling = false;
   /** Đang tự cuộn — sự kiện scroll này không phải người dùng. */
   let snapping = false;
-  /**
-   * Bàn phím đổi visual viewport: không đổi cao band.
-   * Chỉ lúc phím hiện hoặc ẩn: kéo đáy band sát mép trên phím, hoặc về mép viewport.
-   * Sau đó trang cuộn tự do.
-   */
-  const clearKeyboardSettle = () => {
-    followTimers.forEach((id) => window.clearTimeout(id));
-    followTimers = [];
-    keyboardSettling = false;
-  };
   /** Bỏ qua scroll do chính mình vừa đặt, kể cả sự kiện đến trễ một khung hình. */
   let ignoreScrollUntil = 0;
-  const snapFromKeyboard = () => {
+  let lastVisualH = 0;
+  const clearVisualSettle = () => {
+    followTimers.forEach((id) => window.clearTimeout(id));
+    followTimers = [];
+    visualSettling = false;
+  };
+  const snapFromVisual = () => {
     snapping = true;
     ignoreScrollUntil = performance.now() + 48;
-    snapBandBottom();
+    fitBandToVisual();
     snapping = false;
   };
-  const armKeyboardSettle = () => {
-    clearKeyboardSettle();
-    keyboardSettling = true;
+  const armVisualSettle = () => {
+    clearVisualSettle();
+    visualSettling = true;
     followTimers = [80, 350, 800].map((ms, index) => window.setTimeout(() => {
-      if (!keyboardSettling || !open || busy) return;
-      const kb = keyboardOpen();
-      if (kb !== keyboardWasOpen) keyboardWasOpen = kb;
-      snapFromKeyboard();
-      if (index === 2) keyboardSettling = false;
+      if (!visualSettling || !open || busy) return;
+      snapFromVisual();
+      if (index === 2) visualSettling = false;
     }, ms));
   };
-  const followKeyboard = () => {
+  const followVisual = () => {
     if (!open || busy) return;
-    const kb = keyboardOpen();
-    if (kb === keyboardWasOpen) return;
-    keyboardWasOpen = kb;
-    armKeyboardSettle();
-    snapFromKeyboard();
+    const h = measureTallBand();
+    if (Math.abs(h - lastVisualH) < 1 && !visualSettling) return;
+    lastVisualH = h;
+    armVisualSettle();
+    snapFromVisual();
   };
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", followKeyboard);
+    window.visualViewport.addEventListener("resize", followVisual);
   }
   window.addEventListener("scroll", () => {
-    if (!keyboardSettling) return;
+    if (!visualSettling) return;
     if (snapping || performance.now() < ignoreScrollUntil) return;
-    clearKeyboardSettle();
+    clearVisualSettle();
   }, { passive: true });
 
   bindActivate(
@@ -494,7 +465,7 @@ function setupBotToggle() {
       chat.inert = false;
       chat.removeAttribute("aria-hidden");
       await wait(motionMs);
-      fullOpenHeight = measureTallBand();
+      lastVisualH = measureTallBand();
       applyTallBandVar();
       snapBandBottom();
       open = true;
@@ -504,9 +475,8 @@ function setupBotToggle() {
       return;
     }
     if (botInput) botInput.blur();
-    clearKeyboardSettle();
-    fullOpenHeight = 0;
-    keyboardWasOpen = false;
+    clearVisualSettle();
+    lastVisualH = 0;
     document.documentElement.style.paddingBottom = "";
     document.documentElement.classList.remove("is-chat-flow");
     panel.classList.remove("is-open");
@@ -527,7 +497,7 @@ function setupBotToggle() {
     open = false;
     busy = false;
   });
-  return followKeyboard;
+  return followVisual;
 }
 
 async function bootBot() {
