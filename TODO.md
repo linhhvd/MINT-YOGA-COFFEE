@@ -3,7 +3,7 @@
 ## Đang làm
 
 - [ ] Tạm: scrim chat `#ff0000` để nhìn phần overlay không che. Bỏ sau khi check xong.
-- [x] Quẹt chat khi ô ngắn hoặc hết biên: nuốt `touchmove`. History còn chỗ thì vẫn cuộn. `contain` một mình không chặn iOS lúc ô không cuộn được.
+- [x] Ô chat chưa cuộn được: `touch-action: none` + nuốt `touchmove`. `pan-y` lúc trống khiến iOS kéo trang và bỏ qua nuốt.
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.

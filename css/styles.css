@@ -5102,7 +5102,14 @@ html.notch-lr-safe .admin-busy {
   overscroll-behavior: contain;
 }
 
-.chat-overlay .mint-bot__log {
+.chat-overlay .mint-bot__log,
+.chat-overlay .mint-bot__form,
+.chat-overlay .mint-bot__form input,
+.chat-overlay .mint-bot__mark {
+  touch-action: none;
+}
+
+.chat-overlay .mint-bot__log.is-scrollable {
   touch-action: pan-y;
 }
 

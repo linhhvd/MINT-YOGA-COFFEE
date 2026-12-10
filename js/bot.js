@@ -27,9 +27,10 @@ function foldText(value) {
 }
 
 /** Luôn đưa đáy ô chat vào tầm nhìn (câu hỏi / … đang suy nghĩ / trả lời). */
-function scrollBotLogToEnd() {
+function syncLogTouch() {
   if (!botLog) return;
-  botLog.scrollTop = botLog.scrollHeight;
+  const room = botLog.scrollHeight - botLog.clientHeight;
+  botLog.classList.toggle("is-scrollable", room > 1);
 }
 
 function addMessage(text, role) {
@@ -58,6 +59,7 @@ function addMessage(text, role) {
   const firstOnly = botLog.children.length === 1 && botLog.scrollHeight > botLog.clientHeight;
   if (firstOnly) botLog.scrollTop = 0;
   else scrollBotLogToEnd();
+  syncLogTouch();
 }
 
 async function loadScheduleRows() {
@@ -190,24 +192,25 @@ function setupBotToggle() {
   };
 
   const onChatTouchStart = (event) => {
+    syncLogTouch();
     const touch = event.touches && event.touches[0];
     if (!touch) return;
     chatTouchY = touch.clientY;
   };
 
   const onChatTouchMove = (event) => {
-    if (!open || !event.cancelable) return;
+    if (!open) return;
     if (!event.touches || event.touches.length !== 1) return;
     const touch = event.touches[0];
     const dy = touch.clientY - chatTouchY;
     chatTouchY = touch.clientY;
     const log = event.target && event.target.closest && event.target.closest(".mint-bot__log");
     if (log && logCanScroll(log, dy)) return;
-    event.preventDefault();
+    if (event.cancelable) event.preventDefault();
   };
 
-  overlay.addEventListener("touchstart", onChatTouchStart, { passive: true, capture: true });
-  overlay.addEventListener("touchmove", onChatTouchMove, { passive: false, capture: true });
+  document.addEventListener("touchstart", onChatTouchStart, { passive: true, capture: true });
+  document.addEventListener("touchmove", onChatTouchMove, { passive: false, capture: true });
 
   const placeOverlay = (force) => {
     if (!open && !force) return;
@@ -351,6 +354,8 @@ function setupBotToggle() {
     if (botInput) botInput.focus({ preventScroll: true });
     window.scrollTo(0, y);
     if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
+    syncLogTouch();
+    window.requestAnimationFrame(syncLogTouch);
   };
 
   const pinScrollEnd = () => {
