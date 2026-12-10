@@ -335,6 +335,23 @@ function setupBotToggle() {
   bandEl.addEventListener("pointerup", swallowThrough, true);
   bandEl.addEventListener("click", swallowThrough, true);
 
+  /** Band nở: lăn không kéo trang. History chỉ cuộn trong ô của nó. */
+  bandEl.addEventListener("wheel", (event) => {
+    if (!bandEl.classList.contains("is-tall")) return;
+    if (event.ctrlKey || event.metaKey) return;
+    const log = event.target instanceof Element ? event.target.closest(".mint-bot__log") : null;
+    if (log) {
+      let dy = event.deltaY;
+      if (event.deltaMode === 1) dy *= 16;
+      else if (event.deltaMode === 2) dy *= log.clientHeight || 0;
+      if (dy !== 0) {
+        const max = Math.max(0, log.scrollHeight - log.clientHeight);
+        log.scrollTop = Math.min(max, Math.max(0, log.scrollTop + dy));
+      }
+    }
+    event.preventDefault();
+  }, { passive: false });
+
   bindActivate(
     panel,
     () => {
