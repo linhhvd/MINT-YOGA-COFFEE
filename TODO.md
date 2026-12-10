@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Bàn phím: band bám visual viewport, không khe với bàn phím. Vuốt ô chat không kéo trang. Thu band thì mở khóa cuộn.
+- [x] Không bàn phím: vuốt history không ghim band lại từng pixel (hết giật). Có bàn phím giữ như đã ổn.
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.

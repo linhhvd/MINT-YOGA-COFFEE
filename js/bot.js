@@ -178,10 +178,14 @@ function setupBotToggle() {
 
   const scroller = document.scrollingElement || document.documentElement;
   let returnScroll = 0;
+  /** Vuốt lịch sử: đừng ghim band hay kéo scrollTop theo từng pixel. */
+  let logTouching = false;
+  let pinnedKey = "";
 
   /**
    * Band phủ đúng visual viewport, kể cả khi bàn phím làm offsetTop > 0.
    * Đặt top/left theo offset, rồi nắn bằng transform nếu hộp chưa khớp cạnh trên vùng nhìn.
+   * Cùng kích thước thì không ghi style lại.
    */
   const pinBandToVisual = () => {
     const band = reach.closest(".section--contact");
@@ -191,6 +195,8 @@ function setupBotToggle() {
     const height = vv && Number.isFinite(vv.height) && vv.height > 0 ? vv.height : window.innerHeight;
     const offsetTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
     const offsetLeft = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
+    const key = `${Math.round(width)}|${Math.round(height)}|${Math.round(offsetTop)}|${Math.round(offsetLeft)}`;
+    if (key === pinnedKey) return { width, height };
     const prev = band.style.transition;
     band.style.transition = "none";
     band.style.setProperty("--band-tall-h", `${height}px`);
@@ -206,10 +212,12 @@ function setupBotToggle() {
       band.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
     }
     band.style.transition = prev;
+    pinnedKey = key;
     return { width, height };
   };
 
   const unpinBand = (band) => {
+    pinnedKey = "";
     band.style.top = "";
     band.style.left = "";
     band.style.width = "";
@@ -303,7 +311,7 @@ function setupBotToggle() {
   });
 
   const followVisual = () => {
-    if (!open || busy) return;
+    if (!open || busy || logTouching) return;
     layoutBot();
   };
   let pinFrame = 0;
@@ -327,22 +335,34 @@ function setupBotToggle() {
   document.addEventListener("focusin", schedulePin);
   document.addEventListener("focusout", schedulePin);
 
-  window.addEventListener("scroll", () => {
-    if (!open) return;
+  const holdPageScroll = () => {
+    if (!open || logTouching) return;
     if (scroller.scrollTop === returnScroll) return;
     const root = document.documentElement;
     const prev = root.style.scrollBehavior;
     root.style.scrollBehavior = "auto";
     scroller.scrollTop = returnScroll;
     root.style.scrollBehavior = prev;
-  }, { passive: true });
+  };
+  window.addEventListener("scroll", holdPageScroll, { passive: true });
 
   const log = panel.querySelector(".mint-bot__log");
   let touchY = 0;
   const bandEl = reach.closest(".section--contact");
+  const endLogTouch = () => {
+    if (!logTouching) return;
+    logTouching = false;
+    holdPageScroll();
+    followVisual();
+  };
   bandEl.addEventListener("touchstart", (event) => {
     touchY = event.touches[0]?.clientY || 0;
+    logTouching = !!(log && event.target instanceof Node && log.contains(event.target));
   }, { passive: true });
+  bandEl.addEventListener("touchend", (event) => {
+    if (event.touches.length === 0) endLogTouch();
+  }, { passive: true });
+  bandEl.addEventListener("touchcancel", endLogTouch, { passive: true });
   bandEl.addEventListener("touchmove", (event) => {
     if (!open) return;
     const y = event.touches[0]?.clientY || 0;
