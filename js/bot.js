@@ -177,59 +177,52 @@ function setupBotToggle() {
   let open = false;
 
   const scroller = document.scrollingElement || document.documentElement;
-  let returnScroll = 0;
+  /** Dưới ngưỡng này thì không vẽ lại band (tránh giật vì visual viewport nhích 1px). */
+  const BAND_REDRAW_PX = 20;
+  let pinnedW = 0;
+  let pinnedH = 0;
+  let bandDirty = true;
 
-  /** Cao và cạnh dưới visual viewport. Band nở chiếm trọn vùng này. */
-  const visualHeight = () => {
+  const safeBox = () => {
+    if (typeof window.mySafeViewportBox === "function") return window.mySafeViewportBox();
     const vv = window.visualViewport;
-    if (vv && Number.isFinite(vv.height) && vv.height > 0) return vv.height;
-    return window.innerHeight;
+    const width = vv && vv.width > 0 ? vv.width : window.innerWidth;
+    const height = vv && vv.height > 0 ? vv.height : window.innerHeight;
+    const top = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+    const left = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
+    return { top, left, width, height };
   };
-  const measureTallBand = () => Math.max(0, visualHeight());
-  const tallTarget = () => measureTallBand();
 
-  const applyTallBandVar = () => {
+  /** Band fixed phủ my-safe. Chỉ ghi style khi force hoặc kích thước đổi hơn 20px. */
+  const pinBandToVisual = (force) => {
     const band = reach.closest(".section--contact");
-    if (!band) return measureTallBand();
-    const tallH = tallTarget();
-    band.style.setProperty("--band-tall-h", `${tallH}px`);
-    return tallH;
-  };
-
-  /** Gốc của position:fixed so với client. Safari thường (0,0); một số trình duyệt lệch. */
-  const fixedOrigin = () => {
-    const probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;visibility:hidden;pointer-events:none;";
-    document.documentElement.append(probe);
-    const rect = probe.getBoundingClientRect();
-    probe.remove();
-    return { left: rect.left, top: rect.top };
-  };
-
-  /** Band fixed phủ đúng visual viewport. Không đụng scrollTop. */
-  const pinBandToVisual = () => {
-    const band = reach.closest(".section--contact");
-    if (!band || !band.classList.contains("is-tall")) return;
-    const vv = window.visualViewport;
-    const height = visualHeight();
-    const width = vv && Number.isFinite(vv.width) && vv.width > 0 ? vv.width : window.innerWidth;
-    const offsetTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-    const offsetLeft = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
-    const origin = fixedOrigin();
-    const prev = band.style.transition;
+    if (!band || !band.classList.contains("is-tall")) return null;
+    const box = safeBox();
+    const same = pinnedW > 0
+      && Math.abs(box.width - pinnedW) <= BAND_REDRAW_PX
+      && Math.abs(box.height - pinnedH) <= BAND_REDRAW_PX;
+    if (!force && same) return { width: pinnedW, height: pinnedH, skipped: true };
     band.style.transition = "none";
-    applyTallBandVar();
-    band.style.top = `${offsetTop - origin.top}px`;
-    band.style.left = `${offsetLeft - origin.left}px`;
-    band.style.width = `${width}px`;
-    band.offsetHeight;
-    band.style.transition = prev;
+    band.style.setProperty("--band-tall-h", `${box.height}px`);
+    band.style.top = `${box.top}px`;
+    band.style.left = `${box.left}px`;
+    band.style.width = `${box.width}px`;
+    band.style.transform = "";
+    pinnedW = box.width;
+    pinnedH = box.height;
+    bandDirty = true;
+    return { width: box.width, height: box.height, skipped: false };
   };
 
   const unpinBand = (band) => {
+    pinnedW = 0;
+    pinnedH = 0;
+    bandDirty = true;
+    band.style.transition = "";
     band.style.top = "";
     band.style.left = "";
     band.style.width = "";
+    band.style.transform = "";
     band.style.removeProperty("--band-tall-h");
   };
 
@@ -269,7 +262,10 @@ function setupBotToggle() {
     const iconW = measuredIcon > 0
       ? measuredIcon
       : remToPx(getComputedStyle(reach), "--icon", 3.35);
-    if (band.classList.contains("is-tall")) pinBandToVisual();
+    const tall = band.classList.contains("is-tall");
+    const frame = tall ? pinBandToVisual(false) : null;
+    if (tall && frame?.skipped && !bandDirty) return;
+    bandDirty = false;
     const snapOpen = panel.classList.contains("is-open");
     const prevPanelTransition = panel.style.transition;
     if (snapOpen) panel.style.transition = "none";
@@ -284,7 +280,8 @@ function setupBotToggle() {
     const openLeft = bandBox.left - reachBox.left + gapX + (bandOpenW - openW) / 2;
     /* Cao = cả ô xanh (đích --band-tall-h), không lấy cao đang chạy transition. */
     const insetTop = reachBox.top - bandBox.top;
-    const openH = Math.max(0, tallTarget() - 2 * bandGap);
+    const bandH = frame ? frame.height : band.getBoundingClientRect().height;
+    const openH = Math.max(0, bandH - 2 * bandGap);
     const shift = openLeft + openPadLeft - reachW / 2 + iconW / 2;
     mid.style.setProperty("--bot-shift-to", `${shift}px`);
     mid.style.setProperty("--bot-shift-y-to", `${openPadTop - insetTop + bandGap}px`);
@@ -323,8 +320,37 @@ function setupBotToggle() {
   };
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", followVisual);
-    window.visualViewport.addEventListener("scroll", followVisual, { passive: true });
   }
+
+  const bandEl = reach.closest(".section--contact");
+  const swallowThrough = (event) => {
+    if (!bandEl.classList.contains("is-tall")) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest("a, button, input, textarea, select, label, .mint-bot__log")) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  bandEl.addEventListener("pointerdown", swallowThrough, true);
+  bandEl.addEventListener("pointerup", swallowThrough, true);
+  bandEl.addEventListener("click", swallowThrough, true);
+
+  /** Band nở: lăn không kéo trang. History chỉ cuộn trong ô của nó. */
+  bandEl.addEventListener("wheel", (event) => {
+    if (!bandEl.classList.contains("is-tall")) return;
+    if (event.ctrlKey || event.metaKey) return;
+    const log = event.target instanceof Element ? event.target.closest(".mint-bot__log") : null;
+    if (log) {
+      let dy = event.deltaY;
+      if (event.deltaMode === 1) dy *= 16;
+      else if (event.deltaMode === 2) dy *= log.clientHeight || 0;
+      if (dy !== 0) {
+        const max = Math.max(0, log.scrollHeight - log.clientHeight);
+        log.scrollTop = Math.min(max, Math.max(0, log.scrollTop + dy));
+      }
+    }
+    event.preventDefault();
+  }, { passive: false });
 
   bindActivate(
     panel,
@@ -375,14 +401,9 @@ function setupBotToggle() {
       if (typeof window.closeSiteNav === "function") window.closeSiteNav();
       toggle.setAttribute("aria-expanded", "true");
       labelBtn?.setAttribute("aria-expanded", "true");
-      returnScroll = scroller.scrollTop;
-      if (window.MintPageScrollLock) {
-        window.MintPageScrollLock.lock();
-        window.MintPageScrollLock.bindTouchShield(document.documentElement);
-      }
       document.documentElement.classList.add("is-chat-flow");
       band.classList.add("is-tall");
-      pinBandToVisual();
+      pinBandToVisual(true);
       layoutBot();
       mid.classList.add("is-small", "is-left");
       panel.classList.add("is-open");
@@ -394,31 +415,31 @@ function setupBotToggle() {
       if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
       return;
     }
+    open = false;
     if (botInput) botInput.blur();
     const root = document.documentElement;
     root.style.overflowAnchor = "none";
     unpinBand(band);
     band.classList.remove("is-tall");
     document.documentElement.classList.remove("is-chat-flow");
-    if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
-    const prevScroll = root.style.scrollBehavior;
-    root.style.scrollBehavior = "auto";
-    scroller.scrollTop = returnScroll;
-    root.style.scrollBehavior = prevScroll;
-    window.requestAnimationFrame(() => {
-      root.style.scrollBehavior = "auto";
-      scroller.scrollTop = returnScroll;
-      root.style.scrollBehavior = prevScroll;
-      root.style.overflowAnchor = "";
-    });
     panel.classList.remove("is-open");
     chat.inert = true;
     chat.setAttribute("aria-hidden", "true");
     mid.classList.remove("is-left", "is-small");
     layoutBot();
+    const scrollToEnd = () => {
+      const prevScroll = root.style.scrollBehavior;
+      root.style.scrollBehavior = "auto";
+      scroller.scrollTop = scroller.scrollHeight;
+      root.style.scrollBehavior = prevScroll;
+    };
+    scrollToEnd();
+    window.requestAnimationFrame(() => {
+      scrollToEnd();
+      root.style.overflowAnchor = "";
+    });
     toggle.setAttribute("aria-expanded", "false");
     labelBtn?.setAttribute("aria-expanded", "false");
-    open = false;
     busy = false;
   });
   return followVisual;

@@ -3665,6 +3665,7 @@ html.is-admin-overlay-open {
   overflow-x: hidden !important;
   overflow-y: hidden !important;
   max-width: 100%;
+  overscroll-behavior: none;
 }
 
 html.is-page-scroll-locked,
@@ -3675,6 +3676,7 @@ html.is-admin-overlay-open {
 body.is-page-scroll-locked {
   overflow: hidden !important;
   overflow-x: hidden !important;
+  overscroll-behavior: none;
 }
 
 .admin-overlay {
@@ -4998,7 +5000,7 @@ html.notch-lr-safe .admin-busy {
   transition: height 0.6s ease;
 }
 
-/* Nở: fixed phủ visual viewport. JS đặt top/left/width và --band-tall-h. */
+/* Nở: fixed phủ my-safe. JS đặt top/left/width và --band-tall-h khi viewport đổi > 20px. */
 .section--contact.is-tall {
   position: fixed;
   z-index: 12;
@@ -5006,6 +5008,17 @@ html.notch-lr-safe .admin-busy {
   height: var(--band-tall-h, 100svh);
   padding-block: var(--band-pad-y);
   padding-inline: 0;
+  pointer-events: auto;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.section--contact.is-tall .mint-bot__log {
+  touch-action: pan-y;
+}
+
+.section--contact.is-tall :is(a, button, input, textarea, select, label) {
+  touch-action: manipulation;
 }
 
 .section--contact.is-tall .icon-btn {
@@ -5201,6 +5214,7 @@ html.notch-lr-safe .admin-busy {
 .mint-bot.is-open .mint-bot__log {
   flex: 1;
   margin-top: 0.45rem;
+  overscroll-behavior: none;
 }
 
 .mint-bot.is-open .mint-bot__form {

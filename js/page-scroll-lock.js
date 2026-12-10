@@ -34,6 +34,7 @@
   }
 
   function onTouchShield(event) {
+    if (depth <= 0) return;
     if (event.target.closest("video") && event.target.controls) return;
     if (event.target.closest("input, textarea, select, option, [contenteditable='true']")) {
       return;
