@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Bàn phím lần sau che band: ghim một lần (không cộng `offsetTop` hai lần), đo lại 50/150/350ms. Ô nhập hết focus thì bỏ offset kẹt.
+- [x] Bàn phím: band bám visual viewport, không khe với bàn phím. Vuốt ô chat không kéo trang. Thu band thì mở khóa cuộn.
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
 - [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.

@@ -3665,6 +3665,7 @@ html.is-admin-overlay-open {
   overflow-x: hidden !important;
   overflow-y: hidden !important;
   max-width: 100%;
+  overscroll-behavior: none;
 }
 
 html.is-page-scroll-locked,
@@ -3675,6 +3676,7 @@ html.is-admin-overlay-open {
 body.is-page-scroll-locked {
   overflow: hidden !important;
   overflow-x: hidden !important;
+  overscroll-behavior: none;
 }
 
 .admin-overlay {
@@ -5006,6 +5008,7 @@ html.notch-lr-safe .admin-busy {
   height: var(--band-tall-h, 100svh);
   padding-block: var(--band-pad-y);
   padding-inline: 0;
+  overscroll-behavior: none;
 }
 
 .section--contact.is-tall .icon-btn {
@@ -5201,6 +5204,7 @@ html.notch-lr-safe .admin-busy {
 .mint-bot.is-open .mint-bot__log {
   flex: 1;
   margin-top: 0.45rem;
+  overscroll-behavior: none;
 }
 
 .mint-bot.is-open .mint-bot__form {

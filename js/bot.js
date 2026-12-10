@@ -179,53 +179,34 @@ function setupBotToggle() {
   const scroller = document.scrollingElement || document.documentElement;
   let returnScroll = 0;
 
-  /** Gốc position:fixed so với visual viewport. Layout-fixed thì top = -offsetTop. */
-  const fixedOrigin = () => {
-    const probe = document.createElement("div");
-    probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;margin:0;padding:0;border:0;visibility:hidden;pointer-events:none;";
-    document.documentElement.append(probe);
-    const rect = probe.getBoundingClientRect();
-    probe.remove();
-    return { left: rect.left, top: rect.top };
-  };
-
-  const inputFocused = () => document.activeElement === botInput;
-
   /**
-   * Band phủ vùng đang nhìn.
-   * Bàn phím: cao = visualViewport.height, dịch đúng một lần (-origin).
-   * Không cộng thêm offsetTop — origin đã chứa độ dịch đó.
-   * Ô nhập không focus: bỏ offset kẹt sau khi ẩn bàn phím, cao = layout viewport.
+   * Band phủ đúng visual viewport, kể cả khi bàn phím làm offsetTop > 0.
+   * Đặt top/left theo offset, rồi nắn bằng transform nếu hộp chưa khớp cạnh trên vùng nhìn.
    */
-  const readFrame = () => {
-    const vv = window.visualViewport;
-    const layoutW = window.innerWidth;
-    const layoutH = window.innerHeight;
-    if (!vv || !inputFocused()) {
-      return { width: layoutW, height: layoutH, shiftX: 0, shiftY: 0 };
-    }
-    const origin = fixedOrigin();
-    const width = Number.isFinite(vv.width) && vv.width > 0 ? vv.width : layoutW;
-    const height = Number.isFinite(vv.height) && vv.height > 0 ? vv.height : layoutH;
-    return { width, height, shiftX: -origin.left, shiftY: -origin.top };
-  };
-
-  /** Band fixed phủ đúng visual viewport. Không đụng scrollTop. */
   const pinBandToVisual = () => {
     const band = reach.closest(".section--contact");
     if (!band || !band.classList.contains("is-tall")) return null;
-    const frame = readFrame();
+    const vv = window.visualViewport;
+    const width = vv && Number.isFinite(vv.width) && vv.width > 0 ? vv.width : window.innerWidth;
+    const height = vv && Number.isFinite(vv.height) && vv.height > 0 ? vv.height : window.innerHeight;
+    const offsetTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+    const offsetLeft = vv && Number.isFinite(vv.offsetLeft) ? vv.offsetLeft : 0;
     const prev = band.style.transition;
     band.style.transition = "none";
-    band.style.setProperty("--band-tall-h", `${frame.height}px`);
-    band.style.top = "0";
-    band.style.left = "0";
-    band.style.width = `${frame.width}px`;
-    const idle = Math.abs(frame.shiftX) < 0.5 && Math.abs(frame.shiftY) < 0.5;
-    band.style.transform = idle ? "" : `translate3d(${frame.shiftX}px, ${frame.shiftY}px, 0)`;
+    band.style.setProperty("--band-tall-h", `${height}px`);
+    band.style.top = `${offsetTop}px`;
+    band.style.left = `${offsetLeft}px`;
+    band.style.width = `${width}px`;
+    band.style.transform = "";
     band.offsetHeight;
+    const rect = band.getBoundingClientRect();
+    const dx = -rect.left;
+    const dy = -rect.top;
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+      band.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    }
     band.style.transition = prev;
-    return frame;
+    return { width, height };
   };
 
   const unpinBand = (band) => {
@@ -346,6 +327,35 @@ function setupBotToggle() {
   document.addEventListener("focusin", schedulePin);
   document.addEventListener("focusout", schedulePin);
 
+  window.addEventListener("scroll", () => {
+    if (!open) return;
+    if (scroller.scrollTop === returnScroll) return;
+    const root = document.documentElement;
+    const prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
+    scroller.scrollTop = returnScroll;
+    root.style.scrollBehavior = prev;
+  }, { passive: true });
+
+  const log = panel.querySelector(".mint-bot__log");
+  let touchY = 0;
+  const bandEl = reach.closest(".section--contact");
+  bandEl.addEventListener("touchstart", (event) => {
+    touchY = event.touches[0]?.clientY || 0;
+  }, { passive: true });
+  bandEl.addEventListener("touchmove", (event) => {
+    if (!open) return;
+    const y = event.touches[0]?.clientY || 0;
+    const dy = y - touchY;
+    touchY = y;
+    if (log && event.target instanceof Node && log.contains(event.target)) {
+      const canUp = log.scrollTop > 0;
+      const canDown = log.scrollTop + log.clientHeight < log.scrollHeight - 1;
+      if ((dy > 0 && canUp) || (dy < 0 && canDown)) return;
+    }
+    event.preventDefault();
+  }, { passive: false });
+
   bindActivate(
     panel,
     () => {
@@ -415,6 +425,13 @@ function setupBotToggle() {
       if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
       return;
     }
+    open = false;
+    pinTimers.forEach((id) => window.clearTimeout(id));
+    pinTimers = [];
+    if (pinFrame) {
+      window.cancelAnimationFrame(pinFrame);
+      pinFrame = 0;
+    }
     if (botInput) botInput.blur();
     const root = document.documentElement;
     root.style.overflowAnchor = "none";
@@ -439,7 +456,6 @@ function setupBotToggle() {
     layoutBot();
     toggle.setAttribute("aria-expanded", "false");
     labelBtn?.setAttribute("aria-expanded", "false");
-    open = false;
     busy = false;
   });
   return schedulePin;
