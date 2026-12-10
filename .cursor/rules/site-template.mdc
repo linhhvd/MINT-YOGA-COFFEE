@@ -17,9 +17,9 @@ Tóm tắt cứng:
 - **Kiến trúc (đầu site):** nhẹ + ít Lưu/upload → code/host/data GitHub; nặng hoặc hay tương tác data / media lớn → code GitHub, host+data Cloudflare (R2 cho ảnh/video). Bàn Phần 0 trước khi scaffold.
 - **Admin / guest:** UI giống nhau; admin chỉ thêm viền đỏ + **các mục quản lý liệt kê cụ thể riêng** từng site (không hard-code tên nút trong template). Chi tiết site này: `.cursor/rules/admin-guest-parity.mdc` + `PROJECT.md`.
 - `viewport-fit=cover`; overlay `fixed` trong my-safe; pad ngang khi `notch-lr-safe`; không JS px size.
-- **Quy tắc 1. Overlay-scrim-lock:** (1) scrim **trong viewport** → (2) lock → (3) panel. Scrim **50%** hoặc menu **trong suốt**; **không** tràn ngoài viewport. **Không** box-shadow thay scrim. Busy ≠ cửa sổ.
-- **Menu:** hẹp/TB = nút Menu → panel dưới header + scrim + lock + **2 cột**; rộng = hàng chữ (không nút). Mục **1 dòng** (`nowrap`); dài → `ellipsis`. Shell pad ngang 0 (Quy tắc 2). Menu **≠** cửa sổ D. Chi tiết Phần E.
-- **Cuộn section:** `scrollPageToSection` — đỉnh sát header; liên lạc = cuối. **Resize/xoay** đổi bề ngang → neo lại section đang xem (`auto`). Chỉ đổi cao (URL/bàn phím) hoặc đang lock popup → không neo. Chi tiết Phần F.
+- **Quy tắc 1. Overlay và scrim:** cha = scrim **50%** + panel chặn click/tap + nhớ `scrollTop`; đóng cha = phục hồi `scrollTop` rồi gỡ. Con và busy không nhớ `scrollTop`. Không chặn quẹt/lăn. Menu = scrim trong suốt. Busy ≠ cửa sổ. **Không** box-shadow thay scrim.
+- **Menu:** hẹp/TB = nút Menu → panel dưới header + scrim + **2 cột**; rộng = hàng chữ (không nút). Mục **1 dòng** (`nowrap`); dài → `ellipsis`. Shell pad ngang 0 (Quy tắc 2). Menu **≠** cửa sổ D. Chi tiết Phần E.
+- **Cuộn section:** `scrollPageToSection` — đỉnh sát header; liên lạc = cuối. **Resize/xoay** đổi bề ngang → neo lại section đang xem (`auto`). Chỉ đổi cao (URL/bàn phím) hoặc đang mở popup → không neo. Chi tiết Phần F.
 - **Tiêu đề tin/bài:** mốc **90** ký tự; ô **không** `maxlength`; «Dư N» = số ký tự **lố** (ẩn nếu N=0; **đỏ** nếu N>0); Lưu lố → chặn. Card bài view: title ≤ **2 dòng** + `…`. Chi tiết Phần G.
 - UI chạm: `bindActivate` (`js/pointer-activate.js`) — `pointerup` chính, `click` bàn phím; không `pointerdown` kích hoạt chính.
 - Checkbox / `change` / `submit` / link native → không ép pointerup.

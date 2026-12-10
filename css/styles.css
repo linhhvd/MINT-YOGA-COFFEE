@@ -3658,26 +3658,7 @@ html.notch-lr-safe .event-overlay {
   font-style: normal;
 }
 
-/* Popup / overlay: khóa scroll trang (MintPageScrollLock). Menu hẹp/TB: không khóa — scrim chặn tap. */
-html.is-page-scroll-locked,
-html.is-admin-overlay-open {
-  overflow: hidden !important;
-  overflow-x: hidden !important;
-  overflow-y: hidden !important;
-  max-width: 100%;
-  overscroll-behavior: none;
-}
-
-html.is-page-scroll-locked,
-html.is-admin-overlay-open {
-  background: #000;
-}
-
-body.is-page-scroll-locked {
-  overflow: hidden !important;
-  overflow-x: hidden !important;
-  overscroll-behavior: none;
-}
+/* Overlay không khóa cuộn trang. Scrim và panel chỉ chặn click/tap. */
 
 .admin-overlay {
   --admin-btn-height: calc(0.35rem * 2 + 1.25em);
@@ -4461,7 +4442,7 @@ body.is-page-scroll-locked {
   justify-content: center;
   margin: 0;
   padding: 1rem;
-  background: rgba(16, 28, 26, 0.45);
+  background: var(--window-scrim, rgba(16, 28, 26, 0.5));
   box-sizing: border-box;
   overscroll-behavior: none;
   top: 0;
@@ -5099,18 +5080,6 @@ html.notch-lr-safe .admin-busy {
 .chat-overlay .mint-bot__chat-in {
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-}
-
-.chat-overlay .mint-bot__log,
-.chat-overlay .mint-bot__form,
-.chat-overlay .mint-bot__form input,
-.chat-overlay .mint-bot__mark {
-  touch-action: none;
-}
-
-.chat-overlay .mint-bot__log.is-scrollable {
-  touch-action: pan-y;
 }
 
 .chat-overlay .mint-bot__msg--bot {

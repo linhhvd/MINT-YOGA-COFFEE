@@ -32,12 +32,6 @@ function scrollBotLogToEnd() {
   botLog.scrollTop = botLog.scrollHeight;
 }
 
-function syncLogTouch() {
-  if (!botLog) return;
-  const room = botLog.scrollHeight - botLog.clientHeight;
-  botLog.classList.toggle("is-scrollable", room > 1);
-}
-
 function addMessage(text, role) {
   if (!botLog) return;
   const item = document.createElement("div");
@@ -64,7 +58,6 @@ function addMessage(text, role) {
   const firstOnly = botLog.children.length === 1 && botLog.scrollHeight > botLog.clientHeight;
   if (firstOnly) botLog.scrollTop = 0;
   else scrollBotLogToEnd();
-  syncLogTouch();
 }
 
 async function loadScheduleRows() {
@@ -186,37 +179,6 @@ function setupBotToggle() {
   const KEY_PX = 20;
   let pinnedH = 0;
   let pinnedOffT = 0;
-  let chatTouchY = 0;
-
-  const logCanScroll = (log, dy) => {
-    const room = log.scrollHeight - log.clientHeight;
-    if (room <= 1) return false;
-    if (dy > 0) return log.scrollTop > 0;
-    if (dy < 0) return log.scrollTop < room - 1;
-    return false;
-  };
-
-  const onChatTouchStart = (event) => {
-    syncLogTouch();
-    const touch = event.touches && event.touches[0];
-    if (!touch) return;
-    chatTouchY = touch.clientY;
-  };
-
-  const onChatTouchMove = (event) => {
-    if (!open) return;
-    if (!event.touches || event.touches.length !== 1) return;
-    const touch = event.touches[0];
-    const dy = touch.clientY - chatTouchY;
-    chatTouchY = touch.clientY;
-    const log = event.target && event.target.closest && event.target.closest(".mint-bot__log");
-    if (log && logCanScroll(log, dy)) return;
-    if (event.cancelable) event.preventDefault();
-  };
-
-  document.addEventListener("touchstart", onChatTouchStart, { passive: true, capture: true });
-  document.addEventListener("touchmove", onChatTouchMove, { passive: false, capture: true });
-
   const placeOverlay = (force) => {
     if (!open && !force) return;
     const vv = window.visualViewport;
@@ -359,18 +321,6 @@ function setupBotToggle() {
     if (botInput) botInput.focus({ preventScroll: true });
     window.scrollTo(0, y);
     if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
-    syncLogTouch();
-    window.requestAnimationFrame(syncLogTouch);
-  };
-
-  const pinScrollEnd = () => {
-    const scroller = document.scrollingElement;
-    if (!scroller) return;
-    const root = document.documentElement;
-    const prev = root.style.scrollBehavior;
-    root.style.scrollBehavior = "auto";
-    scroller.scrollTop = scroller.scrollHeight;
-    root.style.scrollBehavior = prev;
   };
 
   const hideOverlay = () => {
@@ -395,16 +345,8 @@ function setupBotToggle() {
       window.cancelAnimationFrame(pinFrame);
       pinFrame = 0;
     }
-    pinScrollEnd();
-    window.requestAnimationFrame(() => {
-      pinScrollEnd();
-      hideOverlay();
-      pinScrollEnd();
-      window.requestAnimationFrame(() => {
-        pinScrollEnd();
-        releaseBot();
-      });
-    });
+    hideOverlay();
+    releaseBot();
   };
 
   if (window.visualViewport) {
