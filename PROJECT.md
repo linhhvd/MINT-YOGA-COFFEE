@@ -114,6 +114,6 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 ## Xuất bản
 
 - **Production:** Cloudflare — https://mint-yoga-coffee.linh-hvd.workers.dev — chỉ **`main`** (`docs/cf-pages-host.md`).
-- **Preview UI:** GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chỉ **`unpublished-version`**. Nội dung có bản nháp `draft/` trên cùng KV/R2. Admin đã login thấy và Lưu/Xóa trên nháp. Khách thấy bản đã xuất bản. Menu **Xuất bản** bật khi nháp khác bản khách. `lsthuytien` không xuất bản Mint bot.
+- **Preview UI:** GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chỉ **`unpublished-version`**. Nội dung có bản nháp `draft/` trên cùng KV/R2. Admin đã login thấy và Lưu/Xóa trên nháp. Poll sau Lưu gửi token nên thấy nháp, không kẹt «Chờ cập nhật trang». Khách thấy bản đã xuất bản. Menu **Xuất bản** bật khi nháp khác bản khách; lúc chép hiện busy. `lsthuytien` không xuất bản Mint bot.
 - CF **Workers Builds** đỏ trên PR ≠ nhánh `main`: có thể bỏ qua hoặc tắt Preview Builds (CF Settings → Builds).
 - `mintyogacoffee.com` vẫn Google Sites. DNS GoDaddy giữ đến khi gắn domain lên CF.

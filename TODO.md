@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Busy kẹt «Chờ cập nhật trang» sau thêm thông báo: poll đọc bản khách. Nay poll gửi token, đọc nháp. Xuất bản hiện busy.
 - [x] Nháp / xuất bản: admin thấy nháp, khách thấy bản đã xuất bản. Menu Xuất bản. Lịch học nằm trong danh sách mục.
 - [x] Quy tắc 1: không chặn quẹt/lăn; cha nhớ `scrollTop` và phục hồi trước khi đóng; con và busy không nhớ. Lưu/Xóa thành công: tải lại → phục hồi → đóng cha → tắt busy.
 - [x] Scrim chat về `var(--window-scrim)` như các overlay khác (bỏ đỏ tạm).
