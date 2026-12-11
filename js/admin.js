@@ -5265,7 +5265,7 @@
 
   function showMaintenanceBusy() {
     activeBusySteps = MAINTENANCE_STEPS;
-    busyTitleText = "Maintenance";
+    busyTitleText = "Maintenance on progress";
     busyDoneAsDots = true;
     setBusy(true);
     const modal = document.querySelector("[data-admin-busy]");

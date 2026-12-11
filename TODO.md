@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Nhãn busy login: «Maintenance on progress». Maintenance ghi/xóa trên nháp.
 - [x] Busy xuất bản theo việc đang làm: chép từng mục đã đổi, rồi tải lại trang. Không dùng 5 bước Lưu.
 - [x] Bước chờ đổi tên. «có thay đổi» màu đỏ. Menu ngang Logout rồi Xuất bản; menu dọc Logout trên, Xuất bản dưới.
 - [x] Busy kẹt «Chờ cập nhật trang» sau thêm thông báo: poll đọc bản khách. Nay poll gửi token, đọc nháp. Xuất bản hiện busy.
