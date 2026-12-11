@@ -96,7 +96,7 @@
       throw error;
     }
     if (slot === "portrait" && !(w0 <= h0)) {
-      const error = new Error("Chỉ nhận ảnh dọc.");
+      const error = new Error("Chỉ nhận ảnh đứng.");
       error.code = "not-portrait";
       throw error;
     }
