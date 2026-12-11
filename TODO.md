@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Chữ liên lạc: «Chat với Mint bot», hở chân icon 6px.
 - [x] Sau xuất bản, «Tải lại trang» chờ bản khách đọc lại khớp rồi mới vẽ.
 - [x] Mở lại form sau Lưu nháp đọc nháp: giới thiệu, ảnh nền, chữ và ảnh bài.
 - [x] File thừa lúc maintenance vào list/index nháp, không xóa bản khách. Nháp đã sửa thì không thêm lại.

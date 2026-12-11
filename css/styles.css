@@ -2341,6 +2341,7 @@ html.notch-lr-safe .event-overlay {
   --side-gap: 0.7rem;
   --bot-size: 8.5rem;
   --bot-foot: 0.945;
+  --chat-label-gap: 6px;
   --chat-label-half: 0.62rem;
   --chat-w: min(28rem, calc(100% - 3 * var(--icon) - 3 * var(--side-gap)));
   --chat-open-max: calc(100% - 2 * var(--icon) - 2 * var(--side-gap));
@@ -5028,7 +5029,7 @@ html.notch-lr-safe .admin-busy {
   position: absolute;
   z-index: 2;
   left: 50%;
-  top: calc(50% + var(--bot-size) * 0.28);
+  top: calc(50% - var(--bot-size) * 0.62 + var(--bot-size) * var(--bot-foot) + var(--chat-label-gap));
   transform: translateX(-50%);
   margin: 0;
   padding: 0;
