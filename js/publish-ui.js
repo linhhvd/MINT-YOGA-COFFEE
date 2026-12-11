@@ -1,0 +1,227 @@
+/**
+ * Menu Xuất bản: admin luôn xem nháp. Nút bật khi nháp khác bản khách.
+ */
+(function () {
+  const cfg = () => window.MINT_ADMIN_CONFIG || {};
+
+  function storageKey() {
+    return cfg().storageKey || "mint.admin.github";
+  }
+
+  function session() {
+    try {
+      const raw = sessionStorage.getItem(storageKey());
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !data.accessToken) return null;
+      return data;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function apiBase() {
+    return String(cfg().dataApiBase || "https://mint-yoga-coffee.linh-hvd.workers.dev/api").replace(/\/$/, "");
+  }
+
+  function canPublishBot(login) {
+    const raw = cfg().adminBotLogin || "linhhvd";
+    return String(raw)
+      .split(/[\s,]+/)
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean)
+      .includes(String(login || "").toLowerCase());
+  }
+
+  let status = null;
+  let overlayOpen = false;
+
+  function menuLink() {
+    return document.querySelector("[data-publish-open]");
+  }
+
+  function menuItem() {
+    return document.querySelector("[data-publish-item]");
+  }
+
+  function applyMenu() {
+    const link = menuLink();
+    const item = menuItem();
+    const s = session();
+    if (!link || !item) return;
+    const show = Boolean(s && s.canWrite && s.accessToken);
+    item.hidden = !show;
+    const dirty = Boolean(status && status.dirty);
+    if (dirty && show) link.removeAttribute("aria-disabled");
+    else link.setAttribute("aria-disabled", "true");
+  }
+
+  async function refresh() {
+    const s = session();
+    if (!s || !s.accessToken || !s.canWrite) {
+      status = null;
+      applyMenu();
+      return null;
+    }
+    if (window.MintDataApi && window.MintDataApi.ensureDraftTicket) {
+      await window.MintDataApi.ensureDraftTicket().catch(() => {});
+    }
+    const res = await fetch(`${apiBase()}/publish?t=${Date.now()}`, {
+      headers: { Authorization: `Bearer ${s.accessToken}` },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      status = null;
+      applyMenu();
+      return null;
+    }
+    status = await res.json();
+    applyMenu();
+    if (overlayOpen) renderList();
+    return status;
+  }
+
+  function ensureOverlay() {
+    let overlay = document.querySelector("[data-publish-overlay]");
+    if (overlay) return overlay;
+    overlay = document.createElement("div");
+    overlay.className = "admin-overlay publish-overlay";
+    overlay.hidden = true;
+    overlay.setAttribute("data-publish-overlay", "1");
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", "Xác nhận xuất bản");
+    overlay.innerHTML = `
+      <button type="button" class="photo-overlay__close" aria-label="Đóng" data-publish-close></button>
+      <div class="admin-overlay__chrome">
+        <div class="admin-overlay__titles">
+          <h2 class="admin-overlay__title">Xác nhận xuất bản</h2>
+        </div>
+      </div>
+      <div class="admin-overlay__body">
+        <ul class="publish-overlay__list" data-publish-list></ul>
+        <p class="publish-overlay__note" data-publish-note></p>
+      </div>
+      <div class="admin-overlay__foot">
+        <button type="button" class="admin__btn admin__btn--cancel" data-publish-cancel>Hủy</button>
+        <button type="button" class="admin__btn admin__btn--primary" data-publish-confirm>Đồng ý</button>
+      </div>
+    `;
+    document.documentElement.append(overlay);
+    bindActivate(overlay.querySelector("[data-publish-close]"), close);
+    bindActivate(overlay.querySelector("[data-publish-cancel]"), close);
+    bindActivate(overlay.querySelector("[data-publish-confirm]"), confirm);
+    return overlay;
+  }
+
+  function renderList() {
+    const list = document.querySelector("[data-publish-list]");
+    const note = document.querySelector("[data-publish-note]");
+    const confirmBtn = document.querySelector("[data-publish-confirm]");
+    if (!list) return;
+    const s = session();
+    const botOk = canPublishBot(s && s.login);
+    list.replaceChildren();
+    const sections = (status && status.sections) || [];
+    for (const section of sections) {
+      const li = document.createElement("li");
+      const state = section.changed ? "có thay đổi" : "không thay đổi";
+      li.textContent = `${section.label}: ${state}`;
+      list.append(li);
+    }
+    const copyable = sections.filter((section) => section.changed && (section.id !== "bot" || botOk));
+    const botChanged = sections.some((section) => section.id === "bot" && section.changed);
+    if (note) {
+      note.textContent =
+        botChanged && !botOk ? "Mint bot chỉ linhhvd xuất bản được. Đồng ý không chép mục đó." : "";
+    }
+    if (confirmBtn) confirmBtn.disabled = copyable.length === 0;
+  }
+
+  function open() {
+    const link = menuLink();
+    if (!link || link.getAttribute("aria-disabled") === "true") return;
+    if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+    const overlay = ensureOverlay();
+    overlay.hidden = false;
+    overlayOpen = true;
+    if (window.MintAdmin && window.MintAdmin.placeAdminShell) window.MintAdmin.placeAdminShell();
+    if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
+    renderList();
+    refresh();
+  }
+
+  function close() {
+    const overlay = document.querySelector("[data-publish-overlay]");
+    if (window.MintPageScrollLock) window.MintPageScrollLock.unlock();
+    overlayOpen = false;
+    if (overlay) overlay.hidden = true;
+  }
+
+  async function confirm() {
+    const s = session();
+    const confirmBtn = document.querySelector("[data-publish-confirm]");
+    if (!s || !status || !confirmBtn || confirmBtn.disabled) return;
+    confirmBtn.disabled = true;
+    const botOk = canPublishBot(s.login);
+    const todo = status.sections.filter((section) => section.changed && (section.id !== "bot" || botOk));
+    try {
+      for (const section of todo) {
+        let done = false;
+        let guard = 0;
+        while (!done && guard < 40) {
+          const res = await fetch(`${apiBase()}/publish`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${s.accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ section: section.id }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || "publish_failed");
+          done = Boolean(data.done);
+          guard += 1;
+        }
+        if (!done) throw new Error("publish_incomplete");
+      }
+    } catch (error) {
+      if (confirmBtn) confirmBtn.disabled = false;
+      const note = document.querySelector("[data-publish-note]");
+      if (note) note.textContent = "Xuất bản chưa xong. Bấm Đồng ý để chép tiếp.";
+      return;
+    }
+    await refresh();
+    if (window.MintBandReload) {
+      await Promise.all(
+        ["schedule", "notices", "articles", "intro", "photos"].map((name) =>
+          window.MintBandReload[name]().catch(() => {})
+        )
+      );
+    }
+    if (window.MintHeroImage && window.MintHeroImage.loadFromCf) window.MintHeroImage.loadFromCf();
+    if (window.MintSiteAppearance && window.MintSiteAppearance.loadFromCf) {
+      window.MintSiteAppearance.loadFromCf();
+    }
+    if (window.MintIntroMedia && window.MintIntroMedia.applySaved) window.MintIntroMedia.applySaved();
+    close();
+  }
+
+  function onSessionChange() {
+    if (window.MintDataApi && window.MintDataApi.ensureDraftTicket) {
+      window.MintDataApi.ensureDraftTicket().catch(() => {});
+    }
+    refresh().catch(() => applyMenu());
+  }
+
+  const link = menuLink();
+  if (link && typeof bindActivate === "function") {
+    bindActivate(link, (event) => {
+      event.preventDefault();
+      open();
+    });
+  }
+  window.addEventListener("mint-admin-change", onSessionChange);
+  window.MintPublish = { refresh, open, close };
+  onSessionChange();
+})();

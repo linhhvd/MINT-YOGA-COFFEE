@@ -12,6 +12,8 @@ import {
   optionalGeminiModel,
 } from "./bot.js";
 import { requireAdmin, isBotAdminLogin } from "./auth.js";
+import { createDraftEnv } from "./draft-store.mjs";
+import { publishStatus, publishStep, sectionKnown } from "./publish.mjs";
 
 function json(data, status, extraHeaders) {
   return new Response(JSON.stringify(data), {
@@ -291,6 +293,31 @@ async function readTextBody(request) {
   return await request.text();
 }
 
+async function ticketOk(env, ticket) {
+  if (!env.MINT_DATA || !/^[\w-]{16,80}$/.test(String(ticket || ""))) return false;
+  const raw = await env.MINT_DATA.get(`publish/tickets/${ticket}`);
+  if (!raw) return false;
+  try {
+    const row = JSON.parse(raw);
+    if (!row || !row.exp || row.exp < Date.now()) {
+      await env.MINT_DATA.delete(`publish/tickets/${ticket}`);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+async function draftReadAllowed(request, env) {
+  const ticket = new URL(request.url).searchParams.get("ticket");
+  if (ticket && (await ticketOk(env, ticket))) return true;
+  const header = request.headers.get("Authorization") || "";
+  if (!/^Bearer\s+\S+/i.test(header)) return false;
+  const auth = await requireAdmin(request, env);
+  return Boolean(auth.ok);
+}
+
 async function readJsonBody(request) {
   try {
     return await request.json();
@@ -331,6 +358,35 @@ export async function handleApiRequest(request, env, cors, path) {
     );
   }
 
+  if (path === "/api/draft-ticket" || path === "/api/publish") {
+    const auth = await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
+    if (path === "/api/draft-ticket" && method === "POST") {
+      const ticket = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+      await env.MINT_DATA.put(
+        `publish/tickets/${ticket}`,
+        JSON.stringify({ login: auth.login, exp: Date.now() + 2 * 60 * 60 * 1000 })
+      );
+      return json({ ticket, ttl: 7200 }, 200, cors);
+    }
+    if (path === "/api/publish" && method === "GET") {
+      const status = await publishStatus(env);
+      return json({ ...status, login: auth.login }, 200, cors);
+    }
+    if (path === "/api/publish" && method === "POST") {
+      const body = await readJsonBody(request);
+      const section = String((body && body.section) || "");
+      if (!sectionKnown(section)) return json({ error: "unknown_section" }, 400, cors);
+      if (section === "bot" && !isBotAdminLogin(env, auth.login)) {
+        return json({ section, done: true, skipped: true }, 200, cors);
+      }
+      const step = await publishStep(env, section);
+      if (step.error) return json(step, 400, cors);
+      return json(step, 200, cors);
+    }
+    return json({ error: "method_not_allowed" }, 405, cors);
+  }
+
   let writeAuth = null;
   /* —— Writes need admin —— */
   const isWrite = method === "PUT" || method === "POST" || method === "DELETE";
@@ -338,6 +394,9 @@ export async function handleApiRequest(request, env, cors, path) {
     writeAuth = await requireAdmin(request, env);
     if (!writeAuth.ok) return json({ error: writeAuth.error, login: writeAuth.login }, writeAuth.status, cors);
   }
+
+  const readDraft = !isWrite && (method === "GET" || method === "HEAD") && (await draftReadAllowed(request, env));
+  if ((isWrite && writeAuth && writeAuth.ok) || readDraft) env = createDraftEnv(env);
 
   if (path === "/api/maintenance/photos" && method === "POST") {
     const result = await maintainPhotos(env);
