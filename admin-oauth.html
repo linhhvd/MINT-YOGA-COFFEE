@@ -33,11 +33,40 @@
     (async () => {
       const msg = document.getElementById("oauth-msg");
       const cfg = window.MINT_ADMIN_CONFIG || {};
+      const storageKey = cfg.storageKey || "mint.admin.github";
+      const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+      const hashToken = hashParams.get("token");
+      if (hashToken || hashParams.get("error")) {
+        const expected = sessionStorage.getItem(`${storageKey}.oauth_state`);
+        const hashState = hashParams.get("state");
+        if (!hashState || !expected || hashState !== expected) {
+          msg.textContent = "State không khớp — thử đăng nhập lại từ trang chủ.";
+          msg.classList.add("is-error");
+          return;
+        }
+        if (!hashToken) {
+          msg.textContent = `GitHub từ chối: ${hashParams.get("error")}`;
+          msg.classList.add("is-error");
+          return;
+        }
+        sessionStorage.removeItem(`${storageKey}.oauth_state`);
+        sessionStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            accessToken: hashToken,
+            checkedAt: 0,
+            needsMaintenance: true,
+          })
+        );
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        msg.textContent = "Đăng nhập OK — đang về trang…";
+        window.location.replace("./#intro");
+        return;
+      }
       const params = new URLSearchParams(window.location.search);
       const err = params.get("error");
       const code = params.get("code");
       const state = params.get("state");
-      const storageKey = cfg.storageKey || "mint.admin.github";
       const expected = sessionStorage.getItem(`${storageKey}.oauth_state`);
 
       const fail = (text) => {

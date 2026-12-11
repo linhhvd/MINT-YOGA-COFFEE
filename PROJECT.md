@@ -114,6 +114,6 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 ## Xuất bản
 
 - **Production:** Cloudflare — https://mint-yoga-coffee.linh-hvd.workers.dev — chỉ **`main`** (`docs/cf-pages-host.md`).
-- **Preview UI:** GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chỉ **`unpublished-version`** (`docs/hosting-split.md`). Admin/OAuth vẫn trên host CF.
+- **Preview UI:** GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chỉ **`unpublished-version`** (`docs/hosting-split.md`). Login admin trên preview dùng cùng OAuth App: GitHub trả về callback CF, Worker đưa phiên về trang preview. `linhhvd` đủ quyền. `lsthuytien` vào các mục quản lý còn lại, không vào Quản lý bot. API vẫn là kho production.
 - CF **Workers Builds** đỏ trên PR ≠ nhánh `main`: có thể bỏ qua hoặc tắt Preview Builds (CF Settings → Builds).
 - `mintyogacoffee.com` vẫn Google Sites. DNS GoDaddy giữ đến khi gắn domain lên CF.

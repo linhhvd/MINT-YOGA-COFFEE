@@ -11,7 +11,7 @@ window.MINT_ADMIN_CONFIG = {
   /** Chỉ những username này thấy nút Quản lý bot. */
   adminBotLogin: "linhhvd",
   repo: "MINT-YOGA-COFFEE",
-  /** Phải khớp Authorization callback URL trên OAuth App. */
+  /** Phải khớp Authorization callback URL trên OAuth App. Cả trang CF và GitHub Pages dùng URL này. */
   redirectUri: "https://mint-yoga-coffee.linh-hvd.workers.dev/admin-oauth.html",
   /** Cloudflare Worker đổi code → token. Cùng host trang. */
   exchangeUrl: `${mintApiOrigin}/exchange`,
@@ -24,4 +24,9 @@ window.MINT_ADMIN_CONFIG = {
   /** Scope OAuth — chứng minh admin (Worker kiểm tra login). */
   scope: "public_repo",
   storageKey: "mint.admin.github",
+};
+
+/** GitHub Pages gửi state `ghp.` + nonce. Trang CF gửi nonce trần. */
+window.mintOauthStateFor = function mintOauthStateFor(origin, nonce) {
+  return origin === "https://linhhvd.github.io" ? `ghp.${nonce}` : nonce;
 };

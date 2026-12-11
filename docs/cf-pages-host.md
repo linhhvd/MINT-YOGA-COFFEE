@@ -7,7 +7,7 @@ CF UI mới tạo app từ Git → subdomain `*.workers.dev` (không phải `*.p
 ## OAuth App (bắt buộc)
 
 - **Homepage URL:** `https://mint-yoga-coffee.linh-hvd.workers.dev`
-- **Authorization callback URL:** `https://mint-yoga-coffee.linh-hvd.workers.dev/admin-oauth.html`
+- **Authorization callback URL:** `https://mint-yoga-coffee.linh-hvd.workers.dev/admin-oauth.html` (một URL cho cả trang CF và GitHub Pages). Login từ `linhhvd.github.io` gửi state `ghp.`; Worker đổi code rồi chuyển về `https://linhhvd.github.io/MINT-YOGA-COFFEE/admin-oauth.html`. `run_worker_first` gồm `/admin-oauth.html`.
 
 ## Config host tĩnh
 
