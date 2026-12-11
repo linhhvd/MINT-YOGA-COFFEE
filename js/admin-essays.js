@@ -234,7 +234,22 @@
   }
 
   function mediaUrl(id, name) {
-    return `${apiBase().replace(/\/api$/, "")}/api/media/essay/${encodeURIComponent(id)}/${encodeURIComponent(name)}`;
+    if (window.MintDataApi && typeof window.MintDataApi.mediaEssayUrl === "function") {
+      const url = window.MintDataApi.mediaEssayUrl(id, name);
+      if (url) return url;
+    }
+    return `${apiBase()}/media/essay/${encodeURIComponent(id)}/${encodeURIComponent(name)}`;
+  }
+
+  function cacheBust(url) {
+    const join = String(url || "").includes("?") ? "&" : "?";
+    return `${url}${join}t=${Date.now()}`;
+  }
+
+  function draftReadHeaders() {
+    const s = session();
+    if (!s || !s.accessToken) return {};
+    return { Authorization: `Bearer ${s.accessToken}` };
   }
 
   /** YYYYMMDD từ d/m/y; 0 nếu sai. */
@@ -553,6 +568,9 @@
 
   async function openEdit(id) {
     if (isBusy()) return;
+    if (window.MintDataApi && window.MintDataApi.ensureDraftTicket) {
+      await window.MintDataApi.ensureDraftTicket().catch(() => {});
+    }
     const item = catalog.find((e) => e.id === id);
     if (!item || item.missing) return;
     editIsNew = false;
@@ -562,7 +580,10 @@
     for (const name of item.parts) {
       if (!TXT.test(name)) continue;
       try {
-        const res = await fetch(`${mediaUrl(id, name)}?t=${Date.now()}`);
+        const res = await fetch(cacheBust(mediaUrl(id, name)), {
+          cache: "no-store",
+          headers: draftReadHeaders(),
+        });
         texts[name] = res.ok ? await res.text() : "";
       } catch (error) {
         texts[name] = "";
@@ -647,7 +668,7 @@
     } else if (kind === "img") {
       const img = document.createElement("img");
       const pend = editDraft.pendingImages && editDraft.pendingImages[name];
-      img.src = pend ? pend.previewUrl : `${mediaUrl(editingId, name)}?t=${Date.now()}`;
+      img.src = pend ? pend.previewUrl : cacheBust(mediaUrl(editingId, name));
       img.alt = "";
       img.loading = "lazy";
       body.append(img);
@@ -964,6 +985,9 @@
     const body = overlay.querySelector("[data-articles-admin-body]");
     if (body) body.innerHTML = `<p class="admin-overlay__muted">Đang tải…</p>`;
     try {
+      if (window.MintDataApi && window.MintDataApi.ensureDraftTicket) {
+        await window.MintDataApi.ensureDraftTicket().catch(() => {});
+      }
       await loadCatalog();
       renderList();
     } catch (error) {

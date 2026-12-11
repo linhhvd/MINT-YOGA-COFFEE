@@ -13,7 +13,7 @@ import {
 } from "./bot.js";
 import { requireAdmin, isBotAdminLogin } from "./auth.js";
 import { createDraftEnv } from "./draft-store.mjs";
-import { publishStatus, publishStep, sectionKnown } from "./publish.mjs";
+import { publishReady, publishStatus, publishStep, sectionKnown } from "./publish.mjs";
 
 function json(data, status, extraHeaders) {
   return new Response(JSON.stringify(data), {
@@ -404,6 +404,14 @@ export async function handleApiRequest(request, env, cors, path) {
       return json({ ticket, ttl: 7200 }, 200, cors);
     }
     if (path === "/api/publish" && method === "GET") {
+      const query = new URL(request.url).searchParams;
+      const section = query.get("section");
+      const expectHash = query.get("expect");
+      if (section && expectHash) {
+        const ready = await publishReady(env, section, expectHash);
+        const status = ready.error ? 400 : 200;
+        return json(ready, status, cors);
+      }
       const status = await publishStatus(env);
       return json({ ...status, login: auth.login }, 200, cors);
     }

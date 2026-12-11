@@ -172,12 +172,14 @@
     const steps = todo.map((section) => `Chép ${section.label}`);
     steps.push("Tải lại trang");
     if (admin && admin.beginBusySteps) await admin.beginBusySteps(steps, "Đang xuất bản…");
+    const expects = [];
     try {
       for (let i = 0; i < todo.length; i += 1) {
         const section = todo[i];
         if (admin && admin.setBusyStep) admin.setBusyStep(i);
         let done = false;
         let guard = 0;
+        let fingerprint = "";
         while (!done && guard < 40) {
           const res = await fetch(`${apiBase()}/publish`, {
             method: "POST",
@@ -190,9 +192,11 @@
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || "publish_failed");
           done = Boolean(data.done);
+          if (data.fingerprint) fingerprint = data.fingerprint;
           guard += 1;
         }
         if (!done) throw new Error("publish_incomplete");
+        if (fingerprint) expects.push({ id: section.id, fingerprint });
       }
     } catch (error) {
       if (confirmBtn) confirmBtn.disabled = false;
@@ -202,6 +206,15 @@
       return;
     }
     if (admin && admin.setBusyStep) admin.setBusyStep(todo.length);
+    const ready = await waitPublishedVisible(s, expects);
+    if (!ready) {
+      const note = document.querySelector("[data-publish-note]");
+      if (note) note.textContent = "Bản khách chưa kịp hiện. Trang đang giữ đúng bản vừa xuất bản.";
+      if (confirmBtn) confirmBtn.disabled = false;
+      if (admin && admin.failBusyCheck) admin.failBusyCheck();
+      await refresh();
+      return;
+    }
     await refresh();
     if (window.MintBandReload) {
       await Promise.all(
@@ -210,13 +223,50 @@
         )
       );
     }
-    if (window.MintHeroImage && window.MintHeroImage.loadFromCf) window.MintHeroImage.loadFromCf();
+    const paints = [];
+    if (window.MintHeroImage && window.MintHeroImage.loadFromCf) paints.push(window.MintHeroImage.loadFromCf());
     if (window.MintSiteAppearance && window.MintSiteAppearance.loadFromCf) {
-      window.MintSiteAppearance.loadFromCf();
+      paints.push(window.MintSiteAppearance.loadFromCf());
     }
-    if (window.MintIntroMedia && window.MintIntroMedia.applySaved) window.MintIntroMedia.applySaved();
+    if (window.MintIntroMedia && window.MintIntroMedia.applySaved) paints.push(window.MintIntroMedia.applySaved());
+    await Promise.all(paints.map((job) => Promise.resolve(job).catch(() => {})));
     close();
     if (admin && admin.failBusyCheck) admin.failBusyCheck();
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => {
+      window.setTimeout(resolve, ms);
+    });
+  }
+
+  /** Chờ bản khách đọc lại trùng dấu vừa ghi, rồi mới vẽ lại trang. */
+  async function waitPublishedVisible(s, expects) {
+    const pending = (expects || []).filter((row) => row && row.id && row.fingerprint);
+    const started = Date.now();
+    const limitMs = 90 * 1000;
+    while (pending.length && Date.now() - started < limitMs) {
+      const still = [];
+      for (const row of pending) {
+        const url = `${apiBase()}/publish?section=${encodeURIComponent(row.id)}&expect=${encodeURIComponent(row.fingerprint)}&t=${Date.now()}`;
+        let ready = false;
+        try {
+          const res = await fetch(url, {
+            headers: { Authorization: `Bearer ${s.accessToken}` },
+            cache: "no-store",
+          });
+          const data = await res.json().catch(() => ({}));
+          ready = Boolean(res.ok && data.ready);
+        } catch (error) {
+          ready = false;
+        }
+        if (!ready) still.push(row);
+      }
+      if (!still.length) return true;
+      pending.splice(0, pending.length, ...still);
+      await sleep(1500);
+    }
+    return pending.length === 0;
   }
 
   function onSessionChange() {

@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Sau xuất bản, «Tải lại trang» chờ bản khách đọc lại khớp rồi mới vẽ.
+- [x] Mở lại form sau Lưu nháp đọc nháp: giới thiệu, ảnh nền, chữ và ảnh bài.
 - [x] File thừa lúc maintenance vào list/index nháp, không xóa bản khách. Nháp đã sửa thì không thêm lại.
 - [x] Nhãn busy login: «Maintenance on progress». Maintenance ghi/xóa trên nháp.
 - [x] Busy xuất bản theo việc đang làm: chép từng mục đã đổi, rồi tải lại trang. Không dùng 5 bước Lưu.
