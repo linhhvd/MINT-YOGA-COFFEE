@@ -437,6 +437,7 @@
     busyDoneRemainSec = 0;
     busyDoneAsDots = false;
     busyTitleText = "Đang xử lý…";
+    activeBusySteps = BUSY_STEPS;
     const modal = document.querySelector("[data-admin-busy]");
     if (modal) modal.hidden = true;
     restoreBusyChrome();
@@ -581,6 +582,24 @@
     busyDoneAsDots = true;
     if (busyStepIndex === busyDoneStep()) busyStepIndex = -1;
     setBusyProgress(busyDoneStep());
+  }
+
+  /** Busy riêng: danh sách bước do người gọi đưa, không dùng 5 bước Lưu/Xóa. */
+  async function beginBusySteps(steps, title) {
+    const list = (Array.isArray(steps) ? steps : []).map((step) => String(step || "").trim()).filter(Boolean);
+    activeBusySteps = list.length ? list : ["Đang xuất bản"];
+    busyTitleText = title || "Đang xuất bản…";
+    busyDoneAsDots = true;
+    setBusy(true);
+    busyStepIndex = -1;
+    setBusyProgress(0);
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+  }
+
+  function setBusyStep(index) {
+    setBusyProgress(index);
   }
 
   /** Origin site trên Pages (project site). */
@@ -5459,6 +5478,8 @@
     markBusySend,
     markBusyWait,
     markBusyDone,
+    beginBusySteps,
+    setBusyStep,
     todayDmY,
     plusDaysDmY,
     closeEssayManageToMain,

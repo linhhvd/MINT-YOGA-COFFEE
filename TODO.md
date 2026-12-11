@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Busy xuất bản theo việc đang làm: chép từng mục đã đổi, rồi tải lại trang. Không dùng 5 bước Lưu.
 - [x] Bước chờ đổi tên. «có thay đổi» màu đỏ. Menu ngang Logout rồi Xuất bản; menu dọc Logout trên, Xuất bản dưới.
 - [x] Busy kẹt «Chờ cập nhật trang» sau thêm thông báo: poll đọc bản khách. Nay poll gửi token, đọc nháp. Xuất bản hiện busy.
 - [x] Nháp / xuất bản: admin thấy nháp, khách thấy bản đã xuất bản. Menu Xuất bản. Lịch học nằm trong danh sách mục.
