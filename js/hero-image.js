@@ -137,7 +137,7 @@
     const base = apiUrl(useSlot);
     if (!base) return false;
     if (token !== loadToken) return false;
-    return setHeroSrc(`${base}?t=${Date.now()}`);
+    return setHeroSrc(window.MintDataApi.cacheBust ? window.MintDataApi.cacheBust(base) : base);
   }
 
   async function headOk(url) {
@@ -164,14 +164,16 @@
     const oriented = apiUrl(slot);
     if (oriented && (await headOk(oriented))) {
       if (token !== loadToken) return;
-      await setHeroSrc(`${oriented}?t=${Date.now()}`);
+      await setHeroSrc(
+        window.MintDataApi.cacheBust ? window.MintDataApi.cacheBust(oriented) : oriented
+      );
       return;
     }
     if (token !== loadToken) return;
     const legacy = apiUrl();
     if (legacy && legacy !== oriented && (await headOk(legacy))) {
       if (token !== loadToken) return;
-      await setHeroSrc(`${legacy}?t=${Date.now()}`);
+      await setHeroSrc(window.MintDataApi.cacheBust ? window.MintDataApi.cacheBust(legacy) : legacy);
       return;
     }
     if (token !== loadToken) return;

@@ -24,7 +24,7 @@
     if (!window.MintDataApi || typeof window.MintDataApi.mediaIntroUrl !== "function") return "";
     const base = window.MintDataApi.mediaIntroUrl(name);
     if (!base) return "";
-    return `${base}?t=${Date.now()}`;
+    return window.MintDataApi.cacheBust ? window.MintDataApi.cacheBust(base) : base;
   }
 
   function revokePreview(slot) {

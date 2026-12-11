@@ -745,7 +745,11 @@
     setBusyProgress(pagesStep);
     for (let n = 0; n < 6; n += 1) {
       try {
-        const res = await fetch(`${heroUrl}?t=${Date.now()}`, {
+        const busted =
+          window.MintDataApi && window.MintDataApi.cacheBust
+            ? window.MintDataApi.cacheBust(heroUrl)
+            : `${heroUrl}${heroUrl.includes("?") ? "&" : "?"}t=${Date.now()}`;
+        const res = await fetch(busted, {
           method: "HEAD",
           cache: "no-store",
           headers: adminDraftHeaders(),
@@ -1861,7 +1865,11 @@
             img.alt = name;
             img.loading = "lazy";
             img.decoding = "async";
-            img.src = `${mediaPublicUrl(year, name)}?t=${Date.now()}`;
+            const photoUrl = mediaPublicUrl(year, name);
+            img.src =
+              window.MintDataApi && window.MintDataApi.cacheBust
+                ? window.MintDataApi.cacheBust(photoUrl)
+                : photoUrl;
             const cap = document.createElement("span");
             cap.className = "photo-admin-thumb__name";
             cap.textContent = name;

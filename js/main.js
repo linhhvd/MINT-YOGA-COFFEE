@@ -3655,7 +3655,10 @@ function buildPhotoSlides(year) {
 }
 
 function photoMediaSrc(year, name) {
-  return `${photoAssetUrl(year, name)}?t=${Date.now()}`;
+  const url = photoAssetUrl(year, name);
+  return window.MintDataApi && window.MintDataApi.cacheBust
+    ? window.MintDataApi.cacheBust(url)
+    : url;
 }
 
 function fillPhotoMissingSlide(el, name) {
