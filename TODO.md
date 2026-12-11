@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Sau Lưu, ảnh hero, nền thư, overlay ảnh và thumb quản lý ảnh giữ ticket nháp.
+- [x] Sau Lưu bài, trang nháp đọc file nháp (ticket không bị `?t=` cắt).
 - [x] Đóng chat: chặn click rơi xuống nút Menu (hẹp + TB), giống overlay khác.
 - [x] Chữ liên lạc: «Chat với Mint bot», hở chân icon 6px.
 - [x] Sau xuất bản, «Tải lại trang» chờ bản khách đọc lại khớp rồi mới vẽ.
