@@ -364,7 +364,7 @@ function setupBotToggle() {
       event.stopPropagation();
       if (!open || busy) return;
       toggle.click();
-    });
+    }, { suppressClickThrough: true });
   }
   if (label) {
     bindActivate(label, () => {
