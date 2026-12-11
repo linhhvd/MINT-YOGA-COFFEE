@@ -116,7 +116,7 @@
     "Kiểm tra",
     "Chuẩn bị",
     "Chuyển yêu cầu lên host",
-    "Chờ cập nhật trang",
+    "Chờ cập nhật trang (trang nháp chưa xuất bản)",
     "Hoàn thành",
   ];
   const BUSY_STEP_CHECK = 0;

@@ -125,8 +125,11 @@
     const sections = (status && status.sections) || [];
     for (const section of sections) {
       const li = document.createElement("li");
-      const state = section.changed ? "có thay đổi" : "không thay đổi";
-      li.textContent = `${section.label}: ${state}`;
+      li.append(document.createTextNode(`${section.label}: `));
+      const state = document.createElement("span");
+      state.textContent = section.changed ? "có thay đổi" : "không thay đổi";
+      if (section.changed) state.className = "publish-overlay__changed";
+      li.append(state);
       list.append(li);
     }
     const copyable = sections.filter((section) => section.changed && (section.id !== "bot" || botOk));
