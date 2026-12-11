@@ -44,6 +44,12 @@ function wrapKv(kv) {
     async delete(key) {
       return kv.delete(DRAFT_PREFIX + key);
     },
+    async origin(key) {
+      const draft = await kv.get(DRAFT_PREFIX + key);
+      if (draft != null) return "draft";
+      const live = await kv.get(key);
+      return live == null ? "missing" : "live";
+    },
     async list(opts = {}) {
       const logical = String(opts.prefix || "");
       const live = await listEvery((q) => kv.list(q), logical);
@@ -78,6 +84,12 @@ function wrapR2(r2) {
     },
     async delete(key) {
       return r2.delete(DRAFT_PREFIX + key);
+    },
+    async origin(key) {
+      const draft = await r2.get(DRAFT_PREFIX + key);
+      if (draft) return "draft";
+      const live = await r2.get(key);
+      return live ? "live" : "missing";
     },
     async list(opts = {}) {
       const logical = String(opts.prefix || "");

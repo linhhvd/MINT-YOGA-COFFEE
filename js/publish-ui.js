@@ -167,14 +167,15 @@
     if (!s || !status || !confirmBtn || confirmBtn.disabled) return;
     confirmBtn.disabled = true;
     const admin = window.MintAdmin;
-    if (admin && admin.beginBusyCheck) await admin.beginBusyCheck();
-    if (admin && admin.passBusyCheck) admin.passBusyCheck();
-    if (admin && admin.markBusySend) admin.markBusySend();
-    if (admin && admin.markBusyWait) admin.markBusyWait();
     const botOk = canPublishBot(s.login);
     const todo = status.sections.filter((section) => section.changed && (section.id !== "bot" || botOk));
+    const steps = todo.map((section) => `Chép ${section.label}`);
+    steps.push("Tải lại trang");
+    if (admin && admin.beginBusySteps) await admin.beginBusySteps(steps, "Đang xuất bản…");
     try {
-      for (const section of todo) {
+      for (let i = 0; i < todo.length; i += 1) {
+        const section = todo[i];
+        if (admin && admin.setBusyStep) admin.setBusyStep(i);
         let done = false;
         let guard = 0;
         while (!done && guard < 40) {
@@ -194,13 +195,13 @@
         if (!done) throw new Error("publish_incomplete");
       }
     } catch (error) {
-      if (admin && admin.failBusyCheck) admin.failBusyCheck();
       if (confirmBtn) confirmBtn.disabled = false;
       const note = document.querySelector("[data-publish-note]");
       if (note) note.textContent = "Xuất bản chưa xong. Bấm Đồng ý để chép tiếp.";
+      if (admin && admin.failBusyCheck) admin.failBusyCheck();
       return;
     }
-    if (admin && admin.markBusyDone) admin.markBusyDone();
+    if (admin && admin.setBusyStep) admin.setBusyStep(todo.length);
     await refresh();
     if (window.MintBandReload) {
       await Promise.all(

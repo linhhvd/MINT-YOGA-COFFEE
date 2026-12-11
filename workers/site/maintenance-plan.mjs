@@ -13,6 +13,12 @@ function yearsInText(text) {
   return lines(text).filter((year) => /^\d{4}$/.test(year));
 }
 
+function draftFlag(map, key) {
+  if (!map) return false;
+  if (typeof map.has === "function") return map.has(key);
+  return Boolean(map[key]);
+}
+
 function sameSet(a, b) {
   if (a.length !== b.length) return false;
   const set = new Set(a);
@@ -23,10 +29,12 @@ function sameSet(a, b) {
  * Ảnh hoạt động.
  * `yearsText === null` và không có file → không làm gì.
  * Có file mà list năm hoặc list năm đó trống/thiếu → viết lại list, không xóa file.
- * List đọc được và có tên → xóa file không có trong list; tên thiếu file thì giữ.
+ * List đọc được và có tên → file thừa thêm vào list, không xóa file.
+ * List đó đã là nháp thì không thêm lại tên đã gỡ.
  * Năm không còn tên và không còn file → gỡ năm.
+ * `source.draftYears` / `source.draftLists`: list năm hoặc list năm đó đã ghi ở nháp.
  */
-export function planPhotoMaintenance(yearsText, listsByYear, r2Keys) {
+export function planPhotoMaintenance(yearsText, listsByYear, r2Keys, source) {
   const mediaByYear = new Map();
   const yearsOnDisk = new Set();
   for (const key of r2Keys || []) {
@@ -42,7 +50,8 @@ export function planPhotoMaintenance(yearsText, listsByYear, r2Keys) {
     return { skipped: true, deleteR2: [], deleteKv: [], listWrites: [], yearsText: null };
   }
   const named = yearsText == null ? [] : yearsInText(yearsText);
-  const years = new Set([...named, ...yearsOnDisk]);
+  const from = source || {};
+  const years = new Set(from.draftYears ? named : [...named, ...yearsOnDisk]);
   const deleteR2 = [];
   const deleteKv = [];
   const listWrites = [];
@@ -54,8 +63,9 @@ export function planPhotoMaintenance(yearsText, listsByYear, r2Keys) {
       : null;
     const names = raw == null ? [] : lines(raw).filter((name) => name !== "_list.txt" && name !== "_meta.json");
     const listBlank = raw == null || names.length === 0;
+    const listFromDraft = draftFlag(from.draftLists, year);
     if (media.length && listBlank) {
-      listWrites.push({ year, body: `${media.join("\n")}\n` });
+      if (!listFromDraft) listWrites.push({ year, body: `${media.join("\n")}\n` });
       stay.push(year);
       continue;
     }
@@ -69,8 +79,9 @@ export function planPhotoMaintenance(yearsText, listsByYear, r2Keys) {
       continue;
     }
     const known = new Set(names);
-    for (const name of media) {
-      if (!known.has(name)) deleteR2.push(`activity/${year}/${name}`);
+    const extras = media.filter((name) => !known.has(name)).sort();
+    if (extras.length && !listFromDraft) {
+      listWrites.push({ year, body: `${[...names, ...extras].join("\n")}\n` });
     }
     stay.push(year);
   }
@@ -88,12 +99,14 @@ export function planPhotoMaintenance(yearsText, listsByYear, r2Keys) {
  * Bài viết.
  * Index không đọc được → không xóa.
  * Index rỗng mà vẫn còn file hoặc meta → giữ nguyên.
- * Bài không có trong index → xóa file và meta.
+ * Bài không có trong index → thêm id vào index, không xóa file.
+ * Index nháp đã có thì không thêm lại id đã gỡ.
  * Có trong index, meta thiếu hoặc `parts` rỗng trong khi còn file → không xóa file.
- * `parts` có tên → xóa file không có trong `parts`; tên thiếu file thì giữ.
+ * `parts` có tên → file thừa thêm vào `parts`, không xóa. Meta nháp thì không thêm lại.
+ * `source.draftIndex` / `source.draftMetas`: index hoặc meta bài đã ghi ở nháp.
  */
-export function planEssayMaintenance(indexText, metasById, r2Keys, kvKeys) {
-  const empty = { skipped: true, deleteR2: [], deleteKv: [] };
+export function planEssayMaintenance(indexText, metasById, r2Keys, kvKeys, source) {
+  const empty = { skipped: true, deleteR2: [], deleteKv: [], metaWrites: [], indexText: null };
   if (indexText == null) return empty;
   let parsed;
   try {
@@ -121,13 +134,19 @@ export function planEssayMaintenance(indexText, metasById, r2Keys, kvKeys) {
     if (id) kvRows.push({ key: String(key), id });
   }
   if (keep.size === 0 && (filesById.size > 0 || kvRows.length > 0)) return empty;
-  const deleteR2 = [];
-  const deleteKv = [];
-  for (const [id, files] of filesById) {
-    if (!keep.has(id)) {
-      for (const file of files) deleteR2.push(file.key);
-      continue;
+  const from = source || {};
+  const metaWrites = [];
+  const restore = new Set();
+  if (!from.draftIndex) {
+    for (const id of filesById.keys()) {
+      if (!keep.has(id)) restore.add(id);
     }
+    for (const row of kvRows) {
+      if (!keep.has(row.id)) restore.add(row.id);
+    }
+  }
+  for (const [id, files] of filesById) {
+    if (!keep.has(id)) continue;
     const metaText = metasById ? metasById[id] : null;
     if (metaText == null) continue;
     let meta;
@@ -140,13 +159,23 @@ export function planEssayMaintenance(indexText, metasById, r2Keys, kvKeys) {
     const partNames = meta.parts.map((name) => String(name));
     const fileParts = files.filter((file) => file.name !== "_meta.json");
     if (partNames.length === 0 && fileParts.length > 0) continue;
+    if (draftFlag(from.draftMetas, id)) continue;
     const known = new Set(partNames);
-    for (const file of fileParts) {
-      if (!known.has(file.name)) deleteR2.push(file.key);
+    const extras = fileParts.map((file) => file.name).filter((name) => !known.has(name)).sort();
+    if (!extras.length) continue;
+    metaWrites.push({
+      id,
+      body: JSON.stringify({ ...meta, parts: [...partNames, ...extras] }),
+    });
+  }
+  let nextIndex = null;
+  if (restore.size) {
+    const ids = [...parsed.ids];
+    const have = new Set(ids.map((id) => normalizeEssayId(id)));
+    for (const id of [...restore].sort()) {
+      if (!have.has(id)) ids.push(id);
     }
+    nextIndex = JSON.stringify({ ...parsed, ids });
   }
-  for (const row of kvRows) {
-    if (!keep.has(row.id)) deleteKv.push(row.key);
-  }
-  return { skipped: false, deleteR2, deleteKv };
+  return { skipped: false, deleteR2: [], deleteKv: [], metaWrites, indexText: nextIndex };
 }
