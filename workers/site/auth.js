@@ -24,11 +24,16 @@ export function isBotAdminLogin(env, login) {
   return botAdminLoginList(env).includes(String(login || "").toLowerCase());
 }
 
+const adminAuthCache = new Map();
+const ADMIN_AUTH_TTL_MS = 60 * 1000;
+
 export async function requireAdmin(request, env) {
   const header = request.headers.get("Authorization") || "";
   const m = header.match(/^Bearer\s+(\S+)/i);
   if (!m) return { ok: false, status: 401, error: "missing_token" };
   const token = m[1];
+  const cached = adminAuthCache.get(token);
+  if (cached && cached.exp > Date.now()) return { ok: true, login: cached.login, token };
   const res = await fetch("https://api.github.com/user", {
     headers: {
       Accept: "application/vnd.github+json",
@@ -43,6 +48,13 @@ export async function requireAdmin(request, env) {
   const allowed = adminLoginList(env);
   if (!login || !allowed.includes(login)) {
     return { ok: false, status: 403, error: "not_admin", login };
+  }
+  adminAuthCache.set(token, { login, exp: Date.now() + ADMIN_AUTH_TTL_MS });
+  if (adminAuthCache.size > 8) {
+    const now = Date.now();
+    for (const [key, row] of adminAuthCache) {
+      if (row.exp <= now) adminAuthCache.delete(key);
+    }
   }
   return { ok: true, login, token };
 }

@@ -1731,6 +1731,7 @@
     manageOpen = false;
     selected = new Set();
     clearSession();
+    if (window.MintDataApi && window.MintDataApi.clearDraftAccess) window.MintDataApi.clearDraftAccess();
     updateChrome(null);
     setStatus("Đã đăng xuất.");
     window.dispatchEvent(new CustomEvent("mint-admin-change", { detail: null }));
@@ -1911,6 +1912,12 @@
       clearAdminShellInline(botOverlay);
       botOverlay.classList.toggle("admin-overlay--portrait", portrait);
       botOverlay.classList.toggle("admin-overlay--landscape", !portrait);
+    }
+    const publishOverlay = document.querySelector("[data-publish-overlay]");
+    if (publishOverlay && !publishOverlay.hidden) {
+      clearAdminShellInline(publishOverlay);
+      publishOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      publishOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
     const busyEl = document.querySelector("[data-admin-busy]");
     if (busyEl && !busyEl.hidden) {
@@ -2487,6 +2494,7 @@
     closeSavedAdminOverlay(sectionId);
     setBusy(false);
     setStatus("");
+    if (window.MintPublish && window.MintPublish.refresh) window.MintPublish.refresh();
   }
 
   /** Đóng overlay: gỡ cửa sổ. Không tải lại, không cuộn. */

@@ -4653,3 +4653,22 @@ window.MintBandReload = {
     return initPhotoGallery();
   },
 };
+
+function reloadBandsForDraft() {
+  const jobs = ["schedule", "notices", "articles", "intro", "photos"].map((name) =>
+    window.MintBandReload[name]().catch(() => {})
+  );
+  if (window.MintHeroImage && window.MintHeroImage.loadFromCf) jobs.push(window.MintHeroImage.loadFromCf());
+  if (window.MintSiteAppearance && window.MintSiteAppearance.loadFromCf) {
+    jobs.push(window.MintSiteAppearance.loadFromCf());
+  }
+  if (window.MintIntroMedia && window.MintIntroMedia.applySaved) jobs.push(window.MintIntroMedia.applySaved());
+  return Promise.all(jobs);
+}
+
+window.addEventListener("mint-admin-change", () => {
+  reloadBandsForDraft();
+});
+window.addEventListener("mint-draft-ready", () => {
+  reloadBandsForDraft();
+});

@@ -394,6 +394,16 @@ async function bootBot() {
   const followMintBotViewport = setupBotToggle();
   if (!botLog || !botForm || !botInput) return;
   scheduleRows = await loadScheduleRows();
+  window.addEventListener("mint-admin-change", () => {
+    loadScheduleRows().then((rows) => {
+      scheduleRows = rows;
+    });
+  });
+  window.addEventListener("mint-draft-ready", () => {
+    loadScheduleRows().then((rows) => {
+      scheduleRows = rows;
+    });
+  });
   /* Lời chào chỉ do code, đúng một lần lúc tải trang. Mọi câu khách gửi đi qua AI. */
   session.push({ role: "bot", text: BOT_GREETING });
   addMessage(BOT_GREETING, "bot");

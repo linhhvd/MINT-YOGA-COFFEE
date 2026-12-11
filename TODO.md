@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Login admin trên GitHub Pages: cùng OAuth CF. `linhhvd` đủ quyền, `lsthuytien` không quản lý bot. Đã lên `main` (PR 572). Worker production chạy `/admin-oauth.html`.
+- [x] Nháp / xuất bản: admin thấy nháp, khách thấy bản đã xuất bản. Menu Xuất bản. Lịch học nằm trong danh sách mục.
 - [x] Quy tắc 1: không chặn quẹt/lăn; cha nhớ `scrollTop` và phục hồi trước khi đóng; con và busy không nhớ. Lưu/Xóa thành công: tải lại → phục hồi → đóng cha → tắt busy.
 - [x] Scrim chat về `var(--window-scrim)` như các overlay khác (bỏ đỏ tạm).
 - [x] Ô chat chưa cuộn được: `touch-action: none` + nuốt `touchmove`. `pan-y` lúc trống khiến iOS kéo trang và bỏ qua nuốt.

@@ -309,6 +309,20 @@ html.is-chat-flow .site-header {
   color: inherit;
 }
 
+.site-header .site-nav a[aria-disabled="true"] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.publish-overlay__list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.publish-overlay__note:empty {
+  display: none;
+}
+
 .site-header .site-nav a:hover,
 .site-header .site-nav a:focus-visible {
   color: #ffffff;
@@ -2709,8 +2723,7 @@ html.notch-lr-safe .event-overlay {
     }
   }
 
-  /* Hẹp + TB: 2 cột × 3 mục, không theo thứ tự hàng rộng.
-     Trái: intro / Lịch / Thông báo. Phải: Bài viết / Liên lạc / Login. */
+  /* Hẹp + TB: 2 cột. Trái: Home / Lịch / Thông báo. Phải: Bài viết / Liên lạc / Xuất bản, Login hàng dưới. */
   .site-nav.is-open ul {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2718,6 +2731,10 @@ html.notch-lr-safe .event-overlay {
     grid-auto-flow: column;
     column-gap: calc(var(--window-pad) * 1.75);
     row-gap: 1.5rem;
+  }
+
+  .site-nav.is-open ul:has([data-publish-item]:not([hidden])) {
+    grid-template-rows: repeat(4, auto);
   }
 
   .site-nav.is-open li:has(a[href="#articles"]) {
@@ -2728,6 +2745,16 @@ html.notch-lr-safe .event-overlay {
   .site-nav.is-open li:has(a[href="#notices"]) {
     grid-column: 1;
     grid-row: 3;
+  }
+
+  .site-nav.is-open li:has(a[data-publish-open]) {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .site-nav.is-open ul:has([data-publish-item]:not([hidden])) li:has(a[data-admin-auth]) {
+    grid-column: 2;
+    grid-row: 4;
   }
 
   .site-nav.is-open li {
