@@ -163,6 +163,11 @@
     const confirmBtn = document.querySelector("[data-publish-confirm]");
     if (!s || !status || !confirmBtn || confirmBtn.disabled) return;
     confirmBtn.disabled = true;
+    const admin = window.MintAdmin;
+    if (admin && admin.beginBusyCheck) await admin.beginBusyCheck();
+    if (admin && admin.passBusyCheck) admin.passBusyCheck();
+    if (admin && admin.markBusySend) admin.markBusySend();
+    if (admin && admin.markBusyWait) admin.markBusyWait();
     const botOk = canPublishBot(s.login);
     const todo = status.sections.filter((section) => section.changed && (section.id !== "bot" || botOk));
     try {
@@ -186,11 +191,13 @@
         if (!done) throw new Error("publish_incomplete");
       }
     } catch (error) {
+      if (admin && admin.failBusyCheck) admin.failBusyCheck();
       if (confirmBtn) confirmBtn.disabled = false;
       const note = document.querySelector("[data-publish-note]");
       if (note) note.textContent = "Xuất bản chưa xong. Bấm Đồng ý để chép tiếp.";
       return;
     }
+    if (admin && admin.markBusyDone) admin.markBusyDone();
     await refresh();
     if (window.MintBandReload) {
       await Promise.all(
@@ -205,6 +212,7 @@
     }
     if (window.MintIntroMedia && window.MintIntroMedia.applySaved) window.MintIntroMedia.applySaved();
     close();
+    if (admin && admin.failBusyCheck) admin.failBusyCheck();
   }
 
   function onSessionChange() {

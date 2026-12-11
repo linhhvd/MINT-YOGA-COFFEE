@@ -164,6 +164,13 @@
     ).replace(/\/$/, "");
   }
 
+  /** GET xác nhận sau Lưu phải thấy nháp. Không gửi token thì Worker trả bản khách, poll không bao giờ thấy chữ mới. */
+  function adminDraftHeaders() {
+    const session = readSession();
+    if (!session || !session.accessToken) return {};
+    return { Authorization: `Bearer ${session.accessToken}` };
+  }
+
   async function adminApi(path, { token, method = "GET", body, rawText = false, contentType } = {}) {
     const headers = {};
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -566,6 +573,16 @@
     setBusyProgress(BUSY_STEP_SEND);
   }
 
+  function markBusyWait() {
+    setBusyProgress(busyPagesStep());
+  }
+
+  function markBusyDone() {
+    busyDoneAsDots = true;
+    if (busyStepIndex === busyDoneStep()) busyStepIndex = -1;
+    setBusyProgress(busyDoneStep());
+  }
+
   /** Origin site trên Pages (project site). */
   function pagesBaseUrl() {
     const fromCfg = String(cfg().pagesBase || "").replace(/\/$/, "");
@@ -629,6 +646,7 @@
         const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
           method: "GET",
           cache: "no-store",
+          headers: adminDraftHeaders(),
         });
         if (expectOk && res.ok) {
           setBusyProgress(doneStep);
@@ -680,6 +698,7 @@
         const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
           method: "GET",
           cache: "no-store",
+          headers: adminDraftHeaders(),
         });
         if (res.ok) {
           setStatus(`${tag} đã sẵn sàng.`);
@@ -710,6 +729,7 @@
         const res = await fetch(`${heroUrl}?t=${Date.now()}`, {
           method: "HEAD",
           cache: "no-store",
+          headers: adminDraftHeaders(),
         });
         if (res.ok) return true;
       } catch (error) {
@@ -739,6 +759,7 @@
         const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
           method,
           cache: "no-store",
+          headers: adminDraftHeaders(),
         });
         if (res.ok) {
           setBusyProgress(doneStep);
@@ -783,6 +804,7 @@
       const res = await fetch(`${url}?t=${Date.now()}`, {
         method: "GET",
         cache: "no-store",
+        headers: adminDraftHeaders(),
       });
       if (res.ok) return await res.text();
     } catch (error) {
@@ -3454,6 +3476,7 @@
       const prevRes = await fetch(`${newsPublicUrl()}?t=${Date.now()}`, {
         method: "GET",
         cache: "no-store",
+        headers: adminDraftHeaders(),
       });
       if (prevRes.ok) prevText = await prevRes.text();
     } catch (error) {
@@ -3898,6 +3921,7 @@
       const prevRes = await fetch(`${schedulePublicUrl()}?t=${Date.now()}`, {
         method: "GET",
         cache: "no-store",
+        headers: adminDraftHeaders(),
       });
       if (prevRes.ok) prevText = await prevRes.text();
     } catch (error) {
@@ -5433,6 +5457,8 @@
     runImageEncode,
     passBusyCheck,
     markBusySend,
+    markBusyWait,
+    markBusyDone,
     todayDmY,
     plusDaysDmY,
     closeEssayManageToMain,
