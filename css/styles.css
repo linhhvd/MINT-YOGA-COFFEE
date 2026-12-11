@@ -319,6 +319,10 @@ html.is-chat-flow .site-header {
   padding-left: 1.2em;
 }
 
+.publish-overlay__changed {
+  color: var(--rose);
+}
+
 .publish-overlay__note:empty {
   display: none;
 }
@@ -2723,7 +2727,7 @@ html.notch-lr-safe .event-overlay {
     }
   }
 
-  /* Hẹp + TB: 2 cột. Trái: Home / Lịch / Thông báo. Phải: Bài viết / Liên lạc / Xuất bản, Login hàng dưới. */
+  /* Hẹp + TB: 2 cột. Trái: Home / Lịch / Thông báo. Phải: Bài viết / Liên lạc / Logout trên, Xuất bản dưới. */
   .site-nav.is-open ul {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2747,12 +2751,17 @@ html.notch-lr-safe .event-overlay {
     grid-row: 3;
   }
 
-  .site-nav.is-open li:has(a[data-publish-open]) {
+  .site-nav.is-open ul:has([data-publish-item]:not([hidden])) li:has(a[href="#contact"]) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .site-nav.is-open ul:has([data-publish-item]:not([hidden])) li:has(a[data-admin-auth]) {
     grid-column: 2;
     grid-row: 3;
   }
 
-  .site-nav.is-open ul:has([data-publish-item]:not([hidden])) li:has(a[data-admin-auth]) {
+  .site-nav.is-open li:has(a[data-publish-open]) {
     grid-column: 2;
     grid-row: 4;
   }
