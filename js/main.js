@@ -2169,12 +2169,15 @@ async function fetchEssayAsset(dir, name, essayId = null) {
   if (isEssayImage(name)) kind = "img";
   else if (isEssayVideo(name)) kind = "video";
   if (!essayId || !window.MintDataApi) return { name, kind, missing: true };
-  const url = `${window.MintDataApi.mediaEssayUrl(essayId, name)}?t=${Date.now()}`;
+  const url = window.MintDataApi.cacheBust(window.MintDataApi.mediaEssayUrl(essayId, name));
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      cache: "no-store",
+      headers: window.MintDataApi.authHeaders(),
+    });
     if (!response.ok) return { name, kind, missing: true };
     if (kind === "img" || kind === "video") {
-      return { name, kind, missing: false, url: url.split("?")[0] + `?t=${Date.now()}` };
+      return { name, kind, missing: false, url };
     }
     const body = String(await response.text()).replace(/^\uFEFF/, "").trim();
     return { name, kind, missing: false, body };
@@ -2781,7 +2784,9 @@ function renderEssaySection(section, items) {
         img.classList.add("article-card__video-thumb");
         window.requestAnimationFrame(() => fitEssayExcerptClamp(excerptEl));
       } else {
-        img.dataset.articleThumbSrc = `${essayPublicAssetUrl(section, item.essayId, thumbName)}?t=${Date.now()}`;
+        img.dataset.articleThumbSrc = window.MintDataApi.cacheBust(
+          essayPublicAssetUrl(section, item.essayId, thumbName)
+        );
         applyEssayThumbOrient(card, img);
       }
     }

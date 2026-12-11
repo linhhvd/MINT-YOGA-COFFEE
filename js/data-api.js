@@ -44,6 +44,19 @@
     return `${url}${join}ticket=${encodeURIComponent(ticket)}`;
   }
 
+  function authHeaders() {
+    const token = sessionToken();
+    if (!token) return {};
+    return { Authorization: `Bearer ${token}` };
+  }
+
+  /** `?t=` khi URL chưa có query. Đã có `?ticket=` thì `&t=` — không được thêm `?` thứ hai. */
+  function cacheBust(url) {
+    if (!url) return "";
+    const join = String(url).includes("?") ? "&" : "?";
+    return `${url}${join}t=${Date.now()}`;
+  }
+
   async function getText(path) {
     const base = apiBase();
     if (!base) return null;
@@ -164,6 +177,8 @@
     ensureDraftTicket,
     clearDraftAccess,
     draftTicket,
+    authHeaders,
+    cacheBust,
   };
 
   ensureDraftTicket().catch(() => {});
