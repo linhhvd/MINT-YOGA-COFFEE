@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Đóng chat: chặn click rơi xuống nút Menu (hẹp + TB), giống overlay khác.
 - [x] Chữ liên lạc: «Chat với Mint bot», hở chân icon 6px.
 - [x] Sau xuất bản, «Tải lại trang» chờ bản khách đọc lại khớp rồi mới vẽ.
 - [x] Mở lại form sau Lưu nháp đọc nháp: giới thiệu, ảnh nền, chữ và ảnh bài.
