@@ -172,14 +172,12 @@
       window.alert("Mở form Thêm bài / Sửa bài trước khi chèn ảnh.");
       return;
     }
-    if (/\.hei[cf]/i.test(file.name || "") || /image\/hei[cf]/i.test(file.type || "")) {
-      window.alert(
-        "Ảnh HEIC không dùng được ở đây — iPhone: Cài đặt → Camera → Định dạng → «Tương thích nhất» (JPEG), hoặc chọn bản JPG."
-      );
-      return;
-    }
-    if (!isEssayImageFile(file)) {
-      window.alert("Chỉ nhận jpg, png, gif, webp.");
+    if (
+      /\.hei[cf]/i.test(file.name || "") ||
+      /image\/hei[cf]/i.test(file.type || "") ||
+      !isEssayImageFile(file)
+    ) {
+      window.alert("Ảnh sai định dạng.");
       return;
     }
     try {
@@ -361,7 +359,6 @@
         <button type="button" class="admin__btn admin__btn--danger is-empty" data-articles-admin-delete disabled>Xóa (0)</button>
       </div>
       <div class="admin-overlay__foot" data-articles-admin-foot-form hidden>
-        <p class="admin__status" data-admin-status hidden></p>
         <button type="button" class="admin__btn admin__btn--cancel" data-articles-admin-cancel>Hủy</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-text>+ Text</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-img>+ Ảnh</button>
@@ -817,7 +814,7 @@
       focusEl = titleEl;
     }
     if (!date) {
-      errors.push("Sai định dạng ngày.");
+      errors.push("Ngày không hợp lệ.");
       if (!focusEl) focusEl = dateEl;
     }
     if (errors.length) {

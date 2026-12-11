@@ -129,9 +129,7 @@
       const img = await loadImageFromFile(file);
       const long = Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height);
       if (edge && long > edge) {
-        const error = new Error(
-          `GIF động «${file.name || "ảnh"}» cạnh dài ${long}px, tối đa ${edge}px.`
-        );
+        const error = new Error(`Ảnh .gif vượt ${long} px`);
         error.code = "gif-too-big";
         throw error;
       }

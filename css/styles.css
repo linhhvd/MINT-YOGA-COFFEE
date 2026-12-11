@@ -3581,16 +3581,6 @@ html.notch-lr-safe .event-overlay {
   color: #fff;
 }
 
-.admin__status {
-  flex: 1 1 100%;
-  margin: 0;
-  font-size: 0.8rem;
-}
-
-.admin__status.is-error {
-  color: var(--rose-muted);
-}
-
 .admin-panel {
   box-sizing: border-box;
   width: 100%;

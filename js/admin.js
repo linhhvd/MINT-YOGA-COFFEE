@@ -19,6 +19,7 @@
   ];
   const SCHEDULE_DEFAULT_TEACHER = "Ms.Thủy Tiên";
   const MAX_EDGE = 1024;
+  const VIDEO_MAX_BYTES = 10 * 1024 * 1024;
   const WEBP_QUALITY = 0.82;
   const IMAGE_ACCEPT = /\.(jpe?g|png|gif|webp)$/i;
   /** MIME ảnh nhận (iPhone camera hay trả type, đuôi có thể lạ). */
@@ -918,12 +919,10 @@
     sessionStorage.removeItem(`${storageKey()}.oauth_state`);
   }
 
+  /** Lỗi người dùng thấy bằng alert. Dòng status trong overlay đã bỏ. Tiến trình nằm ở busy. */
   function setStatus(text, isError) {
-    document.querySelectorAll("[data-admin-status]").forEach((el) => {
-      el.textContent = text || "";
-      el.hidden = !text;
-      el.classList.toggle("is-error", Boolean(isError));
-    });
+    if (!isError || !text) return;
+    window.alert(text);
   }
 
   function anyAdminOverlayOpen() {
@@ -1686,7 +1685,30 @@
     return String(file.type || "").toLowerCase() === "video/mp4";
   }
 
-  /** Ảnh tĩnh → WebP/JPEG cạnh dài ≤1024. GIF động giữ .gif. MP4 giữ nguyên. */
+  /** File sai định dạng hoặc video trên 10MB không vào danh sách lưu. */
+  function activityPick(fileList) {
+    const files = [];
+    let bad = false;
+    let videoBig = false;
+    Array.from(fileList || []).forEach((file) => {
+      if (isActivityVideoFile(file)) {
+        if (Number(file.size) > VIDEO_MAX_BYTES) videoBig = true;
+        else files.push(file);
+        return;
+      }
+      if (isAcceptableImageFile(file) && !isHeicLike(file)) {
+        files.push(file);
+        return;
+      }
+      bad = true;
+    });
+    const notes = [];
+    if (bad) notes.push("File không hợp lệ đã bị loại bỏ.");
+    if (videoBig) notes.push("Video kích thước vượt quá 10MB");
+    return { files, notes };
+  }
+
+  /** Ảnh tĩnh → WebP/JPEG cạnh dài ≤1024. GIF động giữ .gif. Video giữ nguyên. */
   async function prepareActivityFile(file) {
     if (isActivityVideoFile(file)) {
       return {
@@ -2692,14 +2714,8 @@
   async function stageHeroPendingFile(file, slot) {
     if (slot !== "landscape" && slot !== "portrait") return;
     if (!file) return;
-    if (isHeicLike(file)) {
-      window.alert(
-        "Ảnh HEIC không dùng được ở đây — iPhone: Cài đặt → Camera → Định dạng → «Tương thích nhất» (JPEG), hoặc chọn bản JPG."
-      );
-      return;
-    }
-    if (!isAcceptableImageFile(file)) {
-      window.alert("Chỉ nhận jpg, png, gif, webp.");
+    if (isHeicLike(file) || !isAcceptableImageFile(file)) {
+      window.alert("Ảnh sai định dạng.");
       return;
     }
     const stageId = ++heroStageToken[slot];
@@ -2736,17 +2752,11 @@
       return;
     }
     if (busy) return;
+    const picked = activityPick(all);
+    if (picked.notes.length) window.alert(picked.notes.join("\n"));
+    if (!picked.files.length) return;
     await beginBusyCheck();
-    const files = all.filter((f) => isAcceptableImageFile(f) || isActivityVideoFile(f));
-    const skipped = all.length - files.length;
-    if (!files.length) {
-      window.alert("Ảnh chọn không hợp lệ, hãy chọn lại.");
-      failBusyCheck();
-      return;
-    }
-    if (skipped > 0) {
-      window.alert(`Có ${skipped} ảnh không hợp lệ sẽ bị bỏ qua.`);
-    }
+    const files = picked.files;
     passBusyCheck();
     setStatus(`Đang xử lý ${files.length} ảnh…`);
     let lastYear = "";
@@ -2840,7 +2850,6 @@
 
       if (!addedNames.length) {
         window.alert(oversized.join("\n") || "Không xử lý được ảnh.");
-        setStatus("Không có ảnh để lưu.", true);
         setBusy(false);
         return;
       }
@@ -3458,12 +3467,12 @@
     }
     const date = parseNewsDmY(dateRaw);
     if (!date) {
-      errors.push("Sai định dạng ngày đăng.");
+      if (!errors.includes("Ngày không hợp lệ.")) errors.push("Ngày không hợp lệ.");
       if (!focusEl) focusEl = form.date;
     }
     const expires = parseNewsDmY(expiresRaw);
     if (!expires) {
-      errors.push("Sai định dạng ngày hết hạn.");
+      if (!errors.includes("Ngày không hợp lệ.")) errors.push("Ngày không hợp lệ.");
       if (!focusEl) focusEl = form.expires;
     }
     if (date && expires) {
@@ -3475,7 +3484,7 @@
       }
     }
     if (!colorEl) {
-      errors.push("Chọn loại thông báo (kem hoặc màu sự kiện).");
+      errors.push("Chọn loại thông báo.");
     }
     if (errors.length) {
       failBusyCheck();
@@ -4271,7 +4280,7 @@
     const w0 = img.naturalWidth || img.width;
     const h0 = img.naturalHeight || img.height;
     if (!(h0 >= w0)) {
-      const error = new Error("Chỉ nhận ảnh dọc.");
+      const error = new Error("Chỉ nhận ảnh đứng.");
       error.code = "not-portrait";
       throw error;
     }
@@ -4325,14 +4334,8 @@
   async function stageLetterImage(file, slot) {
     if (slot !== "background" && slot !== "portrait") return;
     if (!file) return;
-    if (isHeicLike(file)) {
-      window.alert(
-        "Ảnh HEIC không dùng được ở đây — iPhone: Cài đặt → Camera → Định dạng → «Tương thích nhất» (JPEG), hoặc chọn bản JPG."
-      );
-      return;
-    }
-    if (!isAcceptableImageFile(file)) {
-      window.alert("Chỉ nhận jpg, png, gif, webp.");
+    if (isHeicLike(file) || !isAcceptableImageFile(file)) {
+      window.alert("Ảnh sai định dạng.");
       return;
     }
     const stageId = ++letterMediaStage[slot];
@@ -4349,7 +4352,7 @@
       if (stageId !== letterMediaStage[slot]) return;
       window.alert(
         error && error.code === "not-portrait"
-          ? "Chỉ nhận ảnh dọc."
+          ? "Chỉ nhận ảnh đứng."
           : (error && error.message) || "Không xử lý được ảnh."
       );
     } finally {
@@ -4587,10 +4590,7 @@
   async function saveLetterEditor() {
     const session = readSession();
     if (!session || !session.canWrite || busy || session.needsMaintenance) return;
-    if (letterEncodeBusy > 0) {
-      setStatus("Ảnh đang xử lý — đợi một chút rồi Lưu lại.", true);
-      return;
-    }
+    if (letterEncodeBusy > 0) return;
     const shot = captureLetterSave();
     if (
       shot.background === letterMediaBaseline.background &&
@@ -4606,7 +4606,7 @@
       return;
     }
     if (!String(shot.aboutText || "").trim() || !String(shot.messageText || "").trim()) {
-      setStatus("Cả Về chúng tôi và Thông điệp đều cần có nội dung.", true);
+      window.alert("Thiếu nội dung.");
       return;
     }
     await beginBusyCheck();
@@ -5025,14 +5025,12 @@
     }
     const model = botModelFormSnapshot();
     const model2 = botModel2FormSnapshot();
-    if (!normalizeBotModel(model)) {
+    const modelErrors = [];
+    if (!normalizeBotModel(model)) modelErrors.push("Tên mô hình không hợp lệ.");
+    if (model2 && !optionalBotModel(model2)) modelErrors.push("Tên mô hình không hợp lệ.");
+    if (modelErrors.length) {
       failBusyCheck();
-      setStatus("Tên mô hình không hợp lệ. Ví dụ gemini-3.1-flash-lite.", true);
-      return;
-    }
-    if (model2 && !optionalBotModel(model2)) {
-      failBusyCheck();
-      setStatus("Tên mô hình 2 không hợp lệ. Ví dụ gemini-3.5-flash-lite.", true);
+      window.alert([...new Set(modelErrors)].join("\n"));
       return;
     }
     passBusyCheck();
@@ -5127,7 +5125,6 @@
           <button type="button" class="admin__btn admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
           <button type="button" class="admin__btn admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa (0)</button>
           <input type="file" data-admin-file accept="image/*,video/mp4" multiple hidden>
-          <p class="admin__status admin-overlay__status" data-admin-status hidden></p>
         </div>
       `;
       /* Cùng popup ảnh: ngoài body → fixed bám viewport (tránh khe --bg). */
@@ -5203,7 +5200,6 @@
         </div>
         <div class="admin-overlay__body" data-hero-admin-body></div>
         <div class="admin-overlay__foot" data-hero-admin-foot>
-          <p class="admin__status" data-admin-status hidden></p>
           <button type="button" class="admin__btn admin__btn--primary is-empty" data-hero-admin-save disabled>Lưu</button>
         </div>
       `;
@@ -5250,7 +5246,6 @@
         </div>
         <div class="admin-overlay__body" data-intro-admin-body></div>
         <div class="admin-overlay__foot" data-intro-admin-foot>
-          <p class="admin__status" data-admin-status hidden></p>
           <button type="button" class="admin__btn admin__btn--primary is-empty" data-intro-admin-save disabled>Lưu</button>
         </div>
       `;
@@ -5332,7 +5327,6 @@
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-admin-manage hidden aria-label="Admin — ảnh hoạt động">Admin</button>
         </div>
-        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
       bindActivate(mount.querySelector("[data-admin-manage]"), openManage);
@@ -5345,7 +5339,6 @@
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-notices-admin-manage hidden aria-label="Admin — thông báo">Admin</button>
         </div>
-        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
       bindActivate(newsMount.querySelector("[data-notices-admin-manage]"), openNewsManage);
@@ -5358,7 +5351,6 @@
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-schedule-admin-manage hidden aria-label="Admin — lịch học">Admin</button>
         </div>
-        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
       bindActivate(
@@ -5374,7 +5366,6 @@
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-intro-admin-manage hidden aria-label="Admin — giới thiệu">Admin</button>
         </div>
-        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
       bindActivate(
@@ -5415,7 +5406,6 @@
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-hero-admin-manage hidden aria-label="Admin — ảnh nền">Admin</button>
         </div>
-        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
       bindActivate(homeMount.querySelector("[data-hero-admin-manage]"), openHomeManage);
@@ -5440,7 +5430,6 @@
         <div class="admin__actions">
           <button type="button" class="admin__btn admin__btn--manage" data-bot-admin-manage hidden aria-label="Admin — bot">Admin</button>
         </div>
-        <p class="admin__status" data-admin-status hidden></p>
       </div>
     `;
       bindActivate(botMount.querySelector("[data-bot-admin-manage]"), openBotPromptManage);
