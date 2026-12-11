@@ -216,10 +216,25 @@ async function applyMaintenancePlan(env, plan) {
   for (const key of plan.deleteKv || []) await kvDelete(env, key);
 }
 
-/** Admin login: ảnh lệch list. List hỏng hoặc trống khi còn file thì viết lại, không xóa file. */
+async function textOrigin(env, r2Key, kvKey) {
+  const media = env && env.MINT_MEDIA;
+  const data = env && env.MINT_DATA;
+  if (media && typeof media.origin === "function") {
+    const fromR2 = await media.origin(r2Key);
+    if (fromR2 === "draft") return "draft";
+  }
+  if (data && typeof data.origin === "function") {
+    const fromKv = await data.origin(kvKey);
+    if (fromKv === "draft") return "draft";
+  }
+  return "live";
+}
+
+/** Admin login: ảnh lệch list. File thừa thêm vào list nháp, không xóa file khách. */
 async function maintainPhotos(env) {
   const listed = await listR2Keys(env, "activity/");
   if (listed.missingBinding) return { missingBinding: true };
+  const draftYears = (await textOrigin(env, R2.photoYears, KV.photoYears)) === "draft";
   const yearsGet = await photoTextGet(env, R2.photoYears, KV.photoYears);
   if (yearsGet.missingBinding) return { missingBinding: true };
   const years = new Set();
@@ -232,12 +247,14 @@ async function maintainPhotos(env) {
     if (/^\d{4}$/.test(name)) years.add(name);
   }
   const listsByYear = {};
+  const draftLists = {};
   for (const year of years) {
+    draftLists[year] = (await textOrigin(env, R2.photoYearList(year), KV.photoYearList(year))) === "draft";
     const got = await photoTextGet(env, R2.photoYearList(year), KV.photoYearList(year));
     if (got.missingBinding) return { missingBinding: true };
     listsByYear[year] = got.value;
   }
-  const plan = planPhotoMaintenance(yearsGet.value, listsByYear, listed.keys);
+  const plan = planPhotoMaintenance(yearsGet.value, listsByYear, listed.keys, { draftYears, draftLists });
   if (!plan.skipped) {
     await applyMaintenancePlan(env, plan);
     for (const write of plan.listWrites) {
@@ -272,16 +289,33 @@ async function maintainEssays(env) {
       ids = [];
     }
   }
+  const draftIndex = (await textOrigin(env, EssayR2.index, KV.essaysIndex)) === "draft";
   const metasById = {};
+  const draftMetas = {};
   for (const id of ids) {
     const norm = String(id).padStart(3, "0");
     if (!/^\d+$/.test(norm)) continue;
+    draftMetas[norm] = (await textOrigin(env, EssayR2.meta(norm), `essays/${norm}/meta`)) === "draft";
     const got = await photoTextGet(env, EssayR2.meta(norm), `essays/${norm}/meta`);
     if (got.missingBinding) return { missingBinding: true };
     metasById[norm] = got.value;
   }
-  const plan = planEssayMaintenance(index.value, metasById, listed.keys, kv.keys);
-  if (!plan.skipped) await applyMaintenancePlan(env, plan);
+  const plan = planEssayMaintenance(index.value, metasById, listed.keys, kv.keys, { draftIndex, draftMetas });
+  if (!plan.skipped) {
+    await applyMaintenancePlan(env, plan);
+    if (plan.indexText != null) {
+      await photoTextPut(env, EssayR2.index, KV.essaysIndex, plan.indexText, "application/json; charset=utf-8");
+    }
+    for (const write of plan.metaWrites || []) {
+      await photoTextPut(
+        env,
+        EssayR2.meta(write.id),
+        `essays/${write.id}/meta`,
+        write.body,
+        "application/json; charset=utf-8"
+      );
+    }
+  }
   return {
     ok: true,
     skipped: Boolean(plan.skipped),

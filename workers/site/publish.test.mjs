@@ -118,6 +118,18 @@ test("xuất bản ảnh xóa file không còn trong list nháp", async () => {
   assert.equal(status.sections.find((section) => section.id === "photos").changed, false);
 });
 
+test("origin phân biệt nháp và bản khách", async () => {
+  const live = env();
+  await live.MINT_DATA.put("news/json", "cu");
+  await live.MINT_MEDIA.put("activity/2024/a.webp", "bytes");
+  const draft = createDraftEnv(live);
+  assert.equal(await draft.MINT_DATA.origin("news/json"), "live");
+  assert.equal(await draft.MINT_MEDIA.origin("activity/2024/a.webp"), "live");
+  await draft.MINT_DATA.put("news/json", "moi");
+  assert.equal(await draft.MINT_DATA.origin("news/json"), "draft");
+  assert.equal(await live.MINT_DATA.get("news/json"), "cu");
+});
+
 test("đọc nháp thiếu thì thấy bản khách", async () => {
   const live = env();
   await live.MINT_DATA.put("schedule/csv", "sang");
