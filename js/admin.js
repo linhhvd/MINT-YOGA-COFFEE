@@ -2149,6 +2149,7 @@
     const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
       method: "GET",
       cache: "no-store",
+      headers: adminDraftHeaders(),
     });
     if (res.status === 404) {
       throw appearanceApiUnavailableError();
@@ -4213,11 +4214,16 @@
   async function loadLetterMedia() {
     let data = null;
     try {
-      const res = await fetch(`${dataApiBase()}/intro/media?t=${Date.now()}`, {
-        method: "GET",
-        cache: "no-store",
-      });
-      if (res.ok) data = await res.json();
+      if (window.MintDataApi && typeof window.MintDataApi.introMedia === "function") {
+        data = await window.MintDataApi.introMedia();
+      } else {
+        const res = await fetch(`${dataApiBase()}/intro/media?t=${Date.now()}`, {
+          method: "GET",
+          cache: "no-store",
+          headers: adminDraftHeaders(),
+        });
+        if (res.ok) data = await res.json();
+      }
     } catch (error) {
       data = null;
     }
