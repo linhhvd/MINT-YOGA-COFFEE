@@ -33,7 +33,7 @@ command = "bash scripts/prepare-cf-assets.sh"
 directory = ".cf-dist"
 binding = "ASSETS"
 not_found_handling = "none"
-run_worker_first = ["/bot", "/exchange", "/api", "/api/*"]
+run_worker_first = ["/bot", "/exchange", "/api", "/api/*", "/admin-oauth.html"]
 
 [observability]
 enabled = true

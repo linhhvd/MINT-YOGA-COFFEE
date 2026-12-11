@@ -6,6 +6,7 @@
 | **Preview UI** | `unpublished-version` | **GitHub Pages** | https://linhhvd.github.io/MINT-YOGA-COFFEE/ |
 
 - **Không** deploy `main` lên GitHub Pages (tránh hai bản “chính thức”).
+- Login admin trên preview dùng cùng tài khoản với CF (`linhhvd` đủ quyền, `lsthuytien` không quản lý bot). Lưu từ preview ghi vào kho production.
 - **Không** dùng CF Preview Builds cho UI hàng ngày (chậm); CF chỉ khi cần kiểm tra Worker/proxy.
 
 ## Một lần: GitHub Pages = preview only

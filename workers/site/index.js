@@ -8,6 +8,12 @@
 
 import { handleBotRequest } from "./bot.js";
 import { handleApiRequest } from "./api.js";
+import {
+  previewDoneUrl,
+  previewErrorUrl,
+  previewNonceFromState,
+  PROD_OAUTH_REDIRECT,
+} from "./preview-oauth.mjs";
 
 function isMintApi(path) {
   return (
@@ -177,10 +183,51 @@ async function handleMintRequest(request, env) {
   );
 }
 
+/**
+ * Login từ GitHub Pages: GitHub trả về callback CF với state `ghp.`.
+ * Đổi code tại đây rồi đưa token về trang preview (fragment, không query).
+ * Login trên CF không có tiền tố → để file tĩnh admin-oauth.html xử lý.
+ */
+async function maybeFinishPreviewOAuth(request, env) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/$/, "") || "/";
+  if (path !== "/admin-oauth.html") return null;
+  const nonce = previewNonceFromState(url.searchParams.get("state") || "");
+  if (!nonce) return null;
+  const err = url.searchParams.get("error");
+  if (err) return Response.redirect(previewErrorUrl(nonce, err), 302);
+  const code = String(url.searchParams.get("code") || "").trim();
+  if (!code || !env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
+    return Response.redirect(previewErrorUrl(nonce, "token"), 302);
+  }
+  const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      client_id: env.GITHUB_CLIENT_ID,
+      client_secret: env.GITHUB_CLIENT_SECRET,
+      code,
+      redirect_uri: PROD_OAUTH_REDIRECT,
+    }),
+  });
+  const tokenJson = await tokenRes.json().catch(() => ({}));
+  if (!tokenRes.ok || !tokenJson.access_token) {
+    return Response.redirect(previewErrorUrl(nonce, "token"), 302);
+  }
+  return Response.redirect(previewDoneUrl(tokenJson.access_token, nonce), 302);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/$/, "") || "/";
+    if (path === "/admin-oauth.html") {
+      const preview = await maybeFinishPreviewOAuth(request, env);
+      if (preview) return preview;
+    }
     if (isMintApi(path)) return handleMintRequest(request, env);
     return env.ASSETS.fetch(request);
   },

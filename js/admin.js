@@ -1707,11 +1707,15 @@
       setStatus("Chưa có exchangeUrl Worker.", true);
       return;
     }
-    const state =
+    const nonce =
       typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
         : `s${Date.now()}${Math.random().toString(16).slice(2)}`;
-    sessionStorage.setItem(`${storageKey()}.oauth_state`, state);
+    const state =
+      typeof window.mintOauthStateFor === "function"
+        ? window.mintOauthStateFor(location.origin, nonce)
+        : nonce;
+    sessionStorage.setItem(`${storageKey()}.oauth_state`, nonce);
     const url = new URL("https://github.com/login/oauth/authorize");
     url.searchParams.set("client_id", clientId);
     url.searchParams.set("redirect_uri", redirectUri);
