@@ -38,7 +38,11 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function readKv(env, key, mode) {
+async function readKv(env, key, mode, overlay) {
+  if (overlay && Object.prototype.hasOwnProperty.call(overlay, key)) {
+    const value = overlay[key];
+    return value == null ? "" : String(value);
+  }
   if (mode === "draft") {
     const draft = await env.MINT_DATA.get(DRAFT_PREFIX + key);
     if (draft != null) return String(draft);
@@ -57,10 +61,10 @@ async function readR2Text(env, key, mode) {
   return await live.text();
 }
 
-async function readText(env, r2Key, kvKey, mode) {
+async function readText(env, r2Key, kvKey, mode, overlay) {
   const fromR2 = await readR2Text(env, r2Key, mode);
   if (fromR2 != null) return fromR2;
-  return readKv(env, kvKey, mode);
+  return readKv(env, kvKey, mode, overlay);
 }
 
 async function etagOf(env, key, mode) {
@@ -89,36 +93,38 @@ async function listRaw(env, bucket, prefix) {
   return keys;
 }
 
-async function fingerprint(env, sectionId, mode) {
+async function fingerprint(env, sectionId, mode, overlay) {
+  const kv = (key) => readKv(env, key, mode, overlay);
+  const text = (r2Key, kvKey) => readText(env, r2Key, kvKey, mode, overlay);
   const parts = [sectionId];
-  if (sectionId === "news") parts.push(await readKv(env, "news/json", mode));
-  if (sectionId === "schedule") parts.push(await readKv(env, "schedule/csv", mode));
+  if (sectionId === "news") parts.push(await kv("news/json"));
+  if (sectionId === "schedule") parts.push(await kv("schedule/csv"));
   if (sectionId === "bot") {
-    parts.push(await readKv(env, "bot/prompt", mode));
-    parts.push(await readKv(env, "bot/model", mode));
-    parts.push(await readKv(env, "bot/model2", mode));
+    parts.push(await kv("bot/prompt"));
+    parts.push(await kv("bot/model"));
+    parts.push(await kv("bot/model2"));
   }
   if (sectionId === "home") {
-    parts.push(await readKv(env, "site/appearance.json", mode));
+    parts.push(await kv("site/appearance.json"));
     for (const key of ["site/hero.webp", "site/hero-landscape.webp", "site/hero-portrait.webp"]) {
       parts.push(key, await etagOf(env, key, mode));
     }
   }
   if (sectionId === "intro") {
-    parts.push(await readKv(env, "intro/about", mode));
-    parts.push(await readKv(env, "intro/message", mode));
-    parts.push(await readKv(env, "intro/active", mode));
-    parts.push(await readKv(env, "intro/media.json", mode));
+    parts.push(await kv("intro/about"));
+    parts.push(await kv("intro/message"));
+    parts.push(await kv("intro/active"));
+    parts.push(await kv("intro/media.json"));
     parts.push(await etagOf(env, "intro/portrait.jpg", mode));
     parts.push(await etagOf(env, "intro/letter-bg.webp", mode));
   }
   if (sectionId === "photos") {
-    const yearsText = await readText(env, "activity/_years.txt", "activity/years", mode);
+    const yearsText = await text("activity/_years.txt", "activity/years");
     parts.push(yearsText);
     for (const year of linesOf(yearsText)) {
       if (!/^\d{4}$/.test(year)) continue;
-      const list = await readText(env, `activity/${year}/_list.txt`, `activity/${year}/list`, mode);
-      const meta = await readText(env, `activity/${year}/_meta.json`, `activity/${year}/meta`, mode);
+      const list = await text(`activity/${year}/_list.txt`, `activity/${year}/list`);
+      const meta = await text(`activity/${year}/_meta.json`, `activity/${year}/meta`);
       parts.push(year, list, meta);
       for (const name of linesOf(list)) {
         parts.push(name, await etagOf(env, `activity/${year}/${name}`, mode));
@@ -126,11 +132,11 @@ async function fingerprint(env, sectionId, mode) {
     }
   }
   if (sectionId === "essays") {
-    const index = await readText(env, "essays/_index.json", "essays/index", mode);
+    const index = await text("essays/_index.json", "essays/index");
     parts.push(index);
     const ids = keptEssayIds(index);
     for (const id of ids || []) {
-      const metaText = await readText(env, `essays/${id}/_meta.json`, `essays/${id}/meta`, mode);
+      const metaText = await text(`essays/${id}/_meta.json`, `essays/${id}/meta`);
       parts.push(id, metaText);
       let partsList = [];
       try {
@@ -172,14 +178,17 @@ async function copyOne(env, key) {
 }
 
 async function copyKvPrefix(env, prefix) {
+  const written = {};
   const keys = await listRaw(env, "kv", DRAFT_PREFIX + prefix);
   for (const full of keys) {
     if (!full.startsWith(DRAFT_PREFIX)) continue;
     const logical = full.slice(DRAFT_PREFIX.length);
     const value = await env.MINT_DATA.get(full);
     if (value == null) continue;
+    written[logical] = String(value);
     await env.MINT_DATA.put(logical, value);
   }
+  return written;
 }
 
 async function deleteKeys(env, bucket, keys) {
@@ -191,7 +200,7 @@ async function deleteKeys(env, bucket, keys) {
 
 async function commitSection(env, sectionId) {
   const spec = SECTION_PREFIX[sectionId];
-  if (spec.kv) await copyKvPrefix(env, spec.kv);
+  const written = spec.kv ? await copyKvPrefix(env, spec.kv) : {};
   if (sectionId === "photos") await deletePhotoOrphans(env);
   if (sectionId === "essays") await deleteEssayOrphans(env);
   if (spec.r2) {
@@ -203,6 +212,7 @@ async function commitSection(env, sectionId) {
     await deleteKeys(env, "kv", draftKv);
   }
   await env.MINT_DATA.delete(`publish/progress/${sectionId}`);
+  return written;
 }
 
 async function deletePhotoOrphans(env) {
@@ -282,8 +292,16 @@ export async function publishStep(env, sectionId) {
     await env.MINT_DATA.put(progressKey, JSON.stringify(progress));
     return { section: sectionId, done: false };
   }
-  await commitSection(env, sectionId);
-  return { section: sectionId, done: true };
+  const written = await commitSection(env, sectionId);
+  const expectHash = await fingerprint(env, sectionId, "live", written);
+  return { section: sectionId, done: true, fingerprint: expectHash };
+}
+
+/** Đọc bản khách lúc này đã trùng dấu vừa ghi chưa. */
+export async function publishReady(env, sectionId, expectHash) {
+  if (!sectionKnown(sectionId)) return { error: "unknown_section" };
+  const live = await fingerprint(env, sectionId, "live");
+  return { section: sectionId, ready: live === String(expectHash || "") };
 }
 
 export function sectionKnown(sectionId) {

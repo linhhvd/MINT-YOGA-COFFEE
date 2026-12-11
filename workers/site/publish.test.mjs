@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDraftEnv } from "./draft-store.mjs";
-import { publishStatus, publishStep } from "./publish.mjs";
+import { publishReady, publishStatus, publishStep } from "./publish.mjs";
 
 function memoryKv() {
   const data = new Map();
@@ -89,6 +89,12 @@ test("Lưu nháp không đụng bản khách, xuất bản rồi thì trùng", a
   assert.equal(status.sections.find((section) => section.id === "news").changed, true);
   const step = await publishStep(live, "news");
   assert.equal(step.done, true);
+  assert.equal(typeof step.fingerprint, "string");
+  assert.equal(step.fingerprint.length, 64);
+  assert.equal((await publishReady(live, "news", step.fingerprint)).ready, true);
+  await live.MINT_DATA.put("news/json", "cu");
+  assert.equal((await publishReady(live, "news", step.fingerprint)).ready, false);
+  await live.MINT_DATA.put("news/json", "moi");
   assert.equal(await live.MINT_DATA.get("news/json"), "moi");
   assert.equal(await live.MINT_DATA.get("draft/news/json"), null);
   status = await publishStatus(live);
