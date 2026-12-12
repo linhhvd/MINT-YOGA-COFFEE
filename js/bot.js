@@ -32,6 +32,21 @@ function scrollBotLogToEnd() {
   botLog.scrollTop = botLog.scrollHeight;
 }
 
+/** Ô nhập cao theo số dòng. Cao thêm thì vùng lịch sử chat thấp lại. */
+function fitBotInput() {
+  if (!botInput) return;
+  const chat = botInput.closest(".mint-bot__chat-in");
+  const mark = chat ? chat.querySelector(".mint-bot__mark") : null;
+  botInput.style.height = "auto";
+  const oneLine = botInput.scrollHeight;
+  const room = chat
+    ? Math.max(oneLine, chat.clientHeight - (mark ? mark.offsetHeight : 0) - 72)
+    : oneLine;
+  const next = Math.min(botInput.scrollHeight, room);
+  botInput.style.height = `${next}px`;
+  botInput.style.overflowY = botInput.scrollHeight > next + 1 ? "auto" : "hidden";
+}
+
 function addMessage(text, role) {
   if (!botLog) return;
   const item = document.createElement("div");
@@ -408,11 +423,21 @@ async function bootBot() {
   session.push({ role: "bot", text: BOT_GREETING });
   addMessage(BOT_GREETING, "bot");
 
+  botInput.addEventListener("input", fitBotInput);
+  botInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    botForm.requestSubmit();
+  });
+  fitBotInput();
+  window.addEventListener("resize", fitBotInput);
+
   botForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const question = botInput.value.trim();
     if (!question) return;
     botInput.value = "";
+    fitBotInput();
     addMessage(question, "user");
     /* Không cuộn trang. … chỉ nhét sau 1s nếu vẫn chờ trả lời. */
     let pending = null;
