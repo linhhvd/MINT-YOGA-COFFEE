@@ -115,7 +115,7 @@ async function fingerprint(env, sectionId, mode, overlay) {
     parts.push(await kv("intro/message"));
     parts.push(await kv("intro/active"));
     parts.push(await kv("intro/media.json"));
-    parts.push(await etagOf(env, "intro/portrait.jpg", mode));
+    parts.push(await etagOf(env, "intro/portrait.webp", mode));
     parts.push(await etagOf(env, "intro/letter-bg.webp", mode));
   }
   if (sectionId === "photos") {
