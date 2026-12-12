@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Xuất bản ảnh xoá list/meta KV của năm đã gỡ. Quản lý không tự hiện năm hiện tại khi list năm rỗng. Không migrate dữ liệu sót.
 - [x] Hero thiếu ảnh đúng hướng thì `img/hero.jpg`, không đọc `site/hero.webp`. Ô thư chỉ `letter-bg.webp` và `portrait.webp`. Tick thiếu file thì bỏ tick. Chưa tick chưa file: nhấn tick mở chọn ảnh. Bỏ tick giữ file. Lưu ghi tick và ảnh mới lên nháp.
 - [x] Chờ nháp: R2 không chờ. KV chờ tới khi GET nháp khớp nội dung vừa lưu. Ảnh hoạt động và ảnh hero không còn bước chờ. Tin, lịch, bot, giới thiệu, màu hero chờ KV.
 - [x] Lưu/Xóa title «Cập nhật trang nháp». Xuất bản title «Cập nhật trang xuất bản». Bước chờ cả hai: «Chờ cập nhật».

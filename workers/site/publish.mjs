@@ -201,7 +201,10 @@ async function deleteKeys(env, bucket, keys) {
 async function commitSection(env, sectionId) {
   const spec = SECTION_PREFIX[sectionId];
   const written = spec.kv ? await copyKvPrefix(env, spec.kv) : {};
-  if (sectionId === "photos") await deletePhotoOrphans(env);
+  if (sectionId === "photos") {
+    await deletePhotoOrphans(env);
+    await deletePhotoKvOrphans(env);
+  }
   if (sectionId === "essays") await deleteEssayOrphans(env);
   if (spec.r2) {
     const draftKeys = await listRaw(env, "r2", DRAFT_PREFIX + spec.r2);
@@ -228,6 +231,22 @@ async function deletePhotoOrphans(env) {
   const live = await listRaw(env, "r2", "activity/");
   for (const key of live) {
     if (!keep.has(key)) await env.MINT_MEDIA.delete(key);
+  }
+}
+
+/** List/meta KV không còn năm thì xoá. Không thì lần đọc sau chép KV ngược lại R2. */
+async function deletePhotoKvOrphans(env) {
+  const yearsText = await readText(env, "activity/_years.txt", "activity/years", "live");
+  const years = new Set(linesOf(yearsText).filter((year) => /^\d{4}$/.test(year)));
+  const keep = new Set(["activity/years"]);
+  for (const year of years) {
+    keep.add(`activity/${year}/list`);
+    keep.add(`activity/${year}/meta`);
+  }
+  const live = await listRaw(env, "kv", "activity/");
+  for (const key of live) {
+    if (key.startsWith(DRAFT_PREFIX)) continue;
+    if (!keep.has(key)) await env.MINT_DATA.delete(key);
   }
 }
 

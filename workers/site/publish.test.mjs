@@ -124,6 +124,39 @@ test("xuất bản ảnh xóa file không còn trong list nháp", async () => {
   assert.equal(status.sections.find((section) => section.id === "photos").changed, false);
 });
 
+test("xuất bản ảnh xoá list KV của năm đã gỡ", async () => {
+  const live = env();
+  await live.MINT_MEDIA.put("activity/_years.txt", "2026\n");
+  await live.MINT_MEDIA.put("activity/2026/_list.txt", "0001.jpg\n");
+  await live.MINT_MEDIA.put("activity/2026/_meta.json", "{\n  \"nextId\": 2\n}\n");
+  await live.MINT_MEDIA.put("activity/2026/0001.jpg", "bytes");
+  await live.MINT_DATA.put("activity/years", "2026\n");
+  await live.MINT_DATA.put("activity/2026/list", "0001.jpg\n");
+  await live.MINT_DATA.put("activity/2026/meta", "{\n  \"nextId\": 2\n}\n");
+  const draft = createDraftEnv(live);
+  await draft.MINT_MEDIA.put("activity/_years.txt", "");
+  await draft.MINT_MEDIA.delete("activity/2026/_list.txt");
+  await draft.MINT_MEDIA.delete("activity/2026/_meta.json");
+  await draft.MINT_MEDIA.delete("activity/2026/0001.jpg");
+  await draft.MINT_DATA.put("activity/years", "");
+  await draft.MINT_DATA.delete("activity/2026/list");
+  await draft.MINT_DATA.delete("activity/2026/meta");
+  let guard = 0;
+  let step = { done: false };
+  while (!step.done && guard < 10) {
+    step = await publishStep(live, "photos");
+    guard += 1;
+  }
+  assert.equal(step.done, true);
+  assert.equal(await (await live.MINT_MEDIA.get("activity/_years.txt")).text(), "");
+  assert.equal(await live.MINT_MEDIA.get("activity/2026/_list.txt"), null);
+  assert.equal(await live.MINT_MEDIA.get("activity/2026/0001.jpg"), null);
+  assert.equal(await live.MINT_DATA.get("activity/years"), "");
+  assert.equal(await live.MINT_DATA.get("activity/2026/list"), null);
+  assert.equal(await live.MINT_DATA.get("activity/2026/meta"), null);
+  assert.equal(await live.MINT_DATA.get("draft/activity/2026/list"), null);
+});
+
 test("origin phân biệt nháp và bản khách", async () => {
   const live = env();
   await live.MINT_DATA.put("news/json", "cu");
