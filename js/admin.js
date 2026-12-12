@@ -1770,8 +1770,6 @@
         ? parseListText(decodeContent(root)).filter((y) => /^\d{4}$/.test(y))
         : [];
     }
-    const currentY = yearFromDate(vietnamNow());
-    if (!years.includes(currentY)) years.push(currentY);
     return sortYearsNewestFirst([...new Set(years)]);
   }
 
