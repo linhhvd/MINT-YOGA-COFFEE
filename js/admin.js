@@ -5343,7 +5343,7 @@
 
   function showMaintenanceBusy() {
     activeBusySteps = MAINTENANCE_STEPS;
-    busyTitleText = "Maintenance on progress";
+    busyTitleText = "Đang bảo trì";
     setBusy(true);
     const modal = document.querySelector("[data-admin-busy]");
     const title = document.querySelector("[data-admin-busy-title]");
