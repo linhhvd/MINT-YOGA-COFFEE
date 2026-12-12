@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Mọi chờ cập nhật trần 180s. Nháp: alert «Timeout 180s. Trang nháp chưa thấy cập nhật. Refresh và kiểm tra lại nội dung.» Xuất bản: «Timeout 180s. Trang xuất bản chưa thấy cập nhật. Logout và kiểm tra lại nội dung.»
+- [x] Mọi chờ cập nhật 5 giây một lần, trần 180s. Nháp: alert «Timeout 180s. Trang nháp chưa thấy cập nhật. Refresh và kiểm tra lại nội dung.» Xuất bản: «Timeout 180s. Trang xuất bản chưa thấy cập nhật. Logout và kiểm tra lại nội dung.»
 - [x] Ảnh hoạt động nhận MOV, giữ nguyên, trần 10MB. Hero và nền thư giữ GIF động trong trần cạnh dài.
 - [x] Overlay quản lý: bỏ dòng status, chỉ `alert`. GIF vượt trần «Ảnh .gif vượt {cạnh dài} px». Video trên 10MB «Video kích thước vượt quá 10MB».
 - [x] Sau Lưu, ảnh hero, nền thư, overlay ảnh và thumb quản lý ảnh giữ ticket nháp.

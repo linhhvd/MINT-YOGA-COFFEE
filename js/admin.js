@@ -104,10 +104,9 @@
     if (/fast.?forward/i.test(msg)) return "GitHub bận cập nhật nhánh — thử lại lần nữa (chọn lại ảnh).";
     return msg || "Thao tác thất bại.";
   }
-  const PAGES_POLL_MS = 4000;
-  /** Mọi chờ cập nhật (nháp và xuất bản) trần 180s. */
+  /** Mọi chờ cập nhật: 5 giây một lần, trần 180s. */
+  const POLL_MS = 5 * 1000;
   const PAGES_POLL_TIMEOUT_MS = 180 * 1000;
-  const DRAFT_POLL_MS = 1500;
   const DRAFT_POLL_TIMEOUT_MS = PAGES_POLL_TIMEOUT_MS;
   const DRAFT_TIMEOUT_TEXT =
     "Timeout 180s. Trang nháp chưa thấy cập nhật. Refresh và kiểm tra lại nội dung.";
@@ -686,7 +685,7 @@
       } catch (error) {
         /* thử lại */
       }
-      await sleep(PAGES_POLL_MS);
+      await sleep(POLL_MS);
     }
     setStatus(DRAFT_TIMEOUT_TEXT, true);
     return false;
@@ -727,7 +726,7 @@
         ready = false;
       }
       if (ready) return true;
-      await sleep(DRAFT_POLL_MS);
+      await sleep(POLL_MS);
     }
     setStatus(DRAFT_TIMEOUT_TEXT, true);
     return false;
@@ -767,7 +766,7 @@
       } catch (error) {
         if (error && error.status === 404) throw error;
       }
-      await sleep(DRAFT_POLL_MS);
+      await sleep(POLL_MS);
     }
     throw new Error(DRAFT_TIMEOUT_TEXT);
   }
@@ -797,7 +796,7 @@
       } catch (error) {
         /* thử lại */
       }
-      await sleep(DRAFT_POLL_MS);
+      await sleep(POLL_MS);
     }
     return false;
   }
@@ -829,7 +828,7 @@
       } catch (error) {
         /* thử lại */
       }
-      await sleep(DRAFT_POLL_MS);
+      await sleep(POLL_MS);
     }
     setStatus(DRAFT_TIMEOUT_TEXT, true);
     return false;
@@ -921,7 +920,7 @@
           return true;
         }
       }
-      await sleep(PAGES_POLL_MS);
+      await sleep(POLL_MS);
     }
     setStatus(DRAFT_TIMEOUT_TEXT, true);
     return false;
@@ -2933,7 +2932,7 @@
               okList = true;
               break;
             }
-            await sleep(DRAFT_POLL_MS);
+            await sleep(POLL_MS);
           }
           if (!okList) {
             pagesOk = false;
