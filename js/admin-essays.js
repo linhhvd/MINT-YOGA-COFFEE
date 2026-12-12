@@ -797,7 +797,6 @@
     if (!s || !s.accessToken || !editDraft || !editingId) return;
     const form = document.querySelector(".articles-admin-form");
     if (!form || !window.MintAdmin || !window.MintAdmin.beginBusyCheck) return;
-    await window.MintAdmin.beginBusyCheck();
     const titleEl = form.querySelector('[data-essay-field="title"]');
     const titleRaw = String(titleEl && titleEl.value ? titleEl.value : "");
     const title = titleRaw.trim();
@@ -818,12 +817,11 @@
       if (!focusEl) focusEl = dateEl;
     }
     if (errors.length) {
-      window.MintAdmin.failBusyCheck();
       window.alert(errors.join("\n"));
       if (focusEl) focusEl.focus();
       return;
     }
-    window.MintAdmin.passBusyCheck();
+    await window.MintAdmin.beginBusyCheck(window.MintAdmin.busyCommitSteps);
     form.querySelectorAll("textarea[data-part-name]").forEach((ta) => {
       editDraft.texts[ta.dataset.partName] = ta.value;
     });
@@ -914,8 +912,7 @@
     const n = ids.length;
     if (!window.confirm(`Xóa ${n} bài đã chọn? Không hoàn tác.`)) return;
     if (!window.MintAdmin || !window.MintAdmin.beginBusyCheck) return;
-    await window.MintAdmin.beginBusyCheck();
-    window.MintAdmin.passBusyCheck();
+    await window.MintAdmin.beginBusyCheck(window.MintAdmin.busyCommitSteps);
     window.MintAdmin.markBusySend();
     try {
       for (const id of ids) {
