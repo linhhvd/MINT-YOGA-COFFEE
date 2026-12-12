@@ -38,6 +38,8 @@
 
   let status = null;
   let overlayOpen = false;
+  /** Sau khi chờ bản khách xong hoặc hết giờ: chữ Xuất bản tắt đến lần Lưu sau. */
+  let menuHeldOff = false;
 
   function menuLink() {
     return document.querySelector("[data-publish-open]");
@@ -54,18 +56,25 @@
     if (!link || !item) return;
     const show = Boolean(s && s.canWrite && s.accessToken);
     item.hidden = !show;
-    const dirty = Boolean(status && status.dirty);
+    const dirty = Boolean(status && status.dirty) && !menuHeldOff;
     if (dirty && show) link.removeAttribute("aria-disabled");
     else link.setAttribute("aria-disabled", "true");
   }
 
-  async function refresh() {
+  function holdPublishMenuOff() {
+    menuHeldOff = true;
+    applyMenu();
+  }
+
+  async function refresh(opts) {
     const s = session();
     if (!s || !s.accessToken || !s.canWrite) {
       status = null;
+      menuHeldOff = false;
       applyMenu();
       return null;
     }
+    if (!(opts && opts.keepHold)) menuHeldOff = false;
     if (window.MintDataApi && window.MintDataApi.ensureDraftTicket) {
       await window.MintDataApi.ensureDraftTicket().catch(() => {});
     }
@@ -173,8 +182,8 @@
     const botOk = canPublishBot(s.login);
     const todo = status.sections.filter((section) => section.changed && (section.id !== "bot" || botOk));
     const steps = todo.map((section) => `Chép ${section.label}`);
-    steps.push("Tải lại trang");
-    if (admin && admin.beginBusySteps) await admin.beginBusySteps(steps, "Đang xuất bản…");
+    steps.push("Chờ cập nhật");
+    if (admin && admin.beginBusySteps) await admin.beginBusySteps(steps, "Cập nhật trang xuất bản");
     const expects = [];
     try {
       for (let i = 0; i < todo.length; i += 1) {
@@ -213,26 +222,14 @@
     if (!ready) {
       if (confirmBtn) confirmBtn.disabled = false;
       if (admin && admin.failBusyCheck) admin.failBusyCheck();
-      await refresh();
+      holdPublishMenuOff();
+      await refresh({ keepHold: true });
       const note = document.querySelector("[data-publish-note]");
       if (note) note.textContent = PUBLISH_TIMEOUT_TEXT;
       return;
     }
-    await refresh();
-    if (window.MintBandReload) {
-      await Promise.all(
-        ["schedule", "notices", "articles", "intro", "photos"].map((name) =>
-          window.MintBandReload[name]().catch(() => {})
-        )
-      );
-    }
-    const paints = [];
-    if (window.MintHeroImage && window.MintHeroImage.loadFromCf) paints.push(window.MintHeroImage.loadFromCf());
-    if (window.MintSiteAppearance && window.MintSiteAppearance.loadFromCf) {
-      paints.push(window.MintSiteAppearance.loadFromCf());
-    }
-    if (window.MintIntroMedia && window.MintIntroMedia.applySaved) paints.push(window.MintIntroMedia.applySaved());
-    await Promise.all(paints.map((job) => Promise.resolve(job).catch(() => {})));
+    holdPublishMenuOff();
+    await refresh({ keepHold: true });
     close();
     if (admin && admin.failBusyCheck) admin.failBusyCheck();
   }
@@ -243,7 +240,7 @@
     });
   }
 
-  /** Chờ bản khách đọc lại trùng dấu vừa ghi, rồi mới vẽ lại trang. */
+  /** Chờ bản khách đọc lại trùng dấu vừa ghi. Không tải lại trang nháp. */
   async function waitPublishedVisible(s, expects) {
     const pending = (expects || []).filter((row) => row && row.id && row.fingerprint);
     const started = Date.now();

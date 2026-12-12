@@ -118,7 +118,7 @@
   const BUSY_DONE_HOLD_MS = 3000;
   const STEP_PREP = "Chuẩn bị";
   const STEP_SEND = "Chuyển yêu cầu lên host";
-  const STEP_WAIT = "Chờ cập nhật trang (trang nháp chưa xuất bản)";
+  const STEP_WAIT = "Chờ cập nhật";
   const STEP_DONE = "Hoàn thành";
   /** Ảnh, tin, lịch, bot: có đọc dữ liệu cũ trước khi ghi. */
   const BUSY_STEPS = [STEP_PREP, STEP_SEND, STEP_WAIT, STEP_DONE];
@@ -329,7 +329,7 @@
   let botModel2Name = DEFAULT_GEMINI_MODEL_2;
   let botModel2Baseline = DEFAULT_GEMINI_MODEL_2;
   let activeBusySteps = BUSY_STEPS;
-  let busyTitleText = "Đang xử lý…";
+  let busyTitleText = "Cập nhật trang nháp";
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
   let busyDotCount = 1;
@@ -474,7 +474,7 @@
     busyDotCount = 1;
     busyDoneSec = 0;
     busyDoneStartedAt = 0;
-    busyTitleText = "Đang xử lý…";
+    busyTitleText = "Cập nhật trang nháp";
     activeBusySteps = BUSY_STEPS;
     const modal = document.querySelector("[data-admin-busy]");
     if (modal) modal.hidden = true;
@@ -626,7 +626,7 @@
   async function beginBusySteps(steps, title) {
     const list = (Array.isArray(steps) ? steps : []).map((step) => String(step || "").trim()).filter(Boolean);
     activeBusySteps = list.length ? list : ["Đang xuất bản"];
-    busyTitleText = title || "Đang xuất bản…";
+    busyTitleText = title || "Cập nhật trang xuất bản";
     setBusy(true);
     busyStepIndex = -1;
     setBusyProgress(0);
@@ -5330,7 +5330,7 @@
       busyEl.setAttribute("aria-label", "Đang xử lý");
       busyEl.innerHTML = `
         <div class="admin-busy__card">
-          <p class="admin-busy__title" data-admin-busy-title>Đang xử lý…</p>
+          <p class="admin-busy__title" data-admin-busy-title>Cập nhật trang nháp</p>
           <ol class="admin-busy__steps" data-admin-busy-steps></ol>
         </div>
       `;
