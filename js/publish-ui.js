@@ -5,6 +5,7 @@
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   const PUBLISH_TIMEOUT_TEXT =
     "Timeout 180s. Trang xuất bản chưa thấy cập nhật. Logout và kiểm tra lại nội dung.";
+  const PUBLISH_POLL_MS = 5 * 1000;
 
   function storageKey() {
     return cfg().storageKey || "mint.admin.github";
@@ -266,7 +267,7 @@
       }
       if (!still.length) return true;
       pending.splice(0, pending.length, ...still);
-      await sleep(1500);
+      await sleep(PUBLISH_POLL_MS);
     }
     return pending.length === 0;
   }
