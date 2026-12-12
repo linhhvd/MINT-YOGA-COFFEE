@@ -327,6 +327,12 @@ html.is-chat-flow .site-header {
   display: none;
 }
 
+/* Nút admin đặt display, nên [hidden] phải ghi đè. Timeout chỉ giữ X. */
+.publish-overlay .admin-overlay__foot[hidden],
+.publish-overlay .admin__btn[hidden] {
+  display: none;
+}
+
 .site-header .site-nav a:hover,
 .site-header .site-nav a:focus-visible {
   color: #ffffff;

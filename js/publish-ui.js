@@ -66,6 +66,18 @@
     applyMenu();
   }
 
+  /** Timeout: chỉ còn X. Hủy và Đồng ý ẩn để khỏi hiểu nhầm là chép tiếp. */
+  function setPublishActionsVisible(visible) {
+    const overlay = document.querySelector("[data-publish-overlay]");
+    if (!overlay) return;
+    const foot = overlay.querySelector(".admin-overlay__foot");
+    const cancel = overlay.querySelector("[data-publish-cancel]");
+    const confirmBtn = overlay.querySelector("[data-publish-confirm]");
+    if (cancel) cancel.hidden = !visible;
+    if (confirmBtn) confirmBtn.hidden = !visible;
+    if (foot) foot.hidden = !visible;
+  }
+
   async function refresh(opts) {
     const s = session();
     if (!s || !s.accessToken || !s.canWrite) {
@@ -160,6 +172,7 @@
     const overlay = ensureOverlay();
     overlay.hidden = false;
     overlayOpen = true;
+    setPublishActionsVisible(true);
     if (window.MintAdmin && window.MintAdmin.placeAdminShell) window.MintAdmin.placeAdminShell();
     if (window.MintPageScrollLock) window.MintPageScrollLock.lock();
     renderList();
@@ -226,6 +239,7 @@
       await refresh({ keepHold: true });
       const note = document.querySelector("[data-publish-note]");
       if (note) note.textContent = PUBLISH_TIMEOUT_TEXT;
+      setPublishActionsVisible(false);
       return;
     }
     holdPublishMenuOff();
