@@ -1,7 +1,7 @@
 :root {
   --bg: #f3efe6;
-  /* Overlay chat: kem tối hơn nền trang một chút. */
-  --chat-bg: #ede9e0;
+  /* Overlay chat: cùng màu band kem đậm. */
+  --chat-bg: var(--bg-deep);
   --bg-deep: #e7e1d4;
   --paper: #fffcf7;
   --ink: #1c2c29;

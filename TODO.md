@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Chat: nền overlay kem tối hơn trang (`--chat-bg` `#ede9e0`).
+- [x] Chat: nền overlay cùng màu band kem đậm `--bg-deep` `#e7e1d4`.
 - [x] Chat: ô nhập cao theo nội dung, lấn lịch sử; nút gửi xanh phải giữa dọc; bubble 95% không trần dòng; lịch sử cuộn trong, không nối cuộn.
 - [x] Overlay timeout xuất bản: ẩn Hủy và Đồng ý, chỉ còn X. Menu Xuất bản vẫn mờ đến lần Lưu sau.
 - [x] Xuất bản ảnh xoá list/meta KV của năm đã gỡ. Quản lý không tự hiện năm hiện tại khi list năm rỗng. Không migrate dữ liệu sót.
