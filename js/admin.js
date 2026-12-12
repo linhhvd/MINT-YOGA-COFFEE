@@ -120,11 +120,13 @@
   const STEP_SEND = "Chuyển yêu cầu lên host";
   const STEP_WAIT = "Chờ cập nhật";
   const STEP_DONE = "Hoàn thành";
-  /** Ảnh, tin, lịch, bot: có đọc dữ liệu cũ trước khi ghi. */
+  /** Tin, lịch, bot, và ảnh hoạt động lúc còn đọc dữ liệu cũ: có bước Chuẩn bị và chờ KV. */
   const BUSY_STEPS = [STEP_PREP, STEP_SEND, STEP_WAIT, STEP_DONE];
-  /** Hero đã nén, giới thiệu có chữ: không có bước Chuẩn bị. */
+  /** Ảnh hoạt động: Chuẩn bị rồi ghi R2. Không chờ nháp. */
+  const BUSY_STEPS_PREP = [STEP_PREP, STEP_SEND, STEP_DONE];
+  /** Ghi KV, không Chuẩn bị: hero màu, giới thiệu. Chờ tới khi nháp khớp. */
   const BUSY_STEPS_SEND = [STEP_SEND, STEP_WAIT, STEP_DONE];
-  /** Bài viết, giới thiệu chỉ ảnh: không poll nháp. */
+  /** Chỉ ghi R2: bài viết, ảnh hero đã nén. Không chờ nháp. */
   const BUSY_STEPS_COMMIT = [STEP_SEND, STEP_DONE];
   const NEWS_BUSY_STEPS = BUSY_STEPS;
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
@@ -691,90 +693,6 @@
     return true;
   }
 
-  async function waitPagesPoll(url, expectOk, label) {
-    const start = Date.now();
-    let n = 0;
-    const pagesStep = busyPagesStep();
-    const doneStep = busyDoneStep();
-    setBusyProgress(pagesStep, label || "Đang chờ Pages…");
-    while (Date.now() - start < PAGES_POLL_TIMEOUT_MS) {
-      n += 1;
-      const sec = Math.round((Date.now() - start) / 1000);
-      setBusyProgress(
-        pagesStep,
-        `${label || ""} Đang chờ Pages… (${sec}s, lần ${n})`.trim() +
-          (expectOk ? "" : " — chờ file biến mất")
-      );
-      setStatus(
-        `${label || ""} Đang chờ Pages… (${sec}s)`.trim() +
-          (expectOk ? "" : " — chờ file biến mất")
-      );
-      try {
-        const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
-          method: "GET",
-          cache: "no-store",
-          headers: adminDraftHeaders(),
-        });
-        if (expectOk && res.ok) {
-          setBusyProgress(doneStep);
-          setStatus(`${label || ""} Pages đã cập nhật.`.trim());
-          return true;
-        }
-        if (!expectOk && (res.status === 404 || res.status === 403)) {
-          setBusyProgress(doneStep);
-          setStatus(`${label || ""} Pages đã gỡ file.`.trim());
-          return true;
-        }
-      } catch (error) {
-        /* thử lại */
-      }
-      await sleep(POLL_MS);
-    }
-    setStatus(DRAFT_TIMEOUT_TEXT, true);
-    return false;
-  }
-
-  /**
-   * Gỡ ảnh: chờ list nháp, không chờ file 404.
-   * File đã xuất bản vẫn đọc được từ bản khách. Năm gỡ sạch thì chờ năm hết trong list năm.
-   */
-  async function waitDraftPhotoRemoval(keptYears, droppedYears) {
-    const start = Date.now();
-    const api = window.MintDataApi;
-    setBusyProgress(busyPagesStep());
-    if (!api) return false;
-    while (Date.now() - start < DRAFT_POLL_TIMEOUT_MS) {
-      let ready = true;
-      try {
-        if (droppedYears.length) {
-          const yearsText = await api.photoYears();
-          const years = new Set(yearsText == null ? [] : parseListText(yearsText));
-          if (yearsText == null || droppedYears.some((year) => years.has(year))) ready = false;
-        }
-        if (ready) {
-          for (const [year, names] of keptYears) {
-            const text = await api.photoYearList(year);
-            if (text == null) {
-              ready = false;
-              break;
-            }
-            const got = new Set(parseListText(text));
-            if ([...names].some((name) => got.has(name))) {
-              ready = false;
-              break;
-            }
-          }
-        }
-      } catch (error) {
-        ready = false;
-      }
-      if (ready) return true;
-      await sleep(POLL_MS);
-    }
-    setStatus(DRAFT_TIMEOUT_TEXT, true);
-    return false;
-  }
-
   function appearanceApiUnavailableError() {
     const err = new Error(
       "Worker chưa có API giao diện (/api/site/appearance). Xem docs/cf-pages-host.md."
@@ -792,11 +710,72 @@
     return raw || "Không lưu được giao diện.";
   }
 
-  /** KV giao diện: GET nháp tới khi 200, trần 180s. 404 API thì dừng ngay. */
-  async function confirmCfKvReady(url) {
-    const pagesStep = busyPagesStep();
+  /**
+   * KV: chờ GET nháp khớp nội dung vừa lưu. HTTP 200 chưa đủ — khóa nháp chưa hiện thì Worker trả bản đã xuất bản.
+   * Trần 180s.
+   */
+  async function waitDraftKvMatch(checks, label) {
+    const list = (Array.isArray(checks) ? checks : []).filter((item) => item && item.url);
+    if (!list.length) return true;
+    markBusyWait();
     const start = Date.now();
-    setBusyProgress(pagesStep);
+    let n = 0;
+    while (Date.now() - start < DRAFT_POLL_TIMEOUT_MS) {
+      n += 1;
+      const sec = Math.round((Date.now() - start) / 1000);
+      setStatus(`${label || "Chờ cập nhật"}… (${sec}s, lần ${n})`);
+      let ready = true;
+      for (const item of list) {
+        const text = await fetchPagesText(item.url);
+        if (text == null) {
+          ready = false;
+          break;
+        }
+        const ok = typeof item.match === "function" ? item.match(text) : text === item.next;
+        if (!ok) {
+          ready = false;
+          break;
+        }
+      }
+      if (ready) return true;
+      await sleep(POLL_MS);
+    }
+    setStatus(DRAFT_TIMEOUT_TEXT, true);
+    return false;
+  }
+
+  function appearanceDraftMatches(text, expect) {
+    try {
+      const got = normalizeAppearance(JSON.parse(text));
+      const want = normalizeAppearance(expect);
+      return got.logo === want.logo && got.nav === want.nav && got.slogan === want.slogan;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function introMediaDraftMatches(text, expect) {
+    try {
+      const got = JSON.parse(text);
+      return (
+        Boolean(got && got.background) === Boolean(expect.background) &&
+        Boolean(got && got.portrait) === Boolean(expect.portrait) &&
+        letterInkValue(got && got.ink) === letterInkValue(expect.ink) &&
+        letterEdgeValue(got && got.edge) === letterEdgeValue(expect.edge)
+      );
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function introMediaPublicUrl() {
+    return `${dataApiBase()}/intro/media`;
+  }
+
+  /** KV giao diện: chờ JSON nháp khớp bản vừa lưu. 404 API thì dừng ngay. */
+  async function confirmCfKvReady(url, expect) {
+    markBusyWait();
+    const start = Date.now();
     while (Date.now() - start < DRAFT_POLL_TIMEOUT_MS) {
       try {
         const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
@@ -804,77 +783,14 @@
           cache: "no-store",
           headers: adminDraftHeaders(),
         });
-        if (res.ok) return true;
         if (res.status === 404) throw appearanceApiUnavailableError();
+        if (res.ok && appearanceDraftMatches(await res.text(), expect)) return true;
       } catch (error) {
         if (error && error.status === 404) throw error;
       }
       await sleep(POLL_MS);
     }
     throw new Error(DRAFT_TIMEOUT_TEXT);
-  }
-
-  /**
-   * R2 hero: HEAD nháp tới khi thấy file, trần 180s.
-   * Ở lại bước Chờ. Hoàn thành chỉ do finishBusyAndReload / finishHomeAppearanceSave.
-   */
-  async function confirmCfHeroReady(url) {
-    const pagesStep = busyPagesStep();
-    const heroUrl = String(url || "").replace(/\?$/, "");
-    if (!heroUrl) return false;
-    const start = Date.now();
-    setBusyProgress(pagesStep);
-    while (Date.now() - start < DRAFT_POLL_TIMEOUT_MS) {
-      try {
-        const busted =
-          window.MintDataApi && window.MintDataApi.cacheBust
-            ? window.MintDataApi.cacheBust(heroUrl)
-            : `${heroUrl}${heroUrl.includes("?") ? "&" : "?"}t=${Date.now()}`;
-        const res = await fetch(busted, {
-          method: "HEAD",
-          cache: "no-store",
-          headers: adminDraftHeaders(),
-        });
-        if (res.ok) return true;
-      } catch (error) {
-        /* thử lại */
-      }
-      await sleep(POLL_MS);
-    }
-    return false;
-  }
-
-  /** Poll API Worker/KV/R2 (phản hồi ngay), không chờ Pages CDN. */
-  async function waitCfHostPoll(url, label, method = "GET") {
-    const start = Date.now();
-    let n = 0;
-    const pagesStep = busyPagesStep();
-    const doneStep = busyDoneStep();
-    const tag = label || "Host";
-    setBusyProgress(pagesStep, `Đang chờ ${tag}…`);
-    while (Date.now() - start < DRAFT_POLL_TIMEOUT_MS) {
-      n += 1;
-      const sec = Math.round((Date.now() - start) / 1000);
-      setBusyProgress(pagesStep, `${tag}… (${sec}s, lần ${n})`);
-      setStatus(`${tag}… (${sec}s)`);
-      try {
-        const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
-          method,
-          cache: "no-store",
-          headers: adminDraftHeaders(),
-        });
-        if (res.ok) {
-          setBusyProgress(doneStep);
-          setStatus(`${tag} đã sẵn sàng.`);
-          return true;
-        }
-      } catch (error) {
-        /* thử lại */
-      }
-      await sleep(POLL_MS);
-    }
-    setStatus(DRAFT_TIMEOUT_TEXT, true);
-    return false;
   }
 
   function pathPublicUrl(path) {
@@ -915,59 +831,6 @@
     return null;
   }
 
-  /** File text luôn 200 — chờ nội dung Pages đổi so với trước commit. */
-  async function waitPagesTextChanged(prevText, label, urlOpt) {
-    return waitPagesAnyTextChanged(
-      [{ url: urlOpt || newsPublicUrl(), prev: prevText }],
-      label
-    );
-  }
-
-  /**
-   * Chờ Pages cập nhật.
-   * Chỉ tính file **thật sự đổi** (`next !== prev`; không có `next` → chờ `!== prev`).
-   * Tránh txt không đổi mà `text === next` khớp bản cũ → F5 trước khi `_active` cập nhật.
-   */
-  async function waitPagesAnyTextChanged(snapshots, label) {
-    const list = (Array.isArray(snapshots) ? snapshots : []).filter((s) => {
-      if (!s || !s.url) return false;
-      if (s.next != null && s.next === s.prev) return false;
-      return true;
-    });
-    if (!list.length) {
-      setBusyProgress(busyDoneStep());
-      return true;
-    }
-    const start = Date.now();
-    let n = 0;
-    const pagesStep = busyPagesStep();
-    const doneStep = busyDoneStep();
-    setBusyProgress(pagesStep, label || "Đang chờ Pages…");
-    while (Date.now() - start < PAGES_POLL_TIMEOUT_MS) {
-      n += 1;
-      const sec = Math.round((Date.now() - start) / 1000);
-      setBusyProgress(pagesStep, `${label || ""} Đang chờ Pages… (${sec}s, lần ${n})`.trim());
-      setStatus(`${label || ""} Đang chờ Pages… (${sec}s)`.trim());
-      for (const snap of list) {
-        const text = await fetchPagesText(snap.url);
-        if (text === null) continue;
-        if (snap.next != null) {
-          if (text === snap.next) {
-            setBusyProgress(doneStep);
-            setStatus(`${label || ""} Pages đã cập nhật.`.trim());
-            return true;
-          }
-        } else if (text !== snap.prev) {
-          setBusyProgress(doneStep);
-          setStatus(`${label || ""} Pages đã cập nhật.`.trim());
-          return true;
-        }
-      }
-      await sleep(POLL_MS);
-    }
-    setStatus(DRAFT_TIMEOUT_TEXT, true);
-    return false;
-  }
 
   function storageKey() {
     return cfg().storageKey || "mint.admin.github";
@@ -2833,7 +2696,7 @@
     const picked = activityPick(all);
     if (picked.notes.length) window.alert(picked.notes.join("\n"));
     if (!picked.files.length) return;
-    await beginBusyCheck();
+    await beginBusyCheck(BUSY_STEPS_PREP);
     const files = picked.files;
     passBusyCheck();
     setStatus(`Đang xử lý ${files.length} ảnh…`);
@@ -2944,44 +2807,10 @@
         `Admin: thêm ${addedNames.join(", ")}`
       );
 
-      const summary =
-        `Đã lưu ${addedNames.length} ảnh.`;
-      let pagesOk = true;
-      if (lastYear && lastName) {
-        pagesOk = await waitPagesPoll(mediaPublicUrl(lastYear, lastName), true, summary);
-      }
-      /* Xác nhận list năm đã chứa tên mới (R2 strong / tránh đọc list cũ). */
-      if (pagesOk && useCfData() && window.MintDataApi) {
-        setBusyProgress(busyPagesStep(), "Đang xác nhận danh sách ảnh…");
-        const listStart = Date.now();
-        for (const [year, state] of yearStates) {
-          const expect = new Set(state.names);
-          let okList = false;
-          while (Date.now() - listStart < DRAFT_POLL_TIMEOUT_MS) {
-            const text = await window.MintDataApi.photoYearList(year);
-            const got = new Set(text != null ? parseListText(text) : []);
-            const missing = [...expect].filter((n) => !got.has(n));
-            if (!missing.length) {
-              okList = true;
-              break;
-            }
-            await sleep(POLL_MS);
-          }
-          if (!okList) {
-            pagesOk = false;
-            setStatus(DRAFT_TIMEOUT_TEXT, true);
-            break;
-          }
-        }
-      }
-      if (pagesOk) {
-        setBusyProgress(busyDoneStep());
-        setStatus(summary);
-        await finishBusyAndReload("photo-rail");
-        return;
-      }
-      await renderGallery(session.accessToken);
-      setBusy(false);
+      setBusyProgress(busyDoneStep());
+      setStatus(`Đã lưu ${addedNames.length} ảnh.`);
+      await finishBusyAndReload("photo-rail");
+      return;
     } catch (error) {
       setStatus(humanAdminError(error), true);
       setBusy(false);
@@ -3004,7 +2833,7 @@
     ) {
       return;
     }
-    await beginBusyCheck();
+    await beginBusyCheck(BUSY_STEPS_PREP);
     passBusyCheck();
     setStatus(`Đang gỡ ${items.length} ảnh…`);
     try {
@@ -3056,16 +2885,10 @@
         changes,
         `Admin: gỡ ${items.length} ảnh hoạt động`
       );
-      const summary = `Đã gỡ ${items.length} ảnh.`;
-      const pagesOk = await waitDraftPhotoRemoval(keptYears, droppedYears);
-      if (pagesOk) setStatus(summary);
+      setStatus(`Đã gỡ ${items.length} ảnh.`);
       selected = new Set();
-      if (pagesOk) {
-        await finishBusyAndReload("photo-rail");
-        return;
-      }
-      await renderGallery(session.accessToken);
-      setBusy(false);
+      await finishBusyAndReload("photo-rail");
+      return;
     } catch (error) {
       setStatus(error.message || "Gỡ thất bại.", true);
       setBusy(false);
@@ -3581,25 +3404,14 @@
   async function persistNewsItems(token, message) {
     if (!busy) await beginBusyCheck();
     passBusyCheck();
-    let prevText = "";
-    try {
-      const prevRes = await fetch(`${newsPublicUrl()}?t=${Date.now()}`, {
-        method: "GET",
-        cache: "no-store",
-        headers: adminDraftHeaders(),
-      });
-      if (prevRes.ok) prevText = await prevRes.text();
-    } catch (error) {
-      /* local / chưa có */
-    }
     try {
       const payload = { nextId: newsNextId, items: newsItems };
       const jsonText = `${JSON.stringify(payload, null, 2)}\n`;
       markBusySend();
       setStatus(useCfData() ? "Đang lưu thông báo lên host…" : "Đang commit thông báo…");
       await commitFiles(token, [{ path: NEWS_JSON_PATH, contentBase64: utf8ToBase64(jsonText) }], message);
-      const pagesOk = await waitPagesTextChanged(
-        prevText,
+      const pagesOk = await waitDraftKvMatch(
+        [{ url: newsPublicUrl(), next: jsonText }],
         useCfData() ? "Đã lưu." : "Đã commit."
       );
       if (!pagesOk) {
@@ -4022,17 +3834,6 @@
   async function persistScheduleData(token, message) {
     if (!busy) await beginBusyCheck();
     passBusyCheck();
-    let prevText = "";
-    try {
-      const prevRes = await fetch(`${schedulePublicUrl()}?t=${Date.now()}`, {
-        method: "GET",
-        cache: "no-store",
-        headers: adminDraftHeaders(),
-      });
-      if (prevRes.ok) prevText = await prevRes.text();
-    } catch (error) {
-      /* local / chưa có */
-    }
     try {
       const csvText = serializeScheduleData(scheduleData);
       markBusySend();
@@ -4042,10 +3843,9 @@
         [{ path: SCHEDULE_CSV_PATH, contentBase64: utf8ToBase64(csvText) }],
         message
       );
-      const pagesOk = await waitPagesTextChanged(
-        prevText,
-        useCfData() ? "Đã lưu." : "Đã commit.",
-        schedulePublicUrl()
+      const pagesOk = await waitDraftKvMatch(
+        [{ url: schedulePublicUrl(), next: csvText }],
+        useCfData() ? "Đã lưu." : "Đã commit."
       );
       if (!pagesOk) {
         setBusy(false);
@@ -4437,7 +4237,7 @@
       letterEdgeValue(shot.edge) !== letterEdgeValue(letterMediaBaseline.edge);
     const pendingBg = shot.pendingBg;
     const pendingPortrait = shot.pendingPortrait;
-    if (!flagsDirty && !pendingBg && !pendingPortrait) return;
+    if (!flagsDirty && !pendingBg && !pendingPortrait) return false;
     markBusySend();
     const uploads = [
       { pending: pendingBg, name: "letter-bg.webp", label: "ảnh nền", slot: "background" },
@@ -4480,6 +4280,7 @@
     letterMediaBaseline = { ...mediaBody };
     letterMediaPending.background = null;
     letterMediaPending.portrait = null;
+    return true;
   }
 
   function renderLetterEditor() {
@@ -4595,16 +4396,35 @@
       shot.aboutText !== letterBaselines.about ||
       shot.messageText !== letterBaselines.message ||
       shot.activeKind !== letterActiveBaseline;
-    if (!busy) await beginBusyCheck(textDirty ? BUSY_STEPS_SEND : BUSY_STEPS_COMMIT);
+    if (!busy) await beginBusyCheck(BUSY_STEPS_SEND);
     try {
-      /* Ảnh + màu chữ trước. Không đụng chữ thì không chờ poll — poll kẹt sẽ quay lại overlay. */
-      await saveLetterMediaFiles(token, shot);
+      /* Ảnh R2 ghi xong là đọc được. Tick, màu, viền và chữ nằm KV: chờ nháp khớp. */
+      const mediaSaved = await saveLetterMediaFiles(token, shot);
       if (!textDirty) {
-        setBusyProgress(busyDoneStep());
+        if (mediaSaved) {
+          const mediaOk = await waitDraftKvMatch(
+            [
+              {
+                url: introMediaPublicUrl(),
+                match: (text) =>
+                  introMediaDraftMatches(text, {
+                    background: shot.background === true,
+                    portrait: shot.portrait === true,
+                    ink: letterInkValue(shot.ink),
+                    edge: letterEdgeValue(shot.edge),
+                  }),
+              },
+            ],
+            "Đã lưu."
+          );
+          if (!mediaOk) {
+            setBusy(false);
+            return false;
+          }
+        }
         await finishBusyAndReload("intro");
         return true;
       }
-      const prevActive = (await fetchPagesText(activeUrl)) || "";
       const files = [
         {
           path: letterPathForKind("about"),
@@ -4630,9 +4450,25 @@
         files,
         `Admin: giới thiệu — active ${letterLabelForKind(activeKind)}`
       );
-      /* Chỉ poll `_active` (stamp luôn đổi) — cùng quy tắc bước 2 như tin/lịch. */
-      const pagesOk = await waitPagesAnyTextChanged(
-        [{ url: activeUrl, prev: prevActive, next: nextActive }],
+      const kvChecks = [
+        { url: letterPublicUrl("about"), next: nextAbout },
+        { url: letterPublicUrl("message"), next: nextMessage },
+        { url: activeUrl, next: nextActive },
+      ];
+      if (mediaSaved) {
+        kvChecks.push({
+          url: introMediaPublicUrl(),
+          match: (text) =>
+            introMediaDraftMatches(text, {
+              background: shot.background === true,
+              portrait: shot.portrait === true,
+              ink: letterInkValue(shot.ink),
+              edge: letterEdgeValue(shot.edge),
+            }),
+        });
+      }
+      const pagesOk = await waitDraftKvMatch(
+        kvChecks,
         useCfData() ? "Đã lưu." : "Đã commit."
       );
       if (!pagesOk) {
@@ -4680,7 +4516,7 @@
       shot.aboutText !== letterBaselines.about ||
       shot.messageText !== letterBaselines.message ||
       shot.activeKind !== letterActiveBaseline;
-    await beginBusyCheck(textDirty ? BUSY_STEPS_SEND : BUSY_STEPS_COMMIT);
+    await beginBusyCheck(BUSY_STEPS_SEND);
     const ok = await persistLetterData(session.accessToken, shot.activeKind, shot);
     if (ok) {
       setStatus("");
@@ -4772,7 +4608,14 @@
     if (!colorsDirty && !heroDirty) return;
     const needsEncode = heroSlots.some((slot) => heroPending[slot] && !heroPending[slot].encoded);
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
-    await beginBusyCheck(needsEncode ? BUSY_STEPS : BUSY_STEPS_SEND);
+    const heroBusySteps = colorsDirty
+      ? needsEncode
+        ? BUSY_STEPS
+        : BUSY_STEPS_SEND
+      : needsEncode
+        ? BUSY_STEPS_PREP
+        : BUSY_STEPS_COMMIT;
+    await beginBusyCheck(heroBusySteps);
     const heroDirtySaved = heroDirty;
     let appearanceWarn = "";
     try {
@@ -4801,24 +4644,14 @@
           if (!heroDirtySaved) throw error;
         }
       }
-      if (heroUrls.length || appearanceUrl) {
-        setBusyProgress(busyPagesStep());
-      }
       for (const item of heroUrls) {
-        const heroReady = await confirmCfHeroReady(item.url);
-        if (!heroReady) {
-          setStatus(DRAFT_TIMEOUT_TEXT, true);
-          setBusy(false);
-          if (session) updateChrome(session);
-          return;
-        }
         if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
           await window.MintHeroImage.applyFromApi(item.slot);
         }
       }
       if (appearanceUrl) {
         try {
-          await confirmCfKvReady(appearanceUrl);
+          await confirmCfKvReady(appearanceUrl, normalizeAppearance(appearanceDraft));
         } catch (error) {
           appearanceWarn = appearanceSaveErrorMessage(error);
           if (!heroDirtySaved) throw error;
@@ -5033,13 +4866,7 @@
   async function persistBotPromptData(token) {
     if (!busy) await beginBusyCheck();
     passBusyCheck();
-    let prevText = "";
     const publicUrl = botPromptPublicUrl();
-    try {
-      prevText = (await fetchPagesText(publicUrl)) || "";
-    } catch (error) {
-      /* ignore */
-    }
     const nextText = botPromptFormSnapshot();
     const nextModel = botModelFormSnapshot();
     const nextModel2 = botModel2FormSnapshot();
@@ -5066,8 +4893,18 @@
         rawText: true,
         contentType: "text/plain; charset=utf-8",
       });
-      const pagesOk = await waitPagesAnyTextChanged(
-        [{ url: publicUrl, prev: prevText, next: out }],
+      const pagesOk = await waitDraftKvMatch(
+        [
+          { url: publicUrl, next: out },
+          {
+            url: `${dataApiBase()}/bot/model`,
+            match: (text) => String(text || "").trim() === nextModel,
+          },
+          {
+            url: `${dataApiBase()}/bot/model2`,
+            match: (text) => String(text || "").trim() === nextModel2,
+          },
+        ],
         useCfData() ? "Đã lưu." : "Đã commit."
       );
       if (!pagesOk) {

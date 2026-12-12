@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Chờ nháp: R2 không chờ. KV chờ tới khi GET nháp khớp nội dung vừa lưu. Ảnh hoạt động và ảnh hero không còn bước chờ. Tin, lịch, bot, giới thiệu, màu hero chờ KV.
 - [x] Lưu/Xóa title «Cập nhật trang nháp». Xuất bản title «Cập nhật trang xuất bản». Bước chờ cả hai: «Chờ cập nhật».
 - [x] Xuất bản: bước «Chờ cập nhật» chỉ chờ bản khách. Không tải lại nháp. Đóng overlay, kể cả timeout, thì tắt menu Xuất bản đến lần Lưu sau.
 - [x] Busy bỏ bước không làm gì: không «Kiểm tra». Bài và giới thiệu chỉ ảnh không «Chuẩn bị»/«Chờ». Hero đã nén và giới thiệu có chữ không «Chuẩn bị».
