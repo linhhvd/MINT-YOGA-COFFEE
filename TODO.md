@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Ảnh hoạt động nhận MOV, giữ nguyên, trần 10MB. Hero và nền thư giữ GIF động trong trần cạnh dài.
 - [x] Overlay quản lý: bỏ dòng status, chỉ `alert`. GIF vượt trần «Ảnh .gif vượt {cạnh dài} px». Video trên 10MB «Video kích thước vượt quá 10MB».
 - [x] Sau Lưu, ảnh hero, nền thư, overlay ảnh và thumb quản lý ảnh giữ ticket nháp.
 - [x] Sau Lưu bài, trang nháp đọc file nháp (ticket không bị `?t=` cắt).

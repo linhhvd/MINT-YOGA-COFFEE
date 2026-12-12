@@ -2,6 +2,7 @@
  * Ảnh hero theo hướng cửa sổ:
  * - ngang (rộng > cao): R2 site/hero-landscape.webp, cạnh dài ≤ 2048. Nút Ảnh ngang chỉ nhận ảnh này.
  * - dọc hoặc vuông (rộng ≤ cao): R2 site/hero-portrait.webp, cạnh dài ≤ 2048. Nút Ảnh dọc chỉ nhận ảnh này.
+ * GIF nhiều khung giữ nguyên nếu cạnh dài còn trong trần.
  * Chưa có file hướng đó → ảnh hero cũ site/hero.webp, rồi img/hero.jpg.
  */
 (function () {
@@ -100,18 +101,13 @@
       error.code = "not-portrait";
       throw error;
     }
-    const scale = Math.min(1, edge / Math.max(w0, h0));
-    const w = Math.max(1, Math.round(w0 * scale));
-    const h = Math.max(1, Math.round(h0 * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, w, h);
-    const out = await window.MintImageEncode.encodeCanvas(canvas, WEBP_QUALITY);
-    canvas.width = 0;
-    canvas.height = 0;
-    return out;
+    if (!window.MintImageEncode || typeof window.MintImageEncode.prepareRaster !== "function") {
+      throw new Error("Không xử lý được ảnh.");
+    }
+    return window.MintImageEncode.prepareRaster(file, edge, {
+      keepAnimatedGif: true,
+      quality: WEBP_QUALITY,
+    });
   }
 
   /** Object URL từ blob đã xử lý. Chỉ đổi ảnh đang xem nếu đúng hướng màn hình. */

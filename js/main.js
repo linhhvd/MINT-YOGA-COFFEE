@@ -1233,14 +1233,14 @@ function articleObserveLazyThumbs(band) {
 /** Ảnh bài viết / tin (legacy folder): jpg/png/gif/webp. */
 const TXT_IMAGE_EXT = /\.(jpe?g|png|gif|webp)$/i;
 const ESSAY_VIDEO_EXT = /\.mp4$/i;
-/** Ảnh hoạt động: jpg/png/gif/webp/mp4. */
-const PHOTO_MEDIA_EXT = /\.(jpe?g|png|gif|webp|mp4)$/i;
+/** Ảnh hoạt động: jpg/png/gif/webp/mp4/mov. */
+const PHOTO_MEDIA_EXT = /\.(jpe?g|png|gif|webp|mp4|mov)$/i;
 const TXT_IMAGE_MAX = 5;
 /** Overlay hoạt động: DOM chỉ giữ đang xem ± N. */
 const PHOTO_PREFETCH = 3;
 
 function isPhotoVideo(name) {
-  return /\.mp4$/i.test(name || "");
+  return /\.(mp4|mov)$/i.test(name || "");
 }
 
 function isEssayImage(name) {

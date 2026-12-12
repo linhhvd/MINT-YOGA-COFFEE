@@ -1428,6 +1428,7 @@
     if (n.endsWith(".png")) return "image/png";
     if (n.endsWith(".gif")) return "image/gif";
     if (n.endsWith(".mp4")) return "video/mp4";
+    if (n.endsWith(".mov")) return "video/quicktime";
     return "application/octet-stream";
   }
 
@@ -1681,8 +1682,19 @@
 
   function isActivityVideoFile(file) {
     if (!file) return false;
-    if (/\.mp4$/i.test(file.name || "")) return true;
-    return String(file.type || "").toLowerCase() === "video/mp4";
+    const name = String(file.name || "");
+    const type = String(file.type || "").toLowerCase();
+    if (/\.mp4$/i.test(name) || type === "video/mp4") return true;
+    return /\.mov$/i.test(name) || type === "video/quicktime";
+  }
+
+  function activityVideoStored(file) {
+    const name = String(file.name || "");
+    const type = String(file.type || "").toLowerCase();
+    const mov = /\.mov$/i.test(name) || type === "video/quicktime";
+    return mov
+      ? { type: "video/quicktime", ext: ".mov" }
+      : { type: "video/mp4", ext: ".mp4" };
   }
 
   /** File sai định dạng hoặc video trên 10MB không vào danh sách lưu. */
@@ -1711,10 +1723,11 @@
   /** Ảnh tĩnh → WebP/JPEG cạnh dài ≤1024. GIF động giữ .gif. Video giữ nguyên. */
   async function prepareActivityFile(file) {
     if (isActivityVideoFile(file)) {
+      const stored = activityVideoStored(file);
       return {
         bytes: new Uint8Array(await file.arrayBuffer()),
-        type: "video/mp4",
-        ext: ".mp4",
+        type: stored.type,
+        ext: stored.ext,
       };
     }
     if (!window.MintImageEncode || typeof window.MintImageEncode.prepareRaster !== "function") {
@@ -4285,6 +4298,12 @@
       throw error;
     }
     const edge = slot === "portrait" ? LETTER_PORTRAIT_EDGE : LETTER_BG_EDGE;
+    if (slot !== "portrait" && window.MintImageEncode && window.MintImageEncode.prepareRaster) {
+      return window.MintImageEncode.prepareRaster(file, edge, {
+        keepAnimatedGif: true,
+        quality: WEBP_QUALITY,
+      });
+    }
     const scale = Math.min(1, edge / Math.max(w0, h0));
     const w = Math.max(1, Math.round(w0 * scale));
     const h = Math.max(1, Math.round(h0 * scale));
@@ -5124,7 +5143,7 @@
         <div class="admin-overlay__foot">
           <button type="button" class="admin__btn admin__btn--primary" data-admin-library-btn>Thêm ảnh</button>
           <button type="button" class="admin__btn admin__btn--danger is-empty" data-admin-delete-selected disabled>Xóa (0)</button>
-          <input type="file" data-admin-file accept="image/*,video/mp4" multiple hidden>
+          <input type="file" data-admin-file accept="image/*,video/mp4,video/quicktime,.mov" multiple hidden>
         </div>
       `;
       /* Cùng popup ảnh: ngoài body → fixed bám viewport (tránh khe --bg). */

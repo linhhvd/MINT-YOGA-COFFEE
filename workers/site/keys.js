@@ -53,6 +53,7 @@ export function contentTypeForName(name) {
   if (n.endsWith(".png")) return "image/png";
   if (n.endsWith(".gif")) return "image/gif";
   if (n.endsWith(".mp4")) return "video/mp4";
+  if (n.endsWith(".mov")) return "video/quicktime";
   if (n.endsWith(".txt") || n.endsWith(".csv")) return "text/plain; charset=utf-8";
   if (n.endsWith(".json")) return "application/json; charset=utf-8";
   return "application/octet-stream";

@@ -1,6 +1,6 @@
 import { essayIdFromStorageKey, normalizeEssayId } from "./essay-cleanup.mjs";
 
-const PHOTO_MEDIA = /\.(webp|jpe?g|png|gif|mp4)$/i;
+const PHOTO_MEDIA = /\.(webp|jpe?g|png|gif|mp4|mov)$/i;
 
 function lines(text) {
   return String(text ?? "")
