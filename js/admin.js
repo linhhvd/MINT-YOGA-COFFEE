@@ -114,19 +114,18 @@
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
   /** Pixel cũ — không còn dùng. Gỡ nếu phiên trước còn lưu. */
   const SCROLL_Y_KEY = "mint.admin.scrollY";
-  /** Giữ bước «Hoàn thành» rồi tự đóng + F5 về đúng section. */
+  /** «Hoàn thành» không có việc: hiện (1s)(2s)(3s) rồi đóng. Có việc thì đếm tiếp tới khi xong. */
   const BUSY_DONE_HOLD_MS = 3000;
-  /** Mọi admin Lưu/Xóa: Kiểm tra rồi mới Chuẩn bị. */
-  const BUSY_STEPS = [
-    "Kiểm tra",
-    "Chuẩn bị",
-    "Chuyển yêu cầu lên host",
-    "Chờ cập nhật trang (trang nháp chưa xuất bản)",
-    "Hoàn thành",
-  ];
-  const BUSY_STEP_CHECK = 0;
-  const BUSY_STEP_PREP = 1;
-  const BUSY_STEP_SEND = 2;
+  const STEP_PREP = "Chuẩn bị";
+  const STEP_SEND = "Chuyển yêu cầu lên host";
+  const STEP_WAIT = "Chờ cập nhật trang (trang nháp chưa xuất bản)";
+  const STEP_DONE = "Hoàn thành";
+  /** Ảnh, tin, lịch, bot: có đọc dữ liệu cũ trước khi ghi. */
+  const BUSY_STEPS = [STEP_PREP, STEP_SEND, STEP_WAIT, STEP_DONE];
+  /** Hero đã nén, giới thiệu có chữ: không có bước Chuẩn bị. */
+  const BUSY_STEPS_SEND = [STEP_SEND, STEP_WAIT, STEP_DONE];
+  /** Bài viết, giới thiệu chỉ ảnh: không poll nháp. */
+  const BUSY_STEPS_COMMIT = [STEP_SEND, STEP_DONE];
   const NEWS_BUSY_STEPS = BUSY_STEPS;
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
   const LETTER_BUSY_STEPS = BUSY_STEPS;
@@ -334,12 +333,14 @@
   /** Mục đang chạy trong busy modal (−1 = tắt). */
   let busyStepIndex = -1;
   let busyDotCount = 1;
-  /** Đếm ngược giây trên bước «Hoàn thành» (0 = không hiện). Chỉ giao diện hero. */
-  let busyDoneRemainSec = 0;
-  /** Lưu/Xóa nội dung: bước Hoàn thành hiện `...`, không đếm 3-2-1. */
-  let busyDoneAsDots = false;
+  /** Giây đang hiện trên «Hoàn thành». 0 = chưa vào bước. */
+  let busyDoneSec = 0;
+  /** Mốc bắt đầu đếm thuận. */
+  let busyDoneStartedAt = 0;
   /** @type {ReturnType<typeof setInterval>|null} */
   let busyDotTimer = null;
+  /** @type {ReturnType<typeof setTimeout>|null} */
+  let busyDoneTimer = null;
   /** Hàng đợi ghi Git — tránh 2 commit song song (iPhone hay double-fire). */
   let gitWriteTail = Promise.resolve();
   /** Khóa scroll trang khi overlay admin mở (giống overlay ảnh). */
@@ -361,13 +362,45 @@
     }
   }
 
+  function stopBusyDoneCount() {
+    if (busyDoneTimer) {
+      clearTimeout(busyDoneTimer);
+      busyDoneTimer = null;
+    }
+  }
+
+  /** (1s) rồi mỗi giây +1. Không tự đóng. */
+  function startBusyDoneCount() {
+    stopBusyDoneCount();
+    busyDoneStartedAt = Date.now();
+    busyDoneSec = 1;
+    const arm = () => {
+      busyDoneTimer = setTimeout(() => {
+        busyDoneSec += 1;
+        paintBusySteps();
+        arm();
+      }, 1000);
+    };
+    arm();
+  }
+
+  /** Không có việc: giữ đủ 3 giây, số cuối là 3, rồi trả về. */
+  function holdBusyDoneIdle() {
+    if (!busyDoneStartedAt) startBusyDoneCount();
+    const left = busyDoneStartedAt + BUSY_DONE_HOLD_MS - 50 - Date.now();
+    return sleep(Math.max(0, left)).then(() => {
+      stopBusyDoneCount();
+      busyDoneSec = 3;
+      paintBusySteps();
+    });
+  }
+
   function paintBusySteps() {
     const stepsEl = document.querySelector("[data-admin-busy-steps]");
     if (!stepsEl) return;
     while (stepsEl.children.length > activeBusySteps.length) {
       stepsEl.lastElementChild.remove();
     }
-    const doneIdx = busyDoneStep();
     activeBusySteps.forEach((label, i) => {
       let li = stepsEl.children[i];
       if (!li) {
@@ -386,10 +419,8 @@
         li.append(document.createTextNode(" "), tick);
       } else if (i === busyStepIndex) {
         li.className = "is-active";
-        if (i === doneIdx && !busyDoneAsDots) {
-          if (busyDoneRemainSec > 0) {
-            li.append(document.createTextNode(` (${busyDoneRemainSec}s)`));
-          }
+        if (activeBusySteps[i] === "Hoàn thành" && busyDoneSec > 0) {
+          li.append(document.createTextNode(` (${busyDoneSec}s)`));
         } else {
           li.append(document.createTextNode(".".repeat(busyDotCount)));
         }
@@ -412,10 +443,11 @@
     if (next !== busyStepIndex) {
       busyStepIndex = next;
       busyDotCount = 1;
-      busyDoneRemainSec = 0;
       stopBusyDots();
-      /* Hoàn thành của Lưu/Xóa cũng `...`. Đếm 3-2-1 chỉ khi giao diện hero tắt cờ này. */
-      if (next !== busyDoneStep() || busyDoneAsDots) {
+      stopBusyDoneCount();
+      if (activeBusySteps[next] === "Hoàn thành") {
+        startBusyDoneCount();
+      } else {
         busyDotTimer = setInterval(() => {
           busyDotCount = (busyDotCount % 3) + 1;
           paintBusySteps();
@@ -437,10 +469,11 @@
 
   function hideBusyModal() {
     stopBusyDots();
+    stopBusyDoneCount();
     busyStepIndex = -1;
     busyDotCount = 1;
-    busyDoneRemainSec = 0;
-    busyDoneAsDots = false;
+    busyDoneSec = 0;
+    busyDoneStartedAt = 0;
     busyTitleText = "Đang xử lý…";
     activeBusySteps = BUSY_STEPS;
     const modal = document.querySelector("[data-admin-busy]");
@@ -556,11 +589,13 @@
     updateBotPromptSaveState();
   }
 
-  /** Mở busy ngay ở bước Kiểm tra, vẽ xong rồi mới chạy code kiểm tra. */
-  async function beginBusyCheck() {
-    activeBusySteps = BUSY_STEPS;
+  /** Mở busy ở bước đầu của `steps`. Không có bước «Kiểm tra». */
+  async function beginBusyCheck(steps) {
+    const list = Array.isArray(steps) && steps.length ? steps : BUSY_STEPS;
+    activeBusySteps = list.slice();
     setBusy(true);
-    setBusyProgress(BUSY_STEP_CHECK);
+    busyStepIndex = -1;
+    setBusyProgress(0);
     await new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
@@ -572,20 +607,18 @@
   }
 
   function passBusyCheck() {
-    setBusyProgress(BUSY_STEP_PREP);
+    showBusyLabel(STEP_PREP);
   }
 
   function markBusySend() {
-    setBusyProgress(BUSY_STEP_SEND);
+    showBusyLabel(STEP_SEND);
   }
 
   function markBusyWait() {
-    setBusyProgress(busyPagesStep());
+    if (!showBusyLabel(STEP_WAIT)) setBusyProgress(busyPagesStep());
   }
 
   function markBusyDone() {
-    busyDoneAsDots = true;
-    if (busyStepIndex === busyDoneStep()) busyStepIndex = -1;
     setBusyProgress(busyDoneStep());
   }
 
@@ -594,7 +627,6 @@
     const list = (Array.isArray(steps) ? steps : []).map((step) => String(step || "").trim()).filter(Boolean);
     activeBusySteps = list.length ? list : ["Đang xuất bản"];
     busyTitleText = title || "Đang xuất bản…";
-    busyDoneAsDots = true;
     setBusy(true);
     busyStepIndex = -1;
     setBusyProgress(0);
@@ -641,11 +673,22 @@
    * expectOk=true: upload; false: remove (chờ 404). Không F5 — đóng busy modal khi xong.
    */
   function busyPagesStep() {
+    const wait = activeBusySteps.indexOf(STEP_WAIT);
+    if (wait >= 0) return wait;
     return Math.max(0, activeBusySteps.length - 2);
   }
 
   function busyDoneStep() {
+    const done = activeBusySteps.indexOf(STEP_DONE);
+    if (done >= 0) return done;
     return Math.max(0, activeBusySteps.length - 1);
+  }
+
+  function showBusyLabel(label) {
+    const index = activeBusySteps.indexOf(label);
+    if (index < 0) return false;
+    setBusyProgress(index);
+    return true;
   }
 
   async function waitPagesPoll(url, expectOk, label) {
@@ -2512,12 +2555,9 @@
     window.location.reload();
   }
 
-  /** Lưu essays (meta/parts/index). Busy Kiểm tra đã mở ở nút Lưu/Xóa. */
+  /** Lưu essays (meta/parts/index). Busy đã mở ở nút Lưu/Xóa: chỉ Chuyển và Hoàn thành. */
   async function persistEssayFiles(token, files, message, afterCommit) {
-    if (!busy) {
-      await beginBusyCheck();
-      passBusyCheck();
-    }
+    if (!busy) await beginBusyCheck(BUSY_STEPS_COMMIT);
     try {
       markBusySend();
       setStatus(useCfData() ? "Đang lưu bài viết lên host…" : "Đang commit bài viết…");
@@ -2538,19 +2578,10 @@
     }
   }
 
-  /** Giao diện hero: đã preview trên trang — chỉ cần đóng popup sau busy (không F5). */
+  /** Giao diện hero không đổi ảnh: «Hoàn thành» đếm 1 → 3 rồi đóng. Tải màu sau khi tắt busy. */
   async function finishHomeAppearanceSave() {
-    stopBusyDots();
-    busyStepIndex = busyDoneStep();
-    let remain = Math.max(1, Math.round(BUSY_DONE_HOLD_MS / 1000));
-    busyDoneRemainSec = remain;
-    paintBusySteps();
-    while (remain > 0) {
-      await sleep(1000);
-      remain -= 1;
-      busyDoneRemainSec = remain;
-      paintBusySteps();
-    }
+    if (activeBusySteps[busyStepIndex] !== "Hoàn thành") setBusyProgress(busyDoneStep());
+    await holdBusyDoneIdle();
     softCloseHomeOverlay();
     setBusy(false);
     const session = readSession();
@@ -2577,37 +2608,39 @@
     else if (sectionId === "contact") softCloseBotPromptOverlay();
   }
 
-  /** Tải lại đúng band dưới busy. Bot không có chữ trên band liên lạc. */
-  function reloadPublicSection(sectionId) {
+  /** Việc thật ở «Hoàn thành». Bot không có band để tải — trả null. */
+  function sectionReloadTask(sectionId) {
     const api = window.MintBandReload;
-    if (sectionId === "schedule" && api && api.schedule) return api.schedule();
-    if (sectionId === "notices" && api && api.notices) return api.notices();
-    if (sectionId === "articles" && api && api.articles) return api.articles();
-    if (sectionId === "intro" && api && api.intro) return api.intro();
-    if (sectionId === "photo-rail" && api && api.photos) return api.photos();
+    if (sectionId === "schedule" && api && api.schedule) return () => api.schedule();
+    if (sectionId === "notices" && api && api.notices) return () => api.notices();
+    if (sectionId === "articles" && api && api.articles) return () => api.articles();
+    if (sectionId === "intro" && api && api.intro) return () => api.intro();
+    if (sectionId === "photo-rail" && api && api.photos) return () => api.photos();
     if (
       sectionId === "home" &&
       window.MintHeroImage &&
       typeof window.MintHeroImage.loadFromCf === "function"
     ) {
-      return window.MintHeroImage.loadFromCf();
+      return () => window.MintHeroImage.loadFromCf();
     }
-    return Promise.resolve();
+    return null;
   }
 
   /**
-   * Lưu/Xóa thành công: tải lại section dưới busy, phục hồi scrollTop,
-   * đóng overlay cha, rồi tắt busy. Không F5. Không cuộn đỉnh band.
+   * Lưu/Xóa thành công: «Hoàn thành» đếm thuận trong lúc tải section.
+   * Hết việc thì đóng. Không có việc thì đếm tới 3 rồi đóng.
+   * Phục hồi scrollTop, đóng overlay cha, tắt busy. Không F5.
    */
   async function finishBusyAndReload(sectionId) {
-    busyDoneAsDots = true;
-    if (busyStepIndex === busyDoneStep()) busyStepIndex = -1;
-    setBusyProgress(busyDoneStep());
+    if (activeBusySteps[busyStepIndex] !== "Hoàn thành") setBusyProgress(busyDoneStep());
+    const reload = sectionReloadTask(sectionId);
     try {
-      await reloadPublicSection(sectionId);
+      if (reload) await reload();
+      else await holdBusyDoneIdle();
     } catch (error) {
       /* Host đã lưu. Vẫn phục hồi scrollTop và đóng. */
     }
+    stopBusyDoneCount();
     closeSavedAdminOverlay(sectionId);
     setBusy(false);
     setStatus("");
@@ -2722,7 +2755,7 @@
   async function ensureHeroEncoded(slot) {
     const pending = heroPending[slot];
     if (!pending || pending.encoded) return;
-    setBusyProgress(BUSY_STEP_PREP);
+    showBusyLabel(STEP_PREP);
     if (!window.MintHeroImage || typeof window.MintHeroImage.encodeFile !== "function") {
       throw new Error("Không xử lý được ảnh.");
     }
@@ -2824,10 +2857,10 @@
         return yearStates.get(year);
       }
 
-      setBusyProgress(BUSY_STEP_PREP);
+      showBusyLabel(STEP_PREP);
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
-        setBusyProgress(BUSY_STEP_PREP);
+        showBusyLabel(STEP_PREP);
         setStatus(`Ảnh ${i + 1}/${files.length}: ${file.name}…`);
         const taken = await takenDateForFile(file);
         const year = yearFromDate(taken);
@@ -2983,7 +3016,7 @@
       const changes = [];
       const droppedYears = [];
       const keptYears = new Map();
-      setBusyProgress(BUSY_STEP_PREP);
+      showBusyLabel(STEP_PREP);
       for (const [year, namesSet] of byYear) {
         const state = await loadYearState(session.accessToken, year);
         const newList = state.names.filter((n) => !namesSet.has(n));
@@ -3528,7 +3561,6 @@
       errors.push("Chọn loại thông báo.");
     }
     if (errors.length) {
-      failBusyCheck();
       window.alert(errors.join("\n"));
       if (focusEl) focusEl.focus();
       return null;
@@ -3592,9 +3624,9 @@
   async function saveNewsEditor() {
     const session = readSession();
     if (!session || !session.canWrite || busy || session.needsMaintenance) return;
-    await beginBusyCheck();
     const item = readNewsForm();
     if (!item) return;
+    await beginBusyCheck();
     const wasNew = newsEditIndex === -1;
     const editIndex = newsEditIndex;
     if (wasNew) newsItems.unshift(item);
@@ -3640,12 +3672,8 @@
     if (!newsSelected.size) return;
     const n = newsSelected.size;
     if (!window.confirm(`Xóa ${n} thông báo đã chọn?`)) return;
+    if (!newsSelected.size) return;
     await beginBusyCheck();
-    if (!newsSelected.size) {
-      failBusyCheck();
-      return;
-    }
-    passBusyCheck();
     newsItems = newsItems.filter((item) => !newsSelected.has(item.id));
     newsSelected = new Set();
     const ok = await persistNewsItems(session.accessToken, `Admin: xóa ${n} thông báo`);
@@ -4041,17 +4069,10 @@
   async function saveScheduleEditor() {
     const session = readSession();
     if (!session || !session.canWrite || busy || session.needsMaintenance) return;
-    await beginBusyCheck();
-    if (scheduleFormSnapshot() === scheduleBaseline) {
-      failBusyCheck();
-      return;
-    }
+    if (scheduleFormSnapshot() === scheduleBaseline) return;
     const next = readScheduleFormIntoData();
-    if (!next) {
-      failBusyCheck();
-      return;
-    }
-    passBusyCheck();
+    if (!next) return;
+    await beginBusyCheck();
     scheduleData = next;
     const ok = await persistScheduleData(session.accessToken, "Admin: cập nhật lịch học");
     if (ok) {
@@ -4565,8 +4586,6 @@
 
   /** Luôn commit cả hai txt + `_active.txt` (checkbox = active). */
   async function persistLetterData(token, activeKind, snap) {
-    if (!busy) await beginBusyCheck();
-    passBusyCheck();
     const shot = snap || captureLetterSave();
     const activeUrl = letterActivePublicUrl();
     const nextAbout = shot.aboutText.endsWith("\n") ? shot.aboutText : `${shot.aboutText}\n`;
@@ -4576,6 +4595,7 @@
       shot.aboutText !== letterBaselines.about ||
       shot.messageText !== letterBaselines.message ||
       shot.activeKind !== letterActiveBaseline;
+    if (!busy) await beginBusyCheck(textDirty ? BUSY_STEPS_SEND : BUSY_STEPS_COMMIT);
     try {
       /* Ảnh + màu chữ trước. Không đụng chữ thì không chờ poll — poll kẹt sẽ quay lại overlay. */
       await saveLetterMediaFiles(token, shot);
@@ -4656,7 +4676,11 @@
       window.alert("Thiếu nội dung.");
       return;
     }
-    await beginBusyCheck();
+    const textDirty =
+      shot.aboutText !== letterBaselines.about ||
+      shot.messageText !== letterBaselines.message ||
+      shot.activeKind !== letterActiveBaseline;
+    await beginBusyCheck(textDirty ? BUSY_STEPS_SEND : BUSY_STEPS_COMMIT);
     const ok = await persistLetterData(session.accessToken, shot.activeKind, shot);
     if (ok) {
       setStatus("");
@@ -4741,17 +4765,14 @@
   async function saveHomeAppearance() {
     const session = readSession();
     if (!session || !session.canWrite || busy || session.needsMaintenance) return;
-    await beginBusyCheck();
     syncAppearanceDraftFromForm();
     const colorsDirty = appearanceIsDirty();
     const heroSlots = ["landscape", "portrait"].filter((slot) => heroPending[slot]);
     const heroDirty = heroSlots.length > 0;
-    if (!colorsDirty && !heroDirty) {
-      failBusyCheck();
-      return;
-    }
+    if (!colorsDirty && !heroDirty) return;
+    const needsEncode = heroSlots.some((slot) => heroPending[slot] && !heroPending[slot].encoded);
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
-    passBusyCheck();
+    await beginBusyCheck(needsEncode ? BUSY_STEPS : BUSY_STEPS_SEND);
     const heroDirtySaved = heroDirty;
     let appearanceWarn = "";
     try {
@@ -5071,22 +5092,17 @@
   async function saveBotPromptEditor() {
     const session = readSession();
     if (!session || !canManageBot(session) || busy || session.needsMaintenance) return;
-    await beginBusyCheck();
-    if (!botPromptIsDirty()) {
-      failBusyCheck();
-      return;
-    }
+    if (!botPromptIsDirty()) return;
     const model = botModelFormSnapshot();
     const model2 = botModel2FormSnapshot();
     const modelErrors = [];
     if (!normalizeBotModel(model)) modelErrors.push("Tên mô hình không hợp lệ.");
     if (model2 && !optionalBotModel(model2)) modelErrors.push("Tên mô hình không hợp lệ.");
     if (modelErrors.length) {
-      failBusyCheck();
       window.alert([...new Set(modelErrors)].join("\n"));
       return;
     }
-    passBusyCheck();
+    await beginBusyCheck();
     botPromptText = botPromptFormSnapshot();
     botModelName = model;
     botModel2Name = model2;
@@ -5328,7 +5344,6 @@
   function showMaintenanceBusy() {
     activeBusySteps = MAINTENANCE_STEPS;
     busyTitleText = "Maintenance on progress";
-    busyDoneAsDots = true;
     setBusy(true);
     const modal = document.querySelector("[data-admin-busy]");
     const title = document.querySelector("[data-admin-busy-title]");
@@ -5528,6 +5543,7 @@
     finishBusyAndReload,
     persistEssayFiles,
     beginBusyCheck,
+    busyCommitSteps: BUSY_STEPS_COMMIT,
     failBusyCheck,
     runImageEncode,
     passBusyCheck,
