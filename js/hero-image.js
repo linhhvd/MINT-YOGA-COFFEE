@@ -3,7 +3,7 @@
  * - ngang (rộng > cao): R2 site/hero-landscape.webp, cạnh dài ≤ 2048. Nút Ảnh ngang chỉ nhận ảnh này.
  * - dọc hoặc vuông (rộng ≤ cao): R2 site/hero-portrait.webp, cạnh dài ≤ 2048. Nút Ảnh dọc chỉ nhận ảnh này.
  * GIF nhiều khung giữ nguyên nếu cạnh dài còn trong trần.
- * Chưa có file hướng đó → ảnh hero cũ site/hero.webp, rồi img/hero.jpg.
+ * Chưa có file hướng đó → ảnh trong HTML (img/hero.jpg).
  */
 (function () {
   const HERO_SELECTOR = "[data-hero-image]";
@@ -146,7 +146,7 @@
     }
   }
 
-  /** Lúc vào trang / xoay: ảnh đúng hướng, rồi hero cũ, rồi file tĩnh. */
+  /** Lúc vào trang / xoay: ảnh đúng hướng; thiếu thì ảnh trong HTML. */
   async function loadFromCf() {
     const token = ++loadToken;
     const img = heroImg();
@@ -163,13 +163,6 @@
       await setHeroSrc(
         window.MintDataApi.cacheBust ? window.MintDataApi.cacheBust(oriented) : oriented
       );
-      return;
-    }
-    if (token !== loadToken) return;
-    const legacy = apiUrl();
-    if (legacy && legacy !== oriented && (await headOk(legacy))) {
-      if (token !== loadToken) return;
-      await setHeroSrc(window.MintDataApi.cacheBust ? window.MintDataApi.cacheBust(legacy) : legacy);
       return;
     }
     if (token !== loadToken) return;

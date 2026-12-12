@@ -11,12 +11,12 @@ Một Worker:
 | `GET/PUT /api/bot/model2` | Mô hình 2 (KV `bot/model2`; chưa lưu = `gemini-3.5-flash-lite`; PUT rỗng = không dùng) |
 | `GET /api/health` | Phase 1: kiểm tra binding **KV** + **R2** |
 | `GET/PUT /api/site/appearance` | Màu logo / menu / slogan (KV `site/appearance.json`) |
-| `GET/HEAD/PUT /api/media/hero` | Ảnh hero cũ (R2 `site/hero.webp`) |
+| `GET/HEAD/PUT /api/media/hero` | Ảnh hero cũ (R2 `site/hero.webp`). Trang không đọc file này; thiếu ảnh đúng hướng thì dùng `img/hero.jpg`. |
 | `GET/HEAD/PUT /api/media/hero/landscape` | Ảnh hero màn ngang (R2 `site/hero-landscape.webp`) |
 | `GET/HEAD/PUT /api/media/hero/portrait` | Ảnh hero màn dọc hoặc vuông (R2 `site/hero-portrait.webp`) |
 | `GET/PUT /api/intro/media` | Cờ ảnh ô thư `{ background, portrait, ink, edge }` (KV `intro/media.json`). `edge`: `border` / `none` / `blur` |
 | `GET/HEAD/PUT /api/media/intro/letter-bg.webp` | Ảnh nền ô thư (R2 `intro/letter-bg.webp`) |
-| `GET/HEAD/PUT /api/media/intro/portrait.webp` | Portrait ô thư (R2 `intro/portrait.webp`; cũ vẫn `intro/portrait.jpg`) |
+| `GET/HEAD/PUT /api/media/intro/portrait.webp` | Portrait ô thư (R2 `intro/portrait.webp`). Trang không đọc `intro/portrait.jpg`. |
 
 PUT ảnh (`/api/media/...`) nhận body nhị phân (`Content-Type: image/*`). JSON `{ contentBase64, contentType }` cũ vẫn nhận.
 

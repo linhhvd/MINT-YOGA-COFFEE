@@ -313,9 +313,11 @@
   let letterKind = "about";
   /** Kind đang publish trên trang (đọc từ `_active.txt`; thiếu → about). */
   let letterActiveBaseline = "about";
-  /** Cờ ảnh ô thư. Chưa lưu: nền tắt, portrait bật. */
+  /** Cờ ảnh ô thư. Chưa lưu: nền tắt, portrait bật. Tick bật chỉ khi có file hoặc ảnh vừa chọn. */
   let letterMedia = { background: false, portrait: true, ink: "white", edge: "blur" };
   let letterMediaBaseline = { background: false, portrait: true, ink: "white", edge: "blur" };
+  /** File nháp đã HEAD được. Bỏ tick không xóa cờ này. */
+  const letterMediaFileReady = { background: false, portrait: false };
   /** WebP đã nén lúc chọn, chưa Lưu. */
   const letterMediaPending = { background: null, portrait: null };
   const letterMediaStage = { background: 0, portrait: 0 };
@@ -2005,6 +2007,8 @@
     letterActiveBaseline = "about";
     letterMedia = { background: false, portrait: true, ink: "white", edge: "blur" };
     letterMediaBaseline = { background: false, portrait: true, ink: "white", edge: "blur" };
+    letterMediaFileReady.background = false;
+    letterMediaFileReady.portrait = false;
     letterMediaPending.background = null;
     letterMediaPending.portrait = null;
     letterMediaStage.background += 1;
@@ -4011,13 +4015,24 @@
     if (edge) letterMedia.edge = letterEdgeValue(edge.value);
   }
 
+  function letterSlotHasImage(slot) {
+    return Boolean(letterMediaPending[slot]) || letterMediaFileReady[slot] === true;
+  }
+
+  /** Tick bật mà không còn file và chưa chọn ảnh thì bỏ tick. */
+  function reconcileLetterMediaTicks() {
+    if (letterMedia.background && !letterSlotHasImage("background")) letterMedia.background = false;
+    if (letterMedia.portrait && !letterSlotHasImage("portrait")) letterMedia.portrait = false;
+  }
+
   /** Chụp lựa chọn khi ô còn bật. Busy tắt input trước, đọc lại dễ mất tick. */
   function captureLetterSave() {
     syncLetterDraftFromForm();
     syncLetterMediaFromForm();
+    reconcileLetterMediaTicks();
     return {
-      background: letterMedia.background === true,
-      portrait: letterMedia.portrait === true,
+      background: letterMedia.background === true && letterSlotHasImage("background"),
+      portrait: letterMedia.portrait === true && letterSlotHasImage("portrait"),
       ink: letterInkValue(letterMedia.ink),
       edge: letterEdgeValue(letterMedia.edge),
       pendingBg: letterMediaPending.background,
@@ -4121,6 +4136,28 @@
     letterMediaPending.portrait = null;
     letterMediaStage.background += 1;
     letterMediaStage.portrait += 1;
+    if (window.MintDataApi && typeof window.MintDataApi.ensureDraftTicket === "function") {
+      await window.MintDataApi.ensureDraftTicket().catch(() => {});
+    }
+    letterMediaFileReady.background = await letterMediaHeadOk("letter-bg.webp");
+    letterMediaFileReady.portrait = await letterMediaHeadOk("portrait.webp");
+    reconcileLetterMediaTicks();
+  }
+
+  async function letterMediaHeadOk(name) {
+    if (!window.MintDataApi || typeof window.MintDataApi.mediaIntroUrl !== "function") return false;
+    const url = window.MintDataApi.mediaIntroUrl(name);
+    if (!url) return false;
+    try {
+      const res = await fetch(url, {
+        method: "HEAD",
+        cache: "no-store",
+        headers: adminDraftHeaders(),
+      });
+      return res.ok;
+    } catch (error) {
+      return false;
+    }
   }
 
   function applyLetterMediaPreview() {
@@ -4199,6 +4236,33 @@
     letterMedia[slot === "portrait" ? "portrait" : "background"] = true;
   }
 
+  function openLetterImagePicker(slot) {
+    const input = ensureLetterImageInput();
+    if (!input) {
+      window.alert("Không mở được chọn ảnh — F5 rồi thử lại.");
+      return;
+    }
+    letterPickSlot = slot === "portrait" ? "portrait" : "background";
+    input.value = "";
+    input.click();
+  }
+
+  function onLetterMediaCheck(input) {
+    if (busy || !input) return;
+    const slot = input.name === "letter-portrait" ? "portrait" : "background";
+    if (input.checked && !letterSlotHasImage(slot)) {
+      input.checked = false;
+      letterMedia[slot] = false;
+      updateLetterSaveState();
+      applyLetterMediaPreview();
+      openLetterImagePicker(slot);
+      return;
+    }
+    syncLetterMediaFromForm();
+    updateLetterSaveState();
+    applyLetterMediaPreview();
+  }
+
   async function stageLetterImage(file, slot) {
     if (slot !== "background" && slot !== "portrait") return;
     if (!file) return;
@@ -4257,6 +4321,7 @@
         throw new Error(`Không lưu được ${item.label}: ${humanAdminError(error)}`);
       }
       letterMediaPending[item.slot] = null;
+      letterMediaFileReady[item.slot] = true;
     }
     const mediaBody = {
       background: shot.background === true,
@@ -4347,7 +4412,10 @@
         setStatus("");
       });
     });
-    form.querySelectorAll('input[name="letter-bg"], input[name="letter-portrait"], input[name="letter-ink"], input[name="letter-edge"]').forEach((input) => {
+    form.querySelectorAll('input[name="letter-bg"], input[name="letter-portrait"]').forEach((input) => {
+      input.addEventListener("change", () => onLetterMediaCheck(input));
+    });
+    form.querySelectorAll('input[name="letter-ink"], input[name="letter-edge"]').forEach((input) => {
       input.addEventListener("change", () => {
         if (busy) return;
         syncLetterMediaFromForm();
@@ -4358,15 +4426,8 @@
     form.querySelectorAll("[data-intro-admin-pick]").forEach((pick) => {
       bindActivate(pick, () => {
         if (busy) return;
-        const input = ensureLetterImageInput();
-        if (!input) {
-          window.alert("Không mở được chọn ảnh — F5 rồi thử lại.");
-          return;
-        }
         const slot = pick.getAttribute("data-intro-admin-pick");
-        letterPickSlot = slot === "portrait" ? "portrait" : "background";
-        input.value = "";
-        input.click();
+        openLetterImagePicker(slot === "portrait" ? "portrait" : "background");
       });
     });
     form.addEventListener("submit", (event) => {

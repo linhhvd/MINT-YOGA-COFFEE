@@ -1,13 +1,12 @@
 /**
  * Ảnh ô thư: nền xanh nằm trong CSS.
  * Ảnh nền CF chỉ khi cờ bật và file tải được.
- * Portrait CF chỉ khi cờ bật và file tải được; không thì bỏ khung.
- * Chưa có cờ: nền tắt, portrait bật (giữ chân dung cũ nếu tải được).
+ * Portrait CF chỉ khi cờ bật và portrait.webp tải được; không thì bỏ khung.
+ * Chưa có cờ: nền tắt, portrait bật. Không đọc chân dung cũ.
  */
 (function () {
   const BG_NAME = "letter-bg.webp";
   const PORTRAIT_WEBP = "portrait.webp";
-  const PORTRAIT_JPG = "Cô Thủy Tiên.jpg";
 
   const previewUrl = { background: "", portrait: "" };
   let paintToken = 0;
@@ -205,7 +204,7 @@
     }
     revokePreview("portrait");
     if (token !== paintToken) return;
-    await firstPortrait([mediaUrl(PORTRAIT_WEBP), mediaUrl(PORTRAIT_JPG)]);
+    await firstPortrait([mediaUrl(PORTRAIT_WEBP)]);
   }
 
   async function applySaved() {
