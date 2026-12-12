@@ -1,5 +1,7 @@
 :root {
   --bg: #f3efe6;
+  /* Overlay chat: kem tối hơn nền trang một chút. */
+  --chat-bg: #f0ece3;
   --bg-deep: #e7e1d4;
   --paper: #fffcf7;
   --ink: #1c2c29;
@@ -5066,7 +5068,7 @@ html.notch-lr-safe .admin-busy {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  background: #f3efe6;
+  background: var(--chat-bg);
   color: var(--ink);
   overflow: hidden;
   overscroll-behavior: none;
@@ -5193,7 +5195,7 @@ html.notch-lr-safe .admin-busy {
   width: var(--chat-open-w, min(56rem, var(--chat-open-max)));
   height: var(--chat-open, 100%);
   align-items: stretch;
-  background: #f3efe6;
+  background: var(--chat-bg);
   color: var(--ink);
   border-radius: 1.2rem;
   padding: var(--chat-open-pad-top) var(--chat-open-pad-x) 0.75rem;
