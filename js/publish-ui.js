@@ -3,6 +3,8 @@
  */
 (function () {
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
+  const PUBLISH_TIMEOUT_TEXT =
+    "Timeout 180s. Trang xuất bản chưa thấy cập nhật. Logout và kiểm tra lại nội dung.";
 
   function storageKey() {
     return cfg().storageKey || "mint.admin.github";
@@ -208,11 +210,11 @@
     if (admin && admin.setBusyStep) admin.setBusyStep(todo.length);
     const ready = await waitPublishedVisible(s, expects);
     if (!ready) {
-      const note = document.querySelector("[data-publish-note]");
-      if (note) note.textContent = "Bản khách chưa kịp hiện. Trang đang giữ đúng bản vừa xuất bản.";
       if (confirmBtn) confirmBtn.disabled = false;
       if (admin && admin.failBusyCheck) admin.failBusyCheck();
       await refresh();
+      const note = document.querySelector("[data-publish-note]");
+      if (note) note.textContent = PUBLISH_TIMEOUT_TEXT;
       return;
     }
     await refresh();
@@ -244,7 +246,7 @@
   async function waitPublishedVisible(s, expects) {
     const pending = (expects || []).filter((row) => row && row.id && row.fingerprint);
     const started = Date.now();
-    const limitMs = 90 * 1000;
+    const limitMs = 180 * 1000;
     while (pending.length && Date.now() - started < limitMs) {
       const still = [];
       for (const row of pending) {

@@ -105,7 +105,12 @@
     return msg || "Thao tác thất bại.";
   }
   const PAGES_POLL_MS = 4000;
-  const PAGES_POLL_TIMEOUT_MS = 5 * 60 * 1000;
+  /** Mọi chờ cập nhật (nháp và xuất bản) trần 180s. */
+  const PAGES_POLL_TIMEOUT_MS = 180 * 1000;
+  const DRAFT_POLL_MS = 1500;
+  const DRAFT_POLL_TIMEOUT_MS = PAGES_POLL_TIMEOUT_MS;
+  const DRAFT_TIMEOUT_TEXT =
+    "Timeout 180s. Trang nháp chưa thấy cập nhật. Refresh và kiểm tra lại nội dung.";
   /** Section (đỉnh band) cần về sau F5 đóng overlay. */
   const AFTER_RELOAD_KEY = "mint.admin.scrollTo";
   /** Pixel cũ — không còn dùng. Gỡ nếu phiên trước còn lưu. */
@@ -683,10 +688,48 @@
       }
       await sleep(PAGES_POLL_MS);
     }
-    setStatus(
-      `${label || ""} Hết thời gian chờ Pages. Đóng overlay rồi F5 sau khi site cập nhật.`.trim(),
-      true
-    );
+    setStatus(DRAFT_TIMEOUT_TEXT, true);
+    return false;
+  }
+
+  /**
+   * Gỡ ảnh: chờ list nháp, không chờ file 404.
+   * File đã xuất bản vẫn đọc được từ bản khách. Năm gỡ sạch thì chờ năm hết trong list năm.
+   */
+  async function waitDraftPhotoRemoval(keptYears, droppedYears) {
+    const start = Date.now();
+    const api = window.MintDataApi;
+    setBusyProgress(busyPagesStep());
+    if (!api) return false;
+    while (Date.now() - start < DRAFT_POLL_TIMEOUT_MS) {
+      let ready = true;
+      try {
+        if (droppedYears.length) {
+          const yearsText = await api.photoYears();
+          const years = new Set(yearsText == null ? [] : parseListText(yearsText));
+          if (yearsText == null || droppedYears.some((year) => years.has(year))) ready = false;
+        }
+        if (ready) {
+          for (const [year, names] of keptYears) {
+            const text = await api.photoYearList(year);
+            if (text == null) {
+              ready = false;
+              break;
+            }
+            const got = new Set(parseListText(text));
+            if ([...names].some((name) => got.has(name))) {
+              ready = false;
+              break;
+            }
+          }
+        }
+      } catch (error) {
+        ready = false;
+      }
+      if (ready) return true;
+      await sleep(DRAFT_POLL_MS);
+    }
+    setStatus(DRAFT_TIMEOUT_TEXT, true);
     return false;
   }
 
@@ -707,44 +750,39 @@
     return raw || "Không lưu được giao diện.";
   }
 
-  /** KV/R2: vài lần GET ngay sau PUT — không poll Pages 90s. Ở lại bước Chờ. */
-  async function confirmCfKvReady(url, label) {
+  /** KV giao diện: GET nháp tới khi 200, trần 180s. 404 API thì dừng ngay. */
+  async function confirmCfKvReady(url) {
     const pagesStep = busyPagesStep();
-    const tag = label || "Host";
-    setBusyProgress(pagesStep, `Đang xác nhận ${tag}…`);
-    for (let n = 0; n < 8; n += 1) {
-      setBusyProgress(pagesStep, `${tag}… (lần ${n + 1})`);
+    const start = Date.now();
+    setBusyProgress(pagesStep);
+    while (Date.now() - start < DRAFT_POLL_TIMEOUT_MS) {
       try {
         const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}t=${Date.now()}`, {
           method: "GET",
           cache: "no-store",
           headers: adminDraftHeaders(),
         });
-        if (res.ok) {
-          setStatus(`${tag} đã sẵn sàng.`);
-          return true;
-        }
-        if (res.status === 404) {
-          throw appearanceApiUnavailableError();
-        }
+        if (res.ok) return true;
+        if (res.status === 404) throw appearanceApiUnavailableError();
       } catch (error) {
         if (error && error.status === 404) throw error;
       }
-      await sleep(400);
+      await sleep(DRAFT_POLL_MS);
     }
-    throw new Error(`${tag}: không xác nhận được sau khi lưu — thử F5.`);
+    throw new Error(DRAFT_TIMEOUT_TEXT);
   }
 
   /**
-   * R2 hero: HEAD vài lần sau PUT — không poll 90s.
+   * R2 hero: HEAD nháp tới khi thấy file, trần 180s.
    * Ở lại bước Chờ. Hoàn thành chỉ do finishBusyAndReload / finishHomeAppearanceSave.
    */
   async function confirmCfHeroReady(url) {
     const pagesStep = busyPagesStep();
     const heroUrl = String(url || "").replace(/\?$/, "");
     if (!heroUrl) return false;
+    const start = Date.now();
     setBusyProgress(pagesStep);
-    for (let n = 0; n < 6; n += 1) {
+    while (Date.now() - start < DRAFT_POLL_TIMEOUT_MS) {
       try {
         const busted =
           window.MintDataApi && window.MintDataApi.cacheBust
@@ -759,7 +797,7 @@
       } catch (error) {
         /* thử lại */
       }
-      await sleep(500);
+      await sleep(DRAFT_POLL_MS);
     }
     return false;
   }
@@ -767,14 +805,12 @@
   /** Poll API Worker/KV/R2 (phản hồi ngay), không chờ Pages CDN. */
   async function waitCfHostPoll(url, label, method = "GET") {
     const start = Date.now();
-    const timeoutMs = 90 * 1000;
-    const intervalMs = 1500;
     let n = 0;
     const pagesStep = busyPagesStep();
     const doneStep = busyDoneStep();
     const tag = label || "Host";
     setBusyProgress(pagesStep, `Đang chờ ${tag}…`);
-    while (Date.now() - start < timeoutMs) {
+    while (Date.now() - start < DRAFT_POLL_TIMEOUT_MS) {
       n += 1;
       const sec = Math.round((Date.now() - start) / 1000);
       setBusyProgress(pagesStep, `${tag}… (${sec}s, lần ${n})`);
@@ -793,9 +829,9 @@
       } catch (error) {
         /* thử lại */
       }
-      await sleep(intervalMs);
+      await sleep(DRAFT_POLL_MS);
     }
-    setStatus(`${tag}: hết thời gian chờ host — vẫn tải lại trang.`, true);
+    setStatus(DRAFT_TIMEOUT_TEXT, true);
     return false;
   }
 
@@ -887,10 +923,7 @@
       }
       await sleep(PAGES_POLL_MS);
     }
-    setStatus(
-      `${label || ""} Hết thời gian chờ Pages. Đóng overlay rồi F5 sau khi site cập nhật.`.trim(),
-      true
-    );
+    setStatus(DRAFT_TIMEOUT_TEXT, true);
     return false;
   }
 
@@ -2888,10 +2921,11 @@
       /* Xác nhận list năm đã chứa tên mới (R2 strong / tránh đọc list cũ). */
       if (pagesOk && useCfData() && window.MintDataApi) {
         setBusyProgress(busyPagesStep(), "Đang xác nhận danh sách ảnh…");
+        const listStart = Date.now();
         for (const [year, state] of yearStates) {
           const expect = new Set(state.names);
           let okList = false;
-          for (let attempt = 0; attempt < 8; attempt += 1) {
+          while (Date.now() - listStart < DRAFT_POLL_TIMEOUT_MS) {
             const text = await window.MintDataApi.photoYearList(year);
             const got = new Set(text != null ? parseListText(text) : []);
             const missing = [...expect].filter((n) => !got.has(n));
@@ -2899,11 +2933,11 @@
               okList = true;
               break;
             }
-            await sleep(250 * (attempt + 1));
+            await sleep(DRAFT_POLL_MS);
           }
           if (!okList) {
             pagesOk = false;
-            setStatus(`Đã ghi ảnh nhưng list năm ${year} chưa khớp — thử F5 hoặc thêm lại.`, true);
+            setStatus(DRAFT_TIMEOUT_TEXT, true);
             break;
           }
         }
@@ -2949,8 +2983,7 @@
       });
       const changes = [];
       const droppedYears = [];
-      let pollYear = items[0].year;
-      let pollName = items[0].name;
+      const keptYears = new Map();
       setBusyProgress(BUSY_STEP_PREP);
       for (const [year, namesSet] of byYear) {
         const state = await loadYearState(session.accessToken, year);
@@ -2958,9 +2991,8 @@
         const nextId = Math.max(state.nextId, Math.max(0, ...idsFromNames(state.names)) + 1);
         namesSet.forEach((name) => {
           changes.push({ path: `${yearDir(year)}/${name}`, delete: true });
-          pollYear = year;
-          pollName = name;
         });
+        if (newList.length) keptYears.set(year, namesSet);
         if (!newList.length) {
           changes.push({ path: listPath(year), delete: true });
           changes.push({ path: metaPath(year), delete: true });
@@ -2993,11 +3025,8 @@
         `Admin: gỡ ${items.length} ảnh hoạt động`
       );
       const summary = `Đã gỡ ${items.length} ảnh.`;
-      const pagesOk = await waitPagesPoll(
-        mediaPublicUrl(pollYear, pollName),
-        false,
-        summary
-      );
+      const pagesOk = await waitDraftPhotoRemoval(keptYears, droppedYears);
+      if (pagesOk) setStatus(summary);
       selected = new Set();
       if (pagesOk) {
         await finishBusyAndReload("photo-rail");
@@ -4756,14 +4785,20 @@
         setBusyProgress(busyPagesStep());
       }
       for (const item of heroUrls) {
-        await confirmCfHeroReady(item.url);
+        const heroReady = await confirmCfHeroReady(item.url);
+        if (!heroReady) {
+          setStatus(DRAFT_TIMEOUT_TEXT, true);
+          setBusy(false);
+          if (session) updateChrome(session);
+          return;
+        }
         if (window.MintHeroImage && typeof window.MintHeroImage.applyFromApi === "function") {
           await window.MintHeroImage.applyFromApi(item.slot);
         }
       }
       if (appearanceUrl) {
         try {
-          await confirmCfKvReady(appearanceUrl, "Giao diện hero");
+          await confirmCfKvReady(appearanceUrl);
         } catch (error) {
           appearanceWarn = appearanceSaveErrorMessage(error);
           if (!heroDirtySaved) throw error;
