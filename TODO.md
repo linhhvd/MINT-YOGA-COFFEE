@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Chat: ô nhập cao theo nội dung, lấn lịch sử; nút gửi xanh phải giữa dọc; bubble 95% không trần dòng; lịch sử cuộn trong, không nối cuộn.
 - [x] Overlay timeout xuất bản: ẩn Hủy và Đồng ý, chỉ còn X. Menu Xuất bản vẫn mờ đến lần Lưu sau.
 - [x] Xuất bản ảnh xoá list/meta KV của năm đã gỡ. Quản lý không tự hiện năm hiện tại khi list năm rỗng. Không migrate dữ liệu sót.
 - [x] Hero thiếu ảnh đúng hướng thì `img/hero.jpg`, không đọc `site/hero.webp`. Ô thư chỉ `letter-bg.webp` và `portrait.webp`. Tick thiếu file thì bỏ tick. Chưa tick chưa file: nhấn tick mở chọn ảnh. Bỏ tick giữ file. Lưu ghi tick và ảnh mới lên nháp.
