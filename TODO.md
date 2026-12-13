@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Chat: ô nhập tách overlay, đáy bám visual viewport; overlay my-safe; dải đệm dưới đáy ô nhập. Bàn phím iPhone chưa kiểm tra trên máy này.
 - [x] Chat: overlay neo đáy theo bàn phím, không giật khi cuộn; ô nhập sát đáy, một dòng khi trống.
 - [x] Chat: nền overlay cùng màu band kem đậm `--bg-deep` `#e7e1d4`.
 - [x] Chat: ô nhập cao theo nội dung, lấn lịch sử; nút gửi xanh phải giữa dọc; bubble 95% không trần dòng; lịch sử cuộn trong, không nối cuộn.

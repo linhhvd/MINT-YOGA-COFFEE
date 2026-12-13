@@ -35,7 +35,7 @@ function scrollBotLogToEnd() {
 /** Ô nhập cao theo số dòng. Cao thêm thì vùng lịch sử chat thấp lại. */
 function fitBotInput() {
   if (!botInput) return;
-  const chat = botInput.closest(".mint-bot__chat-in");
+  const chat = document.querySelector("#chat-overlay .mint-bot__chat-in");
   const mark = chat ? chat.querySelector(".mint-bot__mark") : null;
   botInput.style.height = "auto";
   const oneLine = botInput.scrollHeight;
@@ -45,6 +45,17 @@ function fitBotInput() {
   const next = Math.min(botInput.scrollHeight, room);
   botInput.style.height = `${next}px`;
   botInput.style.overflowY = botInput.scrollHeight > next + 1 ? "auto" : "hidden";
+  syncChatPadFromDom();
+}
+
+function syncChatPadFromDom() {
+  const overlay = document.querySelector("#chat-overlay");
+  const form = document.querySelector("#mint-bot-form");
+  const pad = document.querySelector("#mint-bot-pad");
+  if (!overlay || overlay.hidden || !form || form.hidden || !pad) return;
+  const formBox = form.getBoundingClientRect();
+  pad.style.height = `${Math.max(0, Math.round(overlay.getBoundingClientRect().bottom - formBox.bottom))}px`;
+  if (botLog) botLog.style.paddingBottom = `${Math.round(formBox.height)}px`;
 }
 
 function addMessage(text, role) {
@@ -193,22 +204,26 @@ function setupBotToggle() {
   let dockTimer = 0;
   const KEY_PX = 40;
   let pinnedBottom = null;
-  const placeOverlay = (force) => {
-    if (!open && !force) return;
+  const syncChatPad = () => {
+    const pad = document.querySelector("#mint-bot-pad");
+    if (!pad || !botForm || overlay.hidden) return;
+    const formBox = botForm.getBoundingClientRect();
+    const overlayBottom = overlay.getBoundingClientRect().bottom;
+    pad.style.height = `${Math.max(0, Math.round(overlayBottom - formBox.bottom))}px`;
+    if (botLog) botLog.style.paddingBottom = `${Math.round(formBox.height)}px`;
+  };
+  const placeComposer = (force) => {
+    if (!botForm || (!open && !force)) return;
     const vv = window.visualViewport;
     const height = vv && vv.height > 0 ? vv.height : window.innerHeight;
     const offTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-    /* Đáy overlay neo trên dải Safari/bàn phím. Không kéo top theo visual viewport lúc cuộn. */
+    /* Ô nhập bám đáy visual viewport. Overlay giữ my-safe, không theo visual viewport. */
     const bottom = Math.max(0, window.innerHeight - offTop - height);
-    if (!force && pinnedBottom != null && Math.abs(bottom - pinnedBottom) <= KEY_PX) return;
-    overlay.style.top = "0px";
-    overlay.style.bottom = `${bottom}px`;
-    pinnedBottom = bottom;
-    if (mid.classList.contains("is-docked") && !dockTimer) {
-      mid.style.transition = "none";
-      mid.style.top = "0.7rem";
-      mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
+    if (force || pinnedBottom == null || Math.abs(bottom - pinnedBottom) > KEY_PX) {
+      botForm.style.bottom = `${bottom}px`;
+      pinnedBottom = bottom;
     }
+    syncChatPad();
   };
 
   const followVisual = () => {
@@ -217,14 +232,14 @@ function setupBotToggle() {
     pinFrame = window.requestAnimationFrame(() => {
       pinFrame = 0;
       if (!open) return;
-      placeOverlay(false);
+      placeComposer(false);
     });
   };
 
   const nudgeKeyboard = () => {
     [0, 80, 200, 400, 700].forEach((ms) => {
       window.setTimeout(() => {
-        if (open) placeOverlay(false);
+        if (open) placeComposer(false);
       }, ms);
     });
   };
@@ -324,12 +339,17 @@ function setupBotToggle() {
       overlay.hidden = false;
     }
     pinnedBottom = null;
-    placeOverlay(true);
+    if (botForm) {
+      botForm.hidden = false;
+      botForm.style.zIndex = String((Number(overlay.style.zIndex) || 90000) + 1);
+    }
+    placeComposer(true);
     jumpBotIn();
     open = true;
     busy = false;
     const y = window.scrollY || 0;
     if (botInput) botInput.focus({ preventScroll: true });
+    placeComposer(true);
     window.scrollTo(0, y);
     if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
   };
@@ -343,6 +363,11 @@ function setupBotToggle() {
     }
     overlay.style.top = "";
     overlay.style.bottom = "";
+    if (botForm) {
+      botForm.hidden = true;
+      botForm.style.bottom = "";
+      botForm.style.zIndex = "";
+    }
     pinnedBottom = null;
     chat.setAttribute("aria-hidden", "true");
     toggle.setAttribute("aria-expanded", "false");

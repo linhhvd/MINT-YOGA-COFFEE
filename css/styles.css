@@ -5055,7 +5055,7 @@ html.notch-lr-safe .admin-busy {
   transition: top 0.45s ease, left 0.45s ease;
 }
 
-/* Overlay chat: inset 0 như cửa sổ khác. JS chỉ sửa top/bottom khi bàn phím đổi visual viewport > 20px. */
+/* Overlay chat bám my-safe. Ô nhập tách ra, đáy bám visual viewport. */
 .chat-overlay {
   position: fixed;
   z-index: var(--overlay-shell-z);
@@ -5089,7 +5089,7 @@ html.notch-lr-safe .admin-busy {
   border-radius: 0;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0.7rem 0 max(0.45rem, var(--safe-bottom));
+  padding: 0.7rem 0 0;
   transition: none;
 }
 
@@ -5102,14 +5102,20 @@ html.notch-lr-safe .admin-busy {
   right: 2.5%;
 }
 
-.chat-overlay .mint-bot__log,
-.chat-overlay .mint-bot.is-open .mint-bot__form {
+.chat-overlay .mint-bot__log {
   width: 95%;
   max-width: 95%;
   margin-left: auto;
   margin-right: auto;
   padding-left: 0;
   padding-right: 0;
+}
+
+.mint-bot__pad {
+  flex: none;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
 }
 
 .chat-overlay .mint-bot__chat-in {
@@ -5318,11 +5324,26 @@ html.notch-lr-safe .admin-busy {
   touch-action: pan-y;
 }
 
-.mint-bot.is-open .mint-bot__form {
-  margin-left: 0;
-  margin-right: 0;
-  width: 100%;
+.mint-bot__form {
+  position: fixed;
+  z-index: calc(var(--overlay-shell-z) + 3);
+  left: 2.5%;
+  right: 2.5%;
+  bottom: 0;
+  width: auto;
+  margin: 0;
+  padding: 0 0 max(0.45rem, var(--safe-bottom));
   box-sizing: border-box;
+  background: var(--chat-bg);
+}
+
+.mint-bot__form[hidden] {
+  display: none !important;
+}
+
+html.notch-lr-safe .mint-bot__form {
+  left: calc(var(--safe-left) + 2.5%);
+  right: calc(var(--safe-right) + 2.5%);
 }
 
 .mint-bot__msg {
@@ -5510,7 +5531,7 @@ html.notch-lr-safe .admin-busy {
 }
 
 .mint-bot__form {
-  margin-top: 0.7rem;
+  margin-top: 0;
 }
 
 .mint-bot__compose {
