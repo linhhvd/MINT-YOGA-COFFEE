@@ -2,8 +2,11 @@
 
 ## Đang làm
 
+- [x] Chat: ô vàng cạnh dưới = `visualViewport.height`, bỏ `offsetTop` (mọi hệ điều hành); gỡ Plan A (cuộn giả lập) và Plan B (`?chatlock=1`). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_
+- [ ] Chat iPhone: test lại tại `?chatdebug=1` — focus lần hai, ô vàng phải hiện sát trên bàn phím; xem `vBottom` = `vv h`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_
+- [ ] Chat Android (máy thật, Chrome): mở chat, bật bàn phím, xem ô vàng có sát trên bàn phím không (rủi ro: Android kéo fixed theo visual nên `offsetTop` là thật). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_
 - [x] Chat iPhone focus lần hai: Plan A — khi ô nhập focus và `vv.offsetTop > 1`, cuộn giả lập +1px rồi về chỗ cũ (150ms sau sự kiện vv, thử lại 400ms, tối đa 2 lần mỗi focus) rồi đặt lại; Plan B thử nghiệm sau `?chatlock=1`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:37, GMT+7)_
-- [ ] Chat iPhone: test Plan A tại `?chatdebug=1` — focus lần hai, xem dòng `nudge N trước→sau` (kỳ vọng `294.0→0.3` hoặc tương tự) và ô vàng có hiện trên bàn phím không. Sau đó so với Plan B tại `?chatdebug=1&chatlock=1`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:37, GMT+7)_
+- [x] ~~Chat iPhone: test Plan A tại `?chatdebug=1`~~ (Plan A đã bỏ) _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_ — nội dung cũ: focus lần hai, xem dòng `nudge N trước→sau` (kỳ vọng `294.0→0.3` hoặc tương tự) và ô vàng có hiện trên bàn phím không. Sau đó so với Plan B tại `?chatdebug=1&chatlock=1`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:37, GMT+7)_
 - [ ] Chat iPhone: mở `?chatdebug=1`, lặp lại kịch bản chạm ô nhập lần hai (bàn phím lên) tới khi ô vàng bị che; chụp bảng debug. Nếu `live vv top` ≈ 0 + `DRIFT` → JS đọc đúng, thiếu sự kiện; nếu `live vv top` vẫn ≈ 294 → Safari trả giá trị cũ. Ghi lại cả khi vuốt xuống (hết lỗi) để so sánh. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:32, GMT+7)_
 - [x] Chat: user chốt 14:15 — bỏ soát định kỳ 500ms, chỉ đặt lại theo sự kiện (vv resize/scroll, window resize/scroll, focus/blur, input); `?chatdebug=1` hiện sự kiện cuối + giờ + số đếm từng loại. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:17, GMT+7)_
 - [ ] Chat: test lại iPhone Safari — mở `?chatdebug=1`, mở chat, ẩn/hiện lại bàn phím vài lần, chụp bảng số đo: xem dòng `last …` và `count …` có `vv-resize` / `vv-scroll` tăng khi bàn phím ẩn/hiện không, và ô vàng có bám đáy visual không. Nếu ô vàng lệch mà số đếm không tăng thì sự kiện không tới. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:17, GMT+7)_

@@ -32,12 +32,13 @@ function scrollBotLogToEnd() {
   botLog.scrollTop = botLog.scrollHeight;
 }
 
+/* Đáy visual dùng cho chat = visualViewport.height (user chốt 13/12 15:07, mọi hệ điều hành).
+   Bỏ vv.offsetTop: iPhone focus lần hai báo offsetTop ≈ 294 nhưng vẽ fixed như offset 0. */
 const visualBottomPx = () => {
   const layout = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
   const vv = window.visualViewport;
   if (!vv || !(vv.height > 0)) return layout;
-  const offTop = Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-  return offTop + vv.height;
+  return vv.height;
 };
 
 function pinFixedTop(el, clientTop) {
@@ -328,8 +329,7 @@ function setupBotToggle() {
         : `@place -\n`) +
       `live vv top ${vv ? n1(vTop) : "-"} h ${vv ? n1(vv.height) : "-"} sc ${vv ? vv.scale.toFixed(2) : "-"}  inner ${window.innerHeight} scrollY ${Math.round(window.scrollY || 0)}  t ${chatEventTime()}\n` +
       `live form ${n0(f.top)}-${n0(f.bottom)} head ${n0(h.top)}-${n0(h.bottom)}  vBottom ${n0(liveBottom)}` +
-      (drift ? "  DRIFT" : "") +
-      `\nnudge ${nudgeTotal}${nudgeLast ? " " + nudgeLast : ""}${chatLockOn() ? "  chatlock on" : ""}`;
+      (drift ? "  DRIFT" : "");
   };
   /* Chỉ debug: lưu số đo lúc placeChat, và làm mới bảng mỗi 200ms khi chat mở. Không đổi vị trí. */
   let placedDebug = null;
@@ -361,114 +361,9 @@ function setupBotToggle() {
     debugLiveTimer = 0;
   };
 
-  /* Plan A (user 13/12 14:36): iPhone focus lần hai — Safari vẽ fixed như offset 0 nhưng báo vv.offsetTop ≈ 294,
-     không bắn sự kiện; người dùng vuốt (trang cuộn) thì Safari đồng bộ lại. Khi ô nhập đang focus và vv.offsetTop > 1:
-     giả lập một cuộn nhỏ (xuống 1px rồi về chỗ cũ) để Safari đồng bộ, rồi đặt lại. Tối đa 2 lần mỗi lần focus.
-     Không phải soát định kỳ: chỉ hẹn giờ sau focus / sự kiện vv. */
-  let nudgeTotal = 0;
-  let nudgeLast = "";
-  let nudgeThisFocus = 0;
-  let nudgeTimer = 0;
-  let nudgeRetryTimer = 0;
-  let nudgeGuard = false;
-  const vvTopNow = () => {
-    const vv = window.visualViewport;
-    return vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-  };
-  const inputFocused = () => Boolean(botInput && document.activeElement === botInput);
-  const runResyncNudge = () => {
-    if (!open || !inputFocused() || nudgeThisFocus >= 2) return;
-    const before = vvTopNow();
-    if (!(before > 1)) return;
-    nudgeThisFocus += 1;
-    nudgeTotal += 1;
-    nudgeGuard = true;
-    const x = window.scrollX || 0;
-    const y = window.scrollY || 0;
-    const root = document.documentElement;
-    const prevBehavior = root.style.scrollBehavior;
-    root.style.scrollBehavior = "auto";
-    window.scrollTo(x, y + 1);
-    window.requestAnimationFrame(() => {
-      window.scrollTo(x, y);
-      root.style.scrollBehavior = prevBehavior;
-      window.requestAnimationFrame(() => {
-        nudgeGuard = false;
-        if (!open) return;
-        nudgeLast = `${before.toFixed(1)}→${vvTopNow().toFixed(1)}`;
-        noteChatEvent("nudge");
-        placeChat(false);
-      });
-    });
-  };
-  const scheduleResyncNudge = () => {
-    if (!open || !inputFocused() || nudgeGuard || nudgeThisFocus >= 2) return;
-    window.clearTimeout(nudgeTimer);
-    nudgeTimer = window.setTimeout(() => {
-      nudgeTimer = 0;
-      runResyncNudge();
-    }, 150);
-  };
-  const onInputFocusResync = () => {
-    nudgeThisFocus = 0;
-    window.clearTimeout(nudgeRetryTimer);
-    scheduleResyncNudge();
-    nudgeRetryTimer = window.setTimeout(() => {
-      nudgeRetryTimer = 0;
-      if (open && inputFocused() && !nudgeGuard) runResyncNudge();
-    }, 400);
-  };
-  const cancelResyncNudge = () => {
-    window.clearTimeout(nudgeTimer);
-    window.clearTimeout(nudgeRetryTimer);
-    nudgeTimer = 0;
-    nudgeRetryTimer = 0;
-  };
-
-  /* Plan B, chỉ khi ?chatlock=1 (mặc định tắt): khóa cuộn nền khi chat mở, trả lại đúng scrollY khi đóng. */
-  const chatLockOn = () => /[?&]chatlock=1\b/.test(window.location.search);
-  let chatLockSaved = null;
-  const lockChatBackground = () => {
-    if (!chatLockOn() || chatLockSaved) return;
-    const y = window.scrollY || 0;
-    const html = document.documentElement;
-    const body = document.body;
-    chatLockSaved = {
-      y,
-      htmlOverflow: html.style.overflow,
-      bodyOverflow: body.style.overflow,
-      bodyPosition: body.style.position,
-      bodyTop: body.style.top,
-      bodyWidth: body.style.width,
-    };
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    body.style.position = "fixed";
-    body.style.top = `${-y}px`;
-    body.style.width = "100%";
-  };
-  const unlockChatBackground = () => {
-    if (!chatLockSaved) return;
-    const saved = chatLockSaved;
-    chatLockSaved = null;
-    const html = document.documentElement;
-    const body = document.body;
-    html.style.overflow = saved.htmlOverflow;
-    body.style.overflow = saved.bodyOverflow;
-    body.style.position = saved.bodyPosition;
-    body.style.top = saved.bodyTop;
-    body.style.width = saved.bodyWidth;
-    const prevBehavior = html.style.scrollBehavior;
-    html.style.scrollBehavior = "auto";
-    window.scrollTo(0, saved.y);
-    html.style.scrollBehavior = prevBehavior;
-  };
-
   const followVisual = (name) => {
     if (!open || busy) return;
     noteChatEvent(typeof name === "string" ? name : "");
-    if (pinFrame) return;
-    if ((name === "vv-resize" || name === "vv-scroll") && !nudgeGuard) scheduleResyncNudge();
     if (pinFrame) return;
     pinFrame = window.requestAnimationFrame(() => {
       pinFrame = 0;
@@ -480,8 +375,6 @@ function setupBotToggle() {
   /* Focus / blur ô nhập: đặt một lần (gộp theo khung hình qua followVisual). */
   const nudgeKeyboard = (name) => {
     followVisual(name);
-    if (name === "focus") onInputFocusResync();
-    else cancelResyncNudge();
   };
 
   const stickBotSoon = () => {
@@ -598,7 +491,6 @@ function setupBotToggle() {
     if (botForm) botForm.hidden = false;
     liftChatAboveScrim();
     open = true;
-    lockChatBackground();
     noteChatEvent("open");
     placeChat(true);
     jumpBotIn();
@@ -640,14 +532,12 @@ function setupBotToggle() {
     botLog.hidden = true;
     botLog.setAttribute("aria-hidden", "true");
     resetChatLayerZ();
-    unlockChatBackground();
     toggle.setAttribute("aria-expanded", "false");
     label?.setAttribute("aria-expanded", "false");
   };
 
   const closeChat = () => {
     open = false;
-    cancelResyncNudge();
     stopChatDebugLive();
     paintChatDebug();
     if (pinFrame) {
