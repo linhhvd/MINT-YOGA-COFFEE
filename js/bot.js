@@ -226,6 +226,9 @@ function setupBotToggle() {
   let open = false;
   let pinFrame = 0;
   let dockTimer = 0;
+  /* Đang bay từ band lên header: không cho dockBot / placeChat kéo bot về đích giữa chừng. */
+  let botFlyingIn = false;
+  let flyInFrame = 0;
   const safeBox = () => {
     if (typeof window.mySafeViewportBox === "function") return window.mySafeViewportBox();
     const width = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
@@ -233,7 +236,7 @@ function setupBotToggle() {
     return { top: 0, left: 0, width, height, origin: { top: 0, left: 0 } };
   };
   const dockBot = () => {
-    if (!open || !mid.classList.contains("is-docked")) return;
+    if (!open || !mid.classList.contains("is-docked") || botFlyingIn) return;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     mid.style.transition = "none";
     mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
@@ -319,32 +322,62 @@ function setupBotToggle() {
     followVisual();
   };
 
-  const stickBotSoon = () => {
-    window.clearTimeout(dockTimer);
-    dockTimer = window.setTimeout(() => {
-      dockTimer = 0;
-      dockBot();
-    }, 480);
-  };
-
+  /* Bay lên (band → header), đối xứng với releaseBot (header → band):
+     đo đích TRƯỚC khi bật transition (pinFixedTop đọc rect, nên không được đo khi đang chuyển động),
+     đặt bot ở vị trí band không transition, rồi khung hình sau mới bật transition top/left/width/height
+     0.45s ease và đặt đích đã đo. Trong lúc bay, dockBot bị chặn (botFlyingIn). */
   const jumpBotIn = () => {
+    window.clearTimeout(dockTimer);
+    dockTimer = 0;
+    if (flyInFrame) window.cancelAnimationFrame(flyInFrame);
+    flyInFrame = 0;
     const from = toggle.getBoundingClientRect();
-    mid.classList.add("is-docked", "is-small");
+    const faceFrom = { width: from.width, height: from.height };
+    botFlyingIn = true;
     mid.style.transition = "none";
+    mid.classList.add("is-docked");
+    mid.classList.remove("is-small");
+    /* Đích: vị trí dock trong header, kích thước nhỏ (--icon). Đo khi chưa có transition. */
+    mid.classList.add("is-small");
+    mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
+    mid.style.width = "";
+    mid.style.height = "";
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
+    const dest = mid.getBoundingClientRect();
+    /* Xuất phát: đúng ô bot ở band. */
+    mid.classList.remove("is-small");
     mid.style.top = `${from.top}px`;
     mid.style.left = `${from.left}px`;
     mid.style.width = `${from.width}px`;
     mid.style.height = `${from.height}px`;
+    toggle.style.transition = "none";
+    toggle.style.width = `${faceFrom.width}px`;
+    toggle.style.height = `${faceFrom.height}px`;
     mid.getBoundingClientRect();
-    window.requestAnimationFrame(() => {
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      mid.style.transition = "";
-      mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
-      mid.style.width = "";
-      mid.style.height = "";
-      pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
-      stickBotSoon();
+    flyInFrame = window.requestAnimationFrame(() => {
+      flyInFrame = 0;
+      if (!open) return;
+      const move = "0.45s ease";
+      mid.style.transition = `top ${move}, left ${move}, width ${move}, height ${move}`;
+      toggle.style.transition = `width ${move}, height ${move}`;
+      mid.style.top = `${dest.top}px`;
+      mid.style.left = `${dest.left}px`;
+      mid.style.width = `${dest.width}px`;
+      mid.style.height = `${dest.height}px`;
+      toggle.style.width = `${dest.width}px`;
+      toggle.style.height = `${dest.height}px`;
     });
+    dockTimer = window.setTimeout(() => {
+      dockTimer = 0;
+      botFlyingIn = false;
+      if (!open) return;
+      mid.classList.add("is-small");
+      toggle.style.transition = "none";
+      toggle.style.width = "";
+      toggle.style.height = "";
+      dockBot();
+    }, 500);
   };
 
   const releaseBot = () => {
@@ -358,6 +391,9 @@ function setupBotToggle() {
     mid.style.left = "";
     mid.style.width = "";
     mid.style.height = "";
+    /* Mặt bot có thể còn cỡ inline nếu đóng giữa lúc đang bay lên: bỏ để đo đúng ô bot ở band. */
+    toggle.style.width = "";
+    toggle.style.height = "";
     const home = mid.getBoundingClientRect();
     mid.classList.add("is-docked");
     mid.style.transform = "none";
@@ -480,6 +516,11 @@ function setupBotToggle() {
 
   const closeChat = () => {
     open = false;
+    botFlyingIn = false;
+    if (flyInFrame) {
+      window.cancelAnimationFrame(flyInFrame);
+      flyInFrame = 0;
+    }
     if (pinFrame) {
       window.cancelAnimationFrame(pinFrame);
       pinFrame = 0;

@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Chat: icon bot bay từ band lên header khi mở bị giật — mở nay bay liền mạch như khi đóng (đo đích trước khi bật transition, chặn dockBot trong lúc bay, co mặt bot cùng lúc). `?v=` → `chat-flyin-20261213-1820`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:21, GMT+7)_
+- [ ] Chat iPhone: mở chat xem icon bot bay từ band lên header có liền mạch như khi thu chat không; thử đóng ngay giữa lúc đang bay lên. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:21, GMT+7)_
 - [x] Chat màu: bubble bot xanh `--teal` `#115e59` chữ sáng `#f7fffd`; bubble khách nền như nút đóng `--chat-close-bg` `#ffffff` chữ `--ink`; nút gửi nền/mực như nút đóng (`--chat-close-bg` / `--chat-close-ink`); chữ «Mint bot» header gọn màu `--teal`. `?v=` → `chat-colors-20261213-1801`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:01, GMT+7)_
 - [ ] Chat iPhone: xem màu mới — bubble bot xanh, bubble khách trắng/kem, nút gửi như nút đóng, chữ «Mint bot» (header gọn) màu xanh. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:01, GMT+7)_
 - [x] Chat: header gọn — khi history (tính với header thường) < 150px thì `.chat-head` thành dải mỏng 47.8px, chữ «Mint bot» thay mặt bot; ≥ 158px thì về header thường 80.9px (class `.chat-head--compact`, trễ 8px). `?v=` → `chat-compact-20261213-1755`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:55, GMT+7)_
