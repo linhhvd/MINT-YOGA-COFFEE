@@ -702,6 +702,9 @@ async function bootBot() {
     event.preventDefault();
     const question = botInput.value.trim();
     if (!question) return;
+    /* Máy cảm ứng: gửi xong (kể cả bằng Enter) thì bỏ chọn ô nhập để bàn phím ảo tự ẩn, giống bấm nút gửi.
+       Máy tính (chuột) giữ focus để gõ tiếp. */
+    if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) botInput.blur();
     botInput.value = "";
     fitBotInput();
     addMessage(question, "user");

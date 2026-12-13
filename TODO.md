@@ -372,3 +372,6 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 
 - [x] Đổi `?v=` của `styles.css` và `bot.js` trong `index.html` thành `chat-pad-20261213-1726` để iPhone không dùng CSS/JS cũ trong cache (sau 4550eee anh vẫn thấy ô nhập dính mép). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:26, GMT+7)_
 - [ ] Quy tắc: mỗi lần sửa CSS/JS phải đổi chuỗi `?v=` trong `index.html`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:26, GMT+7)_
+
+- [x] Enter gửi cũng ẩn bàn phím trên máy cảm ứng (blur trong submit). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:12, GMT+7)_
+- [ ] Sếp Linh kiểm tra trên iPhone: gõ rồi nhấn Enter/Return, bàn phím phải ẩn. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:12, GMT+7)_
