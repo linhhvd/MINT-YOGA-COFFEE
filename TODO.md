@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] my-safe chỉ suy từ viewport trình duyệt. Bỏ định nghĩa viewport = my-safe. visual là visual viewport trình duyệt.
 - [x] Chat: lần focus lại, overlay vẫn phủ tới bàn phím; ô nhập đo lại đáy visual viewport; dải đệm lấp phần dưới ô nhập. Bàn phím iPhone lần hai chưa kiểm tra trên máy này.
 - [x] Chat tạm: overlay hồng, dải đệm cam, để kiểm tra co dãn trên máy.
 - [x] Chat: bỏ ngưỡng 40px. Ô nhập và cao dải đệm theo mọi đổi visual viewport. Bàn phím iPhone chưa kiểm tra trên máy này.

@@ -47,7 +47,7 @@
   --window-pad: 1ch;
   /* Quy tắc 6 — thụt panel trong my-safe (--window-inset); pad ngang thêm khi .notch-lr-safe. */
   --window-inset: 1ch;
-  /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤499; TB 500–900; rộng ≥901. */
+  /* Quy tắc 3 — bề ngang my-safe (Mint): hẹp ≤499; TB 500–900; rộng ≥901. */
   /* Quy tắc 4 — lớp chứa trong band */
   --band-inner-pad-x: 1ch;
   /* Nội dung cách mép trên/dưới band. Hẹp 2ch; TB/rộng ghi đè. */
