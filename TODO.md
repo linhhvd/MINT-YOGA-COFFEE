@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Chat: header gọn — khi history (tính với header thường) < 150px thì `.chat-head` thành dải mỏng 47.8px, chữ «Mint bot» thay mặt bot; ≥ 158px thì về header thường 80.9px (class `.chat-head--compact`, trễ 8px). `?v=` → `chat-compact-20261213-1755`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:55, GMT+7)_
+- [ ] Chat iPhone: test header gọn — bật bàn phím, nếu history thấp thì header thành dải mỏng «Mint bot», nút đóng vẫn bấm được; tắt bàn phím thì về header thường, không lật qua lật lại. Lưu ý: headless 390×844 với `vv h` 401 cho history 248px nên vẫn header thường; header gọn chỉ bật khi `vv h` ≤ khoảng 302. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:55, GMT+7)_
 - [x] Chat: bỏ màu tạm cam/tím/vàng, nền header / history / ô nhập về kem đậm `--bg-deep` `#e7e1d4` (qua `--chat-bg: var(--bg-deep)`). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:39, GMT+7)_
 - [x] Chat: gỡ debug (`?chatdebug=1`, bộ đếm 200ms, đếm sự kiện) và dấu vết `?chatlock`; `?v=` → `chat-final-20261213-1740`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:39, GMT+7)_
 - [x] Chat: đệm trên/dưới ô nhập trong ô vàng bằng nhau (`--chat-form-gap` 0.45rem); bàn phím đóng: dưới = gap + safe-area đáy. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:21, GMT+7)_

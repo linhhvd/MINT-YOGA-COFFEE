@@ -5111,6 +5111,46 @@ html.notch-lr-safe .admin-busy {
   right: 2.5%;
 }
 
+/* Header gọn: khi history (tính với header thường) < 150px → dải mỏng vừa nút đóng, chữ «Mint bot» thay mặt bot. */
+.chat-head__title {
+  display: none;
+}
+
+.chat-head--compact {
+  padding: 0.2rem 0;
+}
+
+.chat-head--compact .mint-bot__mark {
+  height: 0;
+}
+
+.chat-head--compact .mint-bot.is-open {
+  min-height: var(--btn-round);
+}
+
+.chat-head--compact .mint-bot.is-open .mint-bot__close {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.chat-head--compact .chat-head__title {
+  display: block;
+  position: absolute;
+  left: calc(1ch + 0.2rem);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+
+.contact__mid.is-docked.chat-bot-compact {
+  visibility: hidden;
+}
+
 #mint-bot-log {
   position: fixed;
   z-index: calc(var(--overlay-shell-z) + 4);

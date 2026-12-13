@@ -241,6 +241,27 @@ function setupBotToggle() {
     mid.style.height = "";
     pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
   };
+  /* Header gọn: quyết định theo chiều cao history NẾU dùng header thường (= đỉnh ô nhập − đỉnh header
+     − cao header thường), không theo header hiện tại, để không lật qua lật lại. Ngưỡng 150px,
+     thêm 8px trễ (hysteresis) khi trở về header thường. */
+  let fullHeadH = 0;
+  const CHAT_COMPACT_MIN_LOG = 150;
+  const CHAT_COMPACT_HYST = 8;
+  const syncChatHeadCompact = (safeTop) => {
+    const compact = head.classList.contains("chat-head--compact");
+    if (!compact) {
+      const h = head.getBoundingClientRect().height;
+      if (h > 0) fullHeadH = h;
+    }
+    if (!(fullHeadH > 0) || !botForm) return;
+    const formTop = botForm.getBoundingClientRect().top;
+    const logWithFullHead = formTop - safeTop - fullHeadH;
+    const limit = compact ? CHAT_COMPACT_MIN_LOG + CHAT_COMPACT_HYST : CHAT_COMPACT_MIN_LOG;
+    const wantCompact = logWithFullHead < limit;
+    if (wantCompact !== compact) head.classList.toggle("chat-head--compact", wantCompact);
+    mid.classList.toggle("chat-bot-compact", wantCompact);
+  };
+
   /* Header dính cạnh trên my-safe. Ô nhập dính đáy visual. History kẹp giữa hai cạnh đó. */
   const placeChat = (force) => {
     if (!botForm || !botLog || (!open && !force)) return;
@@ -261,6 +282,7 @@ function setupBotToggle() {
     botForm.style.width = `${Math.round(box.width)}px`;
     const formH = botForm.getBoundingClientRect().height;
     pinFixedTop(botForm, visualBottomPx() - formH);
+    syncChatHeadCompact(safeTop);
     const headBottom = head.getBoundingClientRect().bottom;
     const formTop = botForm.getBoundingClientRect().top;
     botLog.style.right = "auto";
@@ -430,6 +452,8 @@ function setupBotToggle() {
     }
     d0Anchor.setAttribute("aria-hidden", "true");
     head.hidden = true;
+    head.classList.remove("chat-head--compact");
+    mid.classList.remove("chat-bot-compact");
     head.style.top = "";
     head.style.left = "";
     head.style.right = "";
