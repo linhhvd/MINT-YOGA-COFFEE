@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Chat màu: bubble bot xanh `--teal` `#115e59` chữ sáng `#f7fffd`; bubble khách nền như nút đóng `--chat-close-bg` `#ffffff` chữ `--ink`; nút gửi nền/mực như nút đóng (`--chat-close-bg` / `--chat-close-ink`); chữ «Mint bot» header gọn màu `--teal`. `?v=` → `chat-colors-20261213-1801`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:01, GMT+7)_
+- [ ] Chat iPhone: xem màu mới — bubble bot xanh, bubble khách trắng/kem, nút gửi như nút đóng, chữ «Mint bot» (header gọn) màu xanh. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:01, GMT+7)_
 - [x] Chat: header gọn — khi history (tính với header thường) < 150px thì `.chat-head` thành dải mỏng 47.8px, chữ «Mint bot» thay mặt bot; ≥ 158px thì về header thường 80.9px (class `.chat-head--compact`, trễ 8px). `?v=` → `chat-compact-20261213-1755`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:55, GMT+7)_
 - [ ] Chat iPhone: test header gọn — bật bàn phím, nếu history thấp thì header thành dải mỏng «Mint bot», nút đóng vẫn bấm được; tắt bàn phím thì về header thường, không lật qua lật lại. Lưu ý: headless 390×844 với `vv h` 401 cho history 248px nên vẫn header thường; header gọn chỉ bật khi `vv h` ≤ khoảng 302. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:55, GMT+7)_
 - [x] Chat: bỏ màu tạm cam/tím/vàng, nền header / history / ô nhập về kem đậm `--bg-deep` `#e7e1d4` (qua `--chat-bg: var(--bg-deep)`). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:39, GMT+7)_

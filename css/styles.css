@@ -2,6 +2,9 @@
   --bg: #f3efe6;
   /* Nền chat (header, history, ô nhập) = kem đậm của band bài viết. */
   --chat-bg: var(--bg-deep);
+  /* Nút đóng chat: nền trắng, icon mực. Bubble khách và nút gửi dùng cùng nền/mực. */
+  --chat-close-bg: #ffffff;
+  --chat-close-ink: #1e293b;
   --bg-deep: #e7e1d4;
   --paper: #fffcf7;
   --ink: #1c2c29;
@@ -179,7 +182,7 @@ html :is(
   .admin-files,
   .mint-bot__log,
   .notices__md pre,
-  .mint-bot__msg--bot.notices__md table,
+  .mint-bot__msg--user.notices__md table,
   textarea,
   select
 ) {
@@ -193,8 +196,8 @@ html :is(
   .notices .card[data-kind="event"]:not(.is-expired) .card__body,
   .notices .card[data-kind="event"]:not(.is-expired) .notices__md pre,
   .event-overlay__panel .notices__md pre,
-  .mint-bot__msg--user.notices__md pre,
-  .mint-bot__msg--user.notices__md table
+  .mint-bot__msg--bot.notices__md pre,
+  .mint-bot__msg--bot.notices__md table
 ) {
   scrollbar-color: var(--scrollbar-on-dark) transparent;
 }
@@ -5139,7 +5142,7 @@ html.notch-lr-safe .admin-busy {
   left: calc(1ch + 0.2rem);
   top: 50%;
   transform: translateY(-50%);
-  color: var(--ink);
+  color: var(--teal);
   font-weight: 600;
   font-size: 1rem;
   line-height: 1;
@@ -5274,8 +5277,8 @@ html.notch-lr-safe .admin-busy {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #ffffff;
-  color: #1e293b;
+  background: var(--chat-close-bg);
+  color: var(--chat-close-ink);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
   cursor: pointer;
 }
@@ -5434,11 +5437,12 @@ html.notch-lr-safe .mint-bot__form {
   align-self: flex-start;
   width: 95%;
   max-width: 95%;
-  background: #fff;
+  background: var(--teal);
+  color: #f7fffd;
 }
 
 .mint-bot__msg--bot.notices__md {
-  color: var(--ink);
+  color: #f7fffd;
 }
 
 .mint-bot__msg--bot.notices__md :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em, td, th) {
@@ -5446,13 +5450,13 @@ html.notch-lr-safe .mint-bot__form {
 }
 
 .mint-bot__msg--bot.notices__md a {
-  color: var(--teal);
+  color: #fff;
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
 
 .mint-bot__msg--bot.notices__md code {
-  background: rgba(0, 0, 0, 0.07);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .mint-bot__msg--bot.notices__md pre {
@@ -5461,7 +5465,7 @@ html.notch-lr-safe .mint-bot__form {
   max-height: none;
   overflow-x: auto;
   overflow-y: visible;
-  background: rgba(0, 0, 0, 0.07);
+  background: rgba(255, 255, 255, 0.12);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -5487,7 +5491,7 @@ html.notch-lr-safe .mint-bot__form {
   width: 0.42rem;
   height: 0.42rem;
   border-radius: 50%;
-  background: var(--teal);
+  background: #f7fffd;
   opacity: 0.35;
   animation: mint-typing 1.05s infinite ease-in-out;
 }
@@ -5541,12 +5545,12 @@ html.notch-lr-safe .mint-bot__form {
   align-self: flex-end;
   width: 95%;
   max-width: 95%;
-  background: var(--teal);
-  color: #f7fffd;
+  background: var(--chat-close-bg);
+  color: var(--ink);
 }
 
 .mint-bot__msg--user.notices__md {
-  color: #f7fffd;
+  color: var(--ink);
 }
 
 .mint-bot__msg--user.notices__md :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em, td, th) {
@@ -5554,13 +5558,13 @@ html.notch-lr-safe .mint-bot__form {
 }
 
 .mint-bot__msg--user.notices__md a {
-  color: #fff;
+  color: var(--teal);
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
 
 .mint-bot__msg--user.notices__md code {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 .mint-bot__msg--user.notices__md pre {
@@ -5569,7 +5573,7 @@ html.notch-lr-safe .mint-bot__form {
   max-height: none;
   overflow-x: auto;
   overflow-y: visible;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.07);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -5629,9 +5633,21 @@ html.notch-lr-safe .mint-bot__form {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--teal);
-  color: #f7fffd;
+  background: var(--chat-close-bg);
+  color: var(--chat-close-ink);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
   cursor: pointer;
+}
+
+@media (hover: hover) {
+  .mint-bot__send:hover {
+    background: var(--bg);
+  }
+}
+
+.mint-bot__send:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .mint-bot__send:focus-visible {
