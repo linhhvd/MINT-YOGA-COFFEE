@@ -76,9 +76,9 @@ function sizeBotInput() {
   botInput.style.overflowY = botInput.scrollHeight > next + 1 ? "auto" : "hidden";
 }
 
-function fitBotInput() {
+function fitBotInput(reason) {
   sizeBotInput();
-  if (typeof window.placeMintChat === "function") window.placeMintChat();
+  if (typeof window.placeMintChat === "function") window.placeMintChat(typeof reason === "string" ? reason : undefined);
 }
 
 function addMessage(text, role) {
@@ -267,40 +267,28 @@ function setupBotToggle() {
     botLog.style.height = `${Math.max(0, Math.round(formTop - headBottom))}px`;
     pinFixedTop(botLog, headBottom);
     if (!dockTimer) dockBot();
-    placedSig = chatSig();
     paintChatDebug();
   };
-  window.placeMintChat = () => placeChat(false);
+  window.placeMintChat = (reason) => {
+    noteChatEvent(reason);
+    placeChat(false);
+  };
 
-  /* Chữ ký số đo lần đặt gần nhất. Soát 500ms: đổi (hoặc đáy ô nhập lệch đáy visual) thì đặt lại.
-     User chốt (13/12 13:19): không đọc liên tục mỗi khung hình; 500ms là đủ. */
-  let placedSig = "";
-  const chatSig = () => {
-    const vv = window.visualViewport;
-    return [
-      vv ? Math.round(vv.offsetTop * 10) : "-",
-      vv ? Math.round(vv.height * 10) : "-",
-      vv ? Math.round(vv.scale * 100) : "-",
-      window.innerHeight,
-      Math.round(window.scrollY || 0),
-    ].join("|");
+  /* Chỉ đặt lại theo sự kiện (user chốt 13/12 14:15): không soát định kỳ.
+     Ghi lại sự kiện đã kích hoạt placeChat để bảng ?chatdebug=1 chứng minh sự kiện có tới hay không. */
+  const chatEventCounts = Object.create(null);
+  let chatLastEvent = "";
+  const chatEventTime = () => {
+    const d = new Date();
+    const p2 = (n) => String(n).padStart(2, "0");
+    return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3, "0")}`;
   };
-  const chatFormDrift = () => {
-    if (!botForm || botForm.hidden) return 0;
-    return Math.round(botForm.getBoundingClientRect().bottom - visualBottomPx());
-  };
-  /* Lưới an toàn: trong lúc chat mở, mỗi 500ms soát số đo; lệch thì đặt lại (khi iOS đổi mà không bắn sự kiện). */
-  let watchTimer = 0;
-  const watchChat = () => {
-    if (watchTimer) return;
-    watchTimer = window.setInterval(() => {
-      if (!open) return;
-      if (chatSig() !== placedSig || chatFormDrift() !== 0) placeChat(false);
-    }, 500);
-  };
-  const unwatchChat = () => {
-    window.clearInterval(watchTimer);
-    watchTimer = 0;
+  let chatLastEventAt = "";
+  const noteChatEvent = (name) => {
+    if (!name) return;
+    chatEventCounts[name] = (chatEventCounts[name] || 0) + 1;
+    chatLastEvent = name;
+    chatLastEventAt = chatEventTime();
   };
 
   /* ?chatdebug=1: bảng số đo nhỏ trên iPhone, để chụp màn hình khi ô nhập mất. Mặc định tắt. */
@@ -323,15 +311,21 @@ function setupBotToggle() {
     const f = botForm.getBoundingClientRect();
     const h = head.getBoundingClientRect();
     const l = botLog.getBoundingClientRect();
+    const counts = Object.keys(chatEventCounts)
+      .map((k) => `${k} ${chatEventCounts[k]}`)
+      .join("  ");
     debugEl.textContent =
+      `last ${chatLastEvent || "-"} ${chatLastEventAt}\n` +
+      `count ${counts || "-"}\n` +
       `vv top ${vv ? vv.offsetTop.toFixed(1) : "-"} h ${vv ? vv.height.toFixed(1) : "-"} sc ${vv ? vv.scale.toFixed(2) : "-"}\n` +
       `inner ${window.innerHeight} scrollY ${Math.round(window.scrollY || 0)}\n` +
       `head ${h.top.toFixed(0)}-${h.bottom.toFixed(0)} log ${l.top.toFixed(0)}-${l.bottom.toFixed(0)}\n` +
       `form ${f.top.toFixed(0)}-${f.bottom.toFixed(0)} vBottom ${visualBottomPx().toFixed(0)}`;
   };
 
-  const followVisual = () => {
+  const followVisual = (name) => {
     if (!open || busy) return;
+    noteChatEvent(typeof name === "string" ? name : "");
     if (pinFrame) return;
     pinFrame = window.requestAnimationFrame(() => {
       pinFrame = 0;
@@ -340,9 +334,9 @@ function setupBotToggle() {
     });
   };
 
-  /* Focus / blur ô nhập: đặt một lần (gộp theo khung hình qua followVisual). Đổi muộn thì soát 500ms bắt lại. */
-  const nudgeKeyboard = () => {
-    followVisual();
+  /* Focus / blur ô nhập: đặt một lần (gộp theo khung hình qua followVisual). */
+  const nudgeKeyboard = (name) => {
+    followVisual(name);
   };
 
   const stickBotSoon = () => {
@@ -459,6 +453,7 @@ function setupBotToggle() {
     if (botForm) botForm.hidden = false;
     liftChatAboveScrim();
     open = true;
+    noteChatEvent("open");
     placeChat(true);
     jumpBotIn();
     busy = false;
@@ -467,7 +462,6 @@ function setupBotToggle() {
     placeChat(true);
     window.scrollTo(0, y);
     if (botLog.children.length <= 1) botLog.scrollTop = 0;
-    watchChat();
   };
 
   const hideOverlay = () => {
@@ -505,7 +499,6 @@ function setupBotToggle() {
 
   const closeChat = () => {
     open = false;
-    unwatchChat();
     paintChatDebug();
     if (pinFrame) {
       window.cancelAnimationFrame(pinFrame);
@@ -516,16 +509,16 @@ function setupBotToggle() {
   };
 
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", followVisual);
-    window.visualViewport.addEventListener("scroll", followVisual);
+    window.visualViewport.addEventListener("resize", () => followVisual("vv-resize"));
+    window.visualViewport.addEventListener("scroll", () => followVisual("vv-scroll"));
   }
   if (botInput) {
-    botInput.addEventListener("focus", nudgeKeyboard);
-    botInput.addEventListener("blur", nudgeKeyboard);
+    botInput.addEventListener("focus", () => nudgeKeyboard("focus"));
+    botInput.addEventListener("blur", () => nudgeKeyboard("blur"));
   }
   /* iOS cuộn trang / đổi visual không phải lúc nào cũng bắn visualViewport.scroll. */
-  window.addEventListener("scroll", followVisual, { passive: true });
-  window.addEventListener("resize", followVisual);
+  window.addEventListener("scroll", () => followVisual("win-scroll"), { passive: true });
+  window.addEventListener("resize", () => followVisual("win-resize"));
   const closeBtn = panel.querySelector(".mint-bot__close");
   if (closeBtn) {
     bindActivate(closeBtn, (event) => {
@@ -576,7 +569,7 @@ async function bootBot() {
   session.push({ role: "bot", text: BOT_GREETING });
   addMessage(BOT_GREETING, "bot");
 
-  botInput.addEventListener("input", fitBotInput);
+  botInput.addEventListener("input", () => fitBotInput("input"));
   botInput.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
     event.preventDefault();
