@@ -128,3 +128,8 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 - Xuất bản ảnh: list năm khách là nguồn. Năm đã gỡ thì xoá luôn list/meta KV, không để lần đọc sau chép KV ngược R2. Quản lý ảnh chỉ hiện năm có trong list năm; không tự thêm năm hiện tại khi list rỗng. Thêm ảnh vẫn ghi năm của file vào list.
 - CF **Workers Builds** đỏ trên PR ≠ nhánh `main`: có thể bỏ qua hoặc tắt Preview Builds (CF Settings → Builds).
 - `mintyogacoffee.com` vẫn Google Sites. DNS GoDaddy giữ đến khi gắn domain lên CF.
+
+
+### Cache-busting `?v=` cho CSS/JS _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:26, GMT+7)_
+
+`index.html` nạp `css/styles.css` và `js/bot.js` kèm `?v=…`. Các commit 359bd8f, 3d04054 và 4550eee không đổi chuỗi này (vẫn `chat-three-layers-20251213`), nên Safari trên iPhone có thể vẫn dùng bản cũ trong cache. Trường hợp cụ thể: đệm trên ô nhập (4550eee) đã có trên Pages nhưng máy anh chưa thấy. Đã đổi thành `chat-pad-20261213-1726`. **Từ nay, mỗi lần sửa CSS/JS đều phải đổi `?v=`.**

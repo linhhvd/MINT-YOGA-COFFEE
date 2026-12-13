@@ -359,3 +359,6 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 ## Không đụng
 
 - Không bịa lịch học, số điện thoại, hay nội dung bài viết.
+
+- [x] Đổi `?v=` của `styles.css` và `bot.js` trong `index.html` thành `chat-pad-20261213-1726` để iPhone không dùng CSS/JS cũ trong cache (sau 4550eee anh vẫn thấy ô nhập dính mép). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:26, GMT+7)_
+- [ ] Quy tắc: mỗi lần sửa CSS/JS phải đổi chuỗi `?v=` trong `index.html`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:26, GMT+7)_
