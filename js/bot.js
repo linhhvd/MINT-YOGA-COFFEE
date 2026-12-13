@@ -77,9 +77,9 @@ function sizeBotInput() {
   botInput.style.overflowY = botInput.scrollHeight > next + 1 ? "auto" : "hidden";
 }
 
-function fitBotInput(reason) {
+function fitBotInput() {
   sizeBotInput();
-  if (typeof window.placeMintChat === "function") window.placeMintChat(typeof reason === "string" ? reason : undefined);
+  if (typeof window.placeMintChat === "function") window.placeMintChat();
 }
 
 function addMessage(text, role) {
@@ -269,8 +269,6 @@ function setupBotToggle() {
     botLog.style.height = `${Math.max(0, Math.round(formTop - headBottom))}px`;
     pinFixedTop(botLog, headBottom);
     if (!dockTimer) dockBot();
-    captureChatDebugPlace();
-    paintChatDebug();
   };
   /* Đệm ô vàng: biến chung --chat-form-gap (0.45rem). CSS: trên = gap; dưới = gap + safe-area đáy.
      Bàn phím mở: dải home indicator nằm dưới bàn phím, nên nếu iOS vẫn báo safe-area đáy (~34px) thì bỏ phần đó:
@@ -282,100 +280,10 @@ function setupBotToggle() {
     botForm.style.paddingBottom = keyboardOpen ? "var(--chat-form-gap)" : "";
   };
 
-  window.placeMintChat = (reason) => {
-    noteChatEvent(reason);
-    placeChat(false);
-  };
+  window.placeMintChat = () => placeChat(false);
 
-  /* Chỉ đặt lại theo sự kiện (user chốt 13/12 14:15): không soát định kỳ.
-     Ghi lại sự kiện đã kích hoạt placeChat để bảng ?chatdebug=1 chứng minh sự kiện có tới hay không. */
-  const chatEventCounts = Object.create(null);
-  let chatLastEvent = "";
-  const chatEventTime = () => {
-    const d = new Date();
-    const p2 = (n) => String(n).padStart(2, "0");
-    return `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3, "0")}`;
-  };
-  let chatLastEventAt = "";
-  const noteChatEvent = (name) => {
-    if (!name) return;
-    chatEventCounts[name] = (chatEventCounts[name] || 0) + 1;
-    chatLastEvent = name;
-    chatLastEventAt = chatEventTime();
-  };
-
-  /* ?chatdebug=1: bảng số đo nhỏ trên iPhone, để chụp màn hình khi ô nhập mất. Mặc định tắt. */
-  let debugEl = null;
-  const paintChatDebug = () => {
-    if (!/[?&]chatdebug=1\b/.test(window.location.search)) return;
-    if (!debugEl) {
-      debugEl = document.createElement("pre");
-      debugEl.style.cssText =
-        "position:fixed;left:0;top:50%;margin:0;padding:2px 4px;font:10px/1.2 monospace;color:#0f0;" +
-        "background:rgba(0,0,0,.75);pointer-events:none;z-index:2147483647;white-space:pre";
-      document.documentElement.append(debugEl);
-    }
-    if (!open) {
-      debugEl.hidden = true;
-      return;
-    }
-    debugEl.hidden = false;
-    const counts = Object.keys(chatEventCounts)
-      .map((k) => `${k} ${chatEventCounts[k]}`)
-      .join("  ");
-    /* Số đo đọc LIVE mỗi lần vẽ bảng (mỗi 200ms khi chat mở, chỉ khi ?chatdebug=1). */
-    const vv = window.visualViewport;
-    const f = botForm.getBoundingClientRect();
-    const h = head.getBoundingClientRect();
-    const vTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-    const liveBottom = visualBottomPx();
-    const drift = placedDebug ? Math.abs(liveBottom - placedDebug.formBottom) > 2 : false;
-    const n1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : "-");
-    const n0 = (x) => (Number.isFinite(x) ? x.toFixed(0) : "-");
-    debugEl.textContent =
-      `last ${chatLastEvent || "-"} ${chatLastEventAt}\n` +
-      `count ${counts || "-"}\n` +
-      (placedDebug
-        ? `@place vv top ${n1(placedDebug.vvTop)} h ${n1(placedDebug.vvH)}  form ${n0(placedDebug.formTop)}-${n0(placedDebug.formBottom)}\n`
-        : `@place -\n`) +
-      `live vv top ${vv ? n1(vTop) : "-"} h ${vv ? n1(vv.height) : "-"} sc ${vv ? vv.scale.toFixed(2) : "-"}  inner ${window.innerHeight} scrollY ${Math.round(window.scrollY || 0)}  t ${chatEventTime()}\n` +
-      `live form ${n0(f.top)}-${n0(f.bottom)} head ${n0(h.top)}-${n0(h.bottom)}  vBottom ${n0(liveBottom)}` +
-      (drift ? "  DRIFT" : "") +
-      `\nform h ${n1(f.height)} padB ${getComputedStyle(botForm).paddingBottom}  ta h ${n1(botInput ? botInput.getBoundingClientRect().height : NaN)} sh ${botInput ? botInput.scrollHeight : "-"} len ${botInput ? botInput.value.length : "-"}`;
-  };
-  /* Chỉ debug: lưu số đo lúc placeChat, và làm mới bảng mỗi 200ms khi chat mở. Không đổi vị trí. */
-  let placedDebug = null;
-  const chatDebugOn = () => /[?&]chatdebug=1\b/.test(window.location.search);
-  const captureChatDebugPlace = () => {
-    if (!chatDebugOn()) return;
-    const vv = window.visualViewport;
-    const f = botForm.getBoundingClientRect();
-    placedDebug = {
-      vvTop: vv ? vv.offsetTop : NaN,
-      vvH: vv ? vv.height : NaN,
-      formTop: f.top,
-      formBottom: f.bottom,
-    };
-  };
-  let debugLiveTimer = 0;
-  const startChatDebugLive = () => {
-    if (!chatDebugOn() || debugLiveTimer) return;
-    debugLiveTimer = window.setInterval(() => {
-      if (!open) {
-        stopChatDebugLive();
-        return;
-      }
-      paintChatDebug();
-    }, 200);
-  };
-  const stopChatDebugLive = () => {
-    window.clearInterval(debugLiveTimer);
-    debugLiveTimer = 0;
-  };
-
-  const followVisual = (name) => {
+  const followVisual = () => {
     if (!open || busy) return;
-    noteChatEvent(typeof name === "string" ? name : "");
     if (pinFrame) return;
     pinFrame = window.requestAnimationFrame(() => {
       pinFrame = 0;
@@ -385,8 +293,8 @@ function setupBotToggle() {
   };
 
   /* Focus / blur ô nhập: đặt một lần (gộp theo khung hình qua followVisual). */
-  const nudgeKeyboard = (name) => {
-    followVisual(name);
+  const nudgeKeyboard = () => {
+    followVisual();
   };
 
   const stickBotSoon = () => {
@@ -503,7 +411,6 @@ function setupBotToggle() {
     if (botForm) botForm.hidden = false;
     liftChatAboveScrim();
     open = true;
-    noteChatEvent("open");
     placeChat(true);
     jumpBotIn();
     busy = false;
@@ -512,7 +419,6 @@ function setupBotToggle() {
     placeChat(true);
     window.scrollTo(0, y);
     if (botLog.children.length <= 1) botLog.scrollTop = 0;
-    startChatDebugLive();
   };
 
   const hideOverlay = () => {
@@ -550,8 +456,6 @@ function setupBotToggle() {
 
   const closeChat = () => {
     open = false;
-    stopChatDebugLive();
-    paintChatDebug();
     if (pinFrame) {
       window.cancelAnimationFrame(pinFrame);
       pinFrame = 0;
@@ -561,16 +465,16 @@ function setupBotToggle() {
   };
 
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", () => followVisual("vv-resize"));
-    window.visualViewport.addEventListener("scroll", () => followVisual("vv-scroll"));
+    window.visualViewport.addEventListener("resize", followVisual);
+    window.visualViewport.addEventListener("scroll", followVisual);
   }
   if (botInput) {
-    botInput.addEventListener("focus", () => nudgeKeyboard("focus"));
-    botInput.addEventListener("blur", () => nudgeKeyboard("blur"));
+    botInput.addEventListener("focus", nudgeKeyboard);
+    botInput.addEventListener("blur", nudgeKeyboard);
   }
   /* iOS cuộn trang / đổi visual không phải lúc nào cũng bắn visualViewport.scroll. */
-  window.addEventListener("scroll", () => followVisual("win-scroll"), { passive: true });
-  window.addEventListener("resize", () => followVisual("win-resize"));
+  window.addEventListener("scroll", followVisual, { passive: true });
+  window.addEventListener("resize", followVisual);
   const closeBtn = panel.querySelector(".mint-bot__close");
   if (closeBtn) {
     bindActivate(closeBtn, (event) => {
@@ -621,7 +525,7 @@ async function bootBot() {
   session.push({ role: "bot", text: BOT_GREETING });
   addMessage(BOT_GREETING, "bot");
 
-  botInput.addEventListener("input", () => fitBotInput("input"));
+  botInput.addEventListener("input", fitBotInput);
   botInput.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
     event.preventDefault();

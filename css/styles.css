@@ -1,10 +1,7 @@
 :root {
   --bg: #f3efe6;
-  /* Overlay chat tạm: header cam, history tím, ô nhập vàng. */
-  --chat-bg: #c4a0e8;
-  --chat-head: #f0a04b;
-  --chat-history: #c4a0e8;
-  --chat-input: #f2d15b;
+  /* Nền chat (header, history, ô nhập) = kem đậm của band bài viết. */
+  --chat-bg: var(--bg-deep);
   --bg-deep: #e7e1d4;
   --paper: #fffcf7;
   --ink: #1c2c29;
@@ -5084,7 +5081,7 @@ html.notch-lr-safe .admin-busy {
   box-sizing: border-box;
   margin: 0;
   padding: 0.7rem 0 0.35rem;
-  background: var(--chat-head);
+  background: var(--chat-bg);
 }
 
 .chat-head[hidden] {
@@ -5127,7 +5124,7 @@ html.notch-lr-safe .admin-busy {
   padding: 0.45rem 2.5% 0;
   overflow-x: hidden;
   overflow-y: auto;
-  background: var(--chat-history);
+  background: var(--chat-bg);
   overscroll-behavior: none;
   touch-action: pan-y;
 }
@@ -5349,7 +5346,7 @@ html.notch-lr-safe .admin-busy {
   /* Trên = --chat-form-gap; dưới = --chat-form-gap + safe-area đáy (bàn phím mở: JS đặt dưới = --chat-form-gap). */
   padding: var(--chat-form-gap) 2.5% calc(var(--chat-form-gap) + var(--safe-bottom));
   box-sizing: border-box;
-  background: var(--chat-input);
+  background: var(--chat-bg);
 }
 
 .mint-bot__form[hidden] {
