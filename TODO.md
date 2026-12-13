@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [ ] Chat iPhone: mở `?chatdebug=1`, lặp lại kịch bản chạm ô nhập lần hai (bàn phím lên) tới khi ô vàng bị che; chụp bảng debug. Nếu `live vv top` ≈ 0 + `DRIFT` → JS đọc đúng, thiếu sự kiện; nếu `live vv top` vẫn ≈ 294 → Safari trả giá trị cũ. Ghi lại cả khi vuốt xuống (hết lỗi) để so sánh. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:32, GMT+7)_
 - [x] Chat: user chốt 14:15 — bỏ soát định kỳ 500ms, chỉ đặt lại theo sự kiện (vv resize/scroll, window resize/scroll, focus/blur, input); `?chatdebug=1` hiện sự kiện cuối + giờ + số đếm từng loại. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:17, GMT+7)_
 - [ ] Chat: test lại iPhone Safari — mở `?chatdebug=1`, mở chat, ẩn/hiện lại bàn phím vài lần, chụp bảng số đo: xem dòng `last …` và `count …` có `vv-resize` / `vv-scroll` tăng khi bàn phím ẩn/hiện không, và ô vàng có bám đáy visual không. Nếu ô vàng lệch mà số đếm không tăng thì sự kiện không tới. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:17, GMT+7)_
 - [x] Chat: user chốt 500ms là đủ — bỏ quét mỗi khung hình `settleChat` và dãy hẹn giờ focus/blur; mỗi sự kiện đặt lại một lần; soát 500ms khi chat mở (đổi thì đặt lại), dừng khi đóng. Đánh đổi: trễ tối đa ~0,5s nếu iOS không bắn sự kiện. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 13:22, GMT+7)_

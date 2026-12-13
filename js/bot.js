@@ -267,6 +267,7 @@ function setupBotToggle() {
     botLog.style.height = `${Math.max(0, Math.round(formTop - headBottom))}px`;
     pinFixedTop(botLog, headBottom);
     if (!dockTimer) dockBot();
+    captureChatDebugPlace();
     paintChatDebug();
   };
   window.placeMintChat = (reason) => {
@@ -307,20 +308,56 @@ function setupBotToggle() {
       return;
     }
     debugEl.hidden = false;
-    const vv = window.visualViewport;
-    const f = botForm.getBoundingClientRect();
-    const h = head.getBoundingClientRect();
-    const l = botLog.getBoundingClientRect();
     const counts = Object.keys(chatEventCounts)
       .map((k) => `${k} ${chatEventCounts[k]}`)
       .join("  ");
+    /* Số đo đọc LIVE mỗi lần vẽ bảng (mỗi 200ms khi chat mở, chỉ khi ?chatdebug=1). */
+    const vv = window.visualViewport;
+    const f = botForm.getBoundingClientRect();
+    const h = head.getBoundingClientRect();
+    const vTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+    const liveBottom = visualBottomPx();
+    const drift = placedDebug ? Math.abs(liveBottom - placedDebug.formBottom) > 2 : false;
+    const n1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : "-");
+    const n0 = (x) => (Number.isFinite(x) ? x.toFixed(0) : "-");
     debugEl.textContent =
       `last ${chatLastEvent || "-"} ${chatLastEventAt}\n` +
       `count ${counts || "-"}\n` +
-      `vv top ${vv ? vv.offsetTop.toFixed(1) : "-"} h ${vv ? vv.height.toFixed(1) : "-"} sc ${vv ? vv.scale.toFixed(2) : "-"}\n` +
-      `inner ${window.innerHeight} scrollY ${Math.round(window.scrollY || 0)}\n` +
-      `head ${h.top.toFixed(0)}-${h.bottom.toFixed(0)} log ${l.top.toFixed(0)}-${l.bottom.toFixed(0)}\n` +
-      `form ${f.top.toFixed(0)}-${f.bottom.toFixed(0)} vBottom ${visualBottomPx().toFixed(0)}`;
+      (placedDebug
+        ? `@place vv top ${n1(placedDebug.vvTop)} h ${n1(placedDebug.vvH)}  form ${n0(placedDebug.formTop)}-${n0(placedDebug.formBottom)}\n`
+        : `@place -\n`) +
+      `live vv top ${vv ? n1(vTop) : "-"} h ${vv ? n1(vv.height) : "-"} sc ${vv ? vv.scale.toFixed(2) : "-"}  inner ${window.innerHeight} scrollY ${Math.round(window.scrollY || 0)}  t ${chatEventTime()}\n` +
+      `live form ${n0(f.top)}-${n0(f.bottom)} head ${n0(h.top)}-${n0(h.bottom)}  vBottom ${n0(liveBottom)}` +
+      (drift ? "  DRIFT" : "");
+  };
+  /* Chỉ debug: lưu số đo lúc placeChat, và làm mới bảng mỗi 200ms khi chat mở. Không đổi vị trí. */
+  let placedDebug = null;
+  const chatDebugOn = () => /[?&]chatdebug=1\b/.test(window.location.search);
+  const captureChatDebugPlace = () => {
+    if (!chatDebugOn()) return;
+    const vv = window.visualViewport;
+    const f = botForm.getBoundingClientRect();
+    placedDebug = {
+      vvTop: vv ? vv.offsetTop : NaN,
+      vvH: vv ? vv.height : NaN,
+      formTop: f.top,
+      formBottom: f.bottom,
+    };
+  };
+  let debugLiveTimer = 0;
+  const startChatDebugLive = () => {
+    if (!chatDebugOn() || debugLiveTimer) return;
+    debugLiveTimer = window.setInterval(() => {
+      if (!open) {
+        stopChatDebugLive();
+        return;
+      }
+      paintChatDebug();
+    }, 200);
+  };
+  const stopChatDebugLive = () => {
+    window.clearInterval(debugLiveTimer);
+    debugLiveTimer = 0;
   };
 
   const followVisual = (name) => {
@@ -462,6 +499,7 @@ function setupBotToggle() {
     placeChat(true);
     window.scrollTo(0, y);
     if (botLog.children.length <= 1) botLog.scrollTop = 0;
+    startChatDebugLive();
   };
 
   const hideOverlay = () => {
@@ -499,6 +537,7 @@ function setupBotToggle() {
 
   const closeChat = () => {
     open = false;
+    stopChatDebugLive();
     paintChatDebug();
     if (pinFrame) {
       window.cancelAnimationFrame(pinFrame);
