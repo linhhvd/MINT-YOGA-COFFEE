@@ -379,3 +379,5 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 - [ ] Sếp Linh kiểm tra trên iPhone: gõ rồi nhấn Enter/Return, bàn phím phải ẩn. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:12, GMT+7)_
 
 - [x] Title «Hoạt động» luôn hiện kể cả khi không có thumb. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:52, GMT+7)_
+
+- [x] Sửa mất viền dưới band admin «Hoạt động» khi chưa có thumb. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 20:15, GMT+7)_

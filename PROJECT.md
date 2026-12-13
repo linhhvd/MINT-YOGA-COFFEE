@@ -153,3 +153,8 @@ Trong handler `submit` của `#mint-bot-form` (`js/bot.js`), sau khi kiểm tra 
 ### Rail ảnh — title «Hoạt động» luôn hiện _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:52, GMT+7)_
 
 Theo Sếp Linh: title luôn hiện, kể cả khi rail chưa có thumb nào (rail `hidden`). Đã bỏ rule CSS `.intro__media-col:has(> #photo-rail[hidden])… > .photo-rail-head { display: none; }` (từ 48f0a9f). `?v=` styles → `rail-title-always-20261213-1952`.
+
+
+### Rail ảnh — sửa mất viền dưới band admin khi rail rỗng _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 20:15, GMT+7)_
+
+Khi `#photo-rail` bị `hidden`, `#photo-admin` là phần tử cuối của `.intro__media-col` (overflow hidden); `margin-bottom` âm làm cột cắt viền dưới `.admin-bar`. Thêm rule `.intro__media-col:has(> #photo-rail[hidden]) > #photo-admin { margin-bottom: 0; }`. `?v=` styles → `rail-admin-edge-20261213-2015`.

@@ -4573,6 +4573,12 @@ html.notch-lr-safe .admin-busy {
 
 /* Title «Hoạt động» luôn hiện, kể cả khi rail chưa có thumb nào (Sếp Linh, 13/12/2026 19:52). */
 
+/* Rail ẩn → band admin là phần tử cuối cột; margin âm làm cột (overflow hidden)
+   cắt mất viền dưới .admin-bar → bỏ margin âm (13/12/2026 20:15). */
+.intro__media-col:has(> #photo-rail[hidden]) > #photo-admin {
+  margin-bottom: 0;
+}
+
 .photo-rail {
   box-sizing: border-box;
   display: flex;
