@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Rail ảnh: thêm title «Hoạt động» phía trên rail, cùng kiểu title band nhưng ~72% cỡ; login thì band admin ảnh nằm ngay dưới title như các band khác; không thêm mục menu. ?v= → rail-title-20261213-1935. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:45, GMT+7)_
+- [ ] Sếp Linh kiểm tra: title «Hoạt động» trên rail ảnh (cỡ chữ, khoảng cách), khi login band nút admin ảnh nằm ngay dưới title, menu không có mục Hoạt động; chat, overlay d0 và overlay ảnh vẫn chạy. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:45, GMT+7)_
 - [x] Chat header gọn: mở thì icon bot vẫn bay từ band lên chỗ dock (thu vừa dải header gọn), tới nơi mờ dần trong khi «Mint bot» hiện dần; đóng thì ngược lại rồi bay về band; đổi gọn ↔ thường khi đang mở thì chuyển mờ dần. `?v=` → `chat-compactfly-20261213-1850`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:42, GMT+7)_
 - [ ] Chat iPhone: xoay ngang (màn thấp, header gọn) rồi mở chat — icon phải bay từ band lên header rồi mờ dần, «Mint bot» hiện dần; đóng thì «Mint bot» mờ, icon hiện rồi bay về band. Thử bật/tắt bàn phím khi đang mở để xem chuyển gọn ↔ thường. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:42, GMT+7)_
 - [x] Chat: icon bot bay từ band lên header khi mở bị giật — mở nay bay liền mạch như khi đóng (đo đích trước khi bật transition, chặn dockBot trong lúc bay, co mặt bot cùng lúc). `?v=` → `chat-flyin-20261213-1820`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:21, GMT+7)_
@@ -372,3 +374,10 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 
 - [x] Đổi `?v=` của `styles.css` và `bot.js` trong `index.html` thành `chat-pad-20261213-1726` để iPhone không dùng CSS/JS cũ trong cache (sau 4550eee anh vẫn thấy ô nhập dính mép). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:26, GMT+7)_
 - [ ] Quy tắc: mỗi lần sửa CSS/JS phải đổi chuỗi `?v=` trong `index.html`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:26, GMT+7)_
+
+- [x] Enter gửi cũng ẩn bàn phím trên máy cảm ứng (blur trong submit). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:12, GMT+7)_
+- [ ] Sếp Linh kiểm tra trên iPhone: gõ rồi nhấn Enter/Return, bàn phím phải ẩn. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:12, GMT+7)_
+
+- [x] Title «Hoạt động» luôn hiện kể cả khi không có thumb. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:52, GMT+7)_
+
+- [x] Sửa mất viền dưới band admin «Hoạt động» khi chưa có thumb. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 20:15, GMT+7)_

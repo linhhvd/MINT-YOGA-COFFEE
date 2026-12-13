@@ -4548,6 +4548,37 @@ html.notch-lr-safe .admin-busy {
 }
 
 /* Rail: xếp dọc; hẹp+TB trần 5+⅓ hàng thumb (JS); rộng flex dưới video. */
+/* Title «Hoạt động» của rail ảnh: cùng kiểu title band (.section h2) nhưng ~72% cỡ. */
+.photo-rail-head {
+  min-width: 0;
+  /* Dưới title cách nội dung/band admin 2rem như .schedule__head (cột media chỉ có gap 1rem). */
+  margin-bottom: calc(2rem - var(--intro-media-gap));
+}
+
+.photo-rail-head h2 {
+  font-size: clamp(1.6rem, 2.9vw, 2.45rem);
+}
+
+/* Mount #photo-admin rỗng / bar guest không hiện → bỏ khỏi grid/flex để
+   khoảng cách title «Hoạt động» → rail không bị nhân đôi. */
+#photo-admin:empty,
+#photo-admin:has(> .admin-bar[data-state="guest"]):not(:has(> :not(.admin-bar))) {
+  display: none;
+}
+
+/* Band admin hiện: dưới band tới rail chỉ còn margin 0.65rem của .admin-bar như các band khác. */
+#photo-admin {
+  margin-bottom: calc(-1 * var(--intro-media-gap));
+}
+
+/* Title «Hoạt động» luôn hiện, kể cả khi rail chưa có thumb nào (Sếp Linh, 13/12/2026 19:52). */
+
+/* Rail ẩn → band admin là phần tử cuối cột; margin âm làm cột (overflow hidden)
+   cắt mất viền dưới .admin-bar → bỏ margin âm (13/12/2026 20:15). */
+.intro__media-col:has(> #photo-rail[hidden]) > #photo-admin {
+  margin-bottom: 0;
+}
+
 .photo-rail {
   box-sizing: border-box;
   display: flex;
