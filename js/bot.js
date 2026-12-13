@@ -229,19 +229,50 @@ function setupBotToggle() {
   /* Đang bay từ band lên header: không cho dockBot / placeChat kéo bot về đích giữa chừng. */
   let botFlyingIn = false;
   let flyInFrame = 0;
+  let compactIntro = false;
+  let compactOutro = false;
+  let compactOutroTimer = 0;
+  let dockResizePending = false;
+  let dockResizeTimer = 0;
+  let dockShownCompact = false;
   const safeBox = () => {
     if (typeof window.mySafeViewportBox === "function") return window.mySafeViewportBox();
     const width = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
     const height = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
     return { top: 0, left: 0, width, height, origin: { top: 0, left: 0 } };
   };
+  const isCompactHead = () => head.classList.contains("chat-head--compact");
+  /* Header gọn: mặt bot cỡ thường (61.6px) cao hơn dải header (47.8px), nên ở đó thu về chiều cao header
+     trừ 0.2rem mỗi phía và căn giữa dọc, để icon vừa dải trước khi mờ dần. */
+  const fitCompactDock = () => {
+    const hr = head.getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const size = Math.max(24, Math.round(hr.height - 0.4 * rem));
+    mid.style.width = `${size}px`;
+    mid.style.height = `${size}px`;
+    toggle.style.width = `${size}px`;
+    toggle.style.height = `${size}px`;
+    pinFixedTop(mid, hr.top + (hr.height - size) / 2);
+  };
   const dockBot = () => {
     if (!open || !mid.classList.contains("is-docked") || botFlyingIn) return;
+    if (dockResizePending) return;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    mid.style.transition = "none";
+    /* Giữ transition opacity để icon mờ/hiện dần; top/left không transition nên đặt lại tức thì. */
+    mid.style.transition = "opacity 0.25s ease";
     mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
+    if (isCompactHead()) {
+      toggle.style.transition = "none";
+      fitCompactDock();
+      return;
+    }
     mid.style.width = "";
     mid.style.height = "";
+    if (toggle.style.width) {
+      toggle.style.transition = "none";
+      toggle.style.width = "";
+      toggle.style.height = "";
+    }
     pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
   };
   /* Header gọn: quyết định theo chiều cao history NẾU dùng header thường (= đỉnh ô nhập − đỉnh header
@@ -262,7 +293,31 @@ function setupBotToggle() {
     const limit = compact ? CHAT_COMPACT_MIN_LOG + CHAT_COMPACT_HYST : CHAT_COMPACT_MIN_LOG;
     const wantCompact = logWithFullHead < limit;
     if (wantCompact !== compact) head.classList.toggle("chat-head--compact", wantCompact);
-    mid.classList.toggle("chat-bot-compact", wantCompact);
+    updateCompactVisuals();
+  };
+  /* Header gọn: icon bot mờ dần (opacity) nhường chữ «Mint bot», và ngược lại, thay vì ẩn tức thì.
+     Trong lúc bay lên / mờ dần khi mở / hiện lại khi đóng thì chưa đổi (các bước đó tự lo). */
+  const updateCompactVisuals = () => {
+    if (!open || botFlyingIn || compactIntro || compactOutro) return;
+    const compact = isCompactHead();
+    mid.classList.toggle("chat-bot-compact", compact);
+    head.classList.toggle("chat-title-shown", compact);
+    /* Đổi cỡ chỗ dock (thường 61.6px ↔ gọn 40px) khi icon đang ẩn/hiện dần:
+       sang gọn: đợi icon mờ hẳn rồi mới thu nhỏ; về thường: icon đang ẩn nên đổi ngay trước khi hiện. */
+    if (compact !== dockShownCompact) {
+      dockShownCompact = compact;
+      window.clearTimeout(dockResizeTimer);
+      dockResizeTimer = 0;
+      dockResizePending = false;
+      if (compact) {
+        dockResizePending = true;
+        dockResizeTimer = window.setTimeout(() => {
+          dockResizeTimer = 0;
+          dockResizePending = false;
+          dockBot();
+        }, 280);
+      }
+    }
   };
 
   /* Header dính cạnh trên my-safe. Ô nhập dính đáy visual. History kẹp giữa hai cạnh đó. */
@@ -343,7 +398,8 @@ function setupBotToggle() {
     mid.style.width = "";
     mid.style.height = "";
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
+    if (isCompactHead()) fitCompactDock();
+    else pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
     const dest = mid.getBoundingClientRect();
     /* Xuất phát: đúng ô bot ở band. */
     mid.classList.remove("is-small");
@@ -373,10 +429,23 @@ function setupBotToggle() {
       botFlyingIn = false;
       if (!open) return;
       mid.classList.add("is-small");
-      toggle.style.transition = "none";
-      toggle.style.width = "";
-      toggle.style.height = "";
+      if (!isCompactHead()) {
+        toggle.style.transition = "none";
+        toggle.style.width = "";
+        toggle.style.height = "";
+      }
+      dockShownCompact = isCompactHead();
       dockBot();
+      if (isCompactHead()) {
+        /* Đã tới chỗ dock trong header gọn: icon mờ dần, chữ «Mint bot» hiện dần cùng lúc. */
+        compactIntro = true;
+        mid.classList.add("chat-bot-compact");
+        head.classList.add("chat-title-shown");
+        window.setTimeout(() => {
+          compactIntro = false;
+          updateCompactVisuals();
+        }, 300);
+      }
     }, 500);
   };
 
@@ -469,6 +538,8 @@ function setupBotToggle() {
     if (botForm) botForm.hidden = false;
     liftChatAboveScrim();
     open = true;
+    /* Đặt cờ trước placeChat: nếu mở ở header gọn thì chưa ẩn icon, để icon còn bay từ band lên. */
+    botFlyingIn = true;
     placeChat(true);
     jumpBotIn();
     busy = false;
@@ -490,6 +561,11 @@ function setupBotToggle() {
     head.hidden = true;
     head.classList.remove("chat-head--compact");
     mid.classList.remove("chat-bot-compact");
+    head.classList.remove("chat-title-shown");
+    window.clearTimeout(dockResizeTimer);
+    dockResizeTimer = 0;
+    dockResizePending = false;
+    dockShownCompact = false;
     head.style.top = "";
     head.style.left = "";
     head.style.right = "";
@@ -514,7 +590,31 @@ function setupBotToggle() {
     label?.setAttribute("aria-expanded", "false");
   };
 
+  const finishClose = () => {
+    hideOverlay();
+    releaseBot();
+  };
   const closeChat = () => {
+    /* Đóng khi header đang gọn và icon đã ẩn: giữ header, cho chữ «Mint bot» mờ dần trong khi icon
+       hiện dần tại chỗ dock, rồi mới thu chat và cho icon bay về band như thường. */
+    if (isCompactHead() && mid.classList.contains("chat-bot-compact") && !botFlyingIn) {
+      open = false;
+      compactOutro = true;
+      if (pinFrame) {
+        window.cancelAnimationFrame(pinFrame);
+        pinFrame = 0;
+      }
+      if (botInput) botInput.blur();
+      head.classList.remove("chat-title-shown");
+      mid.classList.remove("chat-bot-compact");
+      window.clearTimeout(compactOutroTimer);
+      compactOutroTimer = window.setTimeout(() => {
+        compactOutroTimer = 0;
+        compactOutro = false;
+        finishClose();
+      }, 270);
+      return;
+    }
     open = false;
     botFlyingIn = false;
     if (flyInFrame) {
@@ -525,8 +625,7 @@ function setupBotToggle() {
       window.cancelAnimationFrame(pinFrame);
       pinFrame = 0;
     }
-    hideOverlay();
-    releaseBot();
+    finishClose();
   };
 
   if (window.visualViewport) {

@@ -5115,8 +5115,25 @@ html.notch-lr-safe .admin-busy {
 }
 
 /* Header gọn: khi history (tính với header thường) < 150px → dải mỏng vừa nút đóng, chữ «Mint bot» thay mặt bot. */
+/* Chữ «Mint bot»: luôn có trong header nhưng trong suốt; chỉ hiện dần khi header gọn (.chat-title-shown). */
 .chat-head__title {
-  display: none;
+  display: block;
+  position: absolute;
+  left: calc(1ch + 0.2rem);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.chat-head.chat-title-shown .chat-head__title {
+  opacity: 1;
 }
 
 .chat-head--compact {
@@ -5136,22 +5153,20 @@ html.notch-lr-safe .admin-busy {
   transform: translateY(-50%);
 }
 
-.chat-head--compact .chat-head__title {
-  display: block;
-  position: absolute;
-  left: calc(1ch + 0.2rem);
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--teal);
-  font-weight: 600;
-  font-size: 1rem;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  pointer-events: none;
+/* Icon bot trong header gọn: mờ dần bằng opacity (không visibility) để chuyển cảnh mượt. */
+.contact__mid.is-docked {
+  transition: top 0.45s ease, left 0.45s ease, opacity 0.25s ease;
 }
 
 .contact__mid.is-docked.chat-bot-compact {
-  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-head__title {
+    transition: none;
+  }
 }
 
 #mint-bot-log {

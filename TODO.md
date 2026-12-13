@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Chat header gọn: mở thì icon bot vẫn bay từ band lên chỗ dock (thu vừa dải header gọn), tới nơi mờ dần trong khi «Mint bot» hiện dần; đóng thì ngược lại rồi bay về band; đổi gọn ↔ thường khi đang mở thì chuyển mờ dần. `?v=` → `chat-compactfly-20261213-1850`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:42, GMT+7)_
+- [ ] Chat iPhone: xoay ngang (màn thấp, header gọn) rồi mở chat — icon phải bay từ band lên header rồi mờ dần, «Mint bot» hiện dần; đóng thì «Mint bot» mờ, icon hiện rồi bay về band. Thử bật/tắt bàn phím khi đang mở để xem chuyển gọn ↔ thường. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:42, GMT+7)_
 - [x] Chat: icon bot bay từ band lên header khi mở bị giật — mở nay bay liền mạch như khi đóng (đo đích trước khi bật transition, chặn dockBot trong lúc bay, co mặt bot cùng lúc). `?v=` → `chat-flyin-20261213-1820`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:21, GMT+7)_
 - [ ] Chat iPhone: mở chat xem icon bot bay từ band lên header có liền mạch như khi thu chat không; thử đóng ngay giữa lúc đang bay lên. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:21, GMT+7)_
 - [x] Chat màu: bubble bot xanh `--teal` `#115e59` chữ sáng `#f7fffd`; bubble khách nền như nút đóng `--chat-close-bg` `#ffffff` chữ `--ink`; nút gửi nền/mực như nút đóng (`--chat-close-bg` / `--chat-close-ink`); chữ «Mint bot» header gọn màu `--teal`. `?v=` → `chat-colors-20261213-1801`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:01, GMT+7)_
