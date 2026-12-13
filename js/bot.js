@@ -40,13 +40,6 @@ const visualBottomPx = () => {
   return offTop + vv.height;
 };
 
-/** Cạnh trên visual viewport trong tọa độ client (iOS kéo visual khi mở bàn phím nên có thể > 0). */
-const visualTopPx = () => {
-  const vv = window.visualViewport;
-  if (!vv || !(vv.height > 0)) return 0;
-  return Number.isFinite(vv.offsetTop) ? Math.max(0, vv.offsetTop) : 0;
-};
-
 function pinFixedTop(el, clientTop) {
   el.style.bottom = "auto";
   el.style.top = "0px";
@@ -253,20 +246,19 @@ function setupBotToggle() {
     const box = safeBox();
     const originTop = box.origin && Number.isFinite(box.origin.top) ? box.origin.top : 0;
     const safeTop = box.top + originTop;
-    /* Header dính cạnh trên visual (iOS kéo visual lên/xuống khi bàn phím mở: header vẫn thấy được).
-       Ô nhập dính đáy visual, neo bằng top (không bằng bottom) để không phụ thuộc cao layout viewport lúc đo. */
-    const visTop = visualTopPx();
+    /* Quy tắc: header dính cạnh trên my-safe (không theo visualViewport.offsetTop).
+       Ô nhập: cạnh dưới = cạnh dưới visual viewport (lên/xuống theo bàn phím), neo bằng top = đáy visual - cao ô,
+       để không phụ thuộc cao layout viewport lúc đo. History kẹp giữa đáy header và đỉnh ô nhập. */
     head.style.right = "auto";
     head.style.left = `${box.left}px`;
     head.style.width = `${Math.round(box.width)}px`;
-    pinFixedTop(head, safeTop + visTop);
+    pinFixedTop(head, safeTop);
     sizeBotInput();
     botForm.style.left = `${box.left}px`;
     botForm.style.right = "auto";
     botForm.style.width = `${Math.round(box.width)}px`;
     const formH = botForm.getBoundingClientRect().height;
-    const headBottomNow = head.getBoundingClientRect().bottom;
-    pinFixedTop(botForm, Math.max(headBottomNow, visualBottomPx() - formH));
+    pinFixedTop(botForm, visualBottomPx() - formH);
     const headBottom = head.getBoundingClientRect().bottom;
     const formTop = botForm.getBoundingClientRect().top;
     botLog.style.right = "auto";
