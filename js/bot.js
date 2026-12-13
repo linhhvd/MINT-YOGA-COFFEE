@@ -202,8 +202,6 @@ function setupBotToggle() {
   let open = false;
   let pinFrame = 0;
   let dockTimer = 0;
-  const KEY_PX = 40;
-  let pinnedBottom = null;
   const syncChatPad = () => {
     const pad = document.querySelector("#mint-bot-pad");
     if (!pad || !botForm || overlay.hidden) return;
@@ -219,10 +217,7 @@ function setupBotToggle() {
     const offTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
     /* Ô nhập bám đáy visual viewport. Overlay giữ my-safe, không theo visual viewport. */
     const bottom = Math.max(0, window.innerHeight - offTop - height);
-    if (force || pinnedBottom == null || Math.abs(bottom - pinnedBottom) > KEY_PX) {
-      botForm.style.bottom = `${bottom}px`;
-      pinnedBottom = bottom;
-    }
+    botForm.style.bottom = `${bottom}px`;
     syncChatPad();
   };
 
@@ -338,7 +333,6 @@ function setupBotToggle() {
     } else {
       overlay.hidden = false;
     }
-    pinnedBottom = null;
     if (botForm) {
       botForm.hidden = false;
       botForm.style.zIndex = String((Number(overlay.style.zIndex) || 90000) + 1);
@@ -368,7 +362,6 @@ function setupBotToggle() {
       botForm.style.bottom = "";
       botForm.style.zIndex = "";
     }
-    pinnedBottom = null;
     chat.setAttribute("aria-hidden", "true");
     toggle.setAttribute("aria-expanded", "false");
     label?.setAttribute("aria-expanded", "false");
