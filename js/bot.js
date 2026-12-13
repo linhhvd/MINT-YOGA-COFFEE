@@ -40,6 +40,13 @@ const visualBottomPx = () => {
   return offTop + vv.height;
 };
 
+/** Cạnh trên visual viewport trong tọa độ client (iOS kéo visual khi mở bàn phím nên có thể > 0). */
+const visualTopPx = () => {
+  const vv = window.visualViewport;
+  if (!vv || !(vv.height > 0)) return 0;
+  return Number.isFinite(vv.offsetTop) ? Math.max(0, vv.offsetTop) : 0;
+};
+
 function pinFixedTop(el, clientTop) {
   el.style.bottom = "auto";
   el.style.top = "0px";
@@ -246,15 +253,20 @@ function setupBotToggle() {
     const box = safeBox();
     const originTop = box.origin && Number.isFinite(box.origin.top) ? box.origin.top : 0;
     const safeTop = box.top + originTop;
+    /* Header dính cạnh trên visual (iOS kéo visual lên/xuống khi bàn phím mở: header vẫn thấy được).
+       Ô nhập dính đáy visual, neo bằng top (không bằng bottom) để không phụ thuộc cao layout viewport lúc đo. */
+    const visTop = visualTopPx();
     head.style.right = "auto";
     head.style.left = `${box.left}px`;
     head.style.width = `${Math.round(box.width)}px`;
-    pinFixedTop(head, safeTop);
+    pinFixedTop(head, safeTop + visTop);
     sizeBotInput();
     botForm.style.left = `${box.left}px`;
     botForm.style.right = "auto";
     botForm.style.width = `${Math.round(box.width)}px`;
-    pinFixedBottom(botForm, visualBottomPx());
+    const formH = botForm.getBoundingClientRect().height;
+    const headBottomNow = head.getBoundingClientRect().bottom;
+    pinFixedTop(botForm, Math.max(headBottomNow, visualBottomPx() - formH));
     const headBottom = head.getBoundingClientRect().bottom;
     const formTop = botForm.getBoundingClientRect().top;
     botLog.style.right = "auto";
@@ -263,11 +275,91 @@ function setupBotToggle() {
     botLog.style.height = `${Math.max(0, Math.round(formTop - headBottom))}px`;
     pinFixedTop(botLog, headBottom);
     if (!dockTimer) dockBot();
+    paintChatDebug();
   };
   window.placeMintChat = () => placeChat(false);
 
+  /* Chữ ký số đo: đổi là đặt lại. Ngoài ra đáy ô nhập lệch đáy visual cũng là đặt lại. */
+  let settleFrame = 0;
+  let settleUntil = 0;
+  let settleSig = "";
+  const chatSig = () => {
+    const vv = window.visualViewport;
+    return [
+      vv ? Math.round(vv.offsetTop * 10) : "-",
+      vv ? Math.round(vv.height * 10) : "-",
+      vv ? Math.round(vv.scale * 100) : "-",
+      window.innerHeight,
+      Math.round(window.scrollY || 0),
+    ].join("|");
+  };
+  const chatFormDrift = () => {
+    if (!botForm || botForm.hidden) return 0;
+    return Math.round(botForm.getBoundingClientRect().bottom - visualBottomPx());
+  };
+  /* iOS đổi visual viewport / cuộn trang nhiều nhịp sau focus (có khi không bắn sự kiện).
+     Sau mỗi focus / blur / resize / scroll: quét mỗi khung hình, ít nhất ms, kéo dài thêm 400ms mỗi lần số đo đổi. */
+  const settleChat = (ms) => {
+    settleUntil = Math.max(settleUntil, window.performance.now() + (ms || 1400));
+    if (settleFrame) return;
+    settleSig = "";
+    const tick = () => {
+      settleFrame = 0;
+      if (!open) return;
+      const sig = chatSig();
+      if (sig !== settleSig || chatFormDrift() !== 0) {
+        settleSig = sig;
+        placeChat(false);
+        settleUntil = Math.max(settleUntil, window.performance.now() + 400);
+      }
+      if (window.performance.now() < settleUntil) settleFrame = window.requestAnimationFrame(tick);
+    };
+    settleFrame = window.requestAnimationFrame(tick);
+  };
+  /* Lưới an toàn: trong lúc chat mở, mỗi 300ms soát số đo; lệch thì quét lại (khi iOS không bắn sự kiện). */
+  let watchTimer = 0;
+  const watchChat = () => {
+    if (watchTimer) return;
+    watchTimer = window.setInterval(() => {
+      if (!open) return;
+      if (chatSig() !== settleSig || chatFormDrift() !== 0) settleChat(400);
+    }, 300);
+  };
+  const unwatchChat = () => {
+    window.clearInterval(watchTimer);
+    watchTimer = 0;
+  };
+
+  /* ?chatdebug=1: bảng số đo nhỏ trên iPhone, để chụp màn hình khi ô nhập mất. Mặc định tắt. */
+  let debugEl = null;
+  const paintChatDebug = () => {
+    if (!/[?&]chatdebug=1\b/.test(window.location.search)) return;
+    if (!debugEl) {
+      debugEl = document.createElement("pre");
+      debugEl.style.cssText =
+        "position:fixed;left:0;top:50%;margin:0;padding:2px 4px;font:10px/1.2 monospace;color:#0f0;" +
+        "background:rgba(0,0,0,.75);pointer-events:none;z-index:2147483647;white-space:pre";
+      document.documentElement.append(debugEl);
+    }
+    if (!open) {
+      debugEl.hidden = true;
+      return;
+    }
+    debugEl.hidden = false;
+    const vv = window.visualViewport;
+    const f = botForm.getBoundingClientRect();
+    const h = head.getBoundingClientRect();
+    const l = botLog.getBoundingClientRect();
+    debugEl.textContent =
+      `vv top ${vv ? vv.offsetTop.toFixed(1) : "-"} h ${vv ? vv.height.toFixed(1) : "-"} sc ${vv ? vv.scale.toFixed(2) : "-"}\n` +
+      `inner ${window.innerHeight} scrollY ${Math.round(window.scrollY || 0)}\n` +
+      `head ${h.top.toFixed(0)}-${h.bottom.toFixed(0)} log ${l.top.toFixed(0)}-${l.bottom.toFixed(0)}\n` +
+      `form ${f.top.toFixed(0)}-${f.bottom.toFixed(0)} vBottom ${visualBottomPx().toFixed(0)}`;
+  };
+
   const followVisual = () => {
     if (!open || busy) return;
+    settleChat(600);
     if (pinFrame) return;
     pinFrame = window.requestAnimationFrame(() => {
       pinFrame = 0;
@@ -277,6 +369,7 @@ function setupBotToggle() {
   };
 
   const nudgeKeyboard = () => {
+    settleChat(2000);
     [0, 50, 120, 250, 500, 900].forEach((ms) => {
       window.setTimeout(() => {
         if (open) placeChat(false);
@@ -406,6 +499,8 @@ function setupBotToggle() {
     placeChat(true);
     window.scrollTo(0, y);
     if (botLog.children.length <= 1) botLog.scrollTop = 0;
+    settleChat(1400);
+    watchChat();
   };
 
   const hideOverlay = () => {
@@ -443,6 +538,13 @@ function setupBotToggle() {
 
   const closeChat = () => {
     open = false;
+    if (settleFrame) {
+      window.cancelAnimationFrame(settleFrame);
+      settleFrame = 0;
+    }
+    settleUntil = 0;
+    unwatchChat();
+    paintChatDebug();
     if (pinFrame) {
       window.cancelAnimationFrame(pinFrame);
       pinFrame = 0;
@@ -459,6 +561,9 @@ function setupBotToggle() {
     botInput.addEventListener("focus", nudgeKeyboard);
     botInput.addEventListener("blur", nudgeKeyboard);
   }
+  /* iOS cuộn trang / đổi visual không phải lúc nào cũng bắn visualViewport.scroll. */
+  window.addEventListener("scroll", followVisual, { passive: true });
+  window.addEventListener("resize", followVisual);
   const closeBtn = panel.querySelector(".mint-bot__close");
   if (closeBtn) {
     bindActivate(closeBtn, (event) => {

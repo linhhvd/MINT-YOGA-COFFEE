@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Chat iPhone: chạm lại ô nhập sau khi tắt bàn phím thì ô vàng mất (bị bàn phím che). Ô nhập neo bằng `top` thay `bottom`; header theo đỉnh visual; quét mỗi khung hình sau focus/blur/scroll/resize + soát 300ms khi chat mở; `?chatdebug=1` hiện số đo. Đã kiểm tra headless với visualViewport giả. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 12:48, GMT+7)_
+- [ ] **Test iPhone Safari (chưa làm được ở box):** mở chat → bàn phím hiện (ô vàng sát trên bàn phím) → ẩn bàn phím (ô vàng về đáy) → chạm ô nhập lại, lặp 3–4 lần; thử thêm: xoay ngang, gõ 3 dòng, cuộn trang rồi mở chat. Nếu vẫn mất ô vàng: mở `…/?chatdebug=1`, chụp màn hình có bảng số đo (góc trái giữa màn) gửi lại. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 12:48, GMT+7)_
 - [x] Chat: ba lớp header / history / ô nhập + mặt bot dock nằm trên lớp nền mờ D0; z tính theo z thật của scrim D0 lúc mở (`liftChatAboveScrim` trong `js/bot.js`), xoá khi đóng; CSS mặc định history/header/ô nhập = `--overlay-shell-z` + 4/5/6. Sửa lỗi scrim đè history/header làm chạm history là đóng chat. Đã kiểm tra headless 390/820/1440. Commit local trên checkout, **chưa push** (chờ đăng nhập lại GitHub trên box). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 12:24, GMT+7)_
 - [ ] Chat: kiểm tra thứ tự lớp trên máy thật (iPhone Safari, Android, desktop) sau khi push lên `unpublished-version` / preview Pages. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 12:24, GMT+7)_
 - [x] Chat: bỏ `#chat-overlay` nền tím; ba lớp fixed riêng + anchor D0 trong suốt. `nudgeKeyboard` khi focus ô nhập.
