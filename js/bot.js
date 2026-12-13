@@ -32,30 +32,53 @@ function scrollBotLogToEnd() {
   botLog.scrollTop = botLog.scrollHeight;
 }
 
-/** Ô nhập cao theo số dòng. Cao thêm thì vùng lịch sử chat thấp lại. */
-function fitBotInput() {
+const visualBottomPx = () => {
+  const layout = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+  const vv = window.visualViewport;
+  if (!vv || !(vv.height > 0)) return layout;
+  const offTop = Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+  return offTop + vv.height;
+};
+
+function pinFixedTop(el, clientTop) {
+  el.style.bottom = "auto";
+  el.style.top = "0px";
+  const seated = el.getBoundingClientRect().top;
+  let shift = Math.round(clientTop - seated);
+  el.style.top = `${shift}px`;
+  const drift = Math.round(el.getBoundingClientRect().top - clientTop);
+  if (drift !== 0) el.style.top = `${shift - drift}px`;
+}
+
+function pinFixedBottom(el, clientBottom) {
+  el.style.top = "auto";
+  el.style.bottom = "0px";
+  const seated = el.getBoundingClientRect().bottom;
+  let lift = Math.round(seated - clientBottom);
+  el.style.bottom = `${lift}px`;
+  const drift = Math.round(el.getBoundingClientRect().bottom - clientBottom);
+  if (drift !== 0) el.style.bottom = `${lift + drift}px`;
+}
+
+/** Ô nhập cao theo số dòng, tối thiểu một dòng. Cao thêm thì lịch sử thấp lại. */
+function sizeBotInput() {
   if (!botInput) return;
-  const chat = document.querySelector("#chat-overlay .mint-bot__chat-in");
-  const mark = chat ? chat.querySelector(".mint-bot__mark") : null;
+  const head = document.querySelector("#chat-head");
   botInput.style.height = "auto";
   const oneLine = botInput.scrollHeight;
-  const room = chat
-    ? Math.max(oneLine, chat.clientHeight - (mark ? mark.offsetHeight : 0) - 72)
-    : oneLine;
+  let room = oneLine;
+  if (head && botForm && !botForm.hidden) {
+    const chrome = Math.max(0, botForm.getBoundingClientRect().height - botInput.getBoundingClientRect().height);
+    room = Math.max(oneLine, visualBottomPx() - head.getBoundingClientRect().bottom - chrome);
+  }
   const next = Math.min(botInput.scrollHeight, room);
   botInput.style.height = `${next}px`;
   botInput.style.overflowY = botInput.scrollHeight > next + 1 ? "auto" : "hidden";
-  syncChatPadFromDom();
 }
 
-function syncChatPadFromDom() {
-  const overlay = document.querySelector("#chat-overlay");
-  const form = document.querySelector("#mint-bot-form");
-  const pad = document.querySelector("#mint-bot-pad");
-  if (!overlay || overlay.hidden || !form || form.hidden || !pad) return;
-  const formBox = form.getBoundingClientRect();
-  pad.style.height = `${Math.max(0, Math.round(overlay.getBoundingClientRect().bottom - formBox.bottom))}px`;
-  if (botLog) botLog.style.paddingBottom = `${Math.round(formBox.height)}px`;
+function fitBotInput() {
+  sizeBotInput();
+  if (typeof window.placeMintChat === "function") window.placeMintChat();
 }
 
 function addMessage(text, role) {
@@ -194,59 +217,58 @@ function setupBotToggle() {
   const reach = document.querySelector(".contact__reach");
   const band = document.querySelector(".section--contact");
   const overlay = document.querySelector("#chat-overlay");
+  const head = document.querySelector("#chat-head");
   const panel = document.querySelector("#mint-bot");
-  const chat = panel?.querySelector(".mint-bot__chat");
-  if (!toggle || !mid || !reach || !band || !overlay || !panel || !chat) return;
+  if (!toggle || !mid || !reach || !band || !overlay || !head || !panel || !botLog) return;
 
   let busy = false;
   let open = false;
   let pinFrame = 0;
   let dockTimer = 0;
-  let closedCoverPx = 0;
-  const layoutCoverPx = () =>
-    Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
-  const visualBottomPx = () => {
-    const vv = window.visualViewport;
-    if (!vv || !(vv.height > 0)) return layoutCoverPx();
-    const offTop = Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-    return offTop + vv.height;
+  const safeBox = () => {
+    if (typeof window.mySafeViewportBox === "function") return window.mySafeViewportBox();
+    const width = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
+    const height = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+    return { top: 0, left: 0, width, height, origin: { top: 0, left: 0 } };
   };
-  /* Lần mở bàn phím sau, iOS có thể kéo bottom:0 lên đáy visual viewport.
-     Giữ overlay cao bằng lúc chưa có bàn phím, để đáy vẫn tới bàn phím. */
-  const syncOverlayCover = () => {
-    if (!open && overlay.hidden) return;
-    const layout = layoutCoverPx();
-    const visualBottom = visualBottomPx();
-    if (!(visualBottom < layout)) closedCoverPx = Math.max(closedCoverPx, layout, visualBottom);
-    const cover = Math.max(closedCoverPx, layout, visualBottom);
-    overlay.style.top = "0px";
+  const dockBot = () => {
+    if (!open || !mid.classList.contains("is-docked")) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    mid.style.transition = "none";
+    mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
+    mid.style.width = "";
+    mid.style.height = "";
+    pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
+  };
+  /* Header dính cạnh trên my-safe. Ô nhập dính đáy visual. History kẹp giữa hai cạnh đó. */
+  const placeChat = (force) => {
+    if (!botForm || !botLog || (!open && !force)) return;
+    const box = safeBox();
+    const originTop = box.origin && Number.isFinite(box.origin.top) ? box.origin.top : 0;
+    const safeTop = box.top + originTop;
+    overlay.style.right = "auto";
     overlay.style.bottom = "auto";
-    overlay.style.height = `${Math.round(cover)}px`;
+    overlay.style.left = `${box.left}px`;
+    overlay.style.width = `${Math.round(box.width)}px`;
+    overlay.style.height = `${Math.round(box.height)}px`;
+    pinFixedTop(overlay, safeTop);
+    head.style.right = "auto";
+    head.style.left = `${box.left}px`;
+    head.style.width = `${Math.round(box.width)}px`;
+    pinFixedTop(head, safeTop);
+    sizeBotInput();
+    pinFixedBottom(botForm, visualBottomPx());
+    const headBottom = head.getBoundingClientRect().bottom;
+    const formTop = botForm.getBoundingClientRect().top;
+    const histW = Math.max(1, Math.round(box.width * 0.95));
+    botLog.style.right = "auto";
+    botLog.style.left = `${Math.round(box.left + (box.width - histW) / 2)}px`;
+    botLog.style.width = `${histW}px`;
+    botLog.style.height = `${Math.max(0, Math.round(formTop - headBottom))}px`;
+    pinFixedTop(botLog, headBottom);
+    if (!dockTimer) dockBot();
   };
-  const syncChatPad = () => {
-    const pad = document.querySelector("#mint-bot-pad");
-    if (!pad || !botForm || overlay.hidden) return;
-    const formBox = botForm.getBoundingClientRect();
-    const overlayBottom = overlay.getBoundingClientRect().bottom;
-    pad.style.height = `${Math.max(0, Math.round(overlayBottom - formBox.bottom))}px`;
-    if (botLog) botLog.style.paddingBottom = `${Math.round(formBox.height)}px`;
-  };
-  const placeComposer = (force) => {
-    if (!botForm || (!open && !force)) return;
-    syncOverlayCover();
-    /* Đặt đáy ô nhập đúng đáy visual viewport, đo lại vì iOS đổi gốc fixed. */
-    const target = visualBottomPx();
-    botForm.style.bottom = "0px";
-    const seated = botForm.getBoundingClientRect().bottom;
-    let lift = Math.max(0, Math.round(seated - target));
-    botForm.style.bottom = `${lift}px`;
-    const drift = Math.round(botForm.getBoundingClientRect().bottom - target);
-    if (drift !== 0) {
-      lift = Math.max(0, lift + drift);
-      botForm.style.bottom = `${lift}px`;
-    }
-    syncChatPad();
-  };
+  window.placeMintChat = () => placeChat(false);
 
   const followVisual = () => {
     if (!open || busy) return;
@@ -254,15 +276,7 @@ function setupBotToggle() {
     pinFrame = window.requestAnimationFrame(() => {
       pinFrame = 0;
       if (!open) return;
-      placeComposer(false);
-    });
-  };
-
-  const nudgeKeyboard = () => {
-    [0, 80, 200, 400, 700].forEach((ms) => {
-      window.setTimeout(() => {
-        if (open) placeComposer(false);
-      }, ms);
+      placeChat(false);
     });
   };
 
@@ -270,12 +284,7 @@ function setupBotToggle() {
     window.clearTimeout(dockTimer);
     dockTimer = window.setTimeout(() => {
       dockTimer = 0;
-      if (!open) return;
-      mid.style.transition = "none";
-      mid.style.top = `calc(${overlay.style.top || "0px"} + 0.7rem)`;
-      mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
-      mid.style.width = "";
-      mid.style.height = "";
+      dockBot();
     }, 480);
   };
 
@@ -289,11 +298,12 @@ function setupBotToggle() {
     mid.style.height = `${from.height}px`;
     mid.getBoundingClientRect();
     window.requestAnimationFrame(() => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
       mid.style.transition = "";
-      mid.style.top = `calc(${overlay.style.top || "0px"} + 0.7rem)`;
       mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
       mid.style.width = "";
       mid.style.height = "";
+      pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
       stickBotSoon();
     });
   };
@@ -354,7 +364,7 @@ function setupBotToggle() {
     band.classList.add("is-chat-open");
     toggle.setAttribute("aria-expanded", "true");
     label?.setAttribute("aria-expanded", "true");
-    chat.removeAttribute("aria-hidden");
+    botLog.removeAttribute("aria-hidden");
     if (window.MintD0Cluster) {
       window.MintD0Cluster.open({ id: "mint-chat", panel: overlay });
     } else {
@@ -364,16 +374,15 @@ function setupBotToggle() {
       botForm.hidden = false;
       botForm.style.zIndex = String((Number(overlay.style.zIndex) || 90000) + 1);
     }
-    closedCoverPx = layoutCoverPx();
-    placeComposer(true);
-    jumpBotIn();
     open = true;
+    placeChat(true);
+    jumpBotIn();
     busy = false;
     const y = window.scrollY || 0;
     if (botInput) botInput.focus({ preventScroll: true });
-    placeComposer(true);
+    placeChat(true);
     window.scrollTo(0, y);
-    if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
+    if (botLog.children.length <= 1) botLog.scrollTop = 0;
   };
 
   const hideOverlay = () => {
@@ -384,15 +393,27 @@ function setupBotToggle() {
       overlay.hidden = true;
     }
     overlay.style.top = "";
+    overlay.style.left = "";
+    overlay.style.right = "";
     overlay.style.bottom = "";
+    overlay.style.width = "";
     overlay.style.height = "";
-    closedCoverPx = 0;
+    head.style.top = "";
+    head.style.left = "";
+    head.style.right = "";
+    head.style.width = "";
+    botLog.style.top = "";
+    botLog.style.left = "";
+    botLog.style.right = "";
+    botLog.style.width = "";
+    botLog.style.height = "";
     if (botForm) {
       botForm.hidden = true;
+      botForm.style.top = "";
       botForm.style.bottom = "";
       botForm.style.zIndex = "";
     }
-    chat.setAttribute("aria-hidden", "true");
+    botLog.setAttribute("aria-hidden", "true");
     toggle.setAttribute("aria-expanded", "false");
     label?.setAttribute("aria-expanded", "false");
   };
@@ -411,11 +432,6 @@ function setupBotToggle() {
     window.visualViewport.addEventListener("resize", followVisual);
     window.visualViewport.addEventListener("scroll", followVisual);
   }
-  if (botInput) {
-    botInput.addEventListener("focus", nudgeKeyboard);
-    botInput.addEventListener("blur", nudgeKeyboard);
-  }
-
   const closeBtn = panel.querySelector(".mint-bot__close");
   if (closeBtn) {
     bindActivate(closeBtn, (event) => {

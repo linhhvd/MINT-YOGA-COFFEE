@@ -16,7 +16,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 | **visual** | Visual viewport của trình duyệt (`window.visualViewport`). |
 | **my-safe** | Vùng trang được vẽ, chỉ suy từ **viewport**. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ** (`safe-left` hoặc `safe-right` > 0): thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`. my-safe không lấy từ visual. |
 | **Header neo** | Khi có yêu cầu neo: dính ngay dưới cạnh trên **visual**. |
-| **Chat** | Overlay `#chat-overlay`, scrim 50%. Header: bot + nút đóng. Bubble 95% rộng (bot trái, khách phải). Thu: phục hồi `scrollTop` rồi đóng, bot bay về một nhịp. |
+| **Chat** | Overlay `#chat-overlay`, scrim 50%. Ba phần: header bot + nút đóng dính cạnh trên my-safe; ô nhập dính đáy visual, cao theo nội dung, tối thiểu một dòng; history kẹp giữa header và ô nhập. Chỉ theo visual. Bubble 95% (bot trái, khách phải). Thu: phục hồi `scrollTop` rồi đóng, bot bay về một nhịp. |
 | **`notch-lr-safe`** | Class trên `html` khi trái hoặc phải > 0 — JS `syncNotchLrSafe()` (Mint). |
 | **Nội dung / scrim / overlay** | Chỉ trong my-safe (Quy tắc 1). |
 | **Ngoài my-safe** | Nền `html` **#000**; Mint: `.mint-safe-edge` trái/phải khi `.notch-lr-safe`. |
@@ -324,7 +324,7 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 Ngang và có tai thỏ: thụt hai bên theo env(safe-area-inset-left/right)
 my-safe không lấy từ visual
 Header khi neo: ngay dưới cạnh trên visual
-Chat là overlay, scrim 50% như cửa sổ khác, không khóa cuộn. Band xanh không đổi cao và không fixed. Header overlay là bot và nút đóng; bubble phía dưới rộng 95% (bot trái, khách phải). Khi bàn phím làm visual viewport đổi hơn 20px thì overlay chỉ sửa top và bottom. Thu: phục hồi scrollTop, rồi đóng overlay, bot bay về một nhịp.
+Chat là overlay, scrim 50% như cửa sổ khác, không khóa cuộn. Band xanh không đổi cao và không fixed. Header cố định, cạnh trên dính cạnh trên my-safe, gồm bot và nút đóng. Ô nhập cố định, cạnh dưới dính đáy visual, cao theo nội dung, tối thiểu một dòng. History kẹp giữa cạnh dưới header và cạnh trên ô nhập; bubble rộng 95% (bot trái, khách phải). Vị trí chỉ đổi khi visual đổi, không có ngưỡng px. Không dải đệm. Thu: phục hồi scrollTop, rồi đóng overlay, bot bay về một nhịp.
 ```
 
 | Điều kiện | Padding |
