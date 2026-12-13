@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Chat: overlay neo đáy theo bàn phím, không giật khi cuộn; ô nhập sát đáy, một dòng khi trống.
 - [x] Chat: nền overlay cùng màu band kem đậm `--bg-deep` `#e7e1d4`.
 - [x] Chat: ô nhập cao theo nội dung, lấn lịch sử; nút gửi xanh phải giữa dọc; bubble 95% không trần dòng; lịch sử cuộn trong, không nối cuộn.
 - [x] Overlay timeout xuất bản: ẩn Hủy và Đồng ý, chỉ còn X. Menu Xuất bản vẫn mờ đến lần Lưu sau.
