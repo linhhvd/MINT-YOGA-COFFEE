@@ -2,8 +2,10 @@
 
 ## Đang làm
 
+- [x] Chat iPhone: quẹt ở thanh tự điền làm ô vàng cao thêm dù ô nhập trống — khi bàn phím mở, đệm dưới ô vàng cố định 0.45rem (bỏ safe-area đáy); bàn phím đóng vẫn giữ safe-area. Bảng `?chatdebug=1` thêm `form h`, `padB`, `ta h/sh/len`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:11, GMT+7)_
+- [ ] Chat iPhone: test lại lỗi ô vàng cao thêm khi quẹt thanh tự điền (xem `form h` / `padB` trong `?chatdebug=1`). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:11, GMT+7)_
 - [x] Chat: ô vàng cạnh dưới = `visualViewport.height`, bỏ `offsetTop` (mọi hệ điều hành); gỡ Plan A (cuộn giả lập) và Plan B (`?chatlock=1`). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_
-- [ ] Chat iPhone: test lại tại `?chatdebug=1` — focus lần hai, ô vàng phải hiện sát trên bàn phím; xem `vBottom` = `vv h`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_
+- [x] Chat iPhone: test lại tại `?chatdebug=1` — focus lần hai, ô vàng phải hiện sát trên bàn phím; xem `vBottom` = `vv h`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_ — **đạt trên iOS** (user xác nhận `359bd8f`: focus lần hai ô vàng nằm sát trên bàn phím). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:11, GMT+7)_
 - [ ] Chat Android (máy thật, Chrome): mở chat, bật bàn phím, xem ô vàng có sát trên bàn phím không (rủi ro: Android kéo fixed theo visual nên `offsetTop` là thật). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_
 - [x] Chat iPhone focus lần hai: Plan A — khi ô nhập focus và `vv.offsetTop > 1`, cuộn giả lập +1px rồi về chỗ cũ (150ms sau sự kiện vv, thử lại 400ms, tối đa 2 lần mỗi focus) rồi đặt lại; Plan B thử nghiệm sau `?chatlock=1`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:37, GMT+7)_
 - [x] ~~Chat iPhone: test Plan A tại `?chatdebug=1`~~ (Plan A đã bỏ) _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_ — nội dung cũ: focus lần hai, xem dòng `nudge N trước→sau` (kỳ vọng `294.0→0.3` hoặc tương tự) và ô vàng có hiện trên bàn phím không. Sau đó so với Plan B tại `?chatdebug=1&chatlock=1`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 14:37, GMT+7)_

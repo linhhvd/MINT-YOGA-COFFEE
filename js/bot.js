@@ -255,6 +255,7 @@ function setupBotToggle() {
     head.style.width = `${Math.round(box.width)}px`;
     pinFixedTop(head, safeTop);
     sizeBotInput();
+    fitChatFormPad();
     botForm.style.left = `${box.left}px`;
     botForm.style.right = "auto";
     botForm.style.width = `${Math.round(box.width)}px`;
@@ -271,6 +272,16 @@ function setupBotToggle() {
     captureChatDebugPlace();
     paintChatDebug();
   };
+  /* Đệm dưới ô vàng: CSS = max(0.45rem, safe-area đáy). Khi bàn phím mở, dải home indicator nằm dưới bàn phím,
+     nên nếu iOS vẫn báo safe-area đáy (~34px) thì ô vàng cao thêm dù ô nhập trống. Bàn phím mở
+     (visual thấp hơn layout quá 100px) → đệm dưới cố định 0.45rem; bàn phím đóng → trả về CSS. */
+  const fitChatFormPad = () => {
+    if (!botForm) return;
+    const layout = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+    const keyboardOpen = layout - visualBottomPx() > 100;
+    botForm.style.paddingBottom = keyboardOpen ? "0.45rem" : "";
+  };
+
   window.placeMintChat = (reason) => {
     noteChatEvent(reason);
     placeChat(false);
@@ -329,7 +340,8 @@ function setupBotToggle() {
         : `@place -\n`) +
       `live vv top ${vv ? n1(vTop) : "-"} h ${vv ? n1(vv.height) : "-"} sc ${vv ? vv.scale.toFixed(2) : "-"}  inner ${window.innerHeight} scrollY ${Math.round(window.scrollY || 0)}  t ${chatEventTime()}\n` +
       `live form ${n0(f.top)}-${n0(f.bottom)} head ${n0(h.top)}-${n0(h.bottom)}  vBottom ${n0(liveBottom)}` +
-      (drift ? "  DRIFT" : "");
+      (drift ? "  DRIFT" : "") +
+      `\nform h ${n1(f.height)} padB ${getComputedStyle(botForm).paddingBottom}  ta h ${n1(botInput ? botInput.getBoundingClientRect().height : NaN)} sh ${botInput ? botInput.scrollHeight : "-"} len ${botInput ? botInput.value.length : "-"}`;
   };
   /* Chỉ debug: lưu số đo lúc placeChat, và làm mới bảng mỗi 200ms khi chat mở. Không đổi vị trí. */
   let placedDebug = null;
