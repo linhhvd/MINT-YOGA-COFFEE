@@ -4571,14 +4571,7 @@ html.notch-lr-safe .admin-busy {
   margin-bottom: calc(-1 * var(--intro-media-gap));
 }
 
-/* Rail ẩn (không có năm ảnh nào) → khách không thấy title «Hoạt động» trơ trọi;
-   admin vẫn thấy title + band admin để quản lý ảnh. */
-.intro__media-col:has(> #photo-rail[hidden]):not(
-    :has(> #photo-admin > .admin-bar:not([data-state="guest"]))
-  )
-  > .photo-rail-head {
-  display: none;
-}
+/* Title «Hoạt động» luôn hiện, kể cả khi rail chưa có thumb nào (Sếp Linh, 13/12/2026 19:52). */
 
 .photo-rail {
   box-sizing: border-box;

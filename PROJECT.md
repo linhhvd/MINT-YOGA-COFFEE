@@ -148,3 +148,8 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 ### Chat — Enter gửi cũng ẩn bàn phím _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:12, GMT+7)_
 
 Trong handler `submit` của `#mint-bot-form` (`js/bot.js`), sau khi kiểm tra câu hỏi không rỗng: nếu máy cảm ứng (`matchMedia("(pointer: coarse)")`) thì gọi `botInput.blur()` để bàn phím ảo tự ẩn. Áp dụng cho cả nút gửi và Enter (Enter gọi `requestSubmit()`). Máy tính dùng chuột vẫn giữ focus để gõ tiếp. Web không có lệnh đóng bàn phím trực tiếp; `blur()` là cách chuẩn. `?v=` → `chat-enterblur-20261213-1912`.
+
+
+### Rail ảnh — title «Hoạt động» luôn hiện _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:52, GMT+7)_
+
+Theo Sếp Linh: title luôn hiện, kể cả khi rail chưa có thumb nào (rail `hidden`). Đã bỏ rule CSS `.intro__media-col:has(> #photo-rail[hidden])… > .photo-rail-head { display: none; }` (từ 48f0a9f). `?v=` styles → `rail-title-always-20261213-1952`.
