@@ -1,5 +1,10 @@
 :root {
   --bg: #f3efe6;
+  /* Nền chat (header, history, ô nhập) = kem đậm của band bài viết. */
+  --chat-bg: var(--bg-deep);
+  /* Nút đóng chat: nền trắng, icon mực. Bubble khách và nút gửi dùng cùng nền/mực. */
+  --chat-close-bg: #ffffff;
+  --chat-close-ink: #1e293b;
   --bg-deep: #e7e1d4;
   --paper: #fffcf7;
   --ink: #1c2c29;
@@ -35,6 +40,7 @@
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --chat-form-gap: 0.45rem;
   --safe-left: env(safe-area-inset-left, 0px);
   /* Overlay admin + ảnh: pad safe cạnh ngắn bằng CSS (không JS size). */
   --overlay-shell-z: 90000;
@@ -44,7 +50,7 @@
   --window-pad: 1ch;
   /* Quy tắc 6 — thụt panel trong my-safe (--window-inset); pad ngang thêm khi .notch-lr-safe. */
   --window-inset: 1ch;
-  /* Quy tắc 3 — bề ngang viewport (Mint): hẹp ≤499; TB 500–900; rộng ≥901. */
+  /* Quy tắc 3 — bề ngang my-safe (Mint): hẹp ≤499; TB 500–900; rộng ≥901. */
   /* Quy tắc 4 — lớp chứa trong band */
   --band-inner-pad-x: 1ch;
   /* Nội dung cách mép trên/dưới band. Hẹp 2ch; TB/rộng ghi đè. */
@@ -176,7 +182,7 @@ html :is(
   .admin-files,
   .mint-bot__log,
   .notices__md pre,
-  .mint-bot__msg--bot.notices__md table,
+  .mint-bot__msg--user.notices__md table,
   textarea,
   select
 ) {
@@ -190,8 +196,8 @@ html :is(
   .notices .card[data-kind="event"]:not(.is-expired) .card__body,
   .notices .card[data-kind="event"]:not(.is-expired) .notices__md pre,
   .event-overlay__panel .notices__md pre,
-  .mint-bot__msg--user.notices__md pre,
-  .mint-bot__msg--user.notices__md table
+  .mint-bot__msg--bot.notices__md pre,
+  .mint-bot__msg--bot.notices__md table
 ) {
   scrollbar-color: var(--scrollbar-on-dark) transparent;
 }
@@ -5053,72 +5059,143 @@ html.notch-lr-safe .admin-busy {
   transition: top 0.45s ease, left 0.45s ease;
 }
 
-/* Overlay chat: inset 0 như cửa sổ khác. JS chỉ sửa top/bottom khi bàn phím đổi visual viewport > 20px. */
-.chat-overlay {
+/* Chat: scrim D0 qua .chat-d0-anchor trong suốt; ba phần fixed riêng, không lớp cha nền. */
+.chat-d0-anchor {
   position: fixed;
   z-index: var(--overlay-shell-z);
   top: 0;
   right: 0;
   bottom: 0;
   left: 0;
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
-  box-sizing: border-box;
-  background: #f3efe6;
-  color: var(--ink);
-  overflow: hidden;
-  overscroll-behavior: none;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
 }
 
-.chat-overlay[hidden] {
+.chat-d0-anchor[hidden] {
   display: none !important;
 }
 
-.chat-overlay .mint-bot.is-open {
+.chat-head {
+  position: fixed;
+  z-index: calc(var(--overlay-shell-z) + 5);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.7rem 0 0.35rem;
+  background: var(--chat-bg);
+}
+
+.chat-head[hidden] {
+  display: none !important;
+}
+
+.chat-head .mint-bot.is-open {
   position: relative;
   top: auto;
   left: auto;
   width: 100%;
-  height: 100%;
+  height: auto;
   max-width: none;
   margin: 0;
   border-radius: 0;
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 0.7rem 0 0.75rem;
+  padding: 0;
+  background: transparent;
   transition: none;
 }
 
-.chat-overlay .mint-bot__mark {
+.chat-head .mint-bot__mark {
   height: 3.35rem;
 }
 
-.chat-overlay .mint-bot.is-open .mint-bot__close {
-  top: calc(0.7rem + (3.35rem - var(--btn-round)) / 2);
+.chat-head .mint-bot.is-open .mint-bot__close {
+  top: calc((3.35rem - var(--btn-round)) / 2);
   right: 2.5%;
 }
 
-.chat-overlay .mint-bot__log,
-.chat-overlay .mint-bot.is-open .mint-bot__form {
-  width: 95%;
-  max-width: 95%;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 0;
-  padding-right: 0;
+/* Header gọn: khi history (tính với header thường) < 150px → dải mỏng vừa nút đóng, chữ «Mint bot» thay mặt bot. */
+/* Chữ «Mint bot»: luôn có trong header nhưng trong suốt; chỉ hiện dần khi header gọn (.chat-title-shown). */
+.chat-head__title {
+  display: block;
+  position: absolute;
+  left: calc(1ch + 0.2rem);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
 }
 
-.chat-overlay .mint-bot__chat-in {
-  overflow: hidden;
+.chat-head.chat-title-shown .chat-head__title {
+  opacity: 1;
 }
 
-.chat-overlay .mint-bot__msg--bot {
+.chat-head--compact {
+  padding: 0.2rem 0;
+}
+
+.chat-head--compact .mint-bot__mark {
+  height: 0;
+}
+
+.chat-head--compact .mint-bot.is-open {
+  min-height: var(--btn-round);
+}
+
+.chat-head--compact .mint-bot.is-open .mint-bot__close {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Icon bot trong header gọn: mờ dần bằng opacity (không visibility) để chuyển cảnh mượt. */
+.contact__mid.is-docked {
+  transition: top 0.45s ease, left 0.45s ease, opacity 0.25s ease;
+}
+
+.contact__mid.is-docked.chat-bot-compact {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-head__title {
+    transition: none;
+  }
+}
+
+#mint-bot-log {
+  position: fixed;
+  z-index: calc(var(--overlay-shell-z) + 4);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0.45rem 2.5% 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--chat-bg);
+  overscroll-behavior: none;
+  touch-action: pan-y;
+}
+
+#mint-bot-log[hidden] {
+  display: none !important;
+}
+
+#mint-bot-log .mint-bot__msg--bot {
   align-self: flex-start;
 }
 
-.chat-overlay .mint-bot__msg--user {
+#mint-bot-log .mint-bot__msg--user {
   align-self: flex-end;
 }
 
@@ -5193,7 +5270,7 @@ html.notch-lr-safe .admin-busy {
   width: var(--chat-open-w, min(56rem, var(--chat-open-max)));
   height: var(--chat-open, 100%);
   align-items: stretch;
-  background: #f3efe6;
+  background: var(--chat-bg);
   color: var(--ink);
   border-radius: 1.2rem;
   padding: var(--chat-open-pad-top) var(--chat-open-pad-x) 0.75rem;
@@ -5215,8 +5292,8 @@ html.notch-lr-safe .admin-busy {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #ffffff;
-  color: #1e293b;
+  background: var(--chat-close-bg);
+  color: var(--chat-close-ink);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
   cursor: pointer;
 }
@@ -5316,11 +5393,27 @@ html.notch-lr-safe .admin-busy {
   touch-action: pan-y;
 }
 
-.mint-bot.is-open .mint-bot__form {
-  margin-left: 0;
-  margin-right: 0;
-  width: 100%;
+.mint-bot__form {
+  position: fixed;
+  z-index: calc(var(--overlay-shell-z) + 6);
+  left: 2.5%;
+  right: 2.5%;
+  bottom: 0;
+  width: auto;
+  margin: 0;
+  /* Trên = --chat-form-gap; dưới = --chat-form-gap + safe-area đáy (bàn phím mở: JS đặt dưới = --chat-form-gap). */
+  padding: var(--chat-form-gap) 2.5% calc(var(--chat-form-gap) + var(--safe-bottom));
   box-sizing: border-box;
+  background: var(--chat-bg);
+}
+
+.mint-bot__form[hidden] {
+  display: none !important;
+}
+
+html.notch-lr-safe .mint-bot__form {
+  left: calc(var(--safe-left) + 2.5%);
+  right: calc(var(--safe-right) + 2.5%);
 }
 
 .mint-bot__msg {
@@ -5359,11 +5452,12 @@ html.notch-lr-safe .admin-busy {
   align-self: flex-start;
   width: 95%;
   max-width: 95%;
-  background: #fff;
+  background: var(--teal);
+  color: #f7fffd;
 }
 
 .mint-bot__msg--bot.notices__md {
-  color: var(--ink);
+  color: #f7fffd;
 }
 
 .mint-bot__msg--bot.notices__md :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em, td, th) {
@@ -5371,13 +5465,13 @@ html.notch-lr-safe .admin-busy {
 }
 
 .mint-bot__msg--bot.notices__md a {
-  color: var(--teal);
+  color: #fff;
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
 
 .mint-bot__msg--bot.notices__md code {
-  background: rgba(0, 0, 0, 0.07);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .mint-bot__msg--bot.notices__md pre {
@@ -5386,7 +5480,7 @@ html.notch-lr-safe .admin-busy {
   max-height: none;
   overflow-x: auto;
   overflow-y: visible;
-  background: rgba(0, 0, 0, 0.07);
+  background: rgba(255, 255, 255, 0.12);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -5412,7 +5506,7 @@ html.notch-lr-safe .admin-busy {
   width: 0.42rem;
   height: 0.42rem;
   border-radius: 50%;
-  background: var(--teal);
+  background: #f7fffd;
   opacity: 0.35;
   animation: mint-typing 1.05s infinite ease-in-out;
 }
@@ -5466,12 +5560,12 @@ html.notch-lr-safe .admin-busy {
   align-self: flex-end;
   width: 95%;
   max-width: 95%;
-  background: var(--teal);
-  color: #f7fffd;
+  background: var(--chat-close-bg);
+  color: var(--ink);
 }
 
 .mint-bot__msg--user.notices__md {
-  color: #f7fffd;
+  color: var(--ink);
 }
 
 .mint-bot__msg--user.notices__md :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6, blockquote, strong, em, td, th) {
@@ -5479,13 +5573,13 @@ html.notch-lr-safe .admin-busy {
 }
 
 .mint-bot__msg--user.notices__md a {
-  color: #fff;
+  color: var(--teal);
   text-decoration: underline;
   text-underline-offset: 0.12em;
 }
 
 .mint-bot__msg--user.notices__md code {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 .mint-bot__msg--user.notices__md pre {
@@ -5494,7 +5588,7 @@ html.notch-lr-safe .admin-busy {
   max-height: none;
   overflow-x: auto;
   overflow-y: visible;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.07);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -5508,7 +5602,7 @@ html.notch-lr-safe .admin-busy {
 }
 
 .mint-bot__form {
-  margin-top: 0.7rem;
+  margin-top: 0;
 }
 
 .mint-bot__compose {
@@ -5554,9 +5648,21 @@ html.notch-lr-safe .admin-busy {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--teal);
-  color: #f7fffd;
+  background: var(--chat-close-bg);
+  color: var(--chat-close-ink);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
   cursor: pointer;
+}
+
+@media (hover: hover) {
+  .mint-bot__send:hover {
+    background: var(--bg);
+  }
+}
+
+.mint-bot__send:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .mint-bot__send:focus-visible {
@@ -5718,7 +5824,10 @@ html.notch-lr-safe .photo-overlay--portrait,
 html.notch-lr-safe .photo-overlay--landscape,
 html.notch-lr-safe .admin-overlay--portrait,
 html.notch-lr-safe .admin-overlay--landscape,
-html.notch-lr-safe .chat-overlay,
+html.notch-lr-safe .chat-d0-anchor,
+html.notch-lr-safe .chat-head,
+html.notch-lr-safe #mint-bot-log,
+html.notch-lr-safe .mint-bot__form,
 html.notch-lr-safe .mint-d0-scrim {
   left: var(--safe-left);
   right: var(--safe-right);

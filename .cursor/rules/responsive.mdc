@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Ba case màn hình
 
-**Mốc chung:** **Quy tắc 3** trong `docs/site-template.md` (bề ngang **viewport**).
+**Mốc chung:** **Quy tắc 3** trong `docs/site-template.md` (bề ngang **my-safe**).
 
 - **Hẹp**: ≤ **499px**
 - **Trung bình (TB)**: **500px–900px**

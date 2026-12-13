@@ -9,9 +9,9 @@ Nguồn sự thật duy nhất: **`docs/site-template.md`** (Quy tắc 0–5 · 
 
 Tóm tắt cứng:
 
-- **Quy tắc 0. Viewport:** trang vẽ trong **my-safe** (viewport = my-safe); ngoài = đen `#000`. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ:** thụt hai bên theo `env(safe-area-inset-*)`. Header khi neo: ngay dưới cạnh trên visual viewport. Chat là overlay, không phải band fixed. Viền admin = ranh giới my-safe. `viewport--*` = Quy tắc 3 layout, không quyết pad my-safe.
+- **Quy tắc 0. my-safe:** viewport = viewport gốc trình duyệt; visual = visual viewport trình duyệt. my-safe chỉ suy từ viewport, không từ visual. Trang vẽ trong my-safe; ngoài = đen `#000`. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ:** thụt hai bên theo `env(safe-area-inset-*)`. Header khi neo: ngay dưới cạnh trên visual. Chat là overlay. Viền admin = ranh giới my-safe. `viewport--*` = Quy tắc 3 layout, không quyết pad my-safe.
 - **Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = **pad ngang 0**. Template mặc định khoảng dọc band **0**. **Mint:** band sát nhau; nội dung cách mép trên/dưới **2ch** hẹp, **3ch** TB, **4ch** rộng. **Không** pad safe lồng. Band trong suốt; hero không menu. Pad trong band → **Quy tắc 4–5**.
-- **Quy tắc 3. Ba case màn:** bề ngang **viewport** — hẹp ≤**499** · TB **500–900** · rộng ≥**901**. Header/footer cùng cỡ; menu hẹp+TB vs rộng; **chỉ layout trong trang** đổi theo case. Chỉnh UI không nói case → hỏi lại. Layout Mint → `responsive.mdc`.
+- **Quy tắc 3. Ba case màn:** bề ngang **my-safe** — hẹp ≤**499** · TB **500–900** · rộng ≥**901**. Header/footer cùng cỡ; menu hẹp+TB vs rộng; **chỉ layout trong trang** đổi theo case. Chỉnh UI không nói case → hỏi lại. Layout Mint → `responsive.mdc`.
 - **Quy tắc 4. Pad `.wrap`:** trong band — **`1ch`** trái/phải, **`0`** trên/dưới.
 - **Quy tắc 5. Con `.wrap`:** pad mép wrap mặc định **`0`**; layout full ngang, dọc khít trừ margin/pad từng con. Cháu (card, `.admin-bar`…) không thuộc 5 — `PROJECT.md`.
 - **Kiến trúc (đầu site):** nhẹ + ít Lưu/upload → code/host/data GitHub; nặng hoặc hay tương tác data / media lớn → code GitHub, host+data Cloudflare (R2 cho ảnh/video). Bàn Phần 0 trước khi scaffold.

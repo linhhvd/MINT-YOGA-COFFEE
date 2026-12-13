@@ -736,23 +736,29 @@ function visualClientBox() {
 }
 
 /**
- * my-safe-viewport = vùng visual client − env(safe) cạnh ngắn,
- * đổi sang tọa độ style của position:fixed (trừ lệch gốc layout↔client).
- * Tránh nút vẽ một chỗ / hit chỗ khác trên Edge/Chrome ngang.
+ * my-safe = viewport trình duyệt.
+ * Ngang và có tai thỏ: thụt trái/phải theo env(safe). Đứng: không trừ safe.
+ * Không lấy từ visual. Đổi sang tọa độ style của position:fixed.
  */
 function mySafeViewportBox() {
   const safe = measureSafeInsets();
-  const visual = visualClientBox();
   const origin = fixedLayoutOriginInClientSpace();
-  const portrait = isPortraitWindow();
-  const insetTop = portrait ? safe.top : 0;
-  const insetBottom = portrait ? safe.bottom : 0;
-  const insetLeft = portrait ? 0 : safe.left;
-  const insetRight = portrait ? 0 : safe.right;
-  const clientLeft = visual.left + insetLeft;
-  const clientTop = visual.top + insetTop;
-  const clientRight = visual.right - insetRight;
-  const clientBottom = visual.bottom - insetBottom;
+  const layoutW = Math.max(
+    window.innerWidth || 0,
+    document.documentElement.clientWidth || 0
+  );
+  const layoutH = Math.max(
+    window.innerHeight || 0,
+    document.documentElement.clientHeight || 0
+  );
+  const portrait = layoutH > layoutW;
+  const notch = safe.left > 0 || safe.right > 0;
+  const insetLeft = !portrait && notch ? safe.left : 0;
+  const insetRight = !portrait && notch ? safe.right : 0;
+  const clientLeft = insetLeft;
+  const clientTop = 0;
+  const clientRight = layoutW - insetRight;
+  const clientBottom = layoutH;
   const left = clientLeft - origin.left;
   const top = clientTop - origin.top;
   const width = Math.max(1, clientRight - clientLeft);
@@ -765,9 +771,8 @@ function mySafeViewportBox() {
     width,
     height,
     safe,
-    visual,
     origin,
-    shortEdge: { top: insetTop, right: insetRight, bottom: insetBottom, left: insetLeft },
+    shortEdge: { top: 0, right: insetRight, bottom: 0, left: insetLeft },
   };
 }
 

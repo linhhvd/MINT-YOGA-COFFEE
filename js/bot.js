@@ -32,19 +32,54 @@ function scrollBotLogToEnd() {
   botLog.scrollTop = botLog.scrollHeight;
 }
 
-/** Ô nhập cao theo số dòng. Cao thêm thì vùng lịch sử chat thấp lại. */
-function fitBotInput() {
+/* Đáy visual dùng cho chat = visualViewport.height (user chốt 13/12 15:07, mọi hệ điều hành).
+   Bỏ vv.offsetTop: iPhone focus lần hai báo offsetTop ≈ 294 nhưng vẽ fixed như offset 0. */
+const visualBottomPx = () => {
+  const layout = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+  const vv = window.visualViewport;
+  if (!vv || !(vv.height > 0)) return layout;
+  return vv.height;
+};
+
+function pinFixedTop(el, clientTop) {
+  el.style.bottom = "auto";
+  el.style.top = "0px";
+  const seated = el.getBoundingClientRect().top;
+  let shift = Math.round(clientTop - seated);
+  el.style.top = `${shift}px`;
+  const drift = Math.round(el.getBoundingClientRect().top - clientTop);
+  if (drift !== 0) el.style.top = `${shift - drift}px`;
+}
+
+function pinFixedBottom(el, clientBottom) {
+  el.style.top = "auto";
+  el.style.bottom = "0px";
+  const seated = el.getBoundingClientRect().bottom;
+  let lift = Math.round(seated - clientBottom);
+  el.style.bottom = `${lift}px`;
+  const drift = Math.round(el.getBoundingClientRect().bottom - clientBottom);
+  if (drift !== 0) el.style.bottom = `${lift + drift}px`;
+}
+
+/** Ô nhập cao theo số dòng, tối thiểu một dòng. Cao thêm thì lịch sử thấp lại. */
+function sizeBotInput() {
   if (!botInput) return;
-  const chat = botInput.closest(".mint-bot__chat-in");
-  const mark = chat ? chat.querySelector(".mint-bot__mark") : null;
+  const head = document.querySelector("#chat-head");
   botInput.style.height = "auto";
   const oneLine = botInput.scrollHeight;
-  const room = chat
-    ? Math.max(oneLine, chat.clientHeight - (mark ? mark.offsetHeight : 0) - 72)
-    : oneLine;
+  let room = oneLine;
+  if (head && botForm && !botForm.hidden) {
+    const chrome = Math.max(0, botForm.getBoundingClientRect().height - botInput.getBoundingClientRect().height);
+    room = Math.max(oneLine, visualBottomPx() - head.getBoundingClientRect().bottom - chrome);
+  }
   const next = Math.min(botInput.scrollHeight, room);
   botInput.style.height = `${next}px`;
   botInput.style.overflowY = botInput.scrollHeight > next + 1 ? "auto" : "hidden";
+}
+
+function fitBotInput() {
+  sizeBotInput();
+  if (typeof window.placeMintChat === "function") window.placeMintChat();
 }
 
 function addMessage(text, role) {
@@ -182,38 +217,150 @@ function setupBotToggle() {
   const mid = document.querySelector(".contact__mid");
   const reach = document.querySelector(".contact__reach");
   const band = document.querySelector(".section--contact");
-  const overlay = document.querySelector("#chat-overlay");
+  const d0Anchor = document.querySelector("#chat-d0-anchor");
+  const head = document.querySelector("#chat-head");
   const panel = document.querySelector("#mint-bot");
-  const chat = panel?.querySelector(".mint-bot__chat");
-  if (!toggle || !mid || !reach || !band || !overlay || !panel || !chat) return;
+  if (!toggle || !mid || !reach || !band || !d0Anchor || !head || !panel || !botLog) return;
 
   let busy = false;
   let open = false;
   let pinFrame = 0;
   let dockTimer = 0;
-  const KEY_PX = 20;
-  let pinnedH = 0;
-  let pinnedOffT = 0;
-  const placeOverlay = (force) => {
-    if (!open && !force) return;
-    const vv = window.visualViewport;
-    const height = vv && vv.height > 0 ? vv.height : window.innerHeight;
-    const offTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-    const same = pinnedH > 0
-      && Math.abs(height - pinnedH) <= KEY_PX
-      && Math.abs(offTop - pinnedOffT) <= KEY_PX;
-    if (!force && same) return;
-    const bottom = Math.max(0, window.innerHeight - offTop - height);
-    overlay.style.top = `${offTop}px`;
-    overlay.style.bottom = `${bottom}px`;
-    pinnedH = height;
-    pinnedOffT = offTop;
-    if (mid.classList.contains("is-docked") && !dockTimer) {
-      mid.style.transition = "none";
-      mid.style.top = `calc(${offTop}px + 0.7rem)`;
-      mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
+  /* Đang bay từ band lên header: không cho dockBot / placeChat kéo bot về đích giữa chừng. */
+  let botFlyingIn = false;
+  let flyInFrame = 0;
+  let compactIntro = false;
+  let compactOutro = false;
+  let compactOutroTimer = 0;
+  let dockResizePending = false;
+  let dockResizeTimer = 0;
+  let dockShownCompact = false;
+  const safeBox = () => {
+    if (typeof window.mySafeViewportBox === "function") return window.mySafeViewportBox();
+    const width = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
+    const height = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+    return { top: 0, left: 0, width, height, origin: { top: 0, left: 0 } };
+  };
+  const isCompactHead = () => head.classList.contains("chat-head--compact");
+  /* Header gọn: mặt bot cỡ thường (61.6px) cao hơn dải header (47.8px), nên ở đó thu về chiều cao header
+     trừ 0.2rem mỗi phía và căn giữa dọc, để icon vừa dải trước khi mờ dần. */
+  const fitCompactDock = () => {
+    const hr = head.getBoundingClientRect();
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const size = Math.max(24, Math.round(hr.height - 0.4 * rem));
+    mid.style.width = `${size}px`;
+    mid.style.height = `${size}px`;
+    toggle.style.width = `${size}px`;
+    toggle.style.height = `${size}px`;
+    pinFixedTop(mid, hr.top + (hr.height - size) / 2);
+  };
+  const dockBot = () => {
+    if (!open || !mid.classList.contains("is-docked") || botFlyingIn) return;
+    if (dockResizePending) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    /* Giữ transition opacity để icon mờ/hiện dần; top/left không transition nên đặt lại tức thì. */
+    mid.style.transition = "opacity 0.25s ease";
+    mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
+    if (isCompactHead()) {
+      toggle.style.transition = "none";
+      fitCompactDock();
+      return;
+    }
+    mid.style.width = "";
+    mid.style.height = "";
+    if (toggle.style.width) {
+      toggle.style.transition = "none";
+      toggle.style.width = "";
+      toggle.style.height = "";
+    }
+    pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
+  };
+  /* Header gọn: quyết định theo chiều cao history NẾU dùng header thường (= đỉnh ô nhập − đỉnh header
+     − cao header thường), không theo header hiện tại, để không lật qua lật lại. Ngưỡng 150px,
+     thêm 8px trễ (hysteresis) khi trở về header thường. */
+  let fullHeadH = 0;
+  const CHAT_COMPACT_MIN_LOG = 150;
+  const CHAT_COMPACT_HYST = 8;
+  const syncChatHeadCompact = (safeTop) => {
+    const compact = head.classList.contains("chat-head--compact");
+    if (!compact) {
+      const h = head.getBoundingClientRect().height;
+      if (h > 0) fullHeadH = h;
+    }
+    if (!(fullHeadH > 0) || !botForm) return;
+    const formTop = botForm.getBoundingClientRect().top;
+    const logWithFullHead = formTop - safeTop - fullHeadH;
+    const limit = compact ? CHAT_COMPACT_MIN_LOG + CHAT_COMPACT_HYST : CHAT_COMPACT_MIN_LOG;
+    const wantCompact = logWithFullHead < limit;
+    if (wantCompact !== compact) head.classList.toggle("chat-head--compact", wantCompact);
+    updateCompactVisuals();
+  };
+  /* Header gọn: icon bot mờ dần (opacity) nhường chữ «Mint bot», và ngược lại, thay vì ẩn tức thì.
+     Trong lúc bay lên / mờ dần khi mở / hiện lại khi đóng thì chưa đổi (các bước đó tự lo). */
+  const updateCompactVisuals = () => {
+    if (!open || botFlyingIn || compactIntro || compactOutro) return;
+    const compact = isCompactHead();
+    mid.classList.toggle("chat-bot-compact", compact);
+    head.classList.toggle("chat-title-shown", compact);
+    /* Đổi cỡ chỗ dock (thường 61.6px ↔ gọn 40px) khi icon đang ẩn/hiện dần:
+       sang gọn: đợi icon mờ hẳn rồi mới thu nhỏ; về thường: icon đang ẩn nên đổi ngay trước khi hiện. */
+    if (compact !== dockShownCompact) {
+      dockShownCompact = compact;
+      window.clearTimeout(dockResizeTimer);
+      dockResizeTimer = 0;
+      dockResizePending = false;
+      if (compact) {
+        dockResizePending = true;
+        dockResizeTimer = window.setTimeout(() => {
+          dockResizeTimer = 0;
+          dockResizePending = false;
+          dockBot();
+        }, 280);
+      }
     }
   };
+
+  /* Header dính cạnh trên my-safe. Ô nhập dính đáy visual. History kẹp giữa hai cạnh đó. */
+  const placeChat = (force) => {
+    if (!botForm || !botLog || (!open && !force)) return;
+    const box = safeBox();
+    const originTop = box.origin && Number.isFinite(box.origin.top) ? box.origin.top : 0;
+    const safeTop = box.top + originTop;
+    /* Quy tắc: header dính cạnh trên my-safe (không theo visualViewport.offsetTop).
+       Ô nhập: cạnh dưới = cạnh dưới visual viewport (lên/xuống theo bàn phím), neo bằng top = đáy visual - cao ô,
+       để không phụ thuộc cao layout viewport lúc đo. History kẹp giữa đáy header và đỉnh ô nhập. */
+    head.style.right = "auto";
+    head.style.left = `${box.left}px`;
+    head.style.width = `${Math.round(box.width)}px`;
+    pinFixedTop(head, safeTop);
+    sizeBotInput();
+    fitChatFormPad();
+    botForm.style.left = `${box.left}px`;
+    botForm.style.right = "auto";
+    botForm.style.width = `${Math.round(box.width)}px`;
+    const formH = botForm.getBoundingClientRect().height;
+    pinFixedTop(botForm, visualBottomPx() - formH);
+    syncChatHeadCompact(safeTop);
+    const headBottom = head.getBoundingClientRect().bottom;
+    const formTop = botForm.getBoundingClientRect().top;
+    botLog.style.right = "auto";
+    botLog.style.left = `${box.left}px`;
+    botLog.style.width = `${Math.round(box.width)}px`;
+    botLog.style.height = `${Math.max(0, Math.round(formTop - headBottom))}px`;
+    pinFixedTop(botLog, headBottom);
+    if (!dockTimer) dockBot();
+  };
+  /* Đệm ô vàng: biến chung --chat-form-gap (0.45rem). CSS: trên = gap; dưới = gap + safe-area đáy.
+     Bàn phím mở: dải home indicator nằm dưới bàn phím, nên nếu iOS vẫn báo safe-area đáy (~34px) thì bỏ phần đó:
+     dưới = gap = trên. Bàn phím đóng → trả về CSS (dưới = gap + safe-area). */
+  const fitChatFormPad = () => {
+    if (!botForm) return;
+    const layout = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+    const keyboardOpen = layout - visualBottomPx() > 100;
+    botForm.style.paddingBottom = keyboardOpen ? "var(--chat-form-gap)" : "";
+  };
+
+  window.placeMintChat = () => placeChat(false);
 
   const followVisual = () => {
     if (!open || busy) return;
@@ -221,48 +368,85 @@ function setupBotToggle() {
     pinFrame = window.requestAnimationFrame(() => {
       pinFrame = 0;
       if (!open) return;
-      placeOverlay(false);
+      placeChat(false);
     });
   };
 
+  /* Focus / blur ô nhập: đặt một lần (gộp theo khung hình qua followVisual). */
   const nudgeKeyboard = () => {
-    [0, 80, 200, 400, 700].forEach((ms) => {
-      window.setTimeout(() => {
-        if (open) placeOverlay(false);
-      }, ms);
-    });
+    followVisual();
   };
 
-  const stickBotSoon = () => {
-    window.clearTimeout(dockTimer);
-    dockTimer = window.setTimeout(() => {
-      dockTimer = 0;
-      if (!open) return;
-      mid.style.transition = "none";
-      mid.style.top = `calc(${overlay.style.top || "0px"} + 0.7rem)`;
-      mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
-      mid.style.width = "";
-      mid.style.height = "";
-    }, 480);
-  };
-
+  /* Bay lên (band → header), đối xứng với releaseBot (header → band):
+     đo đích TRƯỚC khi bật transition (pinFixedTop đọc rect, nên không được đo khi đang chuyển động),
+     đặt bot ở vị trí band không transition, rồi khung hình sau mới bật transition top/left/width/height
+     0.45s ease và đặt đích đã đo. Trong lúc bay, dockBot bị chặn (botFlyingIn). */
   const jumpBotIn = () => {
+    window.clearTimeout(dockTimer);
+    dockTimer = 0;
+    if (flyInFrame) window.cancelAnimationFrame(flyInFrame);
+    flyInFrame = 0;
     const from = toggle.getBoundingClientRect();
-    mid.classList.add("is-docked", "is-small");
+    const faceFrom = { width: from.width, height: from.height };
+    botFlyingIn = true;
     mid.style.transition = "none";
+    mid.classList.add("is-docked");
+    mid.classList.remove("is-small");
+    /* Đích: vị trí dock trong header, kích thước nhỏ (--icon). Đo khi chưa có transition. */
+    mid.classList.add("is-small");
+    mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
+    mid.style.width = "";
+    mid.style.height = "";
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    if (isCompactHead()) fitCompactDock();
+    else pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
+    const dest = mid.getBoundingClientRect();
+    /* Xuất phát: đúng ô bot ở band. */
+    mid.classList.remove("is-small");
     mid.style.top = `${from.top}px`;
     mid.style.left = `${from.left}px`;
     mid.style.width = `${from.width}px`;
     mid.style.height = `${from.height}px`;
+    toggle.style.transition = "none";
+    toggle.style.width = `${faceFrom.width}px`;
+    toggle.style.height = `${faceFrom.height}px`;
     mid.getBoundingClientRect();
-    window.requestAnimationFrame(() => {
-      mid.style.transition = "";
-      mid.style.top = `calc(${overlay.style.top || "0px"} + 0.7rem)`;
-      mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
-      mid.style.width = "";
-      mid.style.height = "";
-      stickBotSoon();
+    flyInFrame = window.requestAnimationFrame(() => {
+      flyInFrame = 0;
+      if (!open) return;
+      const move = "0.45s ease";
+      mid.style.transition = `top ${move}, left ${move}, width ${move}, height ${move}`;
+      toggle.style.transition = `width ${move}, height ${move}`;
+      mid.style.top = `${dest.top}px`;
+      mid.style.left = `${dest.left}px`;
+      mid.style.width = `${dest.width}px`;
+      mid.style.height = `${dest.height}px`;
+      toggle.style.width = `${dest.width}px`;
+      toggle.style.height = `${dest.height}px`;
     });
+    dockTimer = window.setTimeout(() => {
+      dockTimer = 0;
+      botFlyingIn = false;
+      if (!open) return;
+      mid.classList.add("is-small");
+      if (!isCompactHead()) {
+        toggle.style.transition = "none";
+        toggle.style.width = "";
+        toggle.style.height = "";
+      }
+      dockShownCompact = isCompactHead();
+      dockBot();
+      if (isCompactHead()) {
+        /* Đã tới chỗ dock trong header gọn: icon mờ dần, chữ «Mint bot» hiện dần cùng lúc. */
+        compactIntro = true;
+        mid.classList.add("chat-bot-compact");
+        head.classList.add("chat-title-shown");
+        window.setTimeout(() => {
+          compactIntro = false;
+          updateCompactVisuals();
+        }, 300);
+      }
+    }, 500);
   };
 
   const releaseBot = () => {
@@ -276,6 +460,9 @@ function setupBotToggle() {
     mid.style.left = "";
     mid.style.width = "";
     mid.style.height = "";
+    /* Mặt bot có thể còn cỡ inline nếu đóng giữa lúc đang bay lên: bỏ để đo đúng ô bot ở band. */
+    toggle.style.width = "";
+    toggle.style.height = "";
     const home = mid.getBoundingClientRect();
     mid.classList.add("is-docked");
     mid.style.transform = "none";
@@ -316,26 +503,51 @@ function setupBotToggle() {
     }, 500);
   };
 
+  /* Thứ tự lớp chat: scrim D0 (nền mờ 50%, dưới cùng) < anchor D0 (scrim+1, trong suốt)
+     < history < header < ô nhập < mặt bot dock. z lấy theo z thật của scrim D0 lúc mở,
+     nên đúng cả khi mở lại nhiều lần hoặc mở chồng lên cửa sổ khác. */
+  const liftChatAboveScrim = () => {
+    const scrim = document.querySelector('[data-d0-scrim="mint-chat"]');
+    const scrimZ = scrim ? parseInt(getComputedStyle(scrim).zIndex, 10) : NaN;
+    if (!Number.isFinite(scrimZ)) return;
+    botLog.style.zIndex = String(scrimZ + 2);
+    head.style.zIndex = String(scrimZ + 3);
+    if (botForm) botForm.style.zIndex = String(scrimZ + 4);
+    mid.style.zIndex = String(scrimZ + 5);
+  };
+  const resetChatLayerZ = () => {
+    botLog.style.zIndex = "";
+    head.style.zIndex = "";
+    if (botForm) botForm.style.zIndex = "";
+    mid.style.zIndex = "";
+  };
+
   const openChat = () => {
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     band.classList.add("is-chat-open");
     toggle.setAttribute("aria-expanded", "true");
     label?.setAttribute("aria-expanded", "true");
-    chat.removeAttribute("aria-hidden");
+    botLog.removeAttribute("aria-hidden");
+    botLog.hidden = false;
+    head.hidden = false;
     if (window.MintD0Cluster) {
-      window.MintD0Cluster.open({ id: "mint-chat", panel: overlay });
+      window.MintD0Cluster.open({ id: "mint-chat", panel: d0Anchor });
     } else {
-      overlay.hidden = false;
+      d0Anchor.hidden = false;
     }
-    pinnedH = 0;
-    placeOverlay(true);
-    jumpBotIn();
+    if (botForm) botForm.hidden = false;
+    liftChatAboveScrim();
     open = true;
+    /* Đặt cờ trước placeChat: nếu mở ở header gọn thì chưa ẩn icon, để icon còn bay từ band lên. */
+    botFlyingIn = true;
+    placeChat(true);
+    jumpBotIn();
     busy = false;
     const y = window.scrollY || 0;
     if (botInput) botInput.focus({ preventScroll: true });
+    placeChat(true);
     window.scrollTo(0, y);
-    if (botLog && botLog.children.length <= 1) botLog.scrollTop = 0;
+    if (botLog.children.length <= 1) botLog.scrollTop = 0;
   };
 
   const hideOverlay = () => {
@@ -343,25 +555,77 @@ function setupBotToggle() {
     if (window.MintD0Cluster && window.MintD0Cluster.isOpen("mint-chat")) {
       window.MintD0Cluster.close({ id: "mint-chat" });
     } else {
-      overlay.hidden = true;
+      d0Anchor.hidden = true;
     }
-    overlay.style.top = "";
-    overlay.style.bottom = "";
-    pinnedH = 0;
-    pinnedOffT = 0;
-    chat.setAttribute("aria-hidden", "true");
+    d0Anchor.setAttribute("aria-hidden", "true");
+    head.hidden = true;
+    head.classList.remove("chat-head--compact");
+    mid.classList.remove("chat-bot-compact");
+    head.classList.remove("chat-title-shown");
+    window.clearTimeout(dockResizeTimer);
+    dockResizeTimer = 0;
+    dockResizePending = false;
+    dockShownCompact = false;
+    head.style.top = "";
+    head.style.left = "";
+    head.style.right = "";
+    head.style.width = "";
+    botLog.style.top = "";
+    botLog.style.left = "";
+    botLog.style.right = "";
+    botLog.style.width = "";
+    botLog.style.height = "";
+    if (botForm) {
+      botForm.hidden = true;
+      botForm.style.top = "";
+      botForm.style.left = "";
+      botForm.style.right = "";
+      botForm.style.width = "";
+      botForm.style.bottom = "";
+    }
+    botLog.hidden = true;
+    botLog.setAttribute("aria-hidden", "true");
+    resetChatLayerZ();
     toggle.setAttribute("aria-expanded", "false");
     label?.setAttribute("aria-expanded", "false");
   };
 
+  const finishClose = () => {
+    hideOverlay();
+    releaseBot();
+  };
   const closeChat = () => {
+    /* Đóng khi header đang gọn và icon đã ẩn: giữ header, cho chữ «Mint bot» mờ dần trong khi icon
+       hiện dần tại chỗ dock, rồi mới thu chat và cho icon bay về band như thường. */
+    if (isCompactHead() && mid.classList.contains("chat-bot-compact") && !botFlyingIn) {
+      open = false;
+      compactOutro = true;
+      if (pinFrame) {
+        window.cancelAnimationFrame(pinFrame);
+        pinFrame = 0;
+      }
+      if (botInput) botInput.blur();
+      head.classList.remove("chat-title-shown");
+      mid.classList.remove("chat-bot-compact");
+      window.clearTimeout(compactOutroTimer);
+      compactOutroTimer = window.setTimeout(() => {
+        compactOutroTimer = 0;
+        compactOutro = false;
+        finishClose();
+      }, 270);
+      return;
+    }
     open = false;
+    botFlyingIn = false;
+    if (flyInFrame) {
+      window.cancelAnimationFrame(flyInFrame);
+      flyInFrame = 0;
+    }
     if (pinFrame) {
       window.cancelAnimationFrame(pinFrame);
       pinFrame = 0;
     }
-    hideOverlay();
-    releaseBot();
+    finishClose();
   };
 
   if (window.visualViewport) {
@@ -372,7 +636,9 @@ function setupBotToggle() {
     botInput.addEventListener("focus", nudgeKeyboard);
     botInput.addEventListener("blur", nudgeKeyboard);
   }
-
+  /* iOS cuộn trang / đổi visual không phải lúc nào cũng bắn visualViewport.scroll. */
+  window.addEventListener("scroll", followVisual, { passive: true });
+  window.addEventListener("resize", followVisual);
   const closeBtn = panel.querySelector(".mint-bot__close");
   if (closeBtn) {
     bindActivate(closeBtn, (event) => {

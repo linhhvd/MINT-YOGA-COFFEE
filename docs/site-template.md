@@ -6,16 +6,17 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 
 ---
 
-# Quy tắc 0. Viewport (my-safe-viewport)
+# Quy tắc 0. my-safe
 
 **Ưu tiên tuyệt đối:** mọi quy tắc sau **không được vi phạm** Quy tắc 0.
 
 | Thuật ngữ | Nghĩa |
 |----------|--------|
-| **viewport** | Trong toàn bộ quy tắc/template, **viewport** = **my-safe-viewport** — không dùng nghĩa full màn physical/API. |
-| **my-safe-viewport** | Trang vẽ trong my-safe. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ** (`env(safe-left)` hoặc `safe-right` > 0): thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`. |
-| **Header neo** | Khi có yêu cầu neo: dính ngay dưới cạnh trên **visual viewport**. |
-| **Chat** | Overlay `#chat-overlay`, scrim 50%. Header: bot + nút đóng. Bubble 95% rộng (bot trái, khách phải). Thu: phục hồi `scrollTop` rồi đóng, bot bay về một nhịp. |
+| **viewport** | Viewport gốc của trình duyệt. |
+| **visual** | Visual viewport của trình duyệt (`window.visualViewport`). |
+| **my-safe** | Vùng trang được vẽ, chỉ suy từ **viewport**. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ** (`safe-left` hoặc `safe-right` > 0): thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`. my-safe không lấy từ visual. |
+| **Header neo** | Khi có yêu cầu neo: dính ngay dưới cạnh trên **visual**. |
+| **Chat** | Scrim 50% (D0). Ba lớp fixed riêng — không lớp cha nền: header bot + nút đóng dính cạnh trên my-safe; ô nhập dính đáy visual; history kẹp giữa hai cạnh đó. Chỉ theo visual. Bubble 95% (bot trái, khách phải). Thu: phục hồi `scrollTop` rồi đóng, bot bay về một nhịp. |
 | **`notch-lr-safe`** | Class trên `html` khi trái hoặc phải > 0 — JS `syncNotchLrSafe()` (Mint). |
 | **Nội dung / scrim / overlay** | Chỉ trong my-safe (Quy tắc 1). |
 | **Ngoài my-safe** | Nền `html` **#000**; Mint: `.mint-safe-edge` trái/phải khi `.notch-lr-safe`. |
@@ -33,7 +34,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 
 | Thuật ngữ | Nghĩa |
 |----------|--------|
-| **viewport** | Như Quy tắc 0 (= my-safe-viewport). |
+| **viewport** | Viewport gốc của trình duyệt (Quy tắc 0). Shell sát mép my-safe. |
 | **pad = 0** | **Padding ngang = 0** trên shell — sát mép trái/phải viewport. Không `padding-left/right` safe lồng trên con/cháu đã nằm trong viewport. |
 | **khoảng cách band (dọc)** | **0** giữa các band liền kề — shell band **không** `padding`/`margin` dọc tạo hở giữa hai `<section>` (nội dung bên trong / `.wrap` / ngoại lệ band có thể vẫn có khoảng thở riêng). |
 | **band** | Một `<section>` (một mục nội dung cuộn). Band shell: pad ngang **0**, pad dọc shell **0** (mặc định); **mặc định nền trong suốt** (nhìn xuyên thấy **nền page**). |
@@ -72,7 +73,7 @@ Code tham chiếu trong repo này:
 
 # Quy tắc 3. Ba case màn hình (hẹp / trung bình / rộng)
 
-**Ưu tiên:** không vi phạm Quy tắc 0. Đo **bề ngang viewport** (= my-safe-viewport), không theo kích thước physical màn nếu khác viewport.
+**Ưu tiên:** không vi phạm Quy tắc 0. Đo **bề ngang my-safe**, không theo kích thước physical màn nếu khác my-safe.
 
 | Case | Bề ngang viewport | Gợi ý (Mint) |
 |------|-------------------|--------------|
@@ -163,11 +164,11 @@ Header/footer vẫn dùng `.wrap` riêng (không thuộc Quy tắc 4 band — l�
 
 **Ưu tiên:** không vi phạm Quy tắc 0–5. **Phạm vi:** **cửa sổ / popup / window** dùng shell chung (admin, guest theo khung D…) — sau **Quy tắc 1** (scrim + nhớ `scrollTop` + panel). **Không** gồm: menu hẹp/TB (Phần E), modal **busy** admin, popup site ghi ngoại lệ trong `PROJECT.md`.
 
-**Thuật ngữ:** **viewport** = my-safe-viewport (Quy tắc 0). **Scrim** (Quy tắc 1) vẫn phủ đủ viewport; **panel kem** (`--paper`) là khối nằm **bên trong** my-safe, **thụt đều** so với **bốn mép** my-safe như bảng dưới (không “full sát” my-safe).
+**Scrim** (Quy tắc 1) phủ đủ my-safe. **panel kem** (`--paper`) là khối nằm **bên trong** my-safe, **thụt đều** so với **bốn mép** my-safe như bảng dưới (không “full sát” my-safe).
 
 ## Cỡ panel (bên ngoài — khoảng hở tới my-safe)
 
-Đo theo **Quy tắc 3** (bề ngang viewport):
+Đo theo **Quy tắc 3** (bề ngang my-safe):
 
 | Case | Bề ngang viewport | Thụt mỗi cạnh (trên / phải / dưới / trái) so với my-safe |
 |------|-------------------|----------------------------------------------------------|
@@ -258,7 +259,7 @@ Cursor/agent code trên **repo Git** (thường GitHub). Cloudflare **không** c
 
 # Phần A — Vùng màn hình & overlay (my-safe-viewport)
 
-**Thuật ngữ:** **viewport** = **my-safe-viewport** (Quy tắc 0). Phần A là **cách làm** (CSS/JS); quy tắc gốc nằm ở Quy tắc 0.
+**Thuật ngữ:** **viewport** là viewport gốc của trình duyệt. **visual** là visual viewport của trình duyệt. **my-safe** chỉ suy từ viewport (Quy tắc 0). Phần A là **cách làm** (CSS/JS); quy tắc gốc nằm ở Quy tắc 0.
 
 ## A1. Mục tiêu bố trí
 
@@ -266,7 +267,7 @@ Cursor/agent code trên **repo Git** (thường GitHub). Cloudflare **không** c
 |-----|----------------|
 | **Trang** | UI/scrim trong **my-safe** (A4). |
 | **Notch cạnh trái/phải** | Thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`; ngoài = đen (`html`, `.mint-safe-edge`). |
-| **Đứng / không tai thỏ ngang** | my-safe trùng viewport; không pad safe. |
+| **Đứng / không tai thỏ ngang** | my-safe trùng viewport trình duyệt; không pad safe. |
 | **Overlay / scrim** | Khớp my-safe — không tràn (Quy tắc 0, Quy tắc 1). |
 | **Admin (Mint)** | Viền đỏ 2px = **đúng mép my-safe** (guest không có viền). |
 
@@ -319,16 +320,17 @@ bottom = max(layoutH, visual.offsetTop + visual.height)
 ## A4. Công thức my-safe-viewport (chốt)
 
 ```
-Đứng: my-safe = viewport
+Đứng: my-safe = viewport trình duyệt
 Ngang và có tai thỏ: thụt hai bên theo env(safe-area-inset-left/right)
-Header khi neo: ngay dưới cạnh trên visual viewport
-Chat là overlay, scrim 50% như cửa sổ khác, không khóa cuộn. Band xanh không đổi cao và không fixed. Header overlay là bot và nút đóng; bubble phía dưới rộng 95% (bot trái, khách phải). Khi bàn phím làm visual viewport đổi hơn 20px thì overlay chỉ sửa top và bottom. Thu: phục hồi scrollTop, rồi đóng overlay, bot bay về một nhịp.
+my-safe không lấy từ visual
+Header khi neo: ngay dưới cạnh trên visual
+Chat là overlay, scrim 50% như cửa sổ khác, không khóa cuộn. Band xanh không đổi cao và không fixed. Header cố định, cạnh trên dính cạnh trên my-safe, gồm bot và nút đóng. Ô nhập cố định, cạnh dưới dính đáy visual, cao theo nội dung, tối thiểu một dòng. History kẹp giữa cạnh dưới header và cạnh trên ô nhập; bubble rộng 95% (bot trái, khách phải). Vị trí chỉ đổi khi visual đổi, không có ngưỡng px. Không dải đệm. Thu: phục hồi scrollTop, rồi đóng overlay, bot bay về một nhịp.
 ```
 
 | Điều kiện | Padding |
 |-----------|---------|
 | **Ngang, có tai thỏ** | Trái = `env(safe-left)`, phải = `env(safe-right)`; trên/dưới = 0 |
-| **Đứng, hoặc không tai thỏ ngang** | Không pad safe; my-safe trùng viewport |
+| **Đứng, hoặc không tai thỏ ngang** | Không pad safe; my-safe trùng viewport trình duyệt |
 
 ### Áp overlay (Mint) — CSS `fixed`, không JS px
 
@@ -725,7 +727,7 @@ Tiêu đề trên card: **luôn 2 dòng** cao (ngắn vẫn chừa chỗ); dài 
 
 **Admin:** guest ≈ admin; chỉ thêm viền đỏ + các mục quản lý liệt kê riêng từng site.
 
-**Quy tắc 0. Viewport:** viewport = my-safe-viewport; nội dung + scrim/overlay chỉ trong viewport; quy tắc sau không vi phạm.
+**Quy tắc 0. my-safe:** viewport là viewport gốc trình duyệt; visual là visual viewport trình duyệt; my-safe chỉ suy từ viewport; nội dung + scrim/overlay chỉ trong my-safe; quy tắc sau không vi phạm.
 
 **Quy tắc 2. Band / pad trang:** header · footer · menu popup · band = pad ngang 0; **khoảng cách dọc giữa band = 0**; band trong suốt; nền page theo site; hero không menu. Chi tiết trên.
 
