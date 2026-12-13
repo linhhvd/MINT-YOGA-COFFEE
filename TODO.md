@@ -2,8 +2,10 @@
 
 ## Đang làm
 
+- [x] Chat: đệm trên/dưới ô nhập trong ô vàng bằng nhau (`--chat-form-gap` 0.45rem); bàn phím đóng: dưới = gap + safe-area đáy. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:21, GMT+7)_
+- [ ] Chat iPhone: kiểm tra đệm trên/dưới ô nhập trong ô vàng bằng nhau, cả khi bàn phím mở và đóng. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:21, GMT+7)_
 - [x] Chat iPhone: quẹt ở thanh tự điền làm ô vàng cao thêm dù ô nhập trống — khi bàn phím mở, đệm dưới ô vàng cố định 0.45rem (bỏ safe-area đáy); bàn phím đóng vẫn giữ safe-area. Bảng `?chatdebug=1` thêm `form h`, `padB`, `ta h/sh/len`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:11, GMT+7)_
-- [ ] Chat iPhone: test lại lỗi ô vàng cao thêm khi quẹt thanh tự điền (xem `form h` / `padB` trong `?chatdebug=1`). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:11, GMT+7)_
+- [x] Chat iPhone: test lại lỗi ô vàng cao thêm khi quẹt thanh tự điền (xem `form h` / `padB` trong `?chatdebug=1`). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:11, GMT+7)_ — **đạt trên iPhone** (user: «ổn luôn»). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:21, GMT+7)_
 - [x] Chat: ô vàng cạnh dưới = `visualViewport.height`, bỏ `offsetTop` (mọi hệ điều hành); gỡ Plan A (cuộn giả lập) và Plan B (`?chatlock=1`). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_
 - [x] Chat iPhone: test lại tại `?chatdebug=1` — focus lần hai, ô vàng phải hiện sát trên bàn phím; xem `vBottom` = `vv h`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_ — **đạt trên iOS** (user xác nhận `359bd8f`: focus lần hai ô vàng nằm sát trên bàn phím). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 17:11, GMT+7)_
 - [ ] Chat Android (máy thật, Chrome): mở chat, bật bàn phím, xem ô vàng có sát trên bàn phím không (rủi ro: Android kéo fixed theo visual nên `offsetTop` là thật). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 15:09, GMT+7)_

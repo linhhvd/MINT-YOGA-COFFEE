@@ -272,14 +272,14 @@ function setupBotToggle() {
     captureChatDebugPlace();
     paintChatDebug();
   };
-  /* Đệm dưới ô vàng: CSS = max(0.45rem, safe-area đáy). Khi bàn phím mở, dải home indicator nằm dưới bàn phím,
-     nên nếu iOS vẫn báo safe-area đáy (~34px) thì ô vàng cao thêm dù ô nhập trống. Bàn phím mở
-     (visual thấp hơn layout quá 100px) → đệm dưới cố định 0.45rem; bàn phím đóng → trả về CSS. */
+  /* Đệm ô vàng: biến chung --chat-form-gap (0.45rem). CSS: trên = gap; dưới = gap + safe-area đáy.
+     Bàn phím mở: dải home indicator nằm dưới bàn phím, nên nếu iOS vẫn báo safe-area đáy (~34px) thì bỏ phần đó:
+     dưới = gap = trên. Bàn phím đóng → trả về CSS (dưới = gap + safe-area). */
   const fitChatFormPad = () => {
     if (!botForm) return;
     const layout = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
     const keyboardOpen = layout - visualBottomPx() > 100;
-    botForm.style.paddingBottom = keyboardOpen ? "0.45rem" : "";
+    botForm.style.paddingBottom = keyboardOpen ? "var(--chat-form-gap)" : "";
   };
 
   window.placeMintChat = (reason) => {
