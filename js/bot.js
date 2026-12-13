@@ -191,26 +191,22 @@ function setupBotToggle() {
   let open = false;
   let pinFrame = 0;
   let dockTimer = 0;
-  const KEY_PX = 20;
-  let pinnedH = 0;
-  let pinnedOffT = 0;
+  const KEY_PX = 40;
+  let pinnedBottom = null;
   const placeOverlay = (force) => {
     if (!open && !force) return;
     const vv = window.visualViewport;
     const height = vv && vv.height > 0 ? vv.height : window.innerHeight;
     const offTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-    const same = pinnedH > 0
-      && Math.abs(height - pinnedH) <= KEY_PX
-      && Math.abs(offTop - pinnedOffT) <= KEY_PX;
-    if (!force && same) return;
+    /* Đáy overlay neo trên dải Safari/bàn phím. Không kéo top theo visual viewport lúc cuộn. */
     const bottom = Math.max(0, window.innerHeight - offTop - height);
-    overlay.style.top = `${offTop}px`;
+    if (!force && pinnedBottom != null && Math.abs(bottom - pinnedBottom) <= KEY_PX) return;
+    overlay.style.top = "0px";
     overlay.style.bottom = `${bottom}px`;
-    pinnedH = height;
-    pinnedOffT = offTop;
+    pinnedBottom = bottom;
     if (mid.classList.contains("is-docked") && !dockTimer) {
       mid.style.transition = "none";
-      mid.style.top = `calc(${offTop}px + 0.7rem)`;
+      mid.style.top = "0.7rem";
       mid.style.left = "calc(var(--safe-left, 0px) + 1ch)";
     }
   };
@@ -327,7 +323,7 @@ function setupBotToggle() {
     } else {
       overlay.hidden = false;
     }
-    pinnedH = 0;
+    pinnedBottom = null;
     placeOverlay(true);
     jumpBotIn();
     open = true;
@@ -347,8 +343,7 @@ function setupBotToggle() {
     }
     overlay.style.top = "";
     overlay.style.bottom = "";
-    pinnedH = 0;
-    pinnedOffT = 0;
+    pinnedBottom = null;
     chat.setAttribute("aria-hidden", "true");
     toggle.setAttribute("aria-expanded", "false");
     label?.setAttribute("aria-expanded", "false");
