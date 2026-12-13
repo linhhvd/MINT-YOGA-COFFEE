@@ -5079,7 +5079,7 @@ html.notch-lr-safe .admin-busy {
 
 .chat-head {
   position: fixed;
-  z-index: calc(var(--overlay-shell-z) + 2);
+  z-index: calc(var(--overlay-shell-z) + 5);
   box-sizing: border-box;
   margin: 0;
   padding: 0.7rem 0 0.35rem;
@@ -5115,7 +5115,7 @@ html.notch-lr-safe .admin-busy {
 
 #mint-bot-log {
   position: fixed;
-  z-index: calc(var(--overlay-shell-z) + 1);
+  z-index: calc(var(--overlay-shell-z) + 4);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -5339,7 +5339,7 @@ html.notch-lr-safe .admin-busy {
 
 .mint-bot__form {
   position: fixed;
-  z-index: calc(var(--overlay-shell-z) + 3);
+  z-index: calc(var(--overlay-shell-z) + 6);
   left: 2.5%;
   right: 2.5%;
   bottom: 0;

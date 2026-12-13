@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Chat: ba lớp header / history / ô nhập + mặt bot dock nằm trên lớp nền mờ D0; z tính theo z thật của scrim D0 lúc mở (`liftChatAboveScrim` trong `js/bot.js`), xoá khi đóng; CSS mặc định history/header/ô nhập = `--overlay-shell-z` + 4/5/6. Sửa lỗi scrim đè history/header làm chạm history là đóng chat. Đã kiểm tra headless 390/820/1440. Commit local trên checkout, **chưa push** (chờ đăng nhập lại GitHub trên box). _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 12:24, GMT+7)_
+- [ ] Chat: kiểm tra thứ tự lớp trên máy thật (iPhone Safari, Android, desktop) sau khi push lên `unpublished-version` / preview Pages. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 12:24, GMT+7)_
 - [x] Chat: bỏ `#chat-overlay` nền tím; ba lớp fixed riêng + anchor D0 trong suốt. `nudgeKeyboard` khi focus ô nhập.
 - [x] Chat tạm: header cam, history tím, ô nhập vàng, để nhìn rõ ba phần.
 - [x] Chat ba phần: header dính my-safe, ô nhập dính đáy visual, history kẹp giữa. Không dải đệm, không ngưỡng px. Bàn phím iPhone chưa kiểm tra trên máy này.

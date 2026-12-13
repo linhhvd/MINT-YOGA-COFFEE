@@ -363,6 +363,25 @@ function setupBotToggle() {
     }, 500);
   };
 
+  /* Thứ tự lớp chat: scrim D0 (nền mờ 50%, dưới cùng) < anchor D0 (scrim+1, trong suốt)
+     < history < header < ô nhập < mặt bot dock. z lấy theo z thật của scrim D0 lúc mở,
+     nên đúng cả khi mở lại nhiều lần hoặc mở chồng lên cửa sổ khác. */
+  const liftChatAboveScrim = () => {
+    const scrim = document.querySelector('[data-d0-scrim="mint-chat"]');
+    const scrimZ = scrim ? parseInt(getComputedStyle(scrim).zIndex, 10) : NaN;
+    if (!Number.isFinite(scrimZ)) return;
+    botLog.style.zIndex = String(scrimZ + 2);
+    head.style.zIndex = String(scrimZ + 3);
+    if (botForm) botForm.style.zIndex = String(scrimZ + 4);
+    mid.style.zIndex = String(scrimZ + 5);
+  };
+  const resetChatLayerZ = () => {
+    botLog.style.zIndex = "";
+    head.style.zIndex = "";
+    if (botForm) botForm.style.zIndex = "";
+    mid.style.zIndex = "";
+  };
+
   const openChat = () => {
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     band.classList.add("is-chat-open");
@@ -377,6 +396,7 @@ function setupBotToggle() {
       d0Anchor.hidden = false;
     }
     if (botForm) botForm.hidden = false;
+    liftChatAboveScrim();
     open = true;
     placeChat(true);
     jumpBotIn();
@@ -416,6 +436,7 @@ function setupBotToggle() {
     }
     botLog.hidden = true;
     botLog.setAttribute("aria-hidden", "true");
+    resetChatLayerZ();
     toggle.setAttribute("aria-expanded", "false");
     label?.setAttribute("aria-expanded", "false");
   };
