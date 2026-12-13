@@ -16,7 +16,7 @@ Chốt từ Mint Yoga & Coffee. **Copy / đọc file này** khi làm site khác:
 | **visual** | Visual viewport của trình duyệt (`window.visualViewport`). |
 | **my-safe** | Vùng trang được vẽ, chỉ suy từ **viewport**. **Đứng:** my-safe trùng viewport. **Ngang và có tai thỏ** (`safe-left` hoặc `safe-right` > 0): thụt **cả hai** cạnh ngang theo `env(safe-area-inset-*)`. my-safe không lấy từ visual. |
 | **Header neo** | Khi có yêu cầu neo: dính ngay dưới cạnh trên **visual**. |
-| **Chat** | Overlay `#chat-overlay`, scrim 50%. Ba phần: header bot + nút đóng dính cạnh trên my-safe; ô nhập dính đáy visual, cao theo nội dung, tối thiểu một dòng; history kẹp giữa header và ô nhập. Chỉ theo visual. Bubble 95% (bot trái, khách phải). Thu: phục hồi `scrollTop` rồi đóng, bot bay về một nhịp. |
+| **Chat** | Scrim 50% (D0). Ba lớp fixed riêng — không lớp cha nền: header bot + nút đóng dính cạnh trên my-safe; ô nhập dính đáy visual; history kẹp giữa hai cạnh đó. Chỉ theo visual. Bubble 95% (bot trái, khách phải). Thu: phục hồi `scrollTop` rồi đóng, bot bay về một nhịp. |
 | **`notch-lr-safe`** | Class trên `html` khi trái hoặc phải > 0 — JS `syncNotchLrSafe()` (Mint). |
 | **Nội dung / scrim / overlay** | Chỉ trong my-safe (Quy tắc 1). |
 | **Ngoài my-safe** | Nền `html` **#000**; Mint: `.mint-safe-edge` trái/phải khi `.notch-lr-safe`. |

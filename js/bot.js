@@ -216,10 +216,10 @@ function setupBotToggle() {
   const mid = document.querySelector(".contact__mid");
   const reach = document.querySelector(".contact__reach");
   const band = document.querySelector(".section--contact");
-  const overlay = document.querySelector("#chat-overlay");
+  const d0Anchor = document.querySelector("#chat-d0-anchor");
   const head = document.querySelector("#chat-head");
   const panel = document.querySelector("#mint-bot");
-  if (!toggle || !mid || !reach || !band || !overlay || !head || !panel || !botLog) return;
+  if (!toggle || !mid || !reach || !band || !d0Anchor || !head || !panel || !botLog) return;
 
   let busy = false;
   let open = false;
@@ -246,12 +246,6 @@ function setupBotToggle() {
     const box = safeBox();
     const originTop = box.origin && Number.isFinite(box.origin.top) ? box.origin.top : 0;
     const safeTop = box.top + originTop;
-    overlay.style.right = "auto";
-    overlay.style.bottom = "auto";
-    overlay.style.left = `${box.left}px`;
-    overlay.style.width = `${Math.round(box.width)}px`;
-    overlay.style.height = `${Math.round(box.height)}px`;
-    pinFixedTop(overlay, safeTop);
     head.style.right = "auto";
     head.style.left = `${box.left}px`;
     head.style.width = `${Math.round(box.width)}px`;
@@ -279,6 +273,14 @@ function setupBotToggle() {
       pinFrame = 0;
       if (!open) return;
       placeChat(false);
+    });
+  };
+
+  const nudgeKeyboard = () => {
+    [0, 50, 120, 250, 500, 900].forEach((ms) => {
+      window.setTimeout(() => {
+        if (open) placeChat(false);
+      }, ms);
     });
   };
 
@@ -367,15 +369,14 @@ function setupBotToggle() {
     toggle.setAttribute("aria-expanded", "true");
     label?.setAttribute("aria-expanded", "true");
     botLog.removeAttribute("aria-hidden");
+    botLog.hidden = false;
+    head.hidden = false;
     if (window.MintD0Cluster) {
-      window.MintD0Cluster.open({ id: "mint-chat", panel: overlay });
+      window.MintD0Cluster.open({ id: "mint-chat", panel: d0Anchor });
     } else {
-      overlay.hidden = false;
+      d0Anchor.hidden = false;
     }
-    if (botForm) {
-      botForm.hidden = false;
-      botForm.style.zIndex = String((Number(overlay.style.zIndex) || 90000) + 1);
-    }
+    if (botForm) botForm.hidden = false;
     open = true;
     placeChat(true);
     jumpBotIn();
@@ -392,14 +393,10 @@ function setupBotToggle() {
     if (window.MintD0Cluster && window.MintD0Cluster.isOpen("mint-chat")) {
       window.MintD0Cluster.close({ id: "mint-chat" });
     } else {
-      overlay.hidden = true;
+      d0Anchor.hidden = true;
     }
-    overlay.style.top = "";
-    overlay.style.left = "";
-    overlay.style.right = "";
-    overlay.style.bottom = "";
-    overlay.style.width = "";
-    overlay.style.height = "";
+    d0Anchor.setAttribute("aria-hidden", "true");
+    head.hidden = true;
     head.style.top = "";
     head.style.left = "";
     head.style.right = "";
@@ -416,8 +413,8 @@ function setupBotToggle() {
       botForm.style.right = "";
       botForm.style.width = "";
       botForm.style.bottom = "";
-      botForm.style.zIndex = "";
     }
+    botLog.hidden = true;
     botLog.setAttribute("aria-hidden", "true");
     toggle.setAttribute("aria-expanded", "false");
     label?.setAttribute("aria-expanded", "false");
@@ -436,6 +433,10 @@ function setupBotToggle() {
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", followVisual);
     window.visualViewport.addEventListener("scroll", followVisual);
+  }
+  if (botInput) {
+    botInput.addEventListener("focus", nudgeKeyboard);
+    botInput.addEventListener("blur", nudgeKeyboard);
   }
   const closeBtn = panel.querySelector(".mint-bot__close");
   if (closeBtn) {
