@@ -202,6 +202,27 @@ function setupBotToggle() {
   let open = false;
   let pinFrame = 0;
   let dockTimer = 0;
+  let closedCoverPx = 0;
+  const layoutCoverPx = () =>
+    Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+  const visualBottomPx = () => {
+    const vv = window.visualViewport;
+    if (!vv || !(vv.height > 0)) return layoutCoverPx();
+    const offTop = Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
+    return offTop + vv.height;
+  };
+  /* Lần mở bàn phím sau, iOS có thể kéo bottom:0 lên đáy visual viewport.
+     Giữ overlay cao bằng lúc chưa có bàn phím, để đáy vẫn tới bàn phím. */
+  const syncOverlayCover = () => {
+    if (!open && overlay.hidden) return;
+    const layout = layoutCoverPx();
+    const visualBottom = visualBottomPx();
+    if (!(visualBottom < layout)) closedCoverPx = Math.max(closedCoverPx, layout, visualBottom);
+    const cover = Math.max(closedCoverPx, layout, visualBottom);
+    overlay.style.top = "0px";
+    overlay.style.bottom = "auto";
+    overlay.style.height = `${Math.round(cover)}px`;
+  };
   const syncChatPad = () => {
     const pad = document.querySelector("#mint-bot-pad");
     if (!pad || !botForm || overlay.hidden) return;
@@ -212,12 +233,18 @@ function setupBotToggle() {
   };
   const placeComposer = (force) => {
     if (!botForm || (!open && !force)) return;
-    const vv = window.visualViewport;
-    const height = vv && vv.height > 0 ? vv.height : window.innerHeight;
-    const offTop = vv && Number.isFinite(vv.offsetTop) ? vv.offsetTop : 0;
-    /* Ô nhập bám đáy visual viewport. Overlay giữ my-safe, không theo visual viewport. */
-    const bottom = Math.max(0, window.innerHeight - offTop - height);
-    botForm.style.bottom = `${bottom}px`;
+    syncOverlayCover();
+    /* Đặt đáy ô nhập đúng đáy visual viewport, đo lại vì iOS đổi gốc fixed. */
+    const target = visualBottomPx();
+    botForm.style.bottom = "0px";
+    const seated = botForm.getBoundingClientRect().bottom;
+    let lift = Math.max(0, Math.round(seated - target));
+    botForm.style.bottom = `${lift}px`;
+    const drift = Math.round(botForm.getBoundingClientRect().bottom - target);
+    if (drift !== 0) {
+      lift = Math.max(0, lift + drift);
+      botForm.style.bottom = `${lift}px`;
+    }
     syncChatPad();
   };
 
@@ -337,6 +364,7 @@ function setupBotToggle() {
       botForm.hidden = false;
       botForm.style.zIndex = String((Number(overlay.style.zIndex) || 90000) + 1);
     }
+    closedCoverPx = layoutCoverPx();
     placeComposer(true);
     jumpBotIn();
     open = true;
@@ -357,6 +385,8 @@ function setupBotToggle() {
     }
     overlay.style.top = "";
     overlay.style.bottom = "";
+    overlay.style.height = "";
+    closedCoverPx = 0;
     if (botForm) {
       botForm.hidden = true;
       botForm.style.bottom = "";
