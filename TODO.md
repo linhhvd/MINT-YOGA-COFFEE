@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Chat: user chốt 500ms là đủ — bỏ quét mỗi khung hình `settleChat` và dãy hẹn giờ focus/blur; mỗi sự kiện đặt lại một lần; soát 500ms khi chat mở (đổi thì đặt lại), dừng khi đóng. Đánh đổi: trễ tối đa ~0,5s nếu iOS không bắn sự kiện. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 13:22, GMT+7)_
+- [ ] Chat: kiểm tra trên iPhone Safari sau khi lên Pages — mở/ẩn/hiện lại bàn phím vài lần; chấp nhận trễ tối đa ~0,5s; nếu còn lệch lâu hơn thì mở `?chatdebug=1` chụp số đo. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 13:22, GMT+7)_
 - [x] Chat: bỏ việc header theo đỉnh visual của `7dddd7f`. Header cam dính cạnh trên my-safe; ô vàng cạnh dưới = cạnh dưới visual (lên/xuống theo bàn phím); tím kẹp giữa cam và vàng. Giữ neo top cho ô vàng, settle, nghe scroll/resize, soát 300ms, `?chatdebug=1`. Headless: `offsetTop` đổi thì header vẫn ở my-safe. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 12:59, GMT+7)_
 - [x] Chat iPhone: chạm lại ô nhập sau khi tắt bàn phím thì ô vàng mất (bị bàn phím che). Ô nhập neo bằng `top` thay `bottom`; header theo đỉnh visual; quét mỗi khung hình sau focus/blur/scroll/resize + soát 300ms khi chat mở; `?chatdebug=1` hiện số đo. Đã kiểm tra headless với visualViewport giả. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 12:48, GMT+7)_
 - [ ] **Test iPhone Safari (chưa làm được ở box):** mở chat → bàn phím hiện (ô vàng sát trên bàn phím) → ẩn bàn phím (ô vàng về đáy) → chạm ô nhập lại, lặp 3–4 lần; thử thêm: xoay ngang, gõ 3 dòng, cuộn trang rồi mở chat. Nếu vẫn mất ô vàng: mở `…/?chatdebug=1`, chụp màn hình có bảng số đo (góc trái giữa màn) gửi lại. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 12:48, GMT+7)_

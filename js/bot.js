@@ -267,14 +267,14 @@ function setupBotToggle() {
     botLog.style.height = `${Math.max(0, Math.round(formTop - headBottom))}px`;
     pinFixedTop(botLog, headBottom);
     if (!dockTimer) dockBot();
+    placedSig = chatSig();
     paintChatDebug();
   };
   window.placeMintChat = () => placeChat(false);
 
-  /* Chữ ký số đo: đổi là đặt lại. Ngoài ra đáy ô nhập lệch đáy visual cũng là đặt lại. */
-  let settleFrame = 0;
-  let settleUntil = 0;
-  let settleSig = "";
+  /* Chữ ký số đo lần đặt gần nhất. Soát 500ms: đổi (hoặc đáy ô nhập lệch đáy visual) thì đặt lại.
+     User chốt (13/12 13:19): không đọc liên tục mỗi khung hình; 500ms là đủ. */
+  let placedSig = "";
   const chatSig = () => {
     const vv = window.visualViewport;
     return [
@@ -289,33 +289,14 @@ function setupBotToggle() {
     if (!botForm || botForm.hidden) return 0;
     return Math.round(botForm.getBoundingClientRect().bottom - visualBottomPx());
   };
-  /* iOS đổi visual viewport / cuộn trang nhiều nhịp sau focus (có khi không bắn sự kiện).
-     Sau mỗi focus / blur / resize / scroll: quét mỗi khung hình, ít nhất ms, kéo dài thêm 400ms mỗi lần số đo đổi. */
-  const settleChat = (ms) => {
-    settleUntil = Math.max(settleUntil, window.performance.now() + (ms || 1400));
-    if (settleFrame) return;
-    settleSig = "";
-    const tick = () => {
-      settleFrame = 0;
-      if (!open) return;
-      const sig = chatSig();
-      if (sig !== settleSig || chatFormDrift() !== 0) {
-        settleSig = sig;
-        placeChat(false);
-        settleUntil = Math.max(settleUntil, window.performance.now() + 400);
-      }
-      if (window.performance.now() < settleUntil) settleFrame = window.requestAnimationFrame(tick);
-    };
-    settleFrame = window.requestAnimationFrame(tick);
-  };
-  /* Lưới an toàn: trong lúc chat mở, mỗi 300ms soát số đo; lệch thì quét lại (khi iOS không bắn sự kiện). */
+  /* Lưới an toàn: trong lúc chat mở, mỗi 500ms soát số đo; lệch thì đặt lại (khi iOS đổi mà không bắn sự kiện). */
   let watchTimer = 0;
   const watchChat = () => {
     if (watchTimer) return;
     watchTimer = window.setInterval(() => {
       if (!open) return;
-      if (chatSig() !== settleSig || chatFormDrift() !== 0) settleChat(400);
-    }, 300);
+      if (chatSig() !== placedSig || chatFormDrift() !== 0) placeChat(false);
+    }, 500);
   };
   const unwatchChat = () => {
     window.clearInterval(watchTimer);
@@ -351,7 +332,6 @@ function setupBotToggle() {
 
   const followVisual = () => {
     if (!open || busy) return;
-    settleChat(600);
     if (pinFrame) return;
     pinFrame = window.requestAnimationFrame(() => {
       pinFrame = 0;
@@ -360,13 +340,9 @@ function setupBotToggle() {
     });
   };
 
+  /* Focus / blur ô nhập: đặt một lần (gộp theo khung hình qua followVisual). Đổi muộn thì soát 500ms bắt lại. */
   const nudgeKeyboard = () => {
-    settleChat(2000);
-    [0, 50, 120, 250, 500, 900].forEach((ms) => {
-      window.setTimeout(() => {
-        if (open) placeChat(false);
-      }, ms);
-    });
+    followVisual();
   };
 
   const stickBotSoon = () => {
@@ -491,7 +467,6 @@ function setupBotToggle() {
     placeChat(true);
     window.scrollTo(0, y);
     if (botLog.children.length <= 1) botLog.scrollTop = 0;
-    settleChat(1400);
     watchChat();
   };
 
@@ -530,11 +505,6 @@ function setupBotToggle() {
 
   const closeChat = () => {
     open = false;
-    if (settleFrame) {
-      window.cancelAnimationFrame(settleFrame);
-      settleFrame = 0;
-    }
-    settleUntil = 0;
     unwatchChat();
     paintChatDebug();
     if (pinFrame) {
