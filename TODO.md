@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Chat tạm: header cam, history tím, ô nhập vàng, để nhìn rõ ba phần.
 - [x] Chat ba phần: header dính my-safe, ô nhập dính đáy visual, history kẹp giữa. Không dải đệm, không ngưỡng px. Bàn phím iPhone chưa kiểm tra trên máy này.
 - [x] my-safe chỉ suy từ viewport trình duyệt. Bỏ định nghĩa viewport = my-safe. visual là visual viewport trình duyệt.
 - [x] Chat: lần focus lại, overlay vẫn phủ tới bàn phím; ô nhập đo lại đáy visual viewport; dải đệm lấp phần dưới ô nhập. Bàn phím iPhone lần hai chưa kiểm tra trên máy này.

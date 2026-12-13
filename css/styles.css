@@ -1,7 +1,10 @@
 :root {
   --bg: #f3efe6;
-  /* Overlay chat tạm hồng, để kiểm tra trên máy. */
-  --chat-bg: #f4b6c8;
+  /* Overlay chat tạm: header cam, history tím, ô nhập vàng. */
+  --chat-bg: #c4a0e8;
+  --chat-head: #f0a04b;
+  --chat-history: #c4a0e8;
+  --chat-input: #f2d15b;
   --bg-deep: #e7e1d4;
   --paper: #fffcf7;
   --ink: #1c2c29;
@@ -5066,7 +5069,7 @@ html.notch-lr-safe .admin-busy {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  background: var(--chat-bg);
+  background: var(--chat-history);
   color: var(--ink);
   overflow: hidden;
   overscroll-behavior: none;
@@ -5082,7 +5085,7 @@ html.notch-lr-safe .admin-busy {
   box-sizing: border-box;
   margin: 0;
   padding: 0.7rem 0 0.35rem;
-  background: var(--chat-bg);
+  background: var(--chat-head);
 }
 
 .chat-overlay .mint-bot.is-open {
@@ -5095,6 +5098,7 @@ html.notch-lr-safe .admin-busy {
   margin: 0;
   border-radius: 0;
   padding: 0;
+  background: transparent;
   transition: none;
 }
 
@@ -5120,7 +5124,7 @@ html.notch-lr-safe .admin-busy {
   padding: 0.45rem 0 0;
   overflow-x: hidden;
   overflow-y: auto;
-  background: var(--chat-bg);
+  background: var(--chat-history);
   overscroll-behavior: none;
   touch-action: pan-y;
 }
@@ -5335,9 +5339,9 @@ html.notch-lr-safe .admin-busy {
   bottom: 0;
   width: auto;
   margin: 0;
-  padding: 0 0 max(0.45rem, var(--safe-bottom));
+  padding: 0 2.5% max(0.45rem, var(--safe-bottom));
   box-sizing: border-box;
-  background: var(--bg-deep);
+  background: var(--chat-input);
 }
 
 .mint-bot__form[hidden] {

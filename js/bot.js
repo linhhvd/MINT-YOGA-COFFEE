@@ -257,13 +257,15 @@ function setupBotToggle() {
     head.style.width = `${Math.round(box.width)}px`;
     pinFixedTop(head, safeTop);
     sizeBotInput();
+    botForm.style.left = `${box.left}px`;
+    botForm.style.right = "auto";
+    botForm.style.width = `${Math.round(box.width)}px`;
     pinFixedBottom(botForm, visualBottomPx());
     const headBottom = head.getBoundingClientRect().bottom;
     const formTop = botForm.getBoundingClientRect().top;
-    const histW = Math.max(1, Math.round(box.width * 0.95));
     botLog.style.right = "auto";
-    botLog.style.left = `${Math.round(box.left + (box.width - histW) / 2)}px`;
-    botLog.style.width = `${histW}px`;
+    botLog.style.left = `${box.left}px`;
+    botLog.style.width = `${Math.round(box.width)}px`;
     botLog.style.height = `${Math.max(0, Math.round(formTop - headBottom))}px`;
     pinFixedTop(botLog, headBottom);
     if (!dockTimer) dockBot();
@@ -410,6 +412,9 @@ function setupBotToggle() {
     if (botForm) {
       botForm.hidden = true;
       botForm.style.top = "";
+      botForm.style.left = "";
+      botForm.style.right = "";
+      botForm.style.width = "";
       botForm.style.bottom = "";
       botForm.style.zIndex = "";
     }
