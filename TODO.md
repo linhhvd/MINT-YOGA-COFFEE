@@ -3,6 +3,9 @@
 ## Đang làm
 
 - [x] Bảo trì chạy tay (menu Bảo trì sau Xuất bản): không tự chạy sau login; chỉ bảo trì bản Khách; còn nháp thì «Bỏ bản nháp và tiến hành bảo trì» / «Hủy, không bảo trì»; lạc mẹ phục hồi vào Nháp; tóm tắt trong busy; nhãn «có thay đổi chưa xuất bản» / «có thay đổi». Chi tiết PROJECT.md mục «Bảo trì chạy tay». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
+- [x] Bộ đếm chung không bao giờ dùng lại (ảnh bài / khối chữ bài / ảnh hoạt động), Lưu chỉ ghi phần đổi, «có nháp = có thay đổi», bảo trì sửa bộ đếm + nextId thẳng Khách. Chi tiết PROJECT.md mục «Bộ đếm chung». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 21:40, GMT+7)_
+- [ ] Merge `unpublished-version` → `main` để Worker có `/api/counters/reserve` (trước đó client tự dùng tên kiểu cũ). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 21:40, GMT+7)_
+- [ ] Sau deploy Worker, Sếp Linh kiểm tra: thêm khối chữ / ảnh vào bài → tên `van-ban-000NN.txt` / `anh-000NN.*`; up ảnh hoạt động → `000NN.webp`; xoá ảnh rồi up lại không trùng số; sửa 1 khối rồi Xuất bản, các khối khác còn nguyên. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 21:40, GMT+7)_
 - [ ] Merge `unpublished-version` → `main` để Worker có `/api/maintenance*` — trước đó menu Bảo trì trên bản xem trước chỉ báo Worker chưa cập nhật (Sếp Linh quyết). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
 - [ ] Sau deploy Worker, Sếp Linh kiểm tra: có nháp → chọn Bảo trì thấy 2 lựa chọn; Hủy không mất gì; không nháp → tóm tắt «Không phát hiện lỗi», Xuất bản không sáng; xuất bản xong thấy «Lần bảo trì gần nhất». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
 - [x] Sửa 6 lỗi loại 1 (quản lý / xuất bản / bảo trì), thứ tự 2 → 1 → 3 → 4 → 5 → 6, mỗi lỗi một commit kèm test; chi tiết ở PROJECT.md mục «Sửa 6 lỗi loại 1». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
