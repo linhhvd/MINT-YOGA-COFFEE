@@ -995,7 +995,9 @@
       }
     }
     registerEssayWindow();
-    window.dispatchEvent(new CustomEvent("mint-admin-change", { detail: s }));
+    /* Không phát mint-admin-change khi chỉ mở popup (lỗi 6): sự kiện đó dành cho
+       đổi phiên (login/logout). Phát ở đây làm bật lại menu Xuất bản đang giữ tắt
+       và tải lại mọi band. Thanh admin đã cập nhật qua setEssayManageOpen ở trên. */
   }
 
   window.MintEssayAdmin = { updateListActions: updateEssayListActions };
