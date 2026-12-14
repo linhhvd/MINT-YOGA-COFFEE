@@ -1,0 +1,193 @@
+/**
+ * Bảo trì chạy tay (menu Bảo trì). Chỉ bảo trì bản Khách, và chỉ khi không còn bản nháp.
+ * Phục hồi ghi vào Nháp (tiền tố draft/); xoá meta sót và đồng bộ bản sao R2/KV ghi thẳng Khách.
+ * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, thiết kế bảo trì mới)
+ */
+
+import { DRAFT_PREFIX } from "./draft-store.mjs";
+import { essayIdFromStorageKey } from "./essay-cleanup.mjs";
+import { planEssayMaintenance, planPhotoMaintenance } from "./maintenance-plan.mjs";
+import { sectionOfKey } from "./publish.mjs";
+
+/** Lần bảo trì gần nhất (ISO). Không nằm dưới draft/ và không thuộc mục xuất bản nào. */
+export const MAINTENANCE_LAST_KEY = "maintenance/last";
+
+const DISCARD_BATCH = 400;
+
+async function listRaw(store, prefix) {
+  const keys = [];
+  let cursor;
+  do {
+    const page = await store.list({ prefix, cursor, limit: 1000 });
+    for (const row of page.keys || []) {
+      if (row && row.name) keys.push(row.name);
+    }
+    for (const obj of page.objects || []) {
+      if (obj && obj.key) keys.push(obj.key);
+    }
+    const more = page.list_complete === false || page.truncated === true;
+    cursor = more ? page.cursor : undefined;
+  } while (cursor);
+  return keys;
+}
+
+async function r2Text(env, key) {
+  const obj = await env.MINT_MEDIA.get(key);
+  return obj ? await obj.text() : null;
+}
+
+async function kvText(env, key) {
+  const value = await env.MINT_DATA.get(key);
+  return value == null ? null : String(value);
+}
+
+export async function listDrafts(env) {
+  const r2 = (await listRaw(env.MINT_MEDIA, DRAFT_PREFIX)).filter((key) => key.startsWith(DRAFT_PREFIX));
+  const kv = (await listRaw(env.MINT_DATA, DRAFT_PREFIX)).filter((key) => key.startsWith(DRAFT_PREFIX));
+  return { r2, kv };
+}
+
+export async function lastMaintenance(env) {
+  return env.MINT_DATA ? await kvText(env, MAINTENANCE_LAST_KEY) : null;
+}
+
+/** { drafts: số khoá nháp, sections: mục còn nháp, last } */
+export async function maintenanceStatus(env) {
+  const drafts = await listDrafts(env);
+  const sections = new Set();
+  for (const key of drafts.r2) sections.add(sectionOfKey("r2", key.slice(DRAFT_PREFIX.length)) || "other");
+  for (const key of drafts.kv) sections.add(sectionOfKey("kv", key.slice(DRAFT_PREFIX.length)) || "other");
+  return {
+    drafts: drafts.r2.length + drafts.kv.length,
+    sections: [...sections].sort(),
+    last: await lastMaintenance(env),
+  };
+}
+
+/** Xoá mọi khoá draft/ (R2 + KV) và tiến độ xuất bản dở. Theo lô; done=false thì gọi tiếp. */
+export async function discardDrafts(env, opts = {}) {
+  const limit = Number(opts.limit) || DISCARD_BATCH;
+  const drafts = await listDrafts(env);
+  let deleted = 0;
+  for (const key of drafts.r2) {
+    if (deleted >= limit) break;
+    await env.MINT_MEDIA.delete(key);
+    deleted += 1;
+  }
+  for (const key of drafts.kv) {
+    if (deleted >= limit) break;
+    await env.MINT_DATA.delete(key);
+    deleted += 1;
+  }
+  const done = deleted >= drafts.r2.length + drafts.kv.length;
+  if (done) {
+    for (const key of await listRaw(env.MINT_DATA, "publish/progress/")) await env.MINT_DATA.delete(key);
+  }
+  return { deleted, done };
+}
+
+async function photoState(env) {
+  const r2Keys = await listRaw(env.MINT_MEDIA, "activity/");
+  const kvKeys = await listRaw(env.MINT_DATA, "activity/");
+  const r2Set = new Set(r2Keys);
+  const kvSet = new Set(kvKeys);
+  const r2Get = async (key) => (r2Set.has(key) ? r2Text(env, key) : null);
+  const kvGet = async (key) => (kvSet.has(key) ? kvText(env, key) : null);
+  const yearsR2 = await r2Get("activity/_years.txt");
+  const yearsKv = await kvGet("activity/years");
+  const years = new Set();
+  for (const text of [yearsR2 != null ? yearsR2 : yearsKv]) {
+    for (const line of String(text || "").split(/\r?\n/)) {
+      if (/^\d{4}$/.test(line.trim())) years.add(line.trim());
+    }
+  }
+  for (const key of r2Keys) {
+    const match = key.match(/^activity\/(\d{4})\//);
+    if (match) years.add(match[1]);
+  }
+  const lists = {};
+  const metas = {};
+  for (const year of years) {
+    lists[year] = {
+      r2: await r2Get("activity/" + year + "/_list.txt"),
+      kv: await kvGet("activity/" + year + "/list"),
+    };
+    metas[year] = {
+      r2: await r2Get("activity/" + year + "/_meta.json"),
+      kv: await kvGet("activity/" + year + "/meta"),
+    };
+  }
+  return { yearsR2, yearsKv, r2Keys, kvKeys, lists, metas };
+}
+
+async function essayState(env, today) {
+  const r2Keys = await listRaw(env.MINT_MEDIA, "essays/");
+  const kvKeys = await listRaw(env.MINT_DATA, "essays/");
+  const r2Set = new Set(r2Keys);
+  const kvSet = new Set(kvKeys);
+  const indexR2 = r2Set.has("essays/_index.json") ? await r2Text(env, "essays/_index.json") : null;
+  const indexKv = kvSet.has("essays/index") ? await kvText(env, "essays/index") : null;
+  const metaR2 = {};
+  const metaKv = {};
+  for (const key of r2Keys) {
+    const id = essayIdFromStorageKey(key);
+    if (id && key === "essays/" + id + "/_meta.json") metaR2[id] = await r2Text(env, key);
+  }
+  for (const key of kvKeys) {
+    const id = essayIdFromStorageKey(key);
+    if (id && key === "essays/" + id + "/meta") metaKv[id] = await kvText(env, key);
+  }
+  return { indexR2, indexKv, r2Keys, kvKeys, metaR2, metaKv, today };
+}
+
+async function applyPlan(env, plan) {
+  for (const key of plan.live.deleteR2) await env.MINT_MEDIA.delete(key);
+  for (const key of plan.live.deleteKv) await env.MINT_DATA.delete(key);
+  for (const row of plan.live.putR2) {
+    await env.MINT_MEDIA.put(row.key, row.body, { httpMetadata: { contentType: row.contentType } });
+  }
+  for (const row of plan.live.putKv) await env.MINT_DATA.put(row.key, row.body);
+  /* Phục hồi: ghi Nháp cả R2 lẫn KV (như photoTextPut ở nháp). */
+  for (const row of plan.draft) {
+    await env.MINT_MEDIA.put(DRAFT_PREFIX + row.r2Key, row.body, { httpMetadata: { contentType: row.contentType } });
+    await env.MINT_DATA.put(DRAFT_PREFIX + row.kvKey, row.body);
+  }
+  return plan.live.deleteR2.length + plan.live.deleteKv.length + plan.live.putR2.length + plan.live.putKv.length;
+}
+
+/** Ngày hôm nay giờ VN, DD/MM/YYYY (như todayDmY phía client). */
+export function todayDmYVn(now) {
+  const date = new Date(Number(now) + 7 * 60 * 60 * 1000);
+  const dd = String(date.getUTCDate()).padStart(2, "0");
+  const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
+  return dd + "/" + mm + "/" + date.getUTCFullYear();
+}
+
+/**
+ * Chạy bảo trì ảnh hoạt động + bài viết trên bản Khách.
+ * Còn khoá draft/ → { error: "draft_exists" }, không làm gì.
+ */
+export async function runMaintenance(env, opts = {}) {
+  const now = opts.now != null ? Number(opts.now) : Date.now();
+  const drafts = await listDrafts(env);
+  if (drafts.r2.length + drafts.kv.length > 0) {
+    return { error: "draft_exists", drafts: drafts.r2.length + drafts.kv.length };
+  }
+  const photoPlan = planPhotoMaintenance(await photoState(env));
+  const essayPlan = planEssayMaintenance(await essayState(env, todayDmYVn(now)));
+  let liveChanges = 0;
+  liveChanges += await applyPlan(env, photoPlan);
+  if (!essayPlan.skipped) liveChanges += await applyPlan(env, essayPlan);
+  const at = new Date(now).toISOString();
+  await env.MINT_DATA.put(MAINTENANCE_LAST_KEY, at);
+  const restoredCount = photoPlan.draft.length + (essayPlan.skipped ? 0 : essayPlan.draft.length);
+  return {
+    ok: true,
+    at,
+    restored: restoredCount > 0,
+    draftWrites: restoredCount,
+    liveChanges,
+    photos: photoPlan.findings,
+    essays: { ...essayPlan.findings, skipped: Boolean(essayPlan.skipped) },
+  };
+}

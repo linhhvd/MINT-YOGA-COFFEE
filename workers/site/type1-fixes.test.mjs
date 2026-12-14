@@ -120,7 +120,8 @@ test("lỗi 2: gỡ hết rồi up ảnh mới cùng năm, ảnh cũ không số
   await call(env, "PUT", "/api/media/photo/2025/0003.webp", "new", { type: "image/webp" });
   await call(env, "PUT", "/api/photo/2025/list", names.join("\n") + "\n");
   await call(env, "PUT", "/api/photo/years", "2025\n");
-  await call(env, "POST", "/api/maintenance/photos", "{}", { type: "application/json" });
+  /* Bảo trì mới (14/12/2026): còn nháp thì không chạy (409), list nháp giữ nguyên. */
+  assert.equal((await call(env, "POST", "/api/maintenance/run", "{}", { type: "application/json" })).status, 409);
   assert.equal((await call(env, "GET", "/api/photo/2025/list")).text, "0003.webp\n");
   await publish(env, "photos");
   const live = [...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("activity/2025/")).sort();
@@ -132,7 +133,7 @@ async function seedEssay(env, id, title) {
   await call(env, "PUT", "/api/essays/" + id + "/meta", JSON.stringify({ title, date: "01/01/2026", parts: [id + "-van-ban.txt"] }), { type: "application/json" });
 }
 
-test("lỗi 1: bài đã xoá và đã xuất bản không sống lại ở lần login sau", async () => {
+test("lỗi 1: bài đã xoá và đã xuất bản không sống lại khi chạy Bảo trì", async () => {
   const env = makeEnv();
   await seedEssay(env, "001", "Một");
   await seedEssay(env, "002", "Hai");
@@ -143,7 +144,7 @@ test("lỗi 1: bài đã xoá và đã xuất bản không sống lại ở lầ
   await publish(env, "essays");
   assert.deepEqual([...env.MINT_DATA.data.keys()].filter((k) => k.startsWith("essays/002")), []);
   assert.deepEqual([...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("essays/002")), []);
-  await call(env, "POST", "/api/maintenance/essays", "{}", { type: "application/json" });
+  assert.equal((await call(env, "POST", "/api/maintenance/run", "{}", { type: "application/json" })).status, 200);
   assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001"]);
   assert.equal((await publishStatus(env)).dirty, false);
 });
@@ -155,22 +156,24 @@ test("lỗi 1: meta KV sót (chỉ KV, hoặc chỉ _meta.json chép từ KV) kh
   await publish(env, "essays");
   /* Dữ liệu sót từ trước khi sửa: KV meta bài 002 còn, R2 không có file. */
   await env.MINT_DATA.put("essays/002/meta", JSON.stringify({ title: "Ma", date: "01/01/2026", parts: ["002-van-ban.txt"] }));
-  await call(env, "POST", "/api/maintenance/essays", "{}", { type: "application/json" });
+  assert.equal((await call(env, "POST", "/api/maintenance/run", "{}", { type: "application/json" })).status, 200);
   assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001"]);
   /* Khách đọc meta 002 → chép KV sang R2 _meta.json; vẫn không được khôi phục. */
   await call(env, "GET", "/api/essays/002/meta", undefined, { guest: true });
-  await call(env, "POST", "/api/maintenance/essays", "{}", { type: "application/json" });
+  assert.equal((await call(env, "POST", "/api/maintenance/run", "{}", { type: "application/json" })).status, 200);
   assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001"]);
 });
 
-test("lỗi 1: bài nháp mới mà ghi index lỗi vẫn được bảo trì thêm lại vào index", async () => {
+test("lỗi 1 (bảo trì mới): còn bài nháp chưa xuất bản thì Bảo trì từ chối, không đụng nháp", async () => {
   const env = makeEnv();
   await seedEssay(env, "001", "Một");
   await call(env, "PUT", "/api/essays/index", JSON.stringify({ nextId: 2, ids: ["001"] }), { type: "application/json" });
   await publish(env, "essays");
   await seedEssay(env, "002", "Nháp");
-  await call(env, "POST", "/api/maintenance/essays", "{}", { type: "application/json" });
-  assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001", "002"]);
+  const res = await call(env, "POST", "/api/maintenance/run", "{}", { type: "application/json" });
+  assert.equal(res.status, 409);
+  assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001"]);
+  assert.ok(env.MINT_MEDIA.data.has("draft/essays/002/002-van-ban.txt"));
 });
 
 test("lỗi 3: để trống Mô hình 2 (tắt) thì mục bot có thay đổi và xuất bản được", async () => {

@@ -25,6 +25,16 @@ const SECTION_PREFIX = {
   bot: { r2: "", kv: "bot/" },
 };
 
+/** Mục xuất bản của một khoá logic (không có draft/). Không thuộc mục nào → null. */
+export function sectionOfKey(bucket, key) {
+  const name = String(key || "");
+  for (const [id, spec] of Object.entries(SECTION_PREFIX)) {
+    const prefix = bucket === "r2" ? spec.r2 : spec.kv;
+    if (prefix && name.startsWith(prefix)) return id;
+  }
+  return null;
+}
+
 function linesOf(text) {
   return String(text || "")
     .split(/\r?\n/)

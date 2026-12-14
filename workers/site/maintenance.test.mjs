@@ -1,0 +1,269 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { handleApiRequest } from "./api.js";
+import { publishStatus, publishStep } from "./publish.mjs";
+
+/* Bảo trì chạy tay (14/12/2026): API + xuất bản với KV/R2 giả trong bộ nhớ. */
+
+globalThis.fetch = async () => ({ ok: true, json: async () => ({ login: "linhhvd" }) });
+
+function memoryKv() {
+  const data = new Map();
+  return {
+    data,
+    async get(k) { return data.has(k) ? data.get(k) : null; },
+    async put(k, v) { data.set(k, String(v)); },
+    async delete(k) { data.delete(k); },
+    async list({ prefix = "" } = {}) {
+      return { keys: [...data.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true };
+    },
+  };
+}
+
+function memoryR2() {
+  const data = new Map();
+  const obj = (bytes, meta) => ({
+    httpEtag: "e" + bytes.byteLength + "-" + [...bytes].reduce((a, b) => (a * 31 + b) % 1000003, 7),
+    size: bytes.byteLength,
+    httpMetadata: meta,
+    async text() { return new TextDecoder().decode(bytes); },
+    async arrayBuffer() { return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength); },
+  });
+  return {
+    data,
+    async get(k) { return data.get(k) || null; },
+    async head(k) { return data.get(k) || null; },
+    async put(k, v, o) {
+      const b = v instanceof ArrayBuffer ? new Uint8Array(v) : v instanceof Uint8Array ? v : new TextEncoder().encode(String(v));
+      data.set(k, obj(b, o && o.httpMetadata));
+    },
+    async delete(k) { data.delete(k); },
+    async list({ prefix = "" } = {}) {
+      return { objects: [...data.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })), truncated: false };
+    },
+  };
+}
+
+function makeEnv() {
+  return { MINT_DATA: memoryKv(), MINT_MEDIA: memoryR2(), ADMIN_GITHUB_LOGIN: "linhhvd", ADMIN_BOT_LOGIN: "linhhvd" };
+}
+
+async function call(env, method, path, body, { type = "text/plain", guest = false } = {}) {
+  const headers = guest ? {} : { Authorization: "Bearer t", "Content-Type": type };
+  const res = await handleApiRequest(new Request("https://x.dev" + path, { method, headers, body }), env, {}, path);
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (error) { json = null; }
+  return { status: res.status, text, json };
+}
+
+async function publishAll(env) {
+  const status = await publishStatus(env);
+  for (const section of status.sections.filter((s) => s.changed)) {
+    let step;
+    do step = await publishStep(env, section.id);
+    while (!step.done);
+  }
+}
+
+const draftKeys = (env) => [
+  ...[...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("draft/")),
+  ...[...env.MINT_DATA.data.keys()].filter((k) => k.startsWith("draft/")),
+];
+
+/** Bản Khách chuẩn: 1 năm ảnh, 1 bài, 1 thông báo — đi qua API nháp rồi xuất bản. */
+async function seedSite(env) {
+  await call(env, "PUT", "/api/photo/years", "2025\n");
+  for (const n of ["0001.webp", "0002.webp"]) await call(env, "PUT", "/api/media/photo/2025/" + n, "img-" + n, { type: "image/webp" });
+  await call(env, "PUT", "/api/photo/2025/list", "0001.webp\n0002.webp\n");
+  await call(env, "PUT", "/api/photo/2025/meta", JSON.stringify({ nextId: 3 }));
+  await call(env, "PUT", "/api/media/essay/001/001-van-ban.txt", "Body 001\n");
+  await call(env, "PUT", "/api/essays/001/meta", JSON.stringify({ title: "Một", date: "01/01/2026", parts: ["001-van-ban.txt"] }), { type: "application/json" });
+  await call(env, "PUT", "/api/essays/index", JSON.stringify({ nextId: 2, ids: ["001"] }), { type: "application/json" });
+  await call(env, "PUT", "/api/news", '{"items":[]}', { type: "application/json" });
+  await publishAll(env);
+  assert.deepEqual(draftKeys(env), []);
+  assert.equal((await publishStatus(env)).dirty, false);
+}
+
+const run = (env) => call(env, "POST", "/api/maintenance/run", "{}", { type: "application/json" });
+
+test("API bảo trì cần đăng nhập admin", async () => {
+  const env = makeEnv();
+  assert.equal((await call(env, "GET", "/api/maintenance", undefined, { guest: true })).status, 401);
+  assert.equal((await call(env, "POST", "/api/maintenance/run", "{}", { guest: true })).status, 401);
+  assert.equal((await call(env, "POST", "/api/maintenance/discard-drafts", "{}", { guest: true })).status, 401);
+});
+
+test("bản Khách sạch: không phát hiện lỗi, không nháp, Xuất bản không sáng, lưu lần bảo trì", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  const res = await run(env);
+  assert.equal(res.status, 200);
+  assert.equal(res.json.restored, false);
+  assert.equal(res.json.liveChanges, 0);
+  assert.deepEqual(res.json.essays.leftoverMeta, []);
+  assert.deepEqual(res.json.essays.restored, []);
+  assert.deepEqual(res.json.essays.notFound, []);
+  assert.deepEqual(res.json.photos.restored, []);
+  assert.deepEqual(draftKeys(env), []);
+  assert.equal((await publishStatus(env)).dirty, false);
+  assert.equal(env.MINT_DATA.data.get("maintenance/last"), res.json.at);
+  const pub = await call(env, "GET", "/api/publish");
+  assert.equal(pub.json.lastMaintenance, res.json.at);
+  assert.equal((await call(env, "GET", "/api/maintenance")).json.last, res.json.at);
+});
+
+test("còn nháp: GET báo nháp theo mục, run trả 409 không đụng gì; bỏ nháp rồi bảo trì", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  await call(env, "PUT", "/api/news", '{"items":[{"t":"mới"}]}', { type: "application/json" });
+  await call(env, "PUT", "/api/media/photo/2025/0003.webp", "img-3", { type: "image/webp" });
+  /* Tiến độ xuất bản dở cũng bị bỏ. */
+  await env.MINT_DATA.put("publish/progress/photos", JSON.stringify({ keys: ["activity/2025/0003.webp"], index: 0 }));
+  const status = await call(env, "GET", "/api/maintenance");
+  assert.equal(status.json.drafts, 2);
+  assert.deepEqual(status.json.sections, ["news", "photos"]);
+  const liveBefore = [...env.MINT_MEDIA.data.keys()].filter((k) => !k.startsWith("draft/")).sort();
+  const blocked = await run(env);
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.json.error, "draft_exists");
+  assert.equal(draftKeys(env).length, 2);
+  assert.equal(env.MINT_DATA.data.has("maintenance/last"), false);
+  const discard = await call(env, "POST", "/api/maintenance/discard-drafts", "{}", { type: "application/json" });
+  assert.deepEqual(discard.json, { deleted: 2, done: true });
+  assert.deepEqual(draftKeys(env), []);
+  assert.equal(env.MINT_DATA.data.has("publish/progress/photos"), false);
+  assert.equal(env.MINT_DATA.data.get("news/json"), '{"items":[]}');
+  assert.deepEqual([...env.MINT_MEDIA.data.keys()].filter((k) => !k.startsWith("draft/")).sort(), liveBefore);
+  assert.equal((await publishStatus(env)).dirty, false);
+  const ok = await run(env);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.json.restored, false);
+});
+
+test("bỏ nháp theo lô: nhiều khoá thì done=false, gọi tiếp tới hết", async () => {
+  const env = makeEnv();
+  for (let i = 0; i < 450; i += 1) await env.MINT_MEDIA.put("draft/activity/2025/" + String(i).padStart(4, "0") + ".webp", "x");
+  const a = await call(env, "POST", "/api/maintenance/discard-drafts", "{}", { type: "application/json" });
+  assert.deepEqual(a.json, { deleted: 400, done: false });
+  const b = await call(env, "POST", "/api/maintenance/discard-drafts", "{}", { type: "application/json" });
+  assert.deepEqual(b.json, { deleted: 50, done: true });
+  assert.deepEqual(draftKeys(env), []);
+});
+
+test("chỉ meta sót + not found: xoá trên Khách, không tạo nháp, Xuất bản không sáng", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  await env.MINT_DATA.put("essays/002/meta", JSON.stringify({ title: "Ma", date: "01/01/2026", parts: ["002-van-ban.txt"] }));
+  await env.MINT_MEDIA.put("essays/003/_meta.json", JSON.stringify({ title: "Ma 3", date: "", parts: [] }));
+  /* Not found: bài 001 trỏ tới ảnh không còn. */
+  await env.MINT_MEDIA.put("essays/001/_meta.json", JSON.stringify({ title: "Một", date: "01/01/2026", parts: ["001-van-ban.txt", "001-anh.webp"] }));
+  await env.MINT_DATA.put("essays/001/meta", JSON.stringify({ title: "Một", date: "01/01/2026", parts: ["001-van-ban.txt", "001-anh.webp"] }));
+  const before = await publishStatus(env);
+  assert.equal(before.dirty, false);
+  const res = await run(env);
+  assert.equal(res.json.restored, false);
+  assert.deepEqual(res.json.essays.leftoverMeta.map((r) => r.id), ["002", "003"]);
+  assert.deepEqual(res.json.essays.notFound, [{ id: "001", title: "Một", missing: ["001-anh.webp"] }]);
+  assert.equal(env.MINT_DATA.data.has("essays/002/meta"), false);
+  assert.equal(env.MINT_MEDIA.data.has("essays/003/_meta.json"), false);
+  assert.deepEqual(draftKeys(env), []);
+  assert.equal((await publishStatus(env)).dirty, false);
+  /* Not found không bị sửa. */
+  assert.match(env.MINT_DATA.data.get("essays/001/meta"), /001-anh\.webp/);
+});
+
+test("đồng bộ R2/KV trên Khách không làm lệch dấu vân tay (lỗi 3: thiếu ≠ rỗng)", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  /* R2 list mất, KV còn → chép KV sang R2. KV meta năm cũ → ghi lại theo R2. */
+  env.MINT_MEDIA.data.delete("activity/2025/_list.txt");
+  await env.MINT_DATA.put("activity/2025/meta", '{"nextId":1}');
+  assert.equal((await publishStatus(env)).dirty, false);
+  const res = await run(env);
+  assert.equal(res.json.restored, false);
+  assert.equal(res.json.liveChanges, 2);
+  assert.equal(await (await env.MINT_MEDIA.get("activity/2025/_list.txt")).text(), "0001.webp\n0002.webp\n");
+  assert.equal(env.MINT_DATA.data.get("activity/2025/meta"), JSON.stringify({ nextId: 3 }));
+  assert.deepEqual(draftKeys(env), []);
+  assert.equal((await publishStatus(env)).dirty, false);
+  const again = await run(env);
+  assert.equal(again.json.liveChanges, 0);
+});
+
+test("lạc mẹ: phục hồi vào Nháp, Xuất bản sáng; xuất bản xong bảo trì lại không còn lỗi", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  /* Bài 004 còn file + meta nhưng mất khỏi index; bài 006 chỉ còn file. */
+  await env.MINT_MEDIA.put("essays/004/004-van-ban.txt", "Bốn\n");
+  await env.MINT_MEDIA.put("essays/004/004-anh.webp", "img4");
+  await env.MINT_MEDIA.put("essays/004/_meta.json", JSON.stringify({ title: "Bốn", date: "04/04/2026", parts: ["004-anh.webp", "004-van-ban.txt"] }));
+  await env.MINT_MEDIA.put("essays/006/006-van-ban.txt", "Sáu\n");
+  /* Ảnh lạc năm 2025 và cả năm 2023 không có trong _years.txt. */
+  await env.MINT_MEDIA.put("activity/2025/0007.webp", "img7");
+  await env.MINT_MEDIA.put("activity/2023/0001.webp", "old1");
+  const guestBefore = (await call(env, "GET", "/api/essays/index", undefined, { guest: true })).text;
+
+  const res = await run(env);
+  assert.equal(res.status, 200);
+  assert.equal(res.json.restored, true);
+  assert.deepEqual(res.json.essays.restored.map((r) => [r.id, r.kind, r.title, r.blocks]), [
+    ["004", "orphan", "Bốn", 2],
+    ["006", "orphan", "Chưa có tiêu đề", 1],
+  ]);
+  assert.deepEqual(res.json.photos.restored.map((r) => [r.year, r.added, r.yearAdded]), [
+    ["2025", 1, false],
+    ["2023", 1, true],
+  ]);
+  /* Khách chưa thấy gì; admin (nháp) thấy bài phục hồi. */
+  assert.equal((await call(env, "GET", "/api/essays/index", undefined, { guest: true })).text, guestBefore);
+  assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001", "004", "006"]);
+  const status = await publishStatus(env);
+  assert.deepEqual(status.sections.filter((s) => s.changed).map((s) => s.id), ["photos", "essays"]);
+
+  await publishAll(env);
+  assert.deepEqual(draftKeys(env), []);
+  assert.equal((await publishStatus(env)).dirty, false);
+  /* Bản Khách đủ: index, meta R2 = KV, file còn nguyên (xuất bản không xoá như file lạc). */
+  const index = JSON.parse((await call(env, "GET", "/api/essays/index", undefined, { guest: true })).text);
+  assert.deepEqual(index.ids, ["001", "004", "006"]);
+  assert.equal(index.nextId, 7);
+  for (const id of ["004", "006"]) {
+    const r2 = await (await env.MINT_MEDIA.get("essays/" + id + "/_meta.json")).text();
+    assert.equal(env.MINT_DATA.data.get("essays/" + id + "/meta"), r2);
+    for (const part of JSON.parse(r2).parts) assert.ok(env.MINT_MEDIA.data.has("essays/" + id + "/" + part), part);
+  }
+  assert.equal((await call(env, "GET", "/api/photo/years", undefined, { guest: true })).text, "2025\n2023\n");
+  assert.equal((await call(env, "GET", "/api/photo/2025/list", undefined, { guest: true })).text, "0001.webp\n0002.webp\n0007.webp\n");
+  assert.ok(env.MINT_MEDIA.data.has("activity/2025/0007.webp"));
+  assert.ok(env.MINT_MEDIA.data.has("activity/2023/0001.webp"));
+  assert.equal(JSON.parse(env.MINT_DATA.data.get("activity/2025/meta")).nextId, 8);
+
+  const again = await run(env);
+  assert.equal(again.json.restored, false);
+  assert.equal(again.json.liveChanges, 0);
+  for (const part of ["essays", "photos"]) {
+    for (const [key, value] of Object.entries(again.json[part])) {
+      if (Array.isArray(value)) assert.deepEqual(value, [], part + "." + key);
+    }
+  }
+  assert.deepEqual(draftKeys(env), []);
+  assert.equal((await publishStatus(env)).dirty, false);
+});
+
+test("bỏ nháp có ảnh/bài mới up chưa xuất bản: không còn file nháp nào, bản Khách nguyên vẹn", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  await call(env, "PUT", "/api/media/essay/002/002-van-ban.txt", "Nháp\n");
+  await call(env, "PUT", "/api/essays/002/meta", JSON.stringify({ title: "Nháp", date: "01/01/2026", parts: ["002-van-ban.txt"] }), { type: "application/json" });
+  await call(env, "PUT", "/api/essays/index", JSON.stringify({ nextId: 3, ids: ["001", "002"] }), { type: "application/json" });
+  assert.equal((await publishStatus(env)).dirty, true);
+  let step;
+  do step = (await call(env, "POST", "/api/maintenance/discard-drafts", "{}", { type: "application/json" })).json;
+  while (!step.done);
+  assert.equal((await publishStatus(env)).dirty, false);
+  const res = await run(env);
+  assert.equal(res.json.restored, false);
+  assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001"]);
+});
