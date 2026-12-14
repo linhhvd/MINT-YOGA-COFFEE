@@ -528,7 +528,7 @@ Login / Logout chỉ vào/ra phiên — không làm lệch UI trang/guest.
 
 **Overlay con** (đã có cụm cha): scrim 50% + panel, cùng chặn click/tap. Không nhớ và không phục hồi `scrollTop`. Đóng con chỉ gỡ cụm con. `scrollTop` trang chỉ do cha giữ.
 
-**Busy** (`data-admin-busy`): không phải cửa sổ. Lớp phủ kín, nền chính là scrim 50%, card ở giữa, chặn click và tap. Không khóa cuộn, không nhớ `scrollTop`. Lưu hoặc Xóa **thành công:** tải lại section dưới busy → phục hồi `scrollTop` của cha → đóng overlay cha → tắt busy. **Thất bại:** chỉ tắt busy; cha và `scrollTop` giữ nguyên. Maintenance lúc login không có cha: tắt busy, không nhảy `scrollTop`.
+**Busy** (`data-admin-busy`): không phải cửa sổ. Lớp phủ kín, nền chính là scrim 50%, card ở giữa, chặn click và tap. Không khóa cuộn, không nhớ `scrollTop`. Lưu hoặc Xóa **thành công:** tải lại section dưới busy → phục hồi `scrollTop` của cha → đóng overlay cha → tắt busy. **Thất bại:** chỉ tắt busy; cha và `scrollTop` giữ nguyên. Bảo trì (menu Bảo trì, không còn chạy lúc login) không có cha: kết thúc bằng tóm tắt ngay trong card busy + nút Đóng, Đóng thì tắt busy, không nhảy `scrollTop`. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
 
 **Menu hẹp/TB:** không phải cửa sổ. Scrim trong suốt, chặn tap. Không nhớ `scrollTop`. Chi tiết Phần E.
 
