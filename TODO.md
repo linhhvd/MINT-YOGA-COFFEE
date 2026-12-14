@@ -2,6 +2,11 @@
 
 ## Đang làm
 
+- [x] Sửa 6 lỗi loại 1 (quản lý / xuất bản / bảo trì), thứ tự 2 → 1 → 3 → 4 → 5 → 6, mỗi lỗi một commit kèm test; chi tiết ở PROJECT.md mục «Sửa 6 lỗi loại 1». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
+- [ ] Merge `unpublished-version` → `main` để Workers Builds deploy Worker — lỗi 1, 2, 3 chỉ có hiệu lực sau bước này (Sếp Linh quyết). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
+- [ ] Sếp Linh kiểm tra trên iPhone: up ảnh hoạt động từ Ảnh (HEIC/PNG/ảnh chụp màn hình) xem năm có đúng không — iOS có thể đặt `lastModified` = lúc chọn file, khi đó ảnh không có EXIF sẽ vào năm nay. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
+- [ ] Sếp Linh kiểm tra: mở «Quản lý bài viết» không làm các band tải lại; menu Xuất bản vẫn giữ trạng thái; sửa bài lưu nhiều lần không dài thêm dòng trống. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
+- [ ] Sau deploy Worker: xoá một bài rồi xuất bản, logout/login xem bài không sống lại; gỡ hết ảnh một năm rồi up lại xem ảnh cũ không quay lại; để trống model 2 rồi xuất bản được. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
 - [x] Rail ảnh: thêm title «Hoạt động» phía trên rail, cùng kiểu title band nhưng ~72% cỡ; login thì band admin ảnh nằm ngay dưới title như các band khác; không thêm mục menu. ?v= → rail-title-20261213-1935. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:45, GMT+7)_
 - [ ] Sếp Linh kiểm tra: title «Hoạt động» trên rail ảnh (cỡ chữ, khoảng cách), khi login band nút admin ảnh nằm ngay dưới title, menu không có mục Hoạt động; chat, overlay d0 và overlay ảnh vẫn chạy. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:45, GMT+7)_
 - [x] Chat header gọn: mở thì icon bot vẫn bay từ band lên chỗ dock (thu vừa dải header gọn), tới nơi mờ dần trong khi «Mint bot» hiện dần; đóng thì ngược lại rồi bay về band; đổi gọn ↔ thường khi đang mở thì chuyển mờ dần. `?v=` → `chat-compactfly-20261213-1850`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:42, GMT+7)_
