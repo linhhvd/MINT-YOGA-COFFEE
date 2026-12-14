@@ -5,6 +5,7 @@
 import { KV, R2, EssayR2, contentTypeForName } from "./keys.js";
 import { essayDeleteKeys } from "./essay-cleanup.mjs";
 import { discardDrafts, lastMaintenance, maintenanceStatus, runMaintenance } from "./maintenance.mjs";
+import { counterKnown, reserveNumbers } from "./counters.mjs";
 import {
   DEFAULT_GEMINI_MODEL,
   DEFAULT_GEMINI_MODEL_2,
@@ -323,6 +324,20 @@ export async function handleApiRequest(request, env, cors, path) {
       return json(result, result.error ? 409 : 200, cors);
     }
     return json({ error: "method_not_allowed" }, 405, cors);
+  }
+
+  /* Bộ đếm chung (ảnh bài, khối chữ bài, ảnh hoạt động): giữ N số, không bao giờ cấp lại.
+     Khoá R2 counters/* nằm ngoài draft/ — bỏ nháp không lùi bộ đếm. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
+  if (path === "/api/counters/reserve") {
+    if (!env.MINT_DATA || !env.MINT_MEDIA) return notConfigured(cors);
+    const auth = await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
+    if (method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
+    const body = await readJsonBody(request);
+    const kind = String((body && body.kind) || "");
+    if (!counterKnown(kind)) return json({ error: "unknown_counter" }, 400, cors);
+    const result = await reserveNumbers(env, kind, body && body.count);
+    return json(result, result.error ? 409 : 200, cors);
   }
 
   let writeAuth = null;
