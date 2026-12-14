@@ -99,7 +99,8 @@ export function planPhotoMaintenance(yearsText, listsByYear, r2Keys, source) {
  * Bài viết.
  * Index không đọc được → không xóa.
  * Index rỗng mà vẫn còn file hoặc meta → giữ nguyên.
- * Bài không có trong index → thêm id vào index, không xóa file.
+ * Bài không có trong index mà còn file nội dung trên R2 → thêm id vào index, không xóa file.
+ * Chỉ còn meta KV hoặc chỉ _meta.json → không thêm (bài đã xoá, meta sót).
  * Index nháp đã có thì không thêm lại id đã gỡ.
  * Có trong index, meta thiếu hoặc `parts` rỗng trong khi còn file → không xóa file.
  * `parts` có tên → file thừa thêm vào `parts`, không xóa. Meta nháp thì không thêm lại.
@@ -137,12 +138,15 @@ export function planEssayMaintenance(indexText, metasById, r2Keys, kvKeys, sourc
   const from = source || {};
   const metaWrites = [];
   const restore = new Set();
+  /* Chỉ khôi phục bài còn file nội dung trên R2 (khác _meta.json). Client ghi file
+     trước, meta sau, index cuối — bài nháp mà ghi index lỗi vẫn có file nên vẫn khôi phục.
+     Meta chỉ còn ở KV (sót lại sau xuất bản xoá bài) hoặc chỉ _meta.json (chép từ KV
+     khi đọc) không phải bài thật → không thêm lại vào index.
+     (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, lỗi 1) */
   if (!from.draftIndex) {
-    for (const id of filesById.keys()) {
-      if (!keep.has(id)) restore.add(id);
-    }
-    for (const row of kvRows) {
-      if (!keep.has(row.id)) restore.add(row.id);
+    for (const [id, files] of filesById) {
+      if (keep.has(id)) continue;
+      if (files.some((file) => file.name !== "_meta.json")) restore.add(id);
     }
   }
   for (const [id, files] of filesById) {

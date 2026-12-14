@@ -126,3 +126,49 @@ test("lỗi 2: gỡ hết rồi up ảnh mới cùng năm, ảnh cũ không số
   const live = [...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("activity/2025/")).sort();
   assert.deepEqual(live, ["activity/2025/0003.webp", "activity/2025/_list.txt", "activity/2025/_meta.json"]);
 });
+
+async function seedEssay(env, id, title) {
+  await call(env, "PUT", "/api/media/essay/" + id + "/" + id + "-van-ban.txt", "Body " + id + "\n");
+  await call(env, "PUT", "/api/essays/" + id + "/meta", JSON.stringify({ title, date: "01/01/2026", parts: [id + "-van-ban.txt"] }), { type: "application/json" });
+}
+
+test("lỗi 1: bài đã xoá và đã xuất bản không sống lại ở lần login sau", async () => {
+  const env = makeEnv();
+  await seedEssay(env, "001", "Một");
+  await seedEssay(env, "002", "Hai");
+  await call(env, "PUT", "/api/essays/index", JSON.stringify({ nextId: 3, ids: ["002", "001"] }), { type: "application/json" });
+  await publish(env, "essays");
+  await call(env, "DELETE", "/api/essays/002");
+  await call(env, "PUT", "/api/essays/index", JSON.stringify({ nextId: 3, ids: ["001"] }), { type: "application/json" });
+  await publish(env, "essays");
+  assert.deepEqual([...env.MINT_DATA.data.keys()].filter((k) => k.startsWith("essays/002")), []);
+  assert.deepEqual([...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("essays/002")), []);
+  await call(env, "POST", "/api/maintenance/essays", "{}", { type: "application/json" });
+  assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001"]);
+  assert.equal((await publishStatus(env)).dirty, false);
+});
+
+test("lỗi 1: meta KV sót (chỉ KV, hoặc chỉ _meta.json chép từ KV) không làm bài sống lại", async () => {
+  const env = makeEnv();
+  await seedEssay(env, "001", "Một");
+  await call(env, "PUT", "/api/essays/index", JSON.stringify({ nextId: 3, ids: ["001"] }), { type: "application/json" });
+  await publish(env, "essays");
+  /* Dữ liệu sót từ trước khi sửa: KV meta bài 002 còn, R2 không có file. */
+  await env.MINT_DATA.put("essays/002/meta", JSON.stringify({ title: "Ma", date: "01/01/2026", parts: ["002-van-ban.txt"] }));
+  await call(env, "POST", "/api/maintenance/essays", "{}", { type: "application/json" });
+  assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001"]);
+  /* Khách đọc meta 002 → chép KV sang R2 _meta.json; vẫn không được khôi phục. */
+  await call(env, "GET", "/api/essays/002/meta", undefined, { guest: true });
+  await call(env, "POST", "/api/maintenance/essays", "{}", { type: "application/json" });
+  assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001"]);
+});
+
+test("lỗi 1: bài nháp mới mà ghi index lỗi vẫn được bảo trì thêm lại vào index", async () => {
+  const env = makeEnv();
+  await seedEssay(env, "001", "Một");
+  await call(env, "PUT", "/api/essays/index", JSON.stringify({ nextId: 2, ids: ["001"] }), { type: "application/json" });
+  await publish(env, "essays");
+  await seedEssay(env, "002", "Nháp");
+  await call(env, "POST", "/api/maintenance/essays", "{}", { type: "application/json" });
+  assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001", "002"]);
+});

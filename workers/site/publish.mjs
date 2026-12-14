@@ -257,6 +257,13 @@ async function deleteEssayOrphans(env) {
   if (orphans) {
     for (const key of orphans) await env.MINT_MEDIA.delete(key);
   }
+  /* Meta KV (`essays/{id}/meta`, ghi kèm khi Lưu) của bài không còn trong index cũng xoá.
+     Không thì bảo trì / lần đọc sau chép KV ngược R2 và bài đã xoá sống lại. */
+  const liveKv = (await listRaw(env, "kv", "essays/")).filter((key) => !key.startsWith(DRAFT_PREFIX));
+  const kvOrphans = orphanEssayStorageKeys(index, liveKv);
+  if (kvOrphans) {
+    for (const key of kvOrphans) await env.MINT_DATA.delete(key);
+  }
   const ids = keptEssayIds(index);
   if (!ids) return;
   for (const id of ids) {
