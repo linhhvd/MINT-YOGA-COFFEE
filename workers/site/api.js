@@ -672,11 +672,11 @@ export async function handleApiRequest(request, env, cors, path) {
       return json({ ok: true }, 200, cors);
     }
     if (method === "DELETE") {
-      const { missingBinding } = await photoTextDelete(
-        env,
-        R2.photoYearList(year),
-        KV.photoYearList(year)
-      );
+      /* Nháp: ghi list rỗng thay vì xoá. Xoá key nháp thì lần đọc sau rơi về list khách
+         (ảnh đã gỡ sống lại khi up thêm ảnh cùng năm). Bản khách: xoá thật. */
+      const { missingBinding } = env.__draft
+        ? await photoTextPut(env, R2.photoYearList(year), KV.photoYearList(year), "")
+        : await photoTextDelete(env, R2.photoYearList(year), KV.photoYearList(year));
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true }, 200, cors);
     }
