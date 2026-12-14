@@ -38,17 +38,20 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function readKv(env, key, mode, overlay) {
+/** Dấu cho key chưa có trong dấu vân tay: khác chuỗi rỗng (vd. `bot/model2` rỗng = tắt model 2). */
+const MISSING = "\u0000missing";
+
+async function readKv(env, key, mode, overlay, missing = "") {
   if (overlay && Object.prototype.hasOwnProperty.call(overlay, key)) {
     const value = overlay[key];
-    return value == null ? "" : String(value);
+    return value == null ? missing : String(value);
   }
   if (mode === "draft") {
     const draft = await env.MINT_DATA.get(DRAFT_PREFIX + key);
     if (draft != null) return String(draft);
   }
   const live = await env.MINT_DATA.get(key);
-  return live == null ? "" : String(live);
+  return live == null ? missing : String(live);
 }
 
 async function readR2Text(env, key, mode) {
@@ -61,10 +64,10 @@ async function readR2Text(env, key, mode) {
   return await live.text();
 }
 
-async function readText(env, r2Key, kvKey, mode, overlay) {
+async function readText(env, r2Key, kvKey, mode, overlay, missing = "") {
   const fromR2 = await readR2Text(env, r2Key, mode);
   if (fromR2 != null) return fromR2;
-  return readKv(env, kvKey, mode, overlay);
+  return readKv(env, kvKey, mode, overlay, missing);
 }
 
 async function etagOf(env, key, mode) {
@@ -94,8 +97,9 @@ async function listRaw(env, bucket, prefix) {
 }
 
 async function fingerprint(env, sectionId, mode, overlay) {
-  const kv = (key) => readKv(env, key, mode, overlay);
-  const text = (r2Key, kvKey) => readText(env, r2Key, kvKey, mode, overlay);
+  /* Thiếu ≠ rỗng (lỗi 3, 14/12/2026). Hai bên cùng thiếu thì vẫn trùng nhau. */
+  const kv = (key) => readKv(env, key, mode, overlay, MISSING);
+  const text = (r2Key, kvKey) => readText(env, r2Key, kvKey, mode, overlay, MISSING);
   const parts = [sectionId];
   if (sectionId === "news") parts.push(await kv("news/json"));
   if (sectionId === "schedule") parts.push(await kv("schedule/csv"));
@@ -126,7 +130,7 @@ async function fingerprint(env, sectionId, mode, overlay) {
       const list = await text(`activity/${year}/_list.txt`, `activity/${year}/list`);
       const meta = await text(`activity/${year}/_meta.json`, `activity/${year}/meta`);
       parts.push(year, list, meta);
-      for (const name of linesOf(list)) {
+      for (const name of list === MISSING ? [] : linesOf(list)) {
         parts.push(name, await etagOf(env, `activity/${year}/${name}`, mode));
       }
     }

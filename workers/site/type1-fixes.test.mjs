@@ -172,3 +172,24 @@ test("lỗi 1: bài nháp mới mà ghi index lỗi vẫn được bảo trì th
   await call(env, "POST", "/api/maintenance/essays", "{}", { type: "application/json" });
   assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001", "002"]);
 });
+
+test("lỗi 3: để trống Mô hình 2 (tắt) thì mục bot có thay đổi và xuất bản được", async () => {
+  const env = makeEnv();
+  assert.equal((await publishStatus(env)).dirty, false);
+  await call(env, "PUT", "/api/bot/model2", "");
+  const bot = (await publishStatus(env)).sections.find((s) => s.id === "bot");
+  assert.equal(bot.changed, true);
+  const step = await publish(env, "bot");
+  assert.equal(env.MINT_DATA.data.get("bot/model2"), "");
+  assert.equal((await call(env, "GET", "/api/bot/model2", undefined, { guest: true })).text, "");
+  assert.equal((await publishStatus(env)).dirty, false);
+  const { publishReady } = await import("./publish.mjs");
+  assert.equal((await publishReady(env, "bot", step.fingerprint)).ready, true);
+});
+
+test("lỗi 3: bản khách chưa có gì và nháp chưa sửa thì mọi mục không thay đổi", async () => {
+  const env = makeEnv();
+  await env.MINT_DATA.put("news/json", '{"items":[]}');
+  const status = await publishStatus(env);
+  assert.deepEqual(status.sections.filter((s) => s.changed).map((s) => s.id), []);
+});
