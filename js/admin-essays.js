@@ -581,7 +581,12 @@
           cache: "no-store",
           headers: draftReadHeaders(),
         });
-        texts[name] = res.ok ? await res.text() : "";
+        /* File kết thúc bằng "\n" do Lưu thêm; bỏ đúng một cái để Lưu lại không dài thêm (lỗi 4). */
+        const raw = res.ok ? await res.text() : "";
+        texts[name] =
+          window.MintAdminPure && window.MintAdminPure.stripOneTrailingNewline
+            ? window.MintAdminPure.stripOneTrailingNewline(raw)
+            : raw.replace(/\r?\n$/, "");
       } catch (error) {
         texts[name] = "";
       }
