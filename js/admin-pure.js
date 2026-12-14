@@ -184,16 +184,27 @@
     }
     if (essays.indexFixed && essays.indexFixed.nextId) {
       findings += 1;
-      out.push({ text: "Danh sách bài viết: sửa số bài kế tiếp thành " + essays.indexFixed.nextId + " (ghi vào Nháp).", tone: "fix" });
+      out.push({ text: "Danh sách bài viết: sửa số bài kế tiếp thành " + essays.indexFixed.nextId + " (trên bản Khách, không cần Xuất bản).", tone: "fix" });
     }
     for (const row of list(photos.restored)) {
       findings += 1;
       const bits = [];
       if (row.added) bits.push("phục hồi " + row.added + " ảnh lạc vào Nháp");
       if (row.yearAdded) bits.push("thêm năm vào danh sách năm (Nháp)");
-      if (row.nextIdFixed) bits.push("sửa số ảnh kế tiếp (Nháp)");
       if (list(row.dropped).length) bits.push("bỏ tên thiếu file: " + list(row.dropped).join(", "));
       out.push({ text: "Ảnh hoạt động " + row.year + ": " + bits.join("; ") + ".", tone: "fix" });
+    }
+    for (const row of list(photos.metaFixed)) {
+      findings += 1;
+      out.push({ text: "Ảnh hoạt động " + row.year + ": sửa số ảnh kế tiếp thành " + row.nextId + " (trên bản Khách, không cần Xuất bản).", tone: "fix" });
+    }
+    const counterNames = { "essay-image": "ảnh bài viết", "essay-text": "khối chữ bài viết", photo: "ảnh hoạt động" };
+    for (const row of list(r.counters)) {
+      findings += 1;
+      out.push({
+        text: "Bộ đếm " + (counterNames[row.kind] || row.kind) + ": " + (row.from == null ? "hỏng" : "đang " + row.from) + " → sửa thành " + row.to + " (trên bản Khách, không cần Xuất bản).",
+        tone: "fix",
+      });
     }
     for (const row of list(essays.notFound)) {
       findings += 1;
@@ -226,7 +237,117 @@
     return out;
   }
 
+
+  /*
+   * Lưu bài chỉ ghi phần đổi + bộ đếm chung (14/12/2026).
+   * Khối mới trong form mang tên tạm "__moi-<n>.<đuôi>"; lúc Lưu mới xin số ở Worker
+   * (POST /api/counters/reserve) và đổi sang tên thật: van-ban-00017.txt, anh-00042.webp.
+   * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bộ đếm chung)
+   */
+  const TEMP_PART = /^__moi-\d+\.[a-z0-9]+$/i;
+
+  function isTempPartName(name) {
+    return TEMP_PART.test(String(name || ""));
+  }
+
+  function tempPartName(seq, ext) {
+    const e = String(ext || ".txt");
+    return "__moi-" + Number(seq) + (e.startsWith(".") ? e : "." + e);
+  }
+
+  function extOf(name) {
+    const m = String(name || "").match(/(\.[a-z0-9]+)$/i);
+    return m ? m[1].toLowerCase() : "";
+  }
+
+  /** Số tên tạm cần xin theo loại: { "essay-text": n, "essay-image": n }. */
+  function tempPartCounts(parts) {
+    const out = { "essay-text": 0, "essay-image": 0 };
+    for (const name of parts || []) {
+      if (!isTempPartName(name)) continue;
+      if (/\.txt$/i.test(name)) out["essay-text"] += 1;
+      else out["essay-image"] += 1;
+    }
+    return out;
+  }
+
+  /**
+   * Đổi tên tạm sang tên theo bộ đếm. stems: { "essay-text": ["van-ban-00017", ...], "essay-image": [...] }.
+   * Trả { tạm: thật }. Thiếu stem → ném lỗi (không đoán tên).
+   */
+  function counterNameMap(parts, stems) {
+    const pools = { "essay-text": [...((stems && stems["essay-text"]) || [])], "essay-image": [...((stems && stems["essay-image"]) || [])] };
+    const map = {};
+    for (const name of parts || []) {
+      if (!isTempPartName(name)) continue;
+      const kind = /\.txt$/i.test(name) ? "essay-text" : "essay-image";
+      const stem = pools[kind].shift();
+      if (!stem) throw new Error("Thiếu số bộ đếm cho " + kind);
+      map[name] = stem + extOf(name);
+    }
+    return map;
+  }
+
+  /**
+   * Tên kiểu cũ khi Worker chưa có bộ đếm: "<id>-van-ban.txt", "<id>-van-ban-1.txt"…
+   * Tránh mọi tên đã thấy trong phiên (used), không chỉ parts hiện tại (lỗ dùng lại tên đã xoá).
+   */
+  function legacyPartName(stem, ext, used) {
+    const seen = used instanceof Set ? used : new Set(used || []);
+    let name = stem + ext;
+    let n = 0;
+    while (seen.has(name)) {
+      n += 1;
+      name = stem + "-" + n + ext;
+    }
+    return name;
+  }
+
+  /** Áp bảng đổi tên vào parts / texts / loadedTexts / pendingImages (không đổi thứ tự). */
+  function applyPartRenames(draft, map) {
+    const rename = (name) => (Object.prototype.hasOwnProperty.call(map, name) ? map[name] : name);
+    const moveKeys = (obj) => {
+      const out = {};
+      for (const [key, value] of Object.entries(obj || {})) out[rename(key)] = value;
+      return out;
+    };
+    return {
+      ...draft,
+      parts: (draft.parts || []).map(rename),
+      texts: moveKeys(draft.texts),
+      loadedTexts: moveKeys(draft.loadedTexts),
+      pendingImages: moveKeys(draft.pendingImages),
+    };
+  }
+
+  /**
+   * Việc cần ghi khi Lưu bài: chỉ khối chữ khác lúc nạp (khối mới luôn ghi), ảnh mới chèn;
+   * removed = khối có lúc mở mà nay bỏ (xoá sau khi meta đã lưu). Meta luôn ghi lại.
+   */
+  function essaySavePlan(draft) {
+    const d = draft || {};
+    const parts = d.parts || [];
+    const texts = d.texts || {};
+    const loaded = d.loadedTexts || {};
+    const pending = d.pendingImages || {};
+    const writeTexts = parts.filter(
+      (name) =>
+        /\.txt$/i.test(name) &&
+        (!Object.prototype.hasOwnProperty.call(loaded, name) || String(texts[name] ?? "") !== String(loaded[name] ?? ""))
+    );
+    const writeImages = parts.filter((name) => !/\.txt$/i.test(name) && Boolean(pending[name]));
+    const removed = (d.baselineParts || []).filter((name) => !parts.includes(name));
+    return { writeTexts, writeImages, removed };
+  }
+
   return {
+    isTempPartName,
+    tempPartName,
+    tempPartCounts,
+    counterNameMap,
+    legacyPartName,
+    applyPartRenames,
+    essaySavePlan,
     stripOneTrailingNewline,
     isJpegBytes,
     exifDateFromJpeg,

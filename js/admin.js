@@ -1105,6 +1105,31 @@
     return String(n).padStart(4, "0");
   }
 
+  /*
+   * Bộ đếm chung, không bao giờ cấp lại (kiểu bộ đếm máy ảnh) — Worker giữ ở R2 counters/<loại>.json.
+   * Trả { numbers, stems } hoặc null khi Worker chưa có endpoint (404/405 → client dùng cách đặt tên cũ)
+   * hay đang chạy chế độ GitHub. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026)
+   */
+  async function reserveCounter(kind, count) {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    if (!n) return { numbers: [], stems: [] };
+    if (!useCfData()) return null;
+    const session = readSession();
+    if (!session || !session.accessToken) throw new Error("Chưa đăng nhập.");
+    try {
+      const out = await adminApi("/counters/reserve", {
+        token: session.accessToken,
+        method: "POST",
+        body: { kind, count: n },
+      });
+      if (!out || !Array.isArray(out.stems) || out.stems.length !== n) throw new Error("Bộ đếm trả sai số lượng.");
+      return out;
+    } catch (error) {
+      if (error && (error.status === 404 || error.status === 405)) return null;
+      throw error;
+    }
+  }
+
   function parseListText(text) {
     return String(text || "")
       .replace(/^\uFEFF/, "")
@@ -2711,6 +2736,7 @@
       const addedNames = [];
       const oversized = [];
       const rootYears = new Set();
+      const encodedItems = [];
 
       async function yearState(year) {
         if (!yearStates.has(year)) {
@@ -2741,10 +2767,23 @@
           throw error;
         }
         rootYears.add(year);
-        const state = await yearState(year);
-        const id = state.nextId;
-        state.nextId = id + 1;
-        const fileName = `${padId(id)}${encoded.ext || ".webp"}`;
+        await yearState(year);
+        encodedItems.push({ year, encoded });
+      }
+
+      /* Tên ảnh = số bộ đếm chung (00125.webp…), không theo năm; Worker cũ → nextId từng năm như trước. */
+      const reserved = encodedItems.length ? await reserveCounter("photo", encodedItems.length) : null;
+      encodedItems.forEach(({ year, encoded }, index) => {
+        const state = yearStates.get(year);
+        let stem;
+        if (reserved) {
+          stem = reserved.stems[index];
+          state.nextId = Math.max(state.nextId, reserved.numbers[index] + 1);
+        } else {
+          stem = padId(state.nextId);
+          state.nextId += 1;
+        }
+        const fileName = `${stem}${encoded.ext || ".webp"}`;
         state.names.push(fileName);
         changesByPath.set(`${yearDir(year)}/${fileName}`, {
           path: `${yearDir(year)}/${fileName}`,
@@ -2754,7 +2793,7 @@
         lastYear = year;
         lastName = fileName;
         addedNames.push(`${year}/${fileName}`);
-      }
+      });
 
       for (const [year, state] of yearStates) {
         changesByPath.set(listPath(year), {
@@ -5441,6 +5480,7 @@
     commitFiles,
     finishBusyAndReload,
     persistEssayFiles,
+    reserveCounter,
     beginBusyCheck,
     busyCommitSteps: BUSY_STEPS_COMMIT,
     failBusyCheck,

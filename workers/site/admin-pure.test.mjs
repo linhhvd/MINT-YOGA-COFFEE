@@ -96,3 +96,20 @@ test("bảo trì: ngày giờ VN của lần bảo trì gần nhất", () => {
   assert.equal(pure.formatVnDate(""), "");
   assert.equal(pure.formatVnDate(null), "");
 });
+
+test("tóm tắt bảo trì: sửa bộ đếm / số kế tiếp ghi rõ là trên bản Khách", () => {
+  const lines = pure
+    .maintenanceSummaryLines({
+      restored: false,
+      essays: { indexFixed: { nextId: 9 } },
+      photos: { metaFixed: [{ year: "2025", nextId: 12 }] },
+      counters: [{ kind: "photo", from: 3, to: 43 }, { kind: "essay-image", from: null, to: 8 }],
+    })
+    .map((line) => line.text);
+  assert.ok(lines.includes("Danh sách bài viết: sửa số bài kế tiếp thành 9 (trên bản Khách, không cần Xuất bản)."));
+  assert.ok(lines.includes("Ảnh hoạt động 2025: sửa số ảnh kế tiếp thành 12 (trên bản Khách, không cần Xuất bản)."));
+  assert.ok(lines.includes("Bộ đếm ảnh hoạt động: đang 3 → sửa thành 43 (trên bản Khách, không cần Xuất bản)."));
+  assert.ok(lines.includes("Bộ đếm ảnh bài viết: hỏng → sửa thành 8 (trên bản Khách, không cần Xuất bản)."));
+  assert.ok(!lines.includes("Không phát hiện lỗi."));
+  assert.ok(!lines.some((text) => text.includes("Xuất bản.") && text.startsWith("Có mục")));
+});

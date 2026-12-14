@@ -69,14 +69,65 @@
     return btoa(unescape(encodeURIComponent(String(text ?? ""))));
   }
 
-  function uniquePartName(stem, ext) {
-    let name = `${stem}${ext}`;
-    let n = 0;
-    while (editDraft.parts.includes(name)) {
-      n += 1;
-      name = `${stem}-${n}${ext}`;
+  /*
+   * Khối mới mang tên tạm "__moi-<n>.<đuôi>" tới lúc Lưu; Lưu mới xin số bộ đếm chung (Worker)
+   * rồi đổi thành van-ban-00017.txt / anh-00042.webp. Bỏ uniquePartName cũ (chỉ xét parts hiện tại
+   * nên tên vừa xoá có thể bị dùng lại). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026)
+   */
+  let tempSeq = 0;
+
+  function pure() {
+    return window.MintAdminPure || {};
+  }
+
+  function newTempPartName(ext) {
+    tempSeq += 1;
+    return pure().tempPartName(tempSeq, ext);
+  }
+
+  /** Xin số bộ đếm cho các tên tạm, đổi tên trong editDraft + DOM form. Worker cũ → tên kiểu cũ không trùng tên đã thấy. */
+  async function assignRealPartNames() {
+    const P = pure();
+    const counts = P.tempPartCounts(editDraft.parts);
+    const total = counts["essay-text"] + counts["essay-image"];
+    if (!total) return;
+    const reserve = window.MintAdmin && window.MintAdmin.reserveCounter;
+    let map = null;
+    if (reserve) {
+      const stems = {};
+      for (const kind of ["essay-text", "essay-image"]) {
+        if (!counts[kind]) continue;
+        const got = await reserve(kind, counts[kind]);
+        if (!got) {
+          map = null;
+          break;
+        }
+        stems[kind] = got.stems;
+        map = map || {};
+      }
+      if (map) map = P.counterNameMap(editDraft.parts, stems);
     }
-    return name;
+    if (!map) {
+      const used = new Set([...(editDraft.baselineParts || []), ...(editDraft.usedNames || []), ...editDraft.parts]);
+      map = {};
+      for (const name of editDraft.parts) {
+        if (!P.isTempPartName(name)) continue;
+        const isText = TXT.test(name);
+        const ext = (name.match(/(\.[a-z0-9]+)$/i) || [".txt"])[0].toLowerCase();
+        const real = P.legacyPartName(`${editingId}-${isText ? "van-ban" : "anh"}`, ext, used);
+        used.add(real);
+        map[name] = real;
+      }
+    }
+    const renamed = P.applyPartRenames(editDraft, map);
+    Object.assign(editDraft, renamed);
+    const form = document.querySelector(".articles-admin-form");
+    if (form) {
+      form.querySelectorAll("[data-part-name]").forEach((el) => {
+        const next = map[el.dataset.partName];
+        if (next) el.dataset.partName = next;
+      });
+    }
   }
 
   function syncEditDraftFromForm() {
@@ -152,7 +203,7 @@
   }
 
   function appendTextBlock() {
-    const name = uniquePartName(`${editingId}-van-ban`, ".txt");
+    const name = newTempPartName(".txt");
     appendPart(name, { text: "" });
   }
 
@@ -193,7 +244,7 @@
       };
       const encoded = encode ? await encode(prepare) : await prepare();
       if (!editDraft || !editingId) return;
-      const name = uniquePartName(`${editingId}-anh`, encoded.ext || ".webp");
+      const name = newTempPartName(encoded.ext || ".webp");
       appendPart(name, {
         imageBytes: encoded.bytes,
         contentType: encoded.type,
@@ -531,13 +582,15 @@
     const id = String(Number(indexData.nextId) || 1).padStart(3, "0");
     editingId = id;
     editIsNew = true;
-    const partName = `${id}-van-ban.txt`;
+    const partName = newTempPartName(".txt");
     editDraft = {
       title: "",
       date: window.MintAdmin && window.MintAdmin.todayDmY ? window.MintAdmin.todayDmY() : "",
       parts: [partName],
       baselineParts: [],
       texts: { [partName]: "Nội dung bài viết mới" },
+      loadedTexts: {},
+      usedNames: [],
       pendingImages: {},
     };
     renderEdit();
@@ -597,6 +650,9 @@
       parts: [...item.parts],
       baselineParts: [...item.parts],
       texts,
+      /* Nội dung lúc nạp: Lưu chỉ ghi khối khác bản này (khối không đổi giữ file cũ, không có bản nháp). */
+      loadedTexts: { ...texts },
+      usedNames: [...item.parts],
       pendingImages: {},
     };
     renderEdit();
@@ -830,9 +886,17 @@
     form.querySelectorAll("textarea[data-part-name]").forEach((ta) => {
       editDraft.texts[ta.dataset.partName] = ta.value;
     });
+    try {
+      await assignRealPartNames();
+    } catch (error) {
+      if (window.MintAdmin && window.MintAdmin.failBusyCheck) window.MintAdmin.failBusyCheck();
+      window.alert(error.message || "Không xin được số file.");
+      return;
+    }
     const meta = { title, date, parts: editDraft.parts };
-    const baseline = editDraft.baselineParts || [];
-    const removed = baseline.filter((name) => !editDraft.parts.includes(name));
+    const plan = window.MintAdminPure.essaySavePlan(editDraft);
+    const removed = plan.removed;
+    const writeNames = new Set([...plan.writeTexts, ...plan.writeImages]);
     const removeId = editingId;
     /* Xóa khối cũ sau khi meta mới đã lưu — lưu lỗi thì bài cũ vẫn đủ ảnh. */
     const deleteRemoved = async () => {
@@ -854,6 +918,7 @@
       },
     ];
     editDraft.parts.forEach((name) => {
+      if (!writeNames.has(name)) return;
       if (TXT.test(name)) {
         files.push({
           path: `essays/${editingId}/${name}`,
