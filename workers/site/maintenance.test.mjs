@@ -123,7 +123,7 @@ test("còn nháp: GET báo nháp theo mục, run trả 409 không đụng gì; b
   await env.MINT_DATA.put("publish/progress/photos", JSON.stringify({ keys: ["activity/2025/0003.webp"], index: 0 }));
   const status = await call(env, "GET", "/api/maintenance");
   assert.equal(status.json.drafts, 2);
-  assert.deepEqual(status.json.sections, ["news", "photos"]);
+  assert.deepEqual(status.json.sections, ["photos", "news"]);
   const liveBefore = [...env.MINT_MEDIA.data.keys()].filter((k) => !k.startsWith("draft/")).sort();
   const blocked = await run(env);
   assert.equal(blocked.status, 409);

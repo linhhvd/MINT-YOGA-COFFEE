@@ -1,4 +1,5 @@
 import { essayIdFromStorageKey, normalizeEssayId } from "./essay-cleanup.mjs";
+import { COUNTER_KINDS, counterKey, counterMaxes, parseCounter } from "./counters.mjs";
 
 /*
  * Bảo trì (thiết kế mới — chạy tay từ menu Bảo trì, chỉ khi KHÔNG còn bản nháp).
@@ -239,8 +240,14 @@ export function planEssayMaintenance(state = {}) {
       nextId: Math.max(Number.isFinite(nextId) ? Math.floor(nextId) : 1, maxId + 1),
       ids: nextIds,
     });
-    plan.draft.push({ r2Key: "essays/_index.json", kvKey: "essays/index", body, contentType: JSON_TYPE });
-    if (!restoreIds.length) plan.findings.indexFixed = { nextId: Math.max(1, maxId + 1) };
+    if (restoreIds.length) {
+      plan.draft.push({ r2Key: "essays/_index.json", kvKey: "essays/index", body, contentType: JSON_TYPE });
+    } else {
+      /* Chỉ sửa bộ đếm id bài (nextId): ghi thẳng Khách, không bật Xuất bản. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
+      plan.live.putR2.push({ key: "essays/_index.json", body, contentType: JSON_TYPE });
+      plan.live.putKv.push({ key: "essays/index", body });
+      plan.findings.indexFixed = { nextId: Math.max(1, maxId + 1) };
+    }
   } else if (index) {
     mirror(plan, "essays/_index.json", "essays/index", indexR2, indexKv, (t) => Boolean(parseIndex(t)), "essays/index");
   }
@@ -272,7 +279,7 @@ function buildEssayMeta(base, content, today) {
  */
 export function planPhotoMaintenance(state = {}) {
   const plan = emptyPlan();
-  plan.findings = { restored: [], notFound: [], synced: [] };
+  plan.findings = { restored: [], notFound: [], synced: [], metaFixed: [] };
   const mediaByYear = new Map();
   for (const key of state.r2Keys || []) {
     const match = String(key).match(/^activity\/(\d{4})\/([^/]+)$/);
@@ -310,7 +317,15 @@ export function planPhotoMaintenance(state = {}) {
     const writeList = extras.length > 0;
     const addYear = !listed && media.length > 0;
     const writeMeta = !metaOk && media.length > 0;
-    if (writeList || addYear || writeMeta) {
+    if (writeMeta) {
+      /* nextId năm (tương thích cũ) là bộ đếm: ghi thẳng Khách (R2 + KV), không bật Xuất bản. */
+      const fixed = Math.max(Number.isFinite(nextId) && nextId >= 1 ? Math.floor(nextId) : 1, maxNum + 1);
+      const metaBody = JSON.stringify({ ...(meta || {}), nextId: fixed });
+      plan.live.putR2.push({ key: "activity/" + year + "/_meta.json", body: metaBody, contentType: JSON_TYPE });
+      plan.live.putKv.push({ key: "activity/" + year + "/meta", body: metaBody });
+      plan.findings.metaFixed.push({ year, nextId: fixed });
+    }
+    if (writeList || addYear) {
       if (writeList) {
         const body = [...names.filter((name) => have.has(name)), ...extras].join("\n") + "\n";
         plan.draft.push({
@@ -320,21 +335,11 @@ export function planPhotoMaintenance(state = {}) {
           contentType: TEXT_TYPE,
         });
       }
-      if (writeMeta) {
-        const fixed = Math.max(Number.isFinite(nextId) && nextId >= 1 ? Math.floor(nextId) : 1, maxNum + 1);
-        plan.draft.push({
-          r2Key: "activity/" + year + "/_meta.json",
-          kvKey: "activity/" + year + "/meta",
-          body: JSON.stringify({ ...(meta || {}), nextId: fixed }),
-          contentType: JSON_TYPE,
-        });
-      }
       if (addYear) addYears.push(year);
       plan.findings.restored.push({
         year,
         added: extras.length,
         yearAdded: addYear,
-        nextIdFixed: writeMeta,
         dropped: writeList ? missing : [],
       });
       if (missing.length) plan.findings.notFound.push({ year, missing });
@@ -345,7 +350,7 @@ export function planPhotoMaintenance(state = {}) {
     if (missing.length) plan.findings.notFound.push({ year, missing });
     if (listed && listText == null && media.length === 0) plan.findings.notFound.push({ year, missing: [], noList: true });
     mirrorList(plan, year, listR2, listKv, listed);
-    mirrorMeta(plan, year, metaR2, metaKv, listed);
+    if (!writeMeta) mirrorMeta(plan, year, metaR2, metaKv, listed);
   }
   if (addYears.length) {
     const want = [...new Set([...named, ...addYears])].sort((a, b) => Number(b) - Number(a));
@@ -364,4 +369,29 @@ function mirrorList(plan, year, r2Text, kvText, listed) {
 function mirrorMeta(plan, year, r2Text, kvText, listed) {
   if (!listed) return;
   mirror(plan, "activity/" + year + "/_meta.json", "activity/" + year + "/meta", r2Text, kvText, (t) => Boolean(parseObject(t)), "activity/" + year + "/meta");
+}
+
+/**
+ * Bộ đếm chung (counters/{kind}.json). Phải lớn hơn mọi số file đang có trên bản Khách.
+ * Hỏng hoặc ≤ số lớn nhất (khi có file đánh số) → ghi lại thẳng Khách, không bật Xuất bản.
+ * Chưa có khoá thì bỏ qua: lần cấp đầu tự khởi tạo trên số lớn nhất.
+ * state: { counters: { kind: text|null }, r2Keys }
+ * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bộ đếm chung)
+ */
+export function planCounterMaintenance(state = {}) {
+  const plan = emptyPlan();
+  plan.findings = { counters: [] };
+  const maxes = counterMaxes(state.r2Keys || []);
+  for (const kind of COUNTER_KINDS) {
+    const current = parseCounter(pick(state.counters, kind));
+    const max = maxes[kind] || 0;
+    if (max === 0) continue;
+    /* Chưa có khoá: lần cấp số đầu tự lấy (max + 1), không phải lỗi. */
+    if (pick(state.counters, kind) == null) continue;
+    if (current && current.next > max) continue;
+    const next = max + 1;
+    plan.live.putR2.push({ key: counterKey(kind), body: JSON.stringify({ next }), contentType: JSON_TYPE });
+    plan.findings.counters.push({ kind, from: current ? current.next : null, to: next });
+  }
+  return plan;
 }

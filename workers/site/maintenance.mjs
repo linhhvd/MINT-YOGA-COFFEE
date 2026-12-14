@@ -6,8 +6,9 @@
 
 import { DRAFT_PREFIX } from "./draft-store.mjs";
 import { essayIdFromStorageKey } from "./essay-cleanup.mjs";
-import { planEssayMaintenance, planPhotoMaintenance } from "./maintenance-plan.mjs";
-import { sectionOfKey } from "./publish.mjs";
+import { COUNTER_KINDS, counterKey } from "./counters.mjs";
+import { planCounterMaintenance, planEssayMaintenance, planPhotoMaintenance } from "./maintenance-plan.mjs";
+import { publishStatus } from "./publish.mjs";
 
 /** Lần bảo trì gần nhất (ISO). Không nằm dưới draft/ và không thuộc mục xuất bản nào. */
 export const MAINTENANCE_LAST_KEY = "maintenance/last";
@@ -51,15 +52,16 @@ export async function lastMaintenance(env) {
   return env.MINT_DATA ? await kvText(env, MAINTENANCE_LAST_KEY) : null;
 }
 
-/** { drafts: số khoá nháp, sections: mục còn nháp, last } */
+/**
+ * { drafts, sections, last }. Cùng nguồn với nút Xuất bản và nhãn từng mục (publishStatus):
+ * còn khoá draft/ của mục nào thì mục đó «có thay đổi». (Chỉnh bởi Grok Bot (Coder) — 14/12/2026)
+ */
 export async function maintenanceStatus(env) {
-  const drafts = await listDrafts(env);
-  const sections = new Set();
-  for (const key of drafts.r2) sections.add(sectionOfKey("r2", key.slice(DRAFT_PREFIX.length)) || "other");
-  for (const key of drafts.kv) sections.add(sectionOfKey("kv", key.slice(DRAFT_PREFIX.length)) || "other");
+  const status = await publishStatus(env);
+  const changed = status.sections.filter((section) => section.changed);
   return {
-    drafts: drafts.r2.length + drafts.kv.length,
-    sections: [...sections].sort(),
+    drafts: changed.reduce((sum, section) => sum + (section.draftKeys || 0), 0),
+    sections: changed.map((section) => section.id),
     last: await lastMaintenance(env),
   };
 }
@@ -169,15 +171,24 @@ export function todayDmYVn(now) {
  */
 export async function runMaintenance(env, opts = {}) {
   const now = opts.now != null ? Number(opts.now) : Date.now();
-  const drafts = await listDrafts(env);
-  if (drafts.r2.length + drafts.kv.length > 0) {
-    return { error: "draft_exists", drafts: drafts.r2.length + drafts.kv.length };
+  const status = await maintenanceStatus(env);
+  if (status.sections.length) {
+    return { error: "draft_exists", drafts: status.drafts, sections: status.sections };
   }
-  const photoPlan = planPhotoMaintenance(await photoState(env));
-  const essayPlan = planEssayMaintenance(await essayState(env, todayDmYVn(now)));
+  const photoState0 = await photoState(env);
+  const essayState0 = await essayState(env, todayDmYVn(now));
+  const photoPlan = planPhotoMaintenance(photoState0);
+  const essayPlan = planEssayMaintenance(essayState0);
+  const counterState = { counters: {}, r2Keys: [...photoState0.r2Keys, ...essayState0.r2Keys] };
+  for (const kind of COUNTER_KINDS) {
+    const obj = await env.MINT_MEDIA.get(counterKey(kind));
+    counterState.counters[kind] = obj ? await obj.text() : null;
+  }
+  const counterPlan = planCounterMaintenance(counterState);
   let liveChanges = 0;
   liveChanges += await applyPlan(env, photoPlan);
   if (!essayPlan.skipped) liveChanges += await applyPlan(env, essayPlan);
+  liveChanges += await applyPlan(env, counterPlan);
   const at = new Date(now).toISOString();
   await env.MINT_DATA.put(MAINTENANCE_LAST_KEY, at);
   const restoredCount = photoPlan.draft.length + (essayPlan.skipped ? 0 : essayPlan.draft.length);
@@ -189,5 +200,6 @@ export async function runMaintenance(env, opts = {}) {
     liveChanges,
     photos: photoPlan.findings,
     essays: { ...essayPlan.findings, skipped: Boolean(essayPlan.skipped) },
+    counters: counterPlan.findings.counters,
   };
 }

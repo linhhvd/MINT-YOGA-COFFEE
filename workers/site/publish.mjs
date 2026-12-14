@@ -167,16 +167,42 @@ async function fingerprint(env, sectionId, mode, overlay) {
   return sha256(parts.join("\n"));
 }
 
+/**
+ * Khoá KV đã biết của từng mục: đọc thẳng draft/<key> (KV list chậm cập nhật ~60s sau ghi).
+ * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, «có nháp» = «có thay đổi»)
+ */
+const KNOWN_KV = {
+  home: ["site/appearance.json"],
+  intro: ["intro/about", "intro/message", "intro/active", "intro/media.json"],
+  photos: ["activity/years"],
+  news: ["news/json"],
+  schedule: ["schedule/csv"],
+  essays: ["essays/index"],
+  bot: ["bot/prompt", "bot/model", "bot/model2"],
+};
+
+/** Số khoá draft/ của một mục (R2 list + KV list + KV đọc thẳng khoá đã biết). */
+async function sectionDraftKeys(env, sectionId) {
+  const spec = SECTION_PREFIX[sectionId];
+  const keys = new Set();
+  if (spec.r2) for (const key of await listRaw(env, "r2", DRAFT_PREFIX + spec.r2)) keys.add("r2:" + key);
+  if (spec.kv) for (const key of await listRaw(env, "kv", DRAFT_PREFIX + spec.kv)) keys.add("kv:" + key);
+  for (const key of KNOWN_KV[sectionId] || []) {
+    if ((await env.MINT_DATA.get(DRAFT_PREFIX + key)) != null) keys.add("kv:" + DRAFT_PREFIX + key);
+  }
+  return keys.size;
+}
+
+/**
+ * Trạng thái xuất bản: mục «có thay đổi» khi và chỉ khi còn ít nhất một khoá draft/ của mục đó.
+ * Không so nội dung nháp với Khách nữa (sửa rồi sửa lại như cũ vẫn là có thay đổi).
+ * Nút Xuất bản, nhãn từng mục và câu hỏi «Bỏ bản nháp…» của Bảo trì đều dùng hàm này.
+ */
 export async function publishStatus(env) {
   const sections = [];
   for (const section of PUBLISH_SECTIONS) {
-    const published = await fingerprint(env, section.id, "live");
-    const draft = await fingerprint(env, section.id, "draft");
-    sections.push({
-      id: section.id,
-      label: section.label,
-      changed: published !== draft,
-    });
+    const keys = await sectionDraftKeys(env, section.id);
+    sections.push({ id: section.id, label: section.label, changed: keys > 0, draftKeys: keys });
   }
   return {
     dirty: sections.some((section) => section.changed),
