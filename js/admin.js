@@ -1519,60 +1519,6 @@
     };
   }
 
-  /** Đọc DateTimeOriginal JPEG nếu có → Date; không thì null. */
-  function exifDateFromJpeg(buffer) {
-    const view = new DataView(buffer);
-    if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return null;
-    let offset = 2;
-    while (offset + 4 < view.byteLength) {
-      if (view.getUint8(offset) !== 0xff) break;
-      const marker = view.getUint8(offset + 1);
-      const size = view.getUint16(offset + 2);
-      if (marker === 0xe1) {
-        const start = offset + 4;
-        const exifHeader = String.fromCharCode(
-          view.getUint8(start),
-          view.getUint8(start + 1),
-          view.getUint8(start + 2),
-          view.getUint8(start + 3)
-        );
-        if (exifHeader !== "Exif") break;
-        const tiff = start + 6;
-        const little = view.getUint16(tiff) === 0x4949;
-        const u16 = (o) => (little ? view.getUint16(o, true) : view.getUint16(o, false));
-        const u32 = (o) => (little ? view.getUint32(o, true) : view.getUint32(o, false));
-        const ifd0 = tiff + u32(tiff + 4);
-        const entries0 = u16(ifd0);
-        let exifOffset = 0;
-        for (let i = 0; i < entries0; i += 1) {
-          const e = ifd0 + 2 + i * 12;
-          if (u16(e) === 0x8769) exifOffset = u32(e + 8);
-        }
-        if (!exifOffset) break;
-        const ifdExif = tiff + exifOffset;
-        const entries = u16(ifdExif);
-        for (let i = 0; i < entries; i += 1) {
-          const e = ifdExif + 2 + i * 12;
-          if (u16(e) !== 0x9003) continue;
-          const type = u16(e + 2);
-          const count = u32(e + 4);
-          const valOff = u32(e + 8);
-          if (type !== 2 || count < 19) continue;
-          let s = "";
-          for (let c = 0; c < count - 1; c += 1) s += String.fromCharCode(view.getUint8(tiff + valOff + c));
-          // "YYYY:MM:DD HH:MM:SS"
-          const m = s.match(/^(\d{4}):(\d{2}):(\d{2})/);
-          if (!m) return null;
-          return new Date(`${m[1]}-${m[2]}-${m[3]}T12:00:00+07:00`);
-        }
-        break;
-      }
-      if (marker === 0xda) break;
-      offset += 2 + size;
-    }
-    return null;
-  }
-
   function vietnamNow() {
     const fmt = new Intl.DateTimeFormat("en-CA", {
       timeZone: "Asia/Ho_Chi_Minh",
@@ -1587,13 +1533,25 @@
     return new Date(`${y}-${mo}-${d}T12:00:00+07:00`);
   }
 
+  /**
+   * Ngày dùng để xếp năm: EXIF nếu là JPEG (nhận theo byte), không thì năm sửa file,
+   * cuối cùng là hôm nay. Không bao giờ ném lỗi — EXIF hỏng không làm hỏng cả lượt up (lỗi 5).
+   */
   async function takenDateForFile(file) {
-    if (/\.jpe?g$/i.test(file.name)) {
-      const buf = await file.arrayBuffer();
-      const fromExif = exifDateFromJpeg(buf);
-      if (fromExif && !Number.isNaN(fromExif.getTime())) return fromExif;
+    try {
+      const pure = window.MintAdminPure;
+      if (!pure || typeof pure.photoYearFor !== "function") return vietnamNow();
+      /* APP1 (EXIF) nằm đầu file, tối đa 64KB; đọc 256KB đầu là đủ, không đọc cả video. */
+      const head = new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer());
+      const year = pure.photoYearFor({
+        bytes: head,
+        lastModified: file.lastModified,
+        nowYear: Number(yearFromDate(vietnamNow())),
+      });
+      return new Date(`${year}-07-01T12:00:00+07:00`);
+    } catch (error) {
+      return vietnamNow();
     }
-    return vietnamNow();
   }
 
   function yearFromDate(date) {

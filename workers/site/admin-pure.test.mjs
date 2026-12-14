@@ -17,3 +17,46 @@ test("lỗi 4: nạp rồi Lưu khối chữ bài viết không thêm dòng tr�
   assert.equal(pure.stripOneTrailingNewline("a\r\n"), "a");
   assert.equal(pure.stripOneTrailingNewline(null), "");
 });
+
+/** JPEG nhỏ có APP1 EXIF: IFD0 → ExifIFD → DateTimeOriginal. */
+function jpegWithExif(dateText, little = true) {
+  const parts = [];
+  const u16 = (v) => (little ? [v & 255, v >> 8] : [v >> 8, v & 255]);
+  const u32 = (v) => (little ? [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24] : [v >>> 24, (v >> 16) & 255, (v >> 8) & 255, v & 255]);
+  const tiff = [];
+  tiff.push(...(little ? [0x49, 0x49] : [0x4d, 0x4d]), ...u16(42), ...u32(8));
+  /* IFD0 tại 8: 1 entry 0x8769 → ExifIFD tại 26 */
+  tiff.push(...u16(1), ...u16(0x8769), ...u16(4), ...u32(1), ...u32(26), ...u32(0));
+  /* ExifIFD tại 26: 1 entry 0x9003 ASCII 20 → chuỗi tại 44 */
+  tiff.push(...u16(1), ...u16(0x9003), ...u16(2), ...u32(20), ...u32(44), ...u32(0));
+  for (const ch of dateText + "\0") tiff.push(ch.charCodeAt(0));
+  const app1 = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff];
+  parts.push(0xff, 0xd8, 0xff, 0xe1, (app1.length + 2) >> 8, (app1.length + 2) & 255, ...app1, 0xff, 0xda, 0, 2, 0xff, 0xd9);
+  return new Uint8Array(parts);
+}
+
+test("lỗi 5: đọc năm EXIF của JPEG (cả hai thứ tự byte), không cần đuôi .jpg", () => {
+  assert.deepEqual(pure.exifDateFromJpeg(jpegWithExif("2019:05:06 10:00:00")), { year: 2019, month: 5, day: 6 });
+  assert.deepEqual(pure.exifDateFromJpeg(jpegWithExif("2018:12:31 23:59:00", false)), { year: 2018, month: 12, day: 31 });
+  assert.equal(pure.photoYearFor({ bytes: jpegWithExif("2019:05:06 10:00:00"), lastModified: Date.UTC(2024, 0, 1), nowYear: 2026 }), "2019");
+});
+
+test("lỗi 5: EXIF hỏng / cụt / không phải JPEG thì không ném lỗi, rơi về năm sửa file rồi năm nay", () => {
+  const good = jpegWithExif("2019:05:06 10:00:00");
+  for (let cut = 0; cut < good.length; cut += 1) {
+    assert.doesNotThrow(() => pure.exifDateFromJpeg(good.subarray(0, cut)));
+  }
+  const broken = good.slice();
+  broken[30] = 0xff; broken[31] = 0xff; broken[32] = 0xff; broken[33] = 0xff;
+  assert.doesNotThrow(() => pure.photoYearFor({ bytes: broken, lastModified: 0, nowYear: 2026 }));
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]);
+  assert.equal(pure.photoYearFor({ bytes: png, lastModified: Date.UTC(2021, 5, 1), nowYear: 2026 }), "2021");
+  /* 31/12/2021 18:00 UTC = 01/01/2022 01:00 giờ VN */
+  assert.equal(pure.photoYearFor({ bytes: png, lastModified: Date.UTC(2021, 11, 31, 18), nowYear: 2026 }), "2022");
+  assert.equal(pure.photoYearFor({ bytes: png, lastModified: Date.UTC(1980, 0, 1), nowYear: 2026 }), "2026");
+  assert.equal(pure.photoYearFor({ bytes: png, lastModified: Date.UTC(2030, 0, 1), nowYear: 2026 }), "2026");
+  assert.equal(pure.photoYearFor({ bytes: null, lastModified: undefined, nowYear: 2026 }), "2026");
+  /* Đồng hồ máy ảnh sai (năm tương lai) → bỏ EXIF, dùng năm sửa file. */
+  assert.equal(pure.photoYearFor({ bytes: jpegWithExif("2099:01:01 00:00:00"), lastModified: Date.UTC(2025, 3, 1), nowYear: 2026 }), "2025");
+  assert.equal(pure.isJpegBytes(png), false);
+});
