@@ -132,14 +132,36 @@
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
   const LETTER_BUSY_STEPS = BUSY_STEPS;
   const BOT_PROMPT_BUSY_STEPS = BUSY_STEPS;
-  const MAINTENANCE_STEPS = ["Ảnh hoạt động", "Bài viết"];
   /** Nút bar section: `Admin-<login>`; aria-label phân biệt mục. */
   function adminBarManageLabel(session) {
     if (!session || !session.login) return "Admin";
     return `Admin-${session.login}`;
   }
 
-  function syncSectionAdminBar(bar, session, manageSelector, allow) {
+  /**
+   * Nhãn "có thay đổi chưa xuất bản" (màn hẹp: "có thay đổi") trước nút Admin.
+   * Lấy từ cùng dữ liệu bật nút Xuất bản (MintPublish.changedSections).
+   * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bảo trì chạy tay)
+   */
+  function syncPendingLabel(bar, sectionId, visible) {
+    const actions = bar.querySelector(".admin__actions");
+    if (!actions || !sectionId) return;
+    let label = actions.querySelector("[data-admin-pending]");
+    if (!label) {
+      label = document.createElement("span");
+      label.className = "admin__pending";
+      label.setAttribute("data-admin-pending", sectionId);
+      label.hidden = true;
+      label.innerHTML =
+        '<span class="admin__pending-long">có thay đổi chưa xuất bản</span><span class="admin__pending-short" aria-hidden="true">có thay đổi</span>';
+      actions.insertBefore(label, actions.firstChild);
+    }
+    const publish = window.MintPublish;
+    const changed = publish && typeof publish.changedSections === "function" ? publish.changedSections() : [];
+    label.hidden = !(visible && changed.includes(sectionId));
+  }
+
+  function syncSectionAdminBar(bar, session, manageSelector, allow, sectionId) {
     if (!bar) return;
     const canWrite = Boolean(session && session.canWrite);
     const loggedIn = Boolean(session && session.accessToken);
@@ -153,9 +175,10 @@
     }
     if (manageBtn) {
       manageBtn.hidden = !shown || anyAdminOverlayOpen();
-      manageBtn.disabled = !canWrite || !shown || busy || Boolean(session && session.needsMaintenance);
+      manageBtn.disabled = !canWrite || !shown || busy;
       manageBtn.textContent = adminBarManageLabel(session);
     }
+    syncPendingLabel(bar, sectionId, shown && canWrite && Boolean(manageBtn) && !manageBtn.hidden);
   }
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
@@ -467,6 +490,7 @@
     const steps = document.querySelector("[data-admin-busy-steps]");
     const title = document.querySelector("[data-admin-busy-title]");
     if (modal) modal.classList.remove("admin-busy--encode");
+    removeBusySummary();
     if (steps) steps.hidden = false;
     if (title) title.textContent = busyTitleText;
   }
@@ -895,38 +919,51 @@
     syncSectionAdminBar(
       document.querySelector("[data-admin-bar]"),
       session,
-      "[data-admin-manage]"
+      "[data-admin-manage]",
+      true,
+      "photos"
     );
     syncSectionAdminBar(
       document.querySelector("[data-notices-admin-bar]"),
       session,
-      "[data-notices-admin-manage]"
+      "[data-notices-admin-manage]",
+      true,
+      "news"
     );
     syncSectionAdminBar(
       document.querySelector("[data-schedule-admin-bar]"),
       session,
-      "[data-schedule-admin-manage]"
+      "[data-schedule-admin-manage]",
+      true,
+      "schedule"
     );
     syncSectionAdminBar(
       document.querySelector("[data-intro-admin-bar]"),
       session,
-      "[data-intro-admin-manage]"
+      "[data-intro-admin-manage]",
+      true,
+      "intro"
     );
     syncSectionAdminBar(
       document.querySelector("[data-articles-admin-bar]"),
       session,
-      "[data-articles-admin-manage]"
+      "[data-articles-admin-manage]",
+      true,
+      "essays"
     );
     syncSectionAdminBar(
       document.querySelector("[data-hero-admin-bar]"),
       session,
-      "[data-hero-admin-manage]"
+      "[data-hero-admin-manage]",
+      true,
+      "home"
     );
     syncSectionAdminBar(
       document.querySelector("[data-bot-admin-bar]"),
       session,
       "[data-bot-admin-manage]",
-      canManageBot(session)
+      canManageBot(session),
+      "bot"
     );
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
@@ -1669,7 +1706,6 @@
       canWrite,
       denyReason,
       checkedAt: Date.now(),
-      needsMaintenance: Boolean(session.needsMaintenance),
     };
     writeSession(next);
     return next;
@@ -1898,6 +1934,13 @@
       clearAdminShellInline(publishOverlay);
       publishOverlay.classList.toggle("admin-overlay--portrait", portrait);
       publishOverlay.classList.toggle("admin-overlay--landscape", !portrait);
+    }
+    /* Hộp thoại Bảo trì (js/maintenance-ui.js). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
+    const maintOverlay = document.querySelector("[data-maint-overlay]");
+    if (maintOverlay && !maintOverlay.hidden) {
+      clearAdminShellInline(maintOverlay);
+      maintOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      maintOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
     const busyEl = document.querySelector("[data-admin-busy]");
     if (busyEl && !busyEl.hidden) {
@@ -2279,7 +2322,7 @@
 
   async function openManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-photos")) return;
     manageOpen = true;
@@ -2542,7 +2585,7 @@
 
   async function openEssayManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-essay")) return;
     essayManageOpen = true;
@@ -3395,7 +3438,7 @@
 
   async function saveNewsEditor() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     const item = readNewsForm();
     if (!item) return;
     await beginBusyCheck();
@@ -3440,7 +3483,7 @@
 
   async function deleteSelectedNews() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (!newsSelected.size) return;
     const n = newsSelected.size;
     if (!window.confirm(`Xóa ${n} thông báo đã chọn?`)) return;
@@ -3460,7 +3503,7 @@
 
   async function openNewsManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-news")) return;
     newsManageOpen = true;
@@ -3828,7 +3871,7 @@
 
   async function saveScheduleEditor() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (scheduleFormSnapshot() === scheduleBaseline) return;
     const next = readScheduleFormIntoData();
     if (!next) return;
@@ -3846,7 +3889,7 @@
 
   async function openScheduleManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-schedule")) return;
     scheduleManageOpen = true;
@@ -4509,7 +4552,7 @@
 
   async function saveLetterEditor() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (letterEncodeBusy > 0) return;
     const shot = captureLetterSave();
     if (
@@ -4617,7 +4660,7 @@
 
   async function saveHomeAppearance() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     syncAppearanceDraftFromForm();
     const colorsDirty = appearanceIsDirty();
     const heroSlots = ["landscape", "portrait"].filter((slot) => heroPending[slot]);
@@ -4693,7 +4736,7 @@
 
   async function openHomeManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-home")) return;
     resetHeroPending();
@@ -4740,7 +4783,7 @@
 
   async function openLetterManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-letter")) return;
     letterManageOpen = true;
@@ -4945,7 +4988,7 @@
 
   async function saveBotPromptEditor() {
     const session = readSession();
-    if (!session || !canManageBot(session) || busy || session.needsMaintenance) return;
+    if (!session || !canManageBot(session) || busy) return;
     if (!botPromptIsDirty()) return;
     const model = botModelFormSnapshot();
     const model2 = botModel2FormSnapshot();
@@ -4972,7 +5015,7 @@
 
   async function openBotPromptManage() {
     const session = readSession();
-    if (!session || !canManageBot(session) || busy || session.needsMaintenance) return;
+    if (!session || !canManageBot(session) || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-bot")) return;
     botPromptManageOpen = true;
@@ -5195,47 +5238,58 @@
     });
   }
 
-  function showMaintenanceBusy() {
-    activeBusySteps = MAINTENANCE_STEPS;
-    busyTitleText = "Đang bảo trì";
-    setBusy(true);
+  /**
+   * Kết thúc busy bằng bản tóm tắt ngay trong khung busy (thay vòng chờ), có nút Đóng.
+   * Busy vẫn bật (khoá sửa / Xuất bản) tới khi bấm Đóng.
+   * lines: [{ text, tone }]. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bảo trì chạy tay)
+   */
+  function showBusySummary(title, lines, opts) {
     const modal = document.querySelector("[data-admin-busy]");
-    const title = document.querySelector("[data-admin-busy-title]");
-    restoreBusyChrome();
-    if (title) title.textContent = busyTitleText;
-    if (modal) {
-      modal.hidden = false;
-      placeAdminShell();
-    }
-    busyStepIndex = -1;
+    if (!modal) return;
     stopBusyDots();
-    paintBusySteps();
+    stopBusyDoneCount();
+    if (!busy) setBusy(true);
+    const titleEl = document.querySelector("[data-admin-busy-title]");
+    const steps = document.querySelector("[data-admin-busy-steps]");
+    modal.classList.remove("admin-busy--encode");
+    if (steps) steps.hidden = true;
+    if (titleEl) titleEl.textContent = title || "Hoàn thành";
+    const card = modal.querySelector(".admin-busy__card");
+    removeBusySummary();
+    const box = document.createElement("div");
+    box.className = "admin-busy__summary";
+    box.setAttribute("data-admin-busy-summary", "1");
+    const ul = document.createElement("ul");
+    ul.className = "admin-busy__summary-list";
+    for (const line of Array.isArray(lines) ? lines : []) {
+      const li = document.createElement("li");
+      li.textContent = String((line && line.text) || line || "");
+      if (line && line.tone) li.className = "is-" + line.tone;
+      ul.append(li);
+    }
+    box.append(ul);
+    const foot = document.createElement("div");
+    foot.className = "admin-busy__summary-foot";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "admin__btn admin__btn--primary";
+    closeBtn.setAttribute("data-admin-busy-summary-close", "1");
+    closeBtn.textContent = "Đóng";
+    foot.append(closeBtn);
+    box.append(foot);
+    if (card) card.append(box);
+    modal.hidden = false;
+    placeAdminShell();
+    bindActivate(closeBtn, () => {
+      removeBusySummary();
+      setBusy(false);
+      if (opts && typeof opts.onClose === "function") opts.onClose();
+    });
+    closeBtn.focus({ preventScroll: true });
   }
 
-  /** Login xong: dọn ảnh rồi bài. Cả hai xong mới tắt busy. */
-  async function runLoginMaintenance(session) {
-    setBusyProgress(0);
-    await new Promise((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(resolve));
-    });
-    await adminApi("/maintenance/photos", {
-      token: session.accessToken,
-      method: "POST",
-      body: {},
-    });
-    setBusyProgress(1);
-    await adminApi("/maintenance/essays", {
-      token: session.accessToken,
-      method: "POST",
-      body: {},
-    });
-    stopBusyDots();
-    busyStepIndex = MAINTENANCE_STEPS.length;
-    paintBusySteps();
-    session.needsMaintenance = false;
-    writeSession(session);
-    await sleep(500);
-    setBusy(false);
+  function removeBusySummary() {
+    document.querySelectorAll("[data-admin-busy-summary]").forEach((el) => el.remove());
   }
 
   async function initBar() {
@@ -5358,7 +5412,11 @@
     }
 
     let session = readSession();
-    if (session && session.needsMaintenance) showMaintenanceBusy();
+    /* Bảo trì không còn tự chạy sau login (menu Bảo trì). Phiên cũ có cờ thì bỏ. */
+    if (session && session.needsMaintenance) {
+      delete session.needsMaintenance;
+      writeSession(session);
+    }
     if (session) {
       try {
         session = await refreshPermissions(session);
@@ -5369,19 +5427,6 @@
         setStatus("Phiên hết hạn — đăng nhập lại.", true);
         setBusy(false);
       }
-    }
-    if (session && session.canWrite && session.needsMaintenance) {
-      try {
-        await runLoginMaintenance(session);
-        session = readSession();
-      } catch (error) {
-        setStatus("Maintenance lỗi. Tải lại trang để chạy lại.", true);
-        setBusy(false);
-      }
-    } else if (session && session.needsMaintenance) {
-      session.needsMaintenance = false;
-      writeSession(session);
-      setBusy(false);
     }
     updateChrome(session);
     window.dispatchEvent(new CustomEvent("mint-admin-change", { detail: session }));
@@ -5406,6 +5451,9 @@
     markBusyDone,
     beginBusySteps,
     setBusyStep,
+    showBusySummary,
+    isBusy: () => busy,
+    refreshChrome: () => updateChrome(readSession()),
     todayDmY,
     plusDaysDmY,
     closeEssayManageToMain,

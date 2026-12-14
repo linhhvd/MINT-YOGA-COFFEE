@@ -55,7 +55,6 @@
           JSON.stringify({
             accessToken: hashToken,
             checkedAt: 0,
-            needsMaintenance: true,
           })
         );
         history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -111,7 +110,6 @@
           JSON.stringify({
             accessToken: data.access_token,
             checkedAt: 0,
-            needsMaintenance: true,
           })
         );
         msg.textContent = "Đăng nhập OK — đang về trang…";

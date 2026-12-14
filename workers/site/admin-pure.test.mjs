@@ -60,3 +60,39 @@ test("lỗi 5: EXIF hỏng / cụt / không phải JPEG thì không ném lỗi, 
   assert.equal(pure.photoYearFor({ bytes: jpegWithExif("2099:01:01 00:00:00"), lastModified: Date.UTC(2025, 3, 1), nowYear: 2026 }), "2025");
   assert.equal(pure.isJpegBytes(png), false);
 });
+
+/* Bảo trì chạy tay (14/12/2026): tóm tắt kết quả trong busy bảo trì. */
+test("bảo trì: không có gì → 'Không phát hiện lỗi.', không có dòng Xuất bản", () => {
+  const lines = pure.maintenanceSummaryLines({ ok: true, restored: false, essays: { leftoverMeta: [], restored: [], notFound: [], synced: [] }, photos: { restored: [], notFound: [], synced: [] } });
+  assert.deepEqual(lines.map((l) => l.text), ["Không phát hiện lỗi."]);
+});
+
+test("bảo trì: liệt kê meta sót, phục hồi (số khối/ảnh), not found và nhắc Xuất bản", () => {
+  const lines = pure.maintenanceSummaryLines(
+    {
+      restored: true,
+      essays: {
+        leftoverMeta: [{ id: "002", title: "Ma" }],
+        restored: [{ id: "004", title: "Bốn", kind: "orphan", blocks: 2, dropped: [], hadMeta: true }],
+        notFound: [{ id: "001", title: "Một", missing: ["001-anh.webp"] }],
+        synced: [],
+      },
+      photos: { restored: [{ year: "2023", added: 3, yearAdded: true, nextIdFixed: true, dropped: [] }], notFound: [], synced: [] },
+    },
+    { discarded: true }
+  ).map((l) => l.text);
+  assert.equal(lines[0], "Đã bỏ toàn bộ bản nháp trước khi bảo trì.");
+  assert.ok(lines.some((t) => t.includes("Bài viết 002 \u201cMa\u201d: xoá meta sót")));
+  assert.ok(lines.some((t) => t.includes("Bài viết 004 \u201cBốn\u201d: phục hồi vào Nháp") && t.includes("2 khối")));
+  assert.ok(lines.some((t) => t.startsWith("Ảnh hoạt động 2023: phục hồi 3 ảnh lạc vào Nháp; thêm năm")));
+  assert.ok(lines.some((t) => t.includes("không tìm thấy file 001-anh.webp")));
+  assert.ok(!lines.includes("Không phát hiện lỗi."));
+  assert.equal(lines[lines.length - 1], "Có mục đã phục hồi vào Nháp: anh xem lại rồi bấm Xuất bản.");
+});
+
+test("bảo trì: ngày giờ VN của lần bảo trì gần nhất", () => {
+  assert.equal(pure.formatVnDate("2026-12-14T17:30:00.000Z"), "15/12/2026");
+  assert.equal(pure.formatVnDate("2026-12-14T08:00:00.000Z"), "14/12/2026");
+  assert.equal(pure.formatVnDate(""), "");
+  assert.equal(pure.formatVnDate(null), "");
+});

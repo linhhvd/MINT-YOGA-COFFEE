@@ -136,5 +136,103 @@
     return String(now);
   }
 
-  return { stripOneTrailingNewline, isJpegBytes, exifDateFromJpeg, photoYearFor, vietnamYearOf };
+
+  /**
+   * Ngày giờ VN (GMT+7) từ ISO: "DD/MM/YYYY". Sai định dạng → "".
+   * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bảo trì chạy tay)
+   */
+  function formatVnDate(iso) {
+    const ms = Date.parse(String(iso || ""));
+    if (!Number.isFinite(ms)) return "";
+    const d = new Date(ms + 7 * 60 * 60 * 1000);
+    const dd = String(d.getUTCDate()).padStart(2, "0");
+    const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+    return dd + "/" + mm + "/" + d.getUTCFullYear();
+  }
+
+  function essayLabel(row) {
+    const title = String((row && row.title) || "").trim();
+    return "Bài viết " + row.id + (title ? " \u201c" + title + "\u201d" : "");
+  }
+
+  /**
+   * Tóm tắt kết quả bảo trì (JSON của POST /api/maintenance/run) thành các dòng tiếng Việt.
+   * opts.discarded: đã bỏ bản nháp trước khi bảo trì.
+   * Trả về [{ text, tone }] — tone: "ok" | "info" | "fix" | "warn" | "next".
+   */
+  function maintenanceSummaryLines(report, opts) {
+    const out = [];
+    const r = report || {};
+    const essays = r.essays || {};
+    const photos = r.photos || {};
+    const list = (value) => (Array.isArray(value) ? value : []);
+    if (opts && opts.discarded) out.push({ text: "Đã bỏ toàn bộ bản nháp trước khi bảo trì.", tone: "info" });
+    let findings = 0;
+    for (const row of list(essays.leftoverMeta)) {
+      findings += 1;
+      out.push({ text: essayLabel(row) + ": xoá meta sót (bài không còn trong danh sách, không còn file).", tone: "fix" });
+    }
+    for (const row of list(essays.restored)) {
+      findings += 1;
+      let what = "phục hồi vào Nháp";
+      if (row.kind === "orphan") what += " (bài lạc khỏi danh sách" + (row.hadMeta ? "" : ", chưa có meta") + ")";
+      else if (row.kind === "missingMeta") what += " (tạo lại meta bị thiếu)";
+      else if (row.kind === "extraFiles") what += " (thêm " + (row.added || 0) + " file lạc vào bài)";
+      what += ", " + (row.blocks || 0) + " khối";
+      if (list(row.dropped).length) what += "; bỏ khối thiếu file: " + list(row.dropped).join(", ");
+      out.push({ text: essayLabel(row) + ": " + what + ".", tone: "fix" });
+    }
+    if (essays.indexFixed && essays.indexFixed.nextId) {
+      findings += 1;
+      out.push({ text: "Danh sách bài viết: sửa số bài kế tiếp thành " + essays.indexFixed.nextId + " (ghi vào Nháp).", tone: "fix" });
+    }
+    for (const row of list(photos.restored)) {
+      findings += 1;
+      const bits = [];
+      if (row.added) bits.push("phục hồi " + row.added + " ảnh lạc vào Nháp");
+      if (row.yearAdded) bits.push("thêm năm vào danh sách năm (Nháp)");
+      if (row.nextIdFixed) bits.push("sửa số ảnh kế tiếp (Nháp)");
+      if (list(row.dropped).length) bits.push("bỏ tên thiếu file: " + list(row.dropped).join(", "));
+      out.push({ text: "Ảnh hoạt động " + row.year + ": " + bits.join("; ") + ".", tone: "fix" });
+    }
+    for (const row of list(essays.notFound)) {
+      findings += 1;
+      const what = row.noMeta
+        ? "không có meta và không có file"
+        : "không tìm thấy file " + list(row.missing).join(", ");
+      out.push({ text: essayLabel(row) + ": " + what + " (not found — không sửa).", tone: "warn" });
+    }
+    for (const row of list(photos.notFound)) {
+      if (list(photos.restored).some((fix) => fix.year === row.year && list(fix.dropped).length)) continue;
+      findings += 1;
+      const what = row.noList ? "có trong danh sách năm nhưng không có list ảnh" : "không tìm thấy file " + list(row.missing).join(", ");
+      out.push({ text: "Ảnh hoạt động " + row.year + ": " + what + " (not found — không sửa).", tone: "warn" });
+    }
+    for (const row of list(essays.invalidFiles)) {
+      findings += 1;
+      out.push({ text: "Bài viết " + row.id + ": file tên không hợp lệ, bỏ qua: " + list(row.names).join(", ") + ".", tone: "warn" });
+    }
+    if (essays.indexBroken) {
+      findings += 1;
+      out.push({ text: "Danh sách bài viết hỏng (không đọc được) — không bảo trì bài viết.", tone: "warn" });
+    }
+    const synced = list(essays.synced).length + list(photos.synced).length;
+    if (synced) {
+      findings += 1;
+      out.push({ text: "Đồng bộ " + synced + " bản sao dữ liệu (R2/KV) trên bản Khách — khách không thấy khác.", tone: "fix" });
+    }
+    if (!findings) out.push({ text: "Không phát hiện lỗi.", tone: "ok" });
+    if (r.restored) out.push({ text: "Có mục đã phục hồi vào Nháp: anh xem lại rồi bấm Xuất bản.", tone: "next" });
+    return out;
+  }
+
+  return {
+    stripOneTrailingNewline,
+    isJpegBytes,
+    exifDateFromJpeg,
+    photoYearFor,
+    vietnamYearOf,
+    formatVnDate,
+    maintenanceSummaryLines,
+  };
 });
