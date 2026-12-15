@@ -19,26 +19,28 @@ Mở http://127.0.0.1:5500/
 
 ## Git — nhánh làm việc (chốt)
 
+Nhánh `unpublished-version` đã đổi tên thành `preview` ngày 15/12/2026 (Sếp Linh đồng ý). Nhánh `preview` là nhánh làm việc, đẩy lên đó thì trang preview GitHub Pages tự dựng lại. Đổi tên nhánh không liên quan tới Xuất bản (đưa nháp lên trang Khách). _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 10:36, GMT+7)_
+
 | Nhánh | Vai trò |
 |-------|---------|
 | **`main`** | Bản đã publish / deploy (Cloudflare `main`). |
-| **`unpublished-version`** | **Một nhánh duy nhất** cho mọi sửa đang chờ — agent + local commit/push ở đây. |
+| **`preview`** | **Một nhánh duy nhất** cho mọi sửa đang chờ — agent + local commit/push ở đây. |
 | `cursor/*` (cũ) | Nhánh Cloud Agent từng task — **không dùng nữa**; dọn bằng script bên dưới. |
 
 ### Quy tắc cứng (Cloud Agent / Cursor)
 
-1. **Luôn** làm trên **`unpublished-version`** — **cấm** tạo nhánh khác (`cursor/…`, feature branch, v.v.).
-2. Xong việc có nghĩa → **được phép tự commit + push** `origin unpublished-version` (preview GitHub tự chạy sau push).
-3. **Không tạo PR** khi đang sửa hoặc vừa push. **Chỉ** khi user bảo merge / xuất bản: tạo **đúng 1 PR** `unpublished-version` → `main` rồi merge ngay. Không mở PR trước để chờ.
+1. **Luôn** làm trên **`preview`** — **cấm** tạo nhánh khác (`cursor/…`, feature branch, v.v.).
+2. Xong việc có nghĩa → **được phép tự commit + push** `origin preview` (preview GitHub tự chạy sau push).
+3. **Không tạo PR** khi đang sửa hoặc vừa push. **Chỉ** khi user bảo merge / xuất bản: tạo **đúng 1 PR** `preview` → `main` rồi merge ngay. Không mở PR trước để chờ.
 
 **Quy trình**
 
-1. Checkout: `git checkout unpublished-version && git pull origin unpublished-version` (lần đầu: `git fetch origin && git checkout -b unpublished-version origin/unpublished-version` hoặc tạo từ `main` rồi push `-u`).
-2. Sửa → commit → `git push origin unpublished-version`. Không tạo PR.
-3. Khi user bảo merge: tạo 1 PR **`unpublished-version` → `main`**, merge, rồi tiếp tục làm trên `unpublished-version`.
-4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-yoga-coffee` (trang + bot + `/api`) Builds khi push `main`. Worker `mint-oauth-exchange` đã xóa cùng Builds (8/12/2026). KV `mint-yoga-data` và R2 `mint-yoga-media` giữ. Secret trên `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay), `GITHUB_CLIENT_SECRET`.
+1. Checkout: `git checkout preview && git pull origin preview` (lần đầu: `git fetch origin && git checkout -b preview origin/preview` hoặc tạo từ `main` rồi push `-u`).
+2. Sửa → commit → `git push origin preview`. Không tạo PR.
+3. Khi user bảo merge: tạo 1 PR **`preview` → `main`**, merge, rồi tiếp tục làm trên `preview`.
+4. **Preview UI (GitHub only):** nhánh `preview` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-yoga-coffee` (trang + bot + `/api`) Builds khi push `main`. Worker `mint-oauth-exchange` đã xóa cùng Builds (8/12/2026). KV `mint-yoga-data` và R2 `mint-yoga-media` giữ. Secret trên `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay), `GITHUB_CLIENT_SECRET`.
 
-**Dọn nhánh remote thừa** (giữ `main` + `unpublished-version`):
+**Dọn nhánh remote thừa** (giữ `main` + `preview`):
 
 ```bash
 bash scripts/cleanup-remote-branches.sh --dry-run   # xem trước
@@ -52,7 +54,7 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 ## Cloudflare MCP (agent ↔ tài khoản)
 
 - **Repo:** `.cursor/mcp.json` — MCP `cloudflare` → `https://mcp.cloudflare.com/mcp` (OAuth trên Cursor lần đầu dùng tool).
-- **Quy ước:** code vẫn trên Git (`unpublished-version`); **chỉ** gọi MCP/API Cloudflare khi user yêu cầu rõ (xem build, KV, tạo tài nguyên…). Rule: `.cursor/rules/cloudflare-agent.mdc`.
+- **Quy ước:** code vẫn trên Git (`preview`); **chỉ** gọi MCP/API Cloudflare khi user yêu cầu rõ (xem build, KV, tạo tài nguyên…). Rule: `.cursor/rules/cloudflare-agent.mdc`.
 - **Ví dụ hữu ích:** đối chiếu **KV production** với API live (vd. `site/appearance.json` vs `GET …/api/site/appearance`) và **thời điểm deploy** Worker — không cần `wrangler login` trên máy agent.
 - **Skills (local, không commit):** `npx -y skills add cloudflare/skills --skill '*' --yes` → `.agents/` (gitignore).
 
@@ -127,7 +129,7 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 ## Xuất bản
 
 - **Production:** Cloudflare — https://mint-yoga-coffee.linh-hvd.workers.dev — chỉ **`main`** (`docs/cf-pages-host.md`).
-- **Preview UI:** GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chỉ **`unpublished-version`**. Nội dung có bản nháp `draft/` trên cùng KV/R2. Admin đã login thấy và Lưu/Xóa trên nháp. Mở lại form cũng đọc nháp (lựa chọn giới thiệu, ảnh nền, chữ và ảnh bài). Trang bài, ảnh hero, nền thư và overlay ảnh hoạt động sau Lưu đọc file nháp. Poll sau Lưu gửi token nên thấy nháp. Mọi chờ cập nhật 5 giây một lần, trần 180s. Chạm trần nháp: alert «Timeout 180s. Trang nháp chưa thấy cập nhật. Refresh và kiểm tra lại nội dung.» Xuất bản chạm trần ghi «Timeout 180s. Trang xuất bản chưa thấy cập nhật. Logout và kiểm tra lại nội dung.» Overlay timeout ẩn Hủy và Đồng ý, chỉ còn X. Khách thấy bản đã xuất bản. Menu **Xuất bản** bật khi nháp khác bản khách. Busy xuất bản: từng mục «Chép …», rồi «Chờ cập nhật» đến khi bản khách khớp. Không tải lại nháp. Overlay đóng, kể cả timeout, thì menu Xuất bản tắt đến lần Lưu sau. Không dùng bước Lưu. Ngang: Logout rồi Xuất bản. Dọc: Logout trên, Xuất bản dưới. Chữ «có thay đổi» màu đỏ. Title xuất bản «Cập nhật trang xuất bản». Bước chờ nháp và xuất bản: «Chờ cập nhật». `lsthuytien` không xuất bản Mint bot.
+- **Preview UI:** GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chỉ **`preview`**. Nội dung có bản nháp `draft/` trên cùng KV/R2. Admin đã login thấy và Lưu/Xóa trên nháp. Mở lại form cũng đọc nháp (lựa chọn giới thiệu, ảnh nền, chữ và ảnh bài). Trang bài, ảnh hero, nền thư và overlay ảnh hoạt động sau Lưu đọc file nháp. Poll sau Lưu gửi token nên thấy nháp. Mọi chờ cập nhật 5 giây một lần, trần 180s. Chạm trần nháp: alert «Timeout 180s. Trang nháp chưa thấy cập nhật. Refresh và kiểm tra lại nội dung.» Xuất bản chạm trần ghi «Timeout 180s. Trang xuất bản chưa thấy cập nhật. Logout và kiểm tra lại nội dung.» Overlay timeout ẩn Hủy và Đồng ý, chỉ còn X. Khách thấy bản đã xuất bản. Menu **Xuất bản** bật khi nháp khác bản khách. Busy xuất bản: từng mục «Chép …», rồi «Chờ cập nhật» đến khi bản khách khớp. Không tải lại nháp. Overlay đóng, kể cả timeout, thì menu Xuất bản tắt đến lần Lưu sau. Không dùng bước Lưu. Ngang: Logout rồi Xuất bản. Dọc: Logout trên, Xuất bản dưới. Chữ «có thay đổi» màu đỏ. Title xuất bản «Cập nhật trang xuất bản». Bước chờ nháp và xuất bản: «Chờ cập nhật». `lsthuytien` không xuất bản Mint bot. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 10:36, GMT+7)_
 - Xuất bản ảnh: list năm khách là nguồn. Năm đã gỡ thì xoá luôn list/meta KV, không để lần đọc sau chép KV ngược R2. Quản lý ảnh chỉ hiện năm có trong list năm; không tự thêm năm hiện tại khi list rỗng. Thêm ảnh vẫn ghi năm của file vào list.
 - CF **Workers Builds** đỏ trên PR ≠ nhánh `main`: có thể bỏ qua hoặc tắt Preview Builds (CF Settings → Builds).
 - `mintyogacoffee.com` vẫn Google Sites. DNS GoDaddy giữ đến khi gắn domain lên CF.
