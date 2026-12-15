@@ -5224,8 +5224,9 @@
     const box = document.createElement("div");
     box.className = "admin-busy__summary";
     box.setAttribute("data-admin-busy-summary", "1");
-    const ul = document.createElement("ul");
-    ul.className = "admin-busy__summary-list";
+    /* opts.ordered: danh sách đánh số 1. 2. 3. (tóm tắt sau Xuất bản). (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    const ul = document.createElement(opts && opts.ordered ? "ol" : "ul");
+    ul.className = "admin-busy__summary-list" + (opts && opts.ordered ? " admin-busy__summary-list--ordered" : "");
     for (const line of Array.isArray(lines) ? lines : []) {
       const li = document.createElement("li");
       li.textContent = String((line && line.text) || line || "");

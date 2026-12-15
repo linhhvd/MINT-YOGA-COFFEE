@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 
 /* Hàm thuần phía client (js/admin-pure.js) — sửa lỗi loại 1, 14/12/2026. */
 const require = createRequire(import.meta.url);
@@ -110,4 +111,37 @@ test("tóm tắt bảo trì: sửa bộ đếm / số kế tiếp ghi rõ là tr
   assert.ok(lines.includes("Bộ đếm ảnh bài viết: thiếu hoặc hỏng → sửa thành 8 (trên bản Khách, không cần Xuất bản)."));
   assert.ok(!lines.includes("Không phát hiện lỗi."));
   assert.ok(!lines.some((text) => text.includes("Xuất bản.") && text.startsWith("Có mục")));
+});
+
+/* Tóm tắt sau Xuất bản (15/12/2026). */
+test("xuất bản: tóm tắt liệt kê các mục đã xuất bản theo tên hiển thị", () => {
+  const lines = pure.publishSummaryLines([
+    { id: "photos", label: "Ảnh hoạt động", state: "ok" },
+    { id: "essays", label: "Bài viết", state: "ok" },
+  ]);
+  assert.deepEqual(lines.map((l) => l.text), [
+    "Thay đổi ở Ảnh hoạt động đã được xuất bản",
+    "Thay đổi ở Bài viết đã được xuất bản",
+  ]);
+});
+
+test("xuất bản: mục lỗi ghi rõ là lỗi, mục chưa tới lượt ghi chưa được xuất bản", () => {
+  const lines = pure.publishSummaryLines([
+    { id: "photos", label: "Ảnh hoạt động", state: "ok" },
+    { id: "essays", label: "Bài viết", state: "failed" },
+    { id: "news", label: "Thông báo", state: "pending" },
+  ]);
+  assert.deepEqual(lines.map((l) => l.text), [
+    "Thay đổi ở Ảnh hoạt động đã được xuất bản",
+    "Thay đổi ở Bài viết chưa xuất bản được (lỗi).",
+    "Thay đổi ở Thông báo chưa được xuất bản.",
+  ]);
+  assert.equal(lines[1].tone, "warn");
+});
+
+test("xuất bản: giao diện sau xuất bản không còn gợi ý Bảo trì và «Lần bảo trì gần nhất»", () => {
+  const src = readFileSync(new URL("../../js/publish-ui.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /Anh có thể chạy Bảo trì/);
+  assert.doesNotMatch(src, /Lần bảo trì gần nhất/);
+  assert.doesNotMatch(src, /lastMaintenance/);
 });

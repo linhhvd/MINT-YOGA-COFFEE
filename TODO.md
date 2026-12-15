@@ -2,6 +2,9 @@
 
 ## Đang làm
 
+- [x] Tóm tắt sau Xuất bản: danh sách đánh số «1. Thay đổi ở <tên mục> đã được xuất bản»; bỏ câu gợi ý Bảo trì và «Lần bảo trì gần nhất»; lỗi giữa chừng ghi rõ mục lỗi. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt sau Xuất bản». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:33, GMT+7)_
+- [ ] Sếp Linh kiểm trên bản xem trước: Xuất bản vài mục → thấy tóm tắt đánh số đúng các mục đó, không còn hai câu cũ, nút Đóng hoạt động. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:33, GMT+7)_
+
 - [x] Đổi tên nhánh `unpublished-version` → `preview` (15/12/2026, Sếp Linh đồng ý): workflow GitHub Pages preview, script dọn nhánh, docs, rules, PROJECT.md; thêm `preview` vào deployment branch policy của environment `github-pages`. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 10:36, GMT+7)_
 
 - [x] Kho trống sau khi xoá sạch: Quản lý bài viết không còn báo «Chưa có essays trên CF — chạy migrate.», coi là chưa có bài; band bài viết khách hiện «Chưa có bài viết.»; thêm test `empty-state.test.mjs`. Chỉ client. Chi tiết PROJECT.md mục «Kho trống sau khi xoá sạch». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 10:01, GMT+7)_
@@ -13,7 +16,7 @@
 - [ ] Merge `preview` → `main` để Worker có `/api/counters/reserve` (trước đó client tự dùng tên kiểu cũ). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 21:40, GMT+7)_
 - [ ] Sau deploy Worker, Sếp Linh kiểm tra: thêm khối chữ / ảnh vào bài → tên `van-ban-000NN.txt` / `anh-000NN.*`; up ảnh hoạt động → `000NN.webp`; xoá ảnh rồi up lại không trùng số; sửa 1 khối rồi Xuất bản, các khối khác còn nguyên. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 21:40, GMT+7)_
 - [ ] Merge `preview` → `main` để Worker có `/api/maintenance*` — trước đó menu Bảo trì trên bản xem trước chỉ báo Worker chưa cập nhật (Sếp Linh quyết). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
-- [ ] Sau deploy Worker, Sếp Linh kiểm tra: có nháp → chọn Bảo trì thấy 2 lựa chọn; Hủy không mất gì; không nháp → tóm tắt «Không phát hiện lỗi», Xuất bản không sáng; xuất bản xong thấy «Lần bảo trì gần nhất». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
+- [ ] Sau deploy Worker, Sếp Linh kiểm tra: có nháp → chọn Bảo trì thấy 2 lựa chọn; Hủy không mất gì; không nháp → tóm tắt «Không phát hiện lỗi», Xuất bản không sáng; ~~xuất bản xong thấy «Lần bảo trì gần nhất»~~ (từ 15/12/2026 bỏ dòng này, thay bằng tóm tắt các mục đã xuất bản). _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:33, GMT+7)_ _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
 - [x] Sửa 6 lỗi loại 1 (quản lý / xuất bản / bảo trì), thứ tự 2 → 1 → 3 → 4 → 5 → 6, mỗi lỗi một commit kèm test; chi tiết ở PROJECT.md mục «Sửa 6 lỗi loại 1». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
 - [ ] Merge `preview` → `main` để Workers Builds deploy Worker — lỗi 1, 2, 3 chỉ có hiệu lực sau bước này (Sếp Linh quyết). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
 - [ ] Sếp Linh kiểm tra trên iPhone: up ảnh hoạt động từ Ảnh (HEIC/PNG/ảnh chụp màn hình) xem năm có đúng không — iOS có thể đặt `lastModified` = lúc chọn file, khi đó ảnh không có EXIF sẽ vào năm nay. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_

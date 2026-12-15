@@ -4629,6 +4629,11 @@ html.notch-lr-safe .admin-busy {
   line-height: 1.45;
 }
 
+/* Tóm tắt sau Xuất bản: danh sách đánh số. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+.admin-busy__summary-list--ordered {
+  list-style: decimal;
+}
+
 .admin-busy__summary-list li + li {
   margin-top: 0.3rem;
 }

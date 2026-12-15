@@ -245,6 +245,23 @@ Chốt với Sếp Linh 14/12/2026. Thay hẳn bảo trì tự chạy sau login 
   - *Bản sao R2/KV lệch:* R2 tốt mà KV khác → ghi KV = R2 trên Khách; R2 thiếu mà KV tốt → chép KV sang R2 trên Khách (giống đường đọc `photoTextGet`). Khách không thấy khác, dấu vân tay không đổi.
   - Index bài hỏng (không đọc được JSON) → bỏ qua bài viết, báo lỗi. Thông báo, lịch, giới thiệu, giao diện, bot không có meta → không bảo trì (như trước).
 - **Xuất bản sau bảo trì:** chỉ sáng khi có mục **phục hồi vào Nháp**. Không lỗi, hoặc chỉ xoá meta sót / not found / đồng bộ bản sao → không có khoá `draft/` → Xuất bản không sáng (có test, kể cả sentinel thiếu ≠ rỗng của lỗi 3).
-- **Sau xuất bản:** không tự bảo trì. Khung busy hiện «Xuất bản xong» + «Lần bảo trì gần nhất: DD/MM/YYYY.» (nếu có) + gợi ý chạy Bảo trì. Lần gần nhất lưu ở KV `maintenance/last` (ISO, ngoài `draft/` và ngoài mọi mục xuất bản), trả kèm `GET /api/publish` (`lastMaintenance`).
+- **Sau xuất bản:** không tự bảo trì. ~~Khung busy hiện «Xuất bản xong» + «Lần bảo trì gần nhất: DD/MM/YYYY.» (nếu có) + gợi ý chạy Bảo trì.~~ Từ 15/12/2026 khung busy hiện tóm tắt đánh số các mục đã xuất bản (xem mục «Tóm tắt sau Xuất bản»); bỏ câu gợi ý Bảo trì và «Lần bảo trì gần nhất». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:33, GMT+7)_. Lần bảo trì gần nhất vẫn lưu ở KV `maintenance/last` (ISO, ngoài `draft/` và ngoài mọi mục xuất bản), trả kèm `GET /api/publish` (`lastMaintenance`), chỉ là không còn hiện sau Xuất bản. Lần gần nhất lưu ở KV `maintenance/last` (ISO, ngoài `draft/` và ngoài mọi mục xuất bản), trả kèm `GET /api/publish` (`lastMaintenance`).
 - **Test:** `workers/site/maintenance-plan.test.mjs` (23, quy tắc thuần), `workers/site/maintenance.test.mjs` (8, API + xuất bản với KV/R2 giả: còn nháp → 409 → bỏ nháp → bảo trì; Xuất bản chỉ sáng khi phục hồi; xuất bản rồi bảo trì lại = 0), thêm 3 test tóm tắt trong `admin-pure.test.mjs`; 4 test cũ trong `type1-fixes.test.mjs` viết lại theo endpoint mới. `node --test workers/site/*.test.mjs` → 59/59. Ngoài repo chạy thử trình duyệt headless (1280, 700, 390 px): vị trí menu, hộp thoại 2 nút, nhãn dài/ngắn, tóm tắt, gợi ý sau xuất bản.
 - **Deploy:** phần Worker (`/api/maintenance*`, `lastMaintenance`) chỉ có hiệu lực sau khi merge `main`. Trước đó bản xem trước dùng Worker production cũ: menu Bảo trì báo «Worker chưa có chức năng Bảo trì mới…», nhãn chưa xuất bản và gợi ý sau xuất bản vẫn chạy (không có ngày bảo trì). `?v=` → `maint-manual-20261214-…` cho `css/styles.css`, `js/admin.js`, `js/admin-pure.js`, `js/publish-ui.js`, `js/maintenance-ui.js`.
+
+## Tóm tắt sau Xuất bản (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:33, GMT+7)_
+
+- Sếp Linh yêu cầu: Xuất bản xong hiện tóm tắt các phần đã xuất bản dạng danh sách đánh số; bỏ câu «Anh có thể chạy Bảo trì (menu Bảo trì) nếu cần.» và dòng «Lần bảo trì gần nhất: …».
+- **Chỗ hiện:** vẫn trong khung busy kết quả Xuất bản (`showBusySummary` trong `js/admin.js`), tiêu đề «Xuất bản xong», có nút **Đóng**. Danh sách là `<ol>` đánh số (`opts.ordered`), CSS `.admin-busy__summary-list--ordered`. Tóm tắt Bảo trì vẫn là `<ul>` như cũ.
+- **Nội dung:** mỗi mục có nháp và đã xuất bản một dòng, theo thứ tự xuất bản (thứ tự các mục trong hộp xác nhận Xuất bản):
+  1. Thay đổi ở Ảnh hoạt động đã được xuất bản
+  2. Thay đổi ở Thông báo đã được xuất bản
+  3. Thay đổi ở Bài viết đã được xuất bản
+- **Tên mục:** lấy `label` Worker trả trong `GET /api/publish`: Home, Lời giới thiệu, Ảnh hoạt động, Thông báo, Lịch học, Bài viết, Mint bot.
+- **Lỗi giữa chừng:** khung busy hiện tiêu đề «Xuất bản chưa xong» với cùng danh sách: mục đã xong «… đã được xuất bản», mục lỗi «Thay đổi ở <tên mục> chưa xuất bản được (lỗi).» (màu cảnh báo), mục chưa tới lượt «Thay đổi ở <tên mục> chưa được xuất bản.». Hộp xác nhận vẫn giữ câu «Xuất bản chưa xong. Bấm Đồng ý để chép tiếp.» để thử lại. Hết giờ chờ 180s vẫn như cũ (câu timeout trong hộp xác nhận).
+- **Code:** `js/publish-ui.js` ghi kết quả từng mục; câu chữ nằm trong `publishSummaryLines` (`js/admin-pure.js`). Menu Bảo trì và chức năng Bảo trì không đổi. Chỉ client, không đổi Worker; KV `maintenance/last` giữ nguyên.
+- **Test:** `workers/site/admin-pure.test.mjs` thêm 3 test (danh sách đã xuất bản, mục lỗi / chưa tới lượt, không còn hai câu cũ). Kiểm tra trình duyệt headless với Worker giả: `/workspace/publish-summary.png` (thành công), `/workspace/publish-summary-fail.png` (lỗi ở Thông báo).
+- `?v=publish-summary-20261215-1131` cho `css/styles.css`, `js/admin-pure.js`, `js/admin.js`, `js/publish-ui.js`.
+- **Deploy:** chỉ client → bản xem trước (GitHub Pages từ `preview`) có hiệu lực khi build xong, không cần merge `main`.

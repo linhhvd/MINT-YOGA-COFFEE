@@ -321,6 +321,27 @@
     return { writeTexts, writeImages, removed };
   }
 
+  /**
+   * Tóm tắt sau Xuất bản: danh sách đánh số các mục đã xuất bản / lỗi.
+   * results: [{ label, state }] theo thứ tự xuất bản; state: "ok" | "failed" | "pending".
+   * Không còn câu gợi ý Bảo trì và «Lần bảo trì gần nhất».
+   * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026)
+   */
+  function publishSummaryLines(results) {
+    const rows = Array.isArray(results) ? results : [];
+    const out = [];
+    for (const row of rows) {
+      if (!row) continue;
+      const label = String(row.label || row.id || "").trim();
+      if (!label) continue;
+      if (row.state === "failed") out.push({ text: "Thay đổi ở " + label + " chưa xuất bản được (lỗi).", tone: "warn" });
+      else if (row.state === "pending") out.push({ text: "Thay đổi ở " + label + " chưa được xuất bản.", tone: "info" });
+      else out.push({ text: "Thay đổi ở " + label + " đã được xuất bản", tone: "ok" });
+    }
+    if (!out.length) out.push({ text: "Không có mục nào được xuất bản.", tone: "info" });
+    return out;
+  }
+
   return {
     isTempPartName,
     tempPartName,
@@ -335,5 +356,6 @@
     vietnamYearOf,
     formatVnDate,
     maintenanceSummaryLines,
+    publishSummaryLines,
   };
 });

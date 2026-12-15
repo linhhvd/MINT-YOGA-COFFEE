@@ -213,9 +213,13 @@
     steps.push("Chờ cập nhật");
     if (admin && admin.beginBusySteps) await admin.beginBusySteps(steps, "Cập nhật trang xuất bản");
     const expects = [];
+    /* Kết quả từng mục để hiện tóm tắt sau Xuất bản. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    const results = todo.map((section) => ({ id: section.id, label: section.label || section.id, state: "pending" }));
+    let current = -1;
     try {
       for (let i = 0; i < todo.length; i += 1) {
         const section = todo[i];
+        current = i;
         if (admin && admin.setBusyStep) admin.setBusyStep(i);
         let done = false;
         let guard = 0;
@@ -236,13 +240,17 @@
           guard += 1;
         }
         if (!done) throw new Error("publish_incomplete");
+        results[i].state = "ok";
         if (fingerprint) expects.push({ id: section.id, fingerprint });
       }
     } catch (error) {
       if (confirmBtn) confirmBtn.disabled = false;
       const note = document.querySelector("[data-publish-note]");
       if (note) note.textContent = "Xuất bản chưa xong. Bấm Đồng ý để chép tiếp.";
-      if (admin && admin.failBusyCheck) admin.failBusyCheck();
+      /* Lỗi giữa chừng: hiện tóm tắt trong khung busy, mục lỗi ghi rõ là lỗi. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+      if (current >= 0 && results[current]) results[current].state = "failed";
+      if (admin && admin.showBusySummary) admin.showBusySummary("Xuất bản chưa xong", publishDoneLines(results), { ordered: true });
+      else if (admin && admin.failBusyCheck) admin.failBusyCheck();
       return;
     }
     if (admin && admin.setBusyStep) admin.setBusyStep(todo.length);
@@ -260,18 +268,24 @@
     holdPublishMenuOff();
     await refresh({ keepHold: true });
     close();
-    /* Không tự chạy bảo trì sau xuất bản — chỉ gợi ý. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
-    if (admin && admin.showBusySummary) admin.showBusySummary("Xuất bản xong", publishDoneLines());
+    /* Tóm tắt các mục đã xuất bản trong khung busy. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    if (admin && admin.showBusySummary) admin.showBusySummary("Xuất bản xong", publishDoneLines(results), { ordered: true });
     else if (admin && admin.failBusyCheck) admin.failBusyCheck();
   }
 
-  function publishDoneLines() {
+  /** Tóm tắt sau Xuất bản. Chỉ liệt kê các mục đã xuất bản hoặc lỗi. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+  function publishDoneLines(results) {
     const pure = window.MintAdminPure;
-    const last = status && status.lastMaintenance && pure && pure.formatVnDate ? pure.formatVnDate(status.lastMaintenance) : "";
-    const lines = [];
-    if (last) lines.push({ text: "Lần bảo trì gần nhất: " + last + ".", tone: "info" });
-    lines.push({ text: "Anh có thể chạy Bảo trì (menu Bảo trì) nếu cần.", tone: "next" });
-    return lines;
+    if (pure && typeof pure.publishSummaryLines === "function") return pure.publishSummaryLines(results);
+    return (Array.isArray(results) ? results : []).map((row) => ({
+      text:
+        row.state === "failed"
+          ? `Thay đổi ở ${row.label} chưa xuất bản được (lỗi).`
+          : row.state === "pending"
+            ? `Thay đổi ở ${row.label} chưa được xuất bản.`
+            : `Thay đổi ở ${row.label} đã được xuất bản`,
+      tone: row.state === "failed" ? "warn" : row.state === "pending" ? "info" : "ok",
+    }));
   }
 
   function sleep(ms) {
