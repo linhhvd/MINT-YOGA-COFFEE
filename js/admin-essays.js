@@ -313,9 +313,19 @@
   async function loadCatalog() {
     if (!window.MintDataApi) throw new Error("Thiếu MintDataApi.");
     const raw = await window.MintDataApi.essaysIndex();
-    if (!raw) throw new Error("Chưa có essays trên CF — chạy migrate.");
-    indexData = JSON.parse(raw);
+    /* Chưa có index (kho trống, 404 → "") hoặc rỗng = chưa có bài nào, không phải lỗi.
+       null = lỗi mạng / máy chủ → mới báo lỗi. */
+    if (raw == null) throw new Error("Không tải được danh sách bài viết.");
+    indexData = String(raw).trim() ? JSON.parse(raw) : { nextId: 1, ids: [] };
+    if (!indexData || typeof indexData !== "object" || Array.isArray(indexData)) {
+      indexData = { nextId: 1, ids: [] };
+    }
     const ids = Array.isArray(indexData.ids) ? indexData.ids : [];
+    indexData.ids = [...ids];
+    /* Số bài kế tiếp: giữ nextId đã lưu; thiếu thì lớn nhất trong ids + 1 (không trùng). */
+    const maxId = ids.reduce((m, id) => Math.max(m, parseInt(id, 10) || 0), 0);
+    const storedNext = Number(indexData.nextId);
+    indexData.nextId = Math.max(Number.isFinite(storedNext) ? Math.floor(storedNext) : 1, maxId + 1, 1);
     catalog = [];
     for (const id of ids) {
       const padded = String(id).padStart(3, "0");

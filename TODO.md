@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Kho trống sau khi xoá sạch: Quản lý bài viết không còn báo «Chưa có essays trên CF — chạy migrate.», coi là chưa có bài; band bài viết khách hiện «Chưa có bài viết.»; thêm test `empty-state.test.mjs`. Chỉ client. Chi tiết PROJECT.md mục «Kho trống sau khi xoá sạch». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 10:01, GMT+7)_
+- [ ] Sếp Linh kiểm trên bản xem trước (sau khi Pages build): Quản lý bài viết → Thêm bài → Lưu; up ảnh hoạt động đầu tiên. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 10:01, GMT+7)_
 - [x] Bảo trì chạy tay (menu Bảo trì sau Xuất bản): không tự chạy sau login; chỉ bảo trì bản Khách; còn nháp thì «Bỏ bản nháp và tiến hành bảo trì» / «Hủy, không bảo trì»; lạc mẹ phục hồi vào Nháp; tóm tắt trong busy; nhãn «có thay đổi chưa xuất bản» / «có thay đổi». Chi tiết PROJECT.md mục «Bảo trì chạy tay». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
 - [x] ~~Bộ đếm chung 5 chữ số / quét file khi cấp số / tên cũ~~ → làm lại 15/12/2026: tên 7 chữ số `photo_0000001`, `pic_0000001`, `text_0000001`; cấp số chỉ đọc bộ đếm; Bảo trì kiểm tra + sửa bộ đếm thẳng Khách; bỏ tên cũ, bỏ lùi cách đặt tên cũ (endpoint lỗi → chặn Lưu); bỏ `_meta.json`/`nextId` từng năm. Chi tiết + danh sách xoá sạch R2/KV: PROJECT.md mục «Bộ đếm chung». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 09:24, GMT+7)_
 - [ ] Sếp Linh xoá tay R2 + KV theo «Danh sách xoá sạch» (PROJECT.md) **sau khi** Worker mới đã merge `main` + deploy; rồi kiểm: Xuất bản không sáng, Bảo trì «Không phát hiện lỗi», thêm khối chữ/ảnh bài → `text_0000001.txt` / `pic_0000001.webp`, up ảnh hoạt động → `photo_0000001.webp`. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 09:24, GMT+7)_
