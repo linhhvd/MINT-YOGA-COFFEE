@@ -74,14 +74,15 @@ const draftKeys = (env) => [
 /** Bản Khách chuẩn: 1 năm ảnh, 1 bài, 1 thông báo — đi qua API nháp rồi xuất bản. */
 async function seedSite(env) {
   await call(env, "PUT", "/api/photo/years", "2025\n");
-  for (const n of ["0001.webp", "0002.webp"]) await call(env, "PUT", "/api/media/photo/2025/" + n, "img-" + n, { type: "image/webp" });
-  await call(env, "PUT", "/api/photo/2025/list", "0001.webp\n0002.webp\n");
-  await call(env, "PUT", "/api/photo/2025/meta", JSON.stringify({ nextId: 3 }));
+  for (const n of ["photo_0000001.webp", "photo_0000002.webp"]) await call(env, "PUT", "/api/media/photo/2025/" + n, "img-" + n, { type: "image/webp" });
+  await call(env, "PUT", "/api/photo/2025/list", "photo_0000001.webp\nphoto_0000002.webp\n");
   await call(env, "PUT", "/api/media/essay/001/001-van-ban.txt", "Body 001\n");
   await call(env, "PUT", "/api/essays/001/meta", JSON.stringify({ title: "Một", date: "01/01/2026", parts: ["001-van-ban.txt"] }), { type: "application/json" });
   await call(env, "PUT", "/api/essays/index", JSON.stringify({ nextId: 2, ids: ["001"] }), { type: "application/json" });
   await call(env, "PUT", "/api/news", '{"items":[]}', { type: "application/json" });
   await publishAll(env);
+  /* Bộ đếm như Worker đã cấp 2 số ảnh (Bảo trì không phải sửa gì). */
+  await env.MINT_MEDIA.put("counters/photo.json", '{"next":3}');
   assert.deepEqual(draftKeys(env), []);
   assert.equal((await publishStatus(env)).dirty, false);
 }
@@ -118,9 +119,9 @@ test("còn nháp: GET báo nháp theo mục, run trả 409 không đụng gì; b
   const env = makeEnv();
   await seedSite(env);
   await call(env, "PUT", "/api/news", '{"items":[{"t":"mới"}]}', { type: "application/json" });
-  await call(env, "PUT", "/api/media/photo/2025/0003.webp", "img-3", { type: "image/webp" });
+  await call(env, "PUT", "/api/media/photo/2025/photo_0000003.webp", "img-3", { type: "image/webp" });
   /* Tiến độ xuất bản dở cũng bị bỏ. */
-  await env.MINT_DATA.put("publish/progress/photos", JSON.stringify({ keys: ["activity/2025/0003.webp"], index: 0 }));
+  await env.MINT_DATA.put("publish/progress/photos", JSON.stringify({ keys: ["activity/2025/photo_0000003.webp"], index: 0 }));
   const status = await call(env, "GET", "/api/maintenance");
   assert.equal(status.json.drafts, 2);
   assert.deepEqual(status.json.sections, ["photos", "news"]);
@@ -177,15 +178,13 @@ test("chỉ meta sót + not found: xoá trên Khách, không tạo nháp, Xuất
 test("đồng bộ R2/KV trên Khách không làm lệch dấu vân tay (lỗi 3: thiếu ≠ rỗng)", async () => {
   const env = makeEnv();
   await seedSite(env);
-  /* R2 list mất, KV còn → chép KV sang R2. KV meta năm cũ → ghi lại theo R2. */
+  /* R2 list mất, KV còn → chép KV sang R2 trên Khách. */
   env.MINT_MEDIA.data.delete("activity/2025/_list.txt");
-  await env.MINT_DATA.put("activity/2025/meta", '{"nextId":1}');
   assert.equal((await publishStatus(env)).dirty, false);
   const res = await run(env);
   assert.equal(res.json.restored, false);
-  assert.equal(res.json.liveChanges, 2);
-  assert.equal(await (await env.MINT_MEDIA.get("activity/2025/_list.txt")).text(), "0001.webp\n0002.webp\n");
-  assert.equal(env.MINT_DATA.data.get("activity/2025/meta"), JSON.stringify({ nextId: 3 }));
+  assert.equal(res.json.liveChanges, 1);
+  assert.equal(await (await env.MINT_MEDIA.get("activity/2025/_list.txt")).text(), "photo_0000001.webp\nphoto_0000002.webp\n");
   assert.deepEqual(draftKeys(env), []);
   assert.equal((await publishStatus(env)).dirty, false);
   const again = await run(env);
@@ -201,8 +200,8 @@ test("lạc mẹ: phục hồi vào Nháp, Xuất bản sáng; xuất bản xong
   await env.MINT_MEDIA.put("essays/004/_meta.json", JSON.stringify({ title: "Bốn", date: "04/04/2026", parts: ["004-anh.webp", "004-van-ban.txt"] }));
   await env.MINT_MEDIA.put("essays/006/006-van-ban.txt", "Sáu\n");
   /* Ảnh lạc năm 2025 và cả năm 2023 không có trong _years.txt. */
-  await env.MINT_MEDIA.put("activity/2025/0007.webp", "img7");
-  await env.MINT_MEDIA.put("activity/2023/0001.webp", "old1");
+  await env.MINT_MEDIA.put("activity/2025/photo_0000007.webp", "img7");
+  await env.MINT_MEDIA.put("activity/2023/photo_0000001.webp", "old1");
   const guestBefore = (await call(env, "GET", "/api/essays/index", undefined, { guest: true })).text;
 
   const res = await run(env);
@@ -235,10 +234,12 @@ test("lạc mẹ: phục hồi vào Nháp, Xuất bản sáng; xuất bản xong
     for (const part of JSON.parse(r2).parts) assert.ok(env.MINT_MEDIA.data.has("essays/" + id + "/" + part), part);
   }
   assert.equal((await call(env, "GET", "/api/photo/years", undefined, { guest: true })).text, "2025\n2023\n");
-  assert.equal((await call(env, "GET", "/api/photo/2025/list", undefined, { guest: true })).text, "0001.webp\n0002.webp\n0007.webp\n");
-  assert.ok(env.MINT_MEDIA.data.has("activity/2025/0007.webp"));
-  assert.ok(env.MINT_MEDIA.data.has("activity/2023/0001.webp"));
-  assert.equal(JSON.parse(env.MINT_DATA.data.get("activity/2025/meta")).nextId, 8);
+  assert.equal((await call(env, "GET", "/api/photo/2025/list", undefined, { guest: true })).text, "photo_0000001.webp\nphoto_0000002.webp\nphoto_0000007.webp\n");
+  assert.ok(env.MINT_MEDIA.data.has("activity/2025/photo_0000007.webp"));
+  assert.ok(env.MINT_MEDIA.data.has("activity/2023/photo_0000001.webp"));
+  /* Bộ đếm ảnh (3) thấp hơn photo_0000007 → Bảo trì sửa thẳng Khách thành 8, cùng lần chạy. */
+  assert.deepEqual(res.json.counters, [{ kind: "photo", from: 3, to: 8 }]);
+  assert.equal(JSON.parse(await (await env.MINT_MEDIA.get("counters/photo.json")).text()).next, 8);
 
   const again = await run(env);
   assert.equal(again.json.restored, false);

@@ -6,7 +6,7 @@
 
 import { DRAFT_PREFIX } from "./draft-store.mjs";
 import { essayIdFromStorageKey } from "./essay-cleanup.mjs";
-import { COUNTER_KINDS, counterKey } from "./counters.mjs";
+import { COUNTER_KINDS, counterKey, counterScanKeys } from "./counters.mjs";
 import { planCounterMaintenance, planEssayMaintenance, planPhotoMaintenance } from "./maintenance-plan.mjs";
 import { publishStatus } from "./publish.mjs";
 
@@ -108,18 +108,13 @@ async function photoState(env) {
     if (match) years.add(match[1]);
   }
   const lists = {};
-  const metas = {};
   for (const year of years) {
     lists[year] = {
       r2: await r2Get("activity/" + year + "/_list.txt"),
       kv: await kvGet("activity/" + year + "/list"),
     };
-    metas[year] = {
-      r2: await r2Get("activity/" + year + "/_meta.json"),
-      kv: await kvGet("activity/" + year + "/meta"),
-    };
   }
-  return { yearsR2, yearsKv, r2Keys, kvKeys, lists, metas };
+  return { yearsR2, yearsKv, r2Keys, kvKeys, lists };
 }
 
 async function essayState(env, today) {
@@ -179,7 +174,8 @@ export async function runMaintenance(env, opts = {}) {
   const essayState0 = await essayState(env, todayDmYVn(now));
   const photoPlan = planPhotoMaintenance(photoState0);
   const essayPlan = planEssayMaintenance(essayState0);
-  const counterState = { counters: {}, r2Keys: [...photoState0.r2Keys, ...essayState0.r2Keys] };
+  /* Quét Khách + nháp tìm số lớn nhất đã dùng cho từng bộ đếm. */
+  const counterState = { counters: {}, r2Keys: await counterScanKeys(env, true) };
   for (const kind of COUNTER_KINDS) {
     const obj = await env.MINT_MEDIA.get(counterKey(kind));
     counterState.counters[kind] = obj ? await obj.text() : null;

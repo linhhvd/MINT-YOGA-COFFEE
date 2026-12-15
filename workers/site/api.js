@@ -326,7 +326,7 @@ export async function handleApiRequest(request, env, cors, path) {
     return json({ error: "method_not_allowed" }, 405, cors);
   }
 
-  /* Bộ đếm chung (ảnh bài, khối chữ bài, ảnh hoạt động): giữ N số, không bao giờ cấp lại.
+  /* Bộ đếm chung (ảnh bài, khối chữ bài, ảnh hoạt động): giữ N số, không bao giờ cấp lại; chỉ đọc bộ đếm, không quét file.
      Khoá R2 counters/* nằm ngoài draft/ — bỏ nháp không lùi bộ đếm. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
   if (path === "/api/counters/reserve") {
     if (!env.MINT_DATA || !env.MINT_MEDIA) return notConfigured(cors);
@@ -576,42 +576,6 @@ export async function handleApiRequest(request, env, cors, path) {
       const { missingBinding } = env.__draft
         ? await photoTextPut(env, R2.photoYearList(year), KV.photoYearList(year), "")
         : await photoTextDelete(env, R2.photoYearList(year), KV.photoYearList(year));
-      if (missingBinding) return notConfigured(cors);
-      return json({ ok: true }, 200, cors);
-    }
-  }
-
-  const yearMeta = path.match(/^\/api\/(?:photo|activity)\/(\d{4})\/meta$/);
-  if (yearMeta) {
-    const year = yearMeta[1];
-    if (method === "GET") {
-      const { missingBinding, value } = await photoTextGet(
-        env,
-        R2.photoYearMeta(year),
-        KV.photoYearMeta(year)
-      );
-      if (missingBinding) return notConfigured(cors);
-      if (value == null) return json({ error: "not_found" }, 404, cors);
-      return text(value, 200, cors, "application/json; charset=utf-8");
-    }
-    if (method === "PUT") {
-      const body = await readTextBody(request);
-      const { missingBinding } = await photoTextPut(
-        env,
-        R2.photoYearMeta(year),
-        KV.photoYearMeta(year),
-        body,
-        "application/json; charset=utf-8"
-      );
-      if (missingBinding) return notConfigured(cors);
-      return json({ ok: true }, 200, cors);
-    }
-    if (method === "DELETE") {
-      const { missingBinding } = await photoTextDelete(
-        env,
-        R2.photoYearMeta(year),
-        KV.photoYearMeta(year)
-      );
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true }, 200, cors);
     }

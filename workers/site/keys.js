@@ -12,7 +12,6 @@ export const KV = {
   botModel2: "bot/model2",
   photoYears: "activity/years",
   photoYearList: (year) => `activity/${year}/list`,
-  photoYearMeta: (year) => `activity/${year}/meta`,
   essaysIndex: "essays/index",
   /** Hero / header: logo, menu, slogan (JSON). */
   siteAppearance: "site/appearance.json",
@@ -31,7 +30,6 @@ export const R2 = {
   /** List/meta trên R2 — strong consistency (KV dễ lệch sau upload). */
   photoYears: "activity/_years.txt",
   photoYearList: (year) => `activity/${year}/_list.txt`,
-  photoYearMeta: (year) => `activity/${year}/_meta.json`,
   /** Ảnh hero cũ — một file, dùng khi chưa có ảnh theo hướng. */
   heroImage: "site/hero.webp",
   /** Màn ngang (rộng > cao). Cạnh dài ≤ 2048. */

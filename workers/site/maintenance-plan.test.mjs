@@ -210,12 +210,12 @@ test("bài: bản Khách sạch → không phát hiện gì", () => {
 /* —— Ảnh hoạt động —— */
 
 function photoState(over = {}) {
+  const list = "photo_0000001.webp\nphoto_0000002.webp\n";
   return {
     yearsR2: "2025\n",
     yearsKv: "2025\n",
-    r2Keys: ["activity/_years.txt", "activity/2025/_list.txt", "activity/2025/_meta.json", "activity/2025/0001.webp", "activity/2025/0002.webp"],
-    lists: { 2025: { r2: "0001.webp\n0002.webp\n", kv: "0001.webp\n0002.webp\n" } },
-    metas: { 2025: { r2: '{"nextId":3}', kv: '{"nextId":3}' } },
+    r2Keys: ["activity/_years.txt", "activity/2025/_list.txt", "activity/2025/photo_0000001.webp", "activity/2025/photo_0000002.webp"],
+    lists: { 2025: { r2: list, kv: list } },
     ...over,
   };
 }
@@ -224,101 +224,85 @@ test("ảnh: bản Khách sạch → không phát hiện gì", () => {
   const plan = planPhotoMaintenance(photoState());
   noLive(plan);
   assert.deepEqual(plan.draft, []);
-  assert.deepEqual(plan.findings, { restored: [], notFound: [], synced: [], metaFixed: [] });
+  assert.deepEqual(plan.findings, { restored: [], notFound: [], synced: [] });
 });
 
-test("ảnh: file không có trong list → thêm vào list Nháp; nextId năm sửa thẳng Khách", () => {
+test("ảnh: file không có trong list → thêm vào list Nháp (không còn meta/nextId từng năm)", () => {
   const state = photoState();
-  state.r2Keys.push("activity/2025/0009.mp4");
+  state.r2Keys.push("activity/2025/photo_0000009.mp4");
   const plan = planPhotoMaintenance(state);
-  assert.equal(draftOf(plan, "activity/2025/_list.txt").body, "0001.webp\n0002.webp\n0009.mp4\n");
+  assert.equal(draftOf(plan, "activity/2025/_list.txt").body, "photo_0000001.webp\nphoto_0000002.webp\nphoto_0000009.mp4\n");
   assert.equal(draftOf(plan, "activity/2025/_list.txt").kvKey, "activity/2025/list");
-  assert.equal(draftOf(plan, "activity/2025/_meta.json"), undefined);
-  assert.deepEqual(plan.live.putR2, [{ key: "activity/2025/_meta.json", body: '{"nextId":10}', contentType: "application/json; charset=utf-8" }]);
-  assert.deepEqual(plan.live.putKv, [{ key: "activity/2025/meta", body: '{"nextId":10}' }]);
-  assert.equal(draftOf(plan, "activity/_years.txt"), undefined);
+  assert.equal(plan.draft.length, 1);
+  noLive(plan);
   assert.deepEqual(plan.findings.restored, [{ year: "2025", added: 1, yearAdded: false, dropped: [] }]);
-  assert.deepEqual(plan.findings.metaFixed, [{ year: "2025", nextId: 10 }]);
 });
 
-test("ảnh: năm thiếu trong _years.txt và thiếu list → thêm năm + list + meta ở Nháp", () => {
+test("ảnh: năm thiếu trong _years.txt và thiếu list → thêm năm + list ở Nháp", () => {
   const state = photoState();
-  state.r2Keys.push("activity/2023/0002.webp", "activity/2023/0001.webp");
+  state.r2Keys.push("activity/2023/photo_0000004.webp", "activity/2023/photo_0000003.webp");
   const plan = planPhotoMaintenance(state);
   assert.equal(draftOf(plan, "activity/_years.txt").body, "2025\n2023\n");
-  assert.equal(draftOf(plan, "activity/2023/_list.txt").body, "0001.webp\n0002.webp\n");
-  assert.equal(draftOf(plan, "activity/2023/_meta.json"), undefined);
-  assert.equal(plan.live.putR2.find((row) => row.key === "activity/2023/_meta.json").body, '{"nextId":3}');
+  assert.equal(draftOf(plan, "activity/2023/_list.txt").body, "photo_0000003.webp\nphoto_0000004.webp\n");
+  assert.equal(plan.draft.length, 2);
+  noLive(plan);
   assert.equal(plan.findings.restored[0].yearAdded, true);
 });
 
-test("ảnh: nextId giữ nguyên khi đã lớn hơn số ảnh; meta năm không còn ảnh không bị xoá", () => {
+test("ảnh: năm có list rỗng, không còn ảnh → không xoá gì", () => {
   const state = photoState({
     yearsR2: "2025\n2020\n",
     yearsKv: "2025\n2020\n",
-    metas: { 2025: { r2: '{"nextId":40}', kv: '{"nextId":40}' }, 2020: { r2: '{"nextId":7}', kv: '{"nextId":7}' } },
-    lists: { 2025: { r2: "0001.webp\n0002.webp\n", kv: "0001.webp\n0002.webp\n" }, 2020: { r2: "", kv: "" } },
+    lists: { 2025: { r2: "photo_0000001.webp\nphoto_0000002.webp\n", kv: "photo_0000001.webp\nphoto_0000002.webp\n" }, 2020: { r2: "", kv: "" } },
   });
-  state.r2Keys.push("activity/2020/_list.txt", "activity/2020/_meta.json", "activity/2025/0003.webp");
+  state.r2Keys.push("activity/2020/_list.txt");
   const plan = planPhotoMaintenance(state);
-  assert.equal(draftOf(plan, "activity/2025/_meta.json"), undefined);
   assert.deepEqual(plan.live.deleteR2, []);
   assert.deepEqual(plan.live.deleteKv, []);
-  assert.equal(draftOf(plan, "activity/2025/_list.txt").body, "0001.webp\n0002.webp\n0003.webp\n");
+  assert.deepEqual(plan.draft, []);
 });
 
 test("ảnh: tên trong list mà file không có → not found; list không phục hồi thì không sửa", () => {
-  const state = photoState({ lists: { 2025: { r2: "0001.webp\n0002.webp\n0005.webp\n", kv: "0001.webp\n0002.webp\n0005.webp\n" } }, metas: { 2025: { r2: '{"nextId":6}', kv: '{"nextId":6}' } } });
-  const plan = planPhotoMaintenance(state);
+  const list = "photo_0000001.webp\nphoto_0000002.webp\nphoto_0000005.webp\n";
+  const plan = planPhotoMaintenance(photoState({ lists: { 2025: { r2: list, kv: list } } }));
   assert.deepEqual(plan.draft, []);
-  assert.deepEqual(plan.findings.notFound, [{ year: "2025", missing: ["0005.webp"] }]);
+  assert.deepEqual(plan.findings.notFound, [{ year: "2025", missing: ["photo_0000005.webp"] }]);
 });
 
 test("ảnh: list phục hồi chỉ trỏ tới file có thật (bỏ tên thiếu file)", () => {
-  const state = photoState({ lists: { 2025: { r2: "0001.webp\n0005.webp\n", kv: "0001.webp\n0005.webp\n" } }, metas: { 2025: { r2: '{"nextId":6}', kv: '{"nextId":6}' } } });
+  const list = "photo_0000001.webp\nphoto_0000005.webp\n";
+  const state = photoState({ lists: { 2025: { r2: list, kv: list } } });
+  state.r2Keys.push("activity/2025/photo_0000006.png");
   const plan = planPhotoMaintenance(state);
-  assert.equal(draftOf(plan, "activity/2025/_list.txt").body, "0001.webp\n0002.webp\n");
-  assert.deepEqual(plan.findings.restored[0].dropped, ["0005.webp"]);
-});
-
-test("ảnh: thiếu meta năm có ảnh → tạo lại thẳng Khách (bộ đếm), không nháp", () => {
-  const state = photoState({ metas: { 2025: { r2: null, kv: null } } });
-  const plan = planPhotoMaintenance(state);
-  assert.deepEqual(plan.draft, []);
-  assert.deepEqual(plan.findings.restored, []);
-  assert.deepEqual(plan.findings.metaFixed, [{ year: "2025", nextId: 3 }]);
-  assert.equal(plan.live.putKv[0].key, "activity/2025/meta");
+  assert.equal(draftOf(plan, "activity/2025/_list.txt").body, "photo_0000001.webp\nphoto_0000002.webp\nphoto_0000006.png\n");
+  assert.deepEqual(plan.findings.restored[0].dropped, ["photo_0000005.webp"]);
 });
 
 test("ảnh: R2/KV lệch — KV list cũ → đồng bộ KV trên Khách; R2 list thiếu → chép KV sang R2", () => {
-  const a = planPhotoMaintenance(photoState({ lists: { 2025: { r2: "0001.webp\n0002.webp\n", kv: "0001.webp\n" } } }));
+  const full = "photo_0000001.webp\nphoto_0000002.webp\n";
+  const a = planPhotoMaintenance(photoState({ lists: { 2025: { r2: full, kv: "photo_0000001.webp\n" } } }));
   assert.deepEqual(a.draft, []);
-  assert.deepEqual(a.live.putKv, [{ key: "activity/2025/list", body: "0001.webp\n0002.webp\n" }]);
-  const b = planPhotoMaintenance(photoState({ yearsR2: null, lists: { 2025: { r2: null, kv: "0001.webp\n0002.webp\n" } } }));
+  assert.deepEqual(a.live.putKv, [{ key: "activity/2025/list", body: full }]);
+  const b = planPhotoMaintenance(photoState({ yearsR2: null, lists: { 2025: { r2: null, kv: full } } }));
   assert.deepEqual(b.draft, []);
   assert.deepEqual(b.live.putR2.map((row) => row.key).sort(), ["activity/2025/_list.txt", "activity/_years.txt"]);
 });
 
 test("ảnh: idempotent — áp kết quả phục hồi như sau xuất bản rồi chạy lại thì không còn gì", () => {
   const state = photoState();
-  state.r2Keys.push("activity/2025/0004.webp", "activity/2022/0001.gif");
+  state.r2Keys.push("activity/2025/photo_0000004.webp", "activity/2022/photo_0000003.gif");
   const first = planPhotoMaintenance(state);
   const next = structuredClone(state);
-  for (const row of first.live.putR2) {
-    const m = row.key.match(/^activity\/(\d{4})\/_meta\.json$/);
-    if (m) next.metas[m[1]] = { r2: row.body, kv: row.body };
-  }
   for (const row of first.draft) {
     if (!next.r2Keys.includes(row.r2Key)) next.r2Keys.push(row.r2Key);
     if (row.r2Key === "activity/_years.txt") { next.yearsR2 = row.body; next.yearsKv = row.body; continue; }
-    const m = row.r2Key.match(/^activity\/(\d{4})\/_(list|meta)/);
-    const bucket = m[2] === "list" ? next.lists : next.metas;
-    bucket[m[1]] = { r2: row.body, kv: row.body };
+    const m = row.r2Key.match(/^activity\/(\d{4})\/_list/);
+    next.lists[m[1]] = { r2: row.body, kv: row.body };
   }
   const second = planPhotoMaintenance(next);
   assert.deepEqual(second.draft, []);
   noLive(second);
-  assert.deepEqual(second.findings, { restored: [], notFound: [], synced: [], metaFixed: [] });
+  assert.deepEqual(second.findings, { restored: [], notFound: [], synced: [] });
 });
 
 test("bài: idempotent — áp kết quả phục hồi như sau xuất bản rồi chạy lại thì không còn gì", () => {
@@ -349,28 +333,40 @@ test("bài: idempotent — áp kết quả phục hồi như sau xuất bản r�
   assert.deepEqual(second.findings.notFound, []);
 });
 
-/* —— Bộ đếm chung (14/12/2026) —— */
+/* —— Bộ đếm chung (15/12/2026): tên 7 chữ số, kiểm tra ở Bảo trì —— */
 import { planCounterMaintenance } from "./maintenance-plan.mjs";
 
-test("bộ đếm: thấp hơn số file lớn nhất (kể cả tên ảnh cũ 4 số) → sửa thẳng Khách", () => {
+test("bộ đếm: thấp hơn số file lớn nhất (Khách + nháp) → sửa thẳng Khách, không nháp", () => {
   const plan = planCounterMaintenance({
     counters: { "essay-image": '{"next":3}', "essay-text": '{"next":99}', photo: '{"next":5}' },
-    r2Keys: ["essays/003/anh-00007.webp", "essays/003/003-anh.webp", "essays/004/van-ban-00012.txt", "activity/2019/0042.webp", "activity/2026/00030.mp4"],
+    r2Keys: [
+      "essays/003/pic_0000007.webp",
+      "essays/004/text_0000012.txt",
+      "activity/2019/photo_0000042.webp",
+      "draft/activity/2026/photo_0000050.mp4",
+    ],
   });
   assert.deepEqual(plan.draft, []);
   assert.deepEqual(plan.findings.counters, [
     { kind: "essay-image", from: 3, to: 8 },
-    { kind: "photo", from: 5, to: 43 },
+    { kind: "photo", from: 5, to: 51 },
   ]);
   assert.deepEqual(plan.live.putR2.map((row) => [row.key, row.body]), [
     ["counters/essay-image.json", '{"next":8}'],
-    ["counters/photo.json", '{"next":43}'],
+    ["counters/photo.json", '{"next":51}'],
   ]);
 });
 
-test("bộ đếm: chưa có khoá thì không báo (lần cấp đầu tự khởi tạo); hỏng thì sửa", () => {
-  const a = planCounterMaintenance({ counters: {}, r2Keys: ["activity/2025/0001.webp"] });
-  assert.deepEqual(a.findings.counters, []);
-  const b = planCounterMaintenance({ counters: { photo: "{hỏng" }, r2Keys: ["activity/2025/0001.webp"] });
-  assert.deepEqual(b.findings.counters, [{ kind: "photo", from: null, to: 2 }]);
+test("bộ đếm: thiếu hoặc hỏng → sửa; bằng số lớn nhất → sửa; không có file đánh số → không làm gì", () => {
+  const keys = ["activity/2025/photo_0000001.webp"];
+  assert.deepEqual(planCounterMaintenance({ counters: {}, r2Keys: keys }).findings.counters, [{ kind: "photo", from: null, to: 2 }]);
+  assert.deepEqual(planCounterMaintenance({ counters: { photo: "{hỏng" }, r2Keys: keys }).findings.counters, [{ kind: "photo", from: null, to: 2 }]);
+  assert.deepEqual(planCounterMaintenance({ counters: { photo: '{"next":1}' }, r2Keys: keys }).findings.counters, [{ kind: "photo", from: 1, to: 2 }]);
+  assert.deepEqual(planCounterMaintenance({ counters: { photo: '{"next":2}' }, r2Keys: keys }).findings.counters, []);
+  const empty = planCounterMaintenance({ counters: {}, r2Keys: ["essays/_index.json", "activity/_years.txt"] });
+  assert.deepEqual(empty.findings.counters, []);
+  assert.deepEqual(empty.live.putR2, []);
+  /* Tên cũ (0001.webp, 003-anh.webp, anh-00042, van-ban-00017) không còn được nhận. */
+  const old = planCounterMaintenance({ counters: {}, r2Keys: ["activity/2025/0001.webp", "essays/003/003-anh.webp", "essays/003/anh-00042.webp", "essays/003/van-ban-00017.txt"] });
+  assert.deepEqual(old.findings.counters, []);
 });

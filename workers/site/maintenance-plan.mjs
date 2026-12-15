@@ -53,11 +53,6 @@ function parseIndex(text) {
   return index && Array.isArray(index.ids) ? index : null;
 }
 
-function leadingNumber(name) {
-  const match = String(name).match(/^(\d+)/);
-  return match ? Number(match[1]) : 0;
-}
-
 function emptyPlan(extra) {
   return {
     skipped: false,
@@ -272,19 +267,19 @@ function buildEssayMeta(base, content, today) {
 
 /**
  * Ảnh hoạt động. Đối chiếu với _years.txt và _list.txt từng năm của bản Khách.
- * state: { yearsR2, yearsKv, r2Keys, lists: {year: {r2, kv}}, metas: {year: {r2, kv}} }
+ * state: { yearsR2, yearsKv, r2Keys, lists: {year: {r2, kv}} }
  *  - File trong activity/{năm}/ không có trong list → thêm vào list ở Nháp; năm chưa có trong _years → thêm năm ở Nháp.
  *  - Tên trong list mà file không có → chỉ báo not found (list phục hồi thì bỏ tên đó).
- *  - _meta.json (nextId) không bao giờ xoá; thiếu/hỏng/nhỏ hơn số ảnh lớn nhất → ghi lại ở Nháp, nextId > mọi số ảnh.
+ *  - Không còn _meta.json (nextId) từng năm: số ảnh do bộ đếm chung (counters/photo.json) giữ.
  */
 export function planPhotoMaintenance(state = {}) {
   const plan = emptyPlan();
-  plan.findings = { restored: [], notFound: [], synced: [], metaFixed: [] };
+  plan.findings = { restored: [], notFound: [], synced: [] };
   const mediaByYear = new Map();
   for (const key of state.r2Keys || []) {
     const match = String(key).match(/^activity\/(\d{4})\/([^/]+)$/);
     if (!match) continue;
-    if (match[2] === "_list.txt" || match[2] === "_meta.json") continue;
+    if (match[2] === "_list.txt") continue;
     if (!PHOTO_MEDIA.test(match[2])) continue;
     if (!mediaByYear.has(match[1])) mediaByYear.set(match[1], []);
     mediaByYear.get(match[1]).push(match[2]);
@@ -299,32 +294,16 @@ export function planPhotoMaintenance(state = {}) {
   for (const year of years) {
     const listR2 = pick(state.lists && state.lists[year], "r2");
     const listKv = pick(state.lists && state.lists[year], "kv");
-    const metaR2 = pick(state.metas && state.metas[year], "r2");
-    const metaKv = pick(state.metas && state.metas[year], "kv");
     const listText = listR2 != null ? listR2 : listKv;
-    const names = lines(listText).filter((name) => name !== "_list.txt" && name !== "_meta.json");
+    const names = lines(listText).filter((name) => name !== "_list.txt");
     const media = [...new Set(mediaByYear.get(year) || [])].sort();
     const have = new Set(media);
     const known = new Set(names);
     const missing = names.filter((name) => !have.has(name));
     const extras = media.filter((name) => !known.has(name));
     const listed = namedSet.has(year);
-    const metaText = metaR2 != null ? metaR2 : metaKv;
-    const meta = parseObject(metaText);
-    const nextId = meta ? Number(meta.nextId) : NaN;
-    const maxNum = Math.max(0, ...media.map(leadingNumber), ...names.map(leadingNumber));
-    const metaOk = Boolean(meta) && Number.isFinite(nextId) && nextId >= 1 && nextId > maxNum;
     const writeList = extras.length > 0;
     const addYear = !listed && media.length > 0;
-    const writeMeta = !metaOk && media.length > 0;
-    if (writeMeta) {
-      /* nextId năm (tương thích cũ) là bộ đếm: ghi thẳng Khách (R2 + KV), không bật Xuất bản. */
-      const fixed = Math.max(Number.isFinite(nextId) && nextId >= 1 ? Math.floor(nextId) : 1, maxNum + 1);
-      const metaBody = JSON.stringify({ ...(meta || {}), nextId: fixed });
-      plan.live.putR2.push({ key: "activity/" + year + "/_meta.json", body: metaBody, contentType: JSON_TYPE });
-      plan.live.putKv.push({ key: "activity/" + year + "/meta", body: metaBody });
-      plan.findings.metaFixed.push({ year, nextId: fixed });
-    }
     if (writeList || addYear) {
       if (writeList) {
         const body = [...names.filter((name) => have.has(name)), ...extras].join("\n") + "\n";
@@ -344,13 +323,11 @@ export function planPhotoMaintenance(state = {}) {
       });
       if (missing.length) plan.findings.notFound.push({ year, missing });
       if (!writeList) mirrorList(plan, year, listR2, listKv, listed);
-      if (!writeMeta) mirrorMeta(plan, year, metaR2, metaKv, listed);
       continue;
     }
     if (missing.length) plan.findings.notFound.push({ year, missing });
     if (listed && listText == null && media.length === 0) plan.findings.notFound.push({ year, missing: [], noList: true });
     mirrorList(plan, year, listR2, listKv, listed);
-    if (!writeMeta) mirrorMeta(plan, year, metaR2, metaKv, listed);
   }
   if (addYears.length) {
     const want = [...new Set([...named, ...addYears])].sort((a, b) => Number(b) - Number(a));
@@ -366,15 +343,10 @@ function mirrorList(plan, year, r2Text, kvText, listed) {
   mirror(plan, "activity/" + year + "/_list.txt", "activity/" + year + "/list", r2Text, kvText, () => true, "activity/" + year + "/list");
 }
 
-function mirrorMeta(plan, year, r2Text, kvText, listed) {
-  if (!listed) return;
-  mirror(plan, "activity/" + year + "/_meta.json", "activity/" + year + "/meta", r2Text, kvText, (t) => Boolean(parseObject(t)), "activity/" + year + "/meta");
-}
-
 /**
- * Bộ đếm chung (counters/{kind}.json). Phải lớn hơn mọi số file đang có trên bản Khách.
- * Hỏng hoặc ≤ số lớn nhất (khi có file đánh số) → ghi lại thẳng Khách, không bật Xuất bản.
- * Chưa có khoá thì bỏ qua: lần cấp đầu tự khởi tạo trên số lớn nhất.
+ * Bộ đếm chung (counters/{kind}.json). Phải lớn hơn mọi số file đang có trên Khách và nháp.
+ * Thiếu, hỏng hoặc ≤ số lớn nhất đã dùng (khi có file đánh số) → ghi lại thẳng Khách = lớn nhất + 1,
+ * không bật Xuất bản. Không có file đánh số nào (bộ dữ liệu trống) thì không làm gì: lần cấp đầu bắt đầu từ 1.
  * state: { counters: { kind: text|null }, r2Keys }
  * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bộ đếm chung)
  */
@@ -386,8 +358,6 @@ export function planCounterMaintenance(state = {}) {
     const current = parseCounter(pick(state.counters, kind));
     const max = maxes[kind] || 0;
     if (max === 0) continue;
-    /* Chưa có khoá: lần cấp số đầu tự lấy (max + 1), không phải lỗi. */
-    if (pick(state.counters, kind) == null) continue;
     if (current && current.next > max) continue;
     const next = max + 1;
     plan.live.putR2.push({ key: counterKey(kind), body: JSON.stringify({ next }), contentType: JSON_TYPE });

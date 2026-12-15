@@ -67,32 +67,29 @@ async function seedPhotoYear(env, year, names) {
   await call(env, "PUT", "/api/photo/years", year + "\n");
   for (const n of names) await call(env, "PUT", "/api/media/photo/" + year + "/" + n, "img-" + n, { type: "image/webp" });
   await call(env, "PUT", "/api/photo/" + year + "/list", names.join("\n") + "\n");
-  await call(env, "PUT", "/api/photo/" + year + "/meta", JSON.stringify({ nextId: names.length + 1 }));
   await publish(env, "photos");
 }
 
 test("lỗi 2: gỡ hết ảnh một năm ở nháp thì list nháp rỗng, không rơi về list khách", async () => {
   const env = makeEnv();
-  await seedPhotoYear(env, "2025", ["0001.webp", "0002.webp"]);
-  await call(env, "DELETE", "/api/media/photo/2025/0001.webp");
-  await call(env, "DELETE", "/api/media/photo/2025/0002.webp");
+  await seedPhotoYear(env, "2025", ["photo_0000001.webp", "photo_0000002.webp"]);
+  await call(env, "DELETE", "/api/media/photo/2025/photo_0000001.webp");
+  await call(env, "DELETE", "/api/media/photo/2025/photo_0000002.webp");
   await call(env, "DELETE", "/api/photo/2025/list");
-  await call(env, "DELETE", "/api/photo/2025/meta");
   await call(env, "PUT", "/api/photo/years", "");
   const draftList = await call(env, "GET", "/api/photo/2025/list");
   assert.equal(draftList.status, 200);
   assert.equal(draftList.text, "");
   /* Khách vẫn thấy bản đã xuất bản cho tới khi xuất bản. */
   const guestList = await call(env, "GET", "/api/photo/2025/list", undefined, { guest: true });
-  assert.equal(guestList.text, "0001.webp\n0002.webp\n");
+  assert.equal(guestList.text, "photo_0000001.webp\nphoto_0000002.webp\n");
 });
 
 test("lỗi 2: xuất bản sau khi gỡ năm thì bản khách sạch năm đó (R2 và KV)", async () => {
   const env = makeEnv();
-  await seedPhotoYear(env, "2025", ["0001.webp"]);
-  await call(env, "DELETE", "/api/media/photo/2025/0001.webp");
+  await seedPhotoYear(env, "2025", ["photo_0000001.webp"]);
+  await call(env, "DELETE", "/api/media/photo/2025/photo_0000001.webp");
   await call(env, "DELETE", "/api/photo/2025/list");
-  await call(env, "DELETE", "/api/photo/2025/meta");
   await call(env, "PUT", "/api/photo/years", "");
   assert.equal((await publishStatus(env)).sections.find((s) => s.id === "photos").changed, true);
   await publish(env, "photos");
@@ -107,25 +104,24 @@ test("lỗi 2: xuất bản sau khi gỡ năm thì bản khách sạch năm đó
 
 test("lỗi 2: gỡ hết rồi up ảnh mới cùng năm, ảnh cũ không sống lại", async () => {
   const env = makeEnv();
-  await seedPhotoYear(env, "2025", ["0001.webp", "0002.webp"]);
-  await call(env, "DELETE", "/api/media/photo/2025/0001.webp");
-  await call(env, "DELETE", "/api/media/photo/2025/0002.webp");
+  await seedPhotoYear(env, "2025", ["photo_0000001.webp", "photo_0000002.webp"]);
+  await call(env, "DELETE", "/api/media/photo/2025/photo_0000001.webp");
+  await call(env, "DELETE", "/api/media/photo/2025/photo_0000002.webp");
   await call(env, "DELETE", "/api/photo/2025/list");
-  await call(env, "DELETE", "/api/photo/2025/meta");
   await call(env, "PUT", "/api/photo/years", "");
   /* Client up ảnh mới: đọc list nháp, nối tên mới (như uploadFiles/loadYearState). */
   const before = (await call(env, "GET", "/api/photo/2025/list")).text;
   const names = before.split("\n").filter(Boolean);
-  names.push("0003.webp");
-  await call(env, "PUT", "/api/media/photo/2025/0003.webp", "new", { type: "image/webp" });
+  names.push("photo_0000003.webp");
+  await call(env, "PUT", "/api/media/photo/2025/photo_0000003.webp", "new", { type: "image/webp" });
   await call(env, "PUT", "/api/photo/2025/list", names.join("\n") + "\n");
   await call(env, "PUT", "/api/photo/years", "2025\n");
   /* Bảo trì mới (14/12/2026): còn nháp thì không chạy (409), list nháp giữ nguyên. */
   assert.equal((await call(env, "POST", "/api/maintenance/run", "{}", { type: "application/json" })).status, 409);
-  assert.equal((await call(env, "GET", "/api/photo/2025/list")).text, "0003.webp\n");
+  assert.equal((await call(env, "GET", "/api/photo/2025/list")).text, "photo_0000003.webp\n");
   await publish(env, "photos");
   const live = [...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("activity/2025/")).sort();
-  assert.deepEqual(live, ["activity/2025/0003.webp", "activity/2025/_list.txt", "activity/2025/_meta.json"]);
+  assert.deepEqual(live, ["activity/2025/_list.txt", "activity/2025/photo_0000003.webp"]);
 });
 
 async function seedEssay(env, id, title) {

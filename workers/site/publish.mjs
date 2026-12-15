@@ -138,8 +138,7 @@ async function fingerprint(env, sectionId, mode, overlay) {
     for (const year of linesOf(yearsText)) {
       if (!/^\d{4}$/.test(year)) continue;
       const list = await text(`activity/${year}/_list.txt`, `activity/${year}/list`);
-      const meta = await text(`activity/${year}/_meta.json`, `activity/${year}/meta`);
-      parts.push(year, list, meta);
+      parts.push(year, list);
       for (const name of list === MISSING ? [] : linesOf(list)) {
         parts.push(name, await etagOf(env, `activity/${year}/${name}`, mode));
       }
@@ -264,7 +263,6 @@ async function deletePhotoOrphans(env) {
   const keep = new Set(["activity/_years.txt"]);
   for (const year of years) {
     keep.add(`activity/${year}/_list.txt`);
-    keep.add(`activity/${year}/_meta.json`);
     const list = await readText(env, `activity/${year}/_list.txt`, `activity/${year}/list`, "live");
     for (const name of linesOf(list)) keep.add(`activity/${year}/${name}`);
   }
@@ -274,14 +272,13 @@ async function deletePhotoOrphans(env) {
   }
 }
 
-/** List/meta KV không còn năm thì xoá. Không thì lần đọc sau chép KV ngược lại R2. */
+/** List KV không còn năm thì xoá (khoá meta cũ nếu còn sót cũng bị dọn). Không thì lần đọc sau chép KV ngược lại R2. */
 async function deletePhotoKvOrphans(env) {
   const yearsText = await readText(env, "activity/_years.txt", "activity/years", "live");
   const years = new Set(linesOf(yearsText).filter((year) => /^\d{4}$/.test(year)));
   const keep = new Set(["activity/years"]);
   for (const year of years) {
     keep.add(`activity/${year}/list`);
-    keep.add(`activity/${year}/meta`);
   }
   const live = await listRaw(env, "kv", "activity/");
   for (const key of live) {
