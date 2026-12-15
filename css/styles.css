@@ -320,19 +320,6 @@ html.is-chat-flow .site-header {
   pointer-events: none;
 }
 
-.publish-overlay__list {
-  margin: 0;
-  padding-left: 1.2em;
-}
-
-.publish-overlay__changed {
-  color: var(--rose);
-}
-
-.publish-overlay__note:empty {
-  display: none;
-}
-
 /* Hộp thoại Bảo trì (còn bản nháp / xác nhận bỏ nháp). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
 .maint-overlay__text {
   margin: 0 0 0.6rem;
@@ -358,12 +345,6 @@ html.is-chat-flow .site-header {
   background: var(--rose);
   border-color: var(--rose);
   color: #fff;
-}
-
-/* Nút admin đặt display, nên [hidden] phải ghi đè. Timeout chỉ giữ X. */
-.publish-overlay .admin-overlay__foot[hidden],
-.publish-overlay .admin__btn[hidden] {
-  display: none;
 }
 
 .site-header .site-nav a:hover,
@@ -1845,6 +1826,8 @@ html[data-site-slogan="mint"]
 /* Header cố định: title + ngày + A (cycle cỡ) + X — không cuộn theo nội dung. */
 .article-overlay__chrome {
   --essay-header-btn: var(--btn-round);
+  /* Nút A rộng 2.5rem, tối thiểu 40px để bấm dễ. */
+  --essay-header-a: max(2.5rem, 40px);
   /* Khoảng A ↔ X. */
   --essay-header-btn-gap: 0.5rem;
   position: relative;
@@ -1855,7 +1838,7 @@ html[data-site-slogan="mint"]
   gap: 0.75rem;
   /* Chừa A + gap + X (+ mép phải) — title không lấn nút. */
   padding: var(--window-pad)
-    calc(0.65rem + var(--essay-header-btn) * 2 + var(--essay-header-btn-gap) + 0.75rem)
+    calc(0.65rem + var(--essay-header-btn) + var(--essay-header-a) + var(--essay-header-btn-gap) + 0.75rem)
     var(--window-pad) var(--window-pad);
   border-bottom: 1px solid rgba(20, 56, 51, 0.12);
   background: var(--paper);
@@ -1872,7 +1855,7 @@ html[data-site-slogan="mint"]
 .article-overlay__actions {
   position: absolute;
   /* Tâm A trùng tâm X (X cao hơn, cùng mép trên 0.65rem). */
-  top: calc(0.65rem + (var(--essay-header-btn) - 1.75rem) / 2);
+  top: calc(0.65rem + (var(--essay-header-btn) - var(--essay-header-a)) / 2);
   right: calc(0.65rem + var(--essay-header-btn) + var(--essay-header-btn-gap));
   z-index: 5;
   display: flex;
@@ -1886,8 +1869,8 @@ html[data-site-slogan="mint"]
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--essay-header-a, max(2.5rem, 40px));
+  height: var(--essay-header-a, max(2.5rem, 40px));
   margin: 0;
   padding: 0;
   border: 1px solid rgba(92, 107, 102, 0.22);
@@ -1900,10 +1883,25 @@ html[data-site-slogan="mint"]
 }
 
 .article-overlay__font-btn-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
   font-weight: 700;
-  font-size: 1.15rem;
   line-height: 1;
   color: var(--ink);
+}
+
+.article-overlay__font-btn-a {
+  font-size: 1.35rem;
+}
+
+/* "+" xếp trên "−", đứng bên phải chữ A. */
+.article-overlay__font-btn-pm {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1rem;
+  line-height: 0.85;
 }
 
 .article-overlay__body,
@@ -4608,11 +4606,34 @@ html.notch-lr-safe .admin-busy {
 }
 
 /* Bảo trì: câu hỏi / thông báo kèm nút ngay trong khung busy. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+/* Chữ trong câu hỏi cùng font sans như phần kết quả. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+.admin-busy__prompt {
+  font-family: var(--sans);
+}
+
+.admin-busy__prompt .admin__btn {
+  font-family: inherit;
+}
+
 .admin-busy__prompt-text {
   margin: 0 0 0.6rem;
   font-size: 0.9rem;
   line-height: 1.45;
   color: var(--ink);
+}
+
+/* Xuất bản: danh sách mục có thay đổi, gạch đầu dòng. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+.admin-busy__prompt-list {
+  margin: 0 0 0.6rem;
+  padding: 0 0 0 1.15rem;
+  list-style: disc;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.admin-busy__prompt-list li + li {
+  margin-top: 0.2rem;
 }
 
 .admin-busy__prompt-note {

@@ -158,7 +158,7 @@ test("xuất bản: mục lỗi ghi rõ là lỗi, mục chưa tới lượt ghi
   ]);
   assert.deepEqual(lines.map((l) => l.text), [
     "Thay đổi ở Ảnh hoạt động đã được xuất bản",
-    "Thay đổi ở Bài viết chưa xuất bản được (lỗi).",
+    "Thay đổi ở Bài viết chưa xuất bản được, có lỗi.",
     "Thay đổi ở Thông báo chưa được xuất bản.",
   ]);
   assert.equal(lines[1].tone, "warn");

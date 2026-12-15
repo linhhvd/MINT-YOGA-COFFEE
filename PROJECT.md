@@ -388,3 +388,15 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 15:18, GMT+7)_
 - Bỏ bản rút gọn "có thay đổi" trên màn hẹp dưới 500px.
 - Nút trên band luôn hiện "Admin", không còn tên đăng nhập. aria-label vẫn ghi tên mục, ví dụ "Admin — ảnh hoạt động".
 - Đã kiểm tra bằng trình duyệt headless ở 1280px và 360px: cả 7 band đều đúng, chữ nằm một dòng.
+
+## Overlay thông báo, bài viết, nút A cỡ chữ, Xuất bản trong khung busy
+_(Chỉnh bởi Grok Bot (Coder) — DATE_PLACEHOLDER, GMT+7)_
+
+- Thêm và Sửa thông báo, Thêm và Sửa bài viết: bỏ nút Hủy. Foot thông báo chỉ còn Lưu; foot bài viết còn + Text, + Ảnh, Lưu. Thoát form bằng nút x hoặc Escape. Không có backdrop đóng trong các overlay này.
+- Dirty: so sánh với bản chụp lúc mở form, form đóng sau khi Lưu xong. Thông báo tính tiêu đề, ngày đăng, hết hạn, loại, nội dung. Bài viết tính tiêu đề, ngày, chữ từng khối, thêm, xóa, đổi thứ tự khối và ảnh mới thêm.
+- Có thay đổi thì x và Escape hỏi bằng window.confirm: "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?". OK thoát form về danh sách và bỏ thay đổi, Cancel ở lại. Không thay đổi thì thoát ngay. Câu hỏi nằm ở DEFAULT_DISCARD_MSG trong js/admin-edit-in-overlay.js. Đang ở danh sách thì x đóng cả overlay như cũ.
+- Nút A trong bài viết cho khách, js/main.js: ESSAY_FONT_SCALES = [1, 1.1, 1.25, 1.4, 1.6], bước 1 nhỏ nhất và mặc định, bấm 1 tới 5 rồi về 1. aria-label là "Cỡ chữ 1/5" tới "Cỡ chữ 5/5". Nút hiện chữ A, bên phải là + xếp trên −. Nút rộng và cao ít nhất 40px, biến --essay-header-a trong css/styles.css. Đã xem 160 phần trăm ở 360px: chữ xuống dòng, không tràn ngang.
+- Xuất bản, js/publish-ui.js: không còn overlay riêng. Bấm Xuất bản mở khung busy: bước "Kiểm tra thay đổi", rồi câu hỏi tiêu đề "Xuất bản" có danh sách gạch đầu dòng chỉ các mục có thay đổi, nút xanh Tiếp tục và đỏ Hủy. Không có mục nào chép được thì chỉ có nút Đóng. Mint bot đổi mà tài khoản không phải linhhvd thì có ghi chú, và mục đó không nằm trong danh sách.
+- Tiếp tục: các bước chạy dạng gạch đầu dòng, rồi kết quả cũng gạch đầu dòng, không đánh số. Lỗi hoặc hết giờ chờ cũng hiện trong khung này. Câu lỗi bỏ dấu ngoặc: "Thay đổi ở X chưa xuất bản được, có lỗi.".
+- showBusyPrompt trong js/admin.js nhận thêm tùy chọn bullets. Chữ trong câu hỏi dùng font sans như phần kết quả.
+- Test mới: workers/site/ui-overlays.test.mjs. Cần merge vào main thì mới lên trang thật; bản preview đã có.

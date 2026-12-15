@@ -567,7 +567,7 @@
     });
     document
       .querySelectorAll(
-        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-cancel], [data-notices-admin-edit], [data-schedule-admin-save], [data-intro-admin-save], [data-intro-admin-pick], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-cancel], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-manage], [data-hero-admin-pick], [data-hero-admin-save], [data-bot-admin-save]"
+        "[data-admin-library-btn], [data-admin-delete-selected], [data-notices-admin-add], [data-notices-admin-edit-selected], [data-notices-admin-delete], [data-notices-admin-save], [data-notices-admin-edit], [data-schedule-admin-save], [data-intro-admin-save], [data-intro-admin-pick], [data-articles-admin-add], [data-articles-admin-edit-selected], [data-articles-admin-delete], [data-articles-admin-add-text], [data-articles-admin-add-img], [data-articles-admin-save], [data-hero-admin-manage], [data-hero-admin-pick], [data-hero-admin-save], [data-bot-admin-save]"
       )
       .forEach((el) => {
         el.disabled = busy;
@@ -1915,12 +1915,6 @@
       clearAdminShellInline(botOverlay);
       botOverlay.classList.toggle("admin-overlay--portrait", portrait);
       botOverlay.classList.toggle("admin-overlay--landscape", !portrait);
-    }
-    const publishOverlay = document.querySelector("[data-publish-overlay]");
-    if (publishOverlay && !publishOverlay.hidden) {
-      clearAdminShellInline(publishOverlay);
-      publishOverlay.classList.toggle("admin-overlay--portrait", portrait);
-      publishOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
     /* Hộp thoại Bảo trì (js/maintenance-ui.js). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
     const maintOverlay = document.querySelector("[data-maint-overlay]");
@@ -3443,18 +3437,6 @@
     }
   }
 
-  function cancelNewsEditor() {
-    const api = window.MintAdminEditInOverlay;
-    if (api) {
-      api.requestCancelAdminSubform({
-        ...newsEditInOverlayOpts(),
-        isBusy: () => busy,
-      });
-      return;
-    }
-    leaveNewsEditor({ skipConfirm: false });
-  }
-
   async function addNewsItem() {
     if (busy) return;
     openNewsEditor(-1);
@@ -3521,7 +3503,6 @@
     const editSelectedBtn = document.querySelector("[data-notices-admin-edit-selected]");
     const deleteBtn = document.querySelector("[data-notices-admin-delete]");
     const saveBtn = document.querySelector("[data-notices-admin-save]");
-    const cancelBtn = document.querySelector("[data-notices-admin-cancel]");
     if (closeBtn) {
       bindActivate(closeBtn, () => requestAdminClose("admin-news"), { suppressClickThrough: true });
     }
@@ -3529,7 +3510,6 @@
     if (editSelectedBtn) bindActivate(editSelectedBtn, () => editSelectedNews());
     if (deleteBtn) bindActivate(deleteBtn, () => deleteSelectedNews());
     if (saveBtn) bindActivate(saveBtn, () => saveNewsEditor());
-    if (cancelBtn) bindActivate(cancelBtn, () => cancelNewsEditor());
   }
 
   function adminParseCsv(text) {
@@ -5098,7 +5078,6 @@
           <button type="button" class="admin__btn admin__btn--danger is-empty" data-notices-admin-delete disabled>Xóa (0)</button>
         </div>
         <div class="admin-overlay__foot" data-notices-admin-foot-form hidden>
-          <button type="button" class="admin__btn admin__btn--cancel" data-notices-admin-cancel>Hủy</button>
           <button type="button" class="admin__btn admin__btn--primary" data-notices-admin-save>Lưu</button>
         </div>
       `;
@@ -5252,6 +5231,17 @@
       p.className = "admin-busy__prompt-text";
       p.textContent = t;
       box.append(p);
+    }
+    /* opts.bullets: danh sách gạch đầu dòng giữa các câu và ghi chú, như danh sách mục khi Xuất bản. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    if (Array.isArray(o.bullets) && o.bullets.length) {
+      const ul = document.createElement("ul");
+      ul.className = "admin-busy__prompt-list";
+      for (const t of o.bullets) {
+        const li = document.createElement("li");
+        li.textContent = String(t);
+        ul.append(li);
+      }
+      box.append(ul);
     }
     if (o.note) {
       const n = document.createElement("p");

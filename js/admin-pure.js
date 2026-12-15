@@ -316,7 +316,7 @@
       if (!row) continue;
       const label = String(row.label || row.id || "").trim();
       if (!label) continue;
-      if (row.state === "failed") out.push({ text: "Thay đổi ở " + label + " chưa xuất bản được (lỗi).", tone: "warn" });
+      if (row.state === "failed") out.push({ text: "Thay đổi ở " + label + " chưa xuất bản được, có lỗi.", tone: "warn" });
       else if (row.state === "pending") out.push({ text: "Thay đổi ở " + label + " chưa được xuất bản.", tone: "info" });
       else out.push({ text: "Thay đổi ở " + label + " đã được xuất bản", tone: "ok" });
     }

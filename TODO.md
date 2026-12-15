@@ -433,3 +433,11 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 15:18, GMT+7)_
 - [x] "Có thay đổi chưa xuất bản": viết hoa, canh trái, một dòng, thiếu chỗ thì "…".
 - [x] Nút band hiện "Admin".
 - [ ] Chờ Sếp Linh xem trên preview rồi nói merge.
+
+## Xong: overlay thông báo, bài viết, nút A, Xuất bản trong khung busy
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 16:05, GMT+7)_
+
+- [x] Bỏ Hủy, hỏi khi đóng lúc có thay đổi chưa lưu.
+- [x] Nút A 5 bước, nút từ 40px.
+- [x] Xuất bản dùng khung busy, kết quả gạch đầu dòng.
+- [ ] Chờ Sếp Linh xem trên preview rồi nói merge.
