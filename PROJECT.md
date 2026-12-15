@@ -422,3 +422,13 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 17:42, GMT+7)_
 - Lưu ý iOS: my-safe lấy innerHeight/clientHeight, không lấy visualViewport. Khi bàn phím iOS mở, layout viewport thường không co, nên chiều cao my-safe thường không đổi và bàn phím không làm header chuyển sang gọn.
 - Kiểm tra headless: 390×399 gọn, header 47.8px; 390×400 và 1280×800 header thường 80.9px; đổi cỡ qua lại 399/400 đổi đúng trạng thái.
 - Lịch sử: ngưỡng cũ 150px ghi ở mục 13/12 17:55 bên trên, nay đã thay.
+
+## Nút A cỡ chữ bài viết bằng đường kính nút X
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 17:56, GMT+7)_
+
+- Nút A vuông trong khung xem bài viết, trước đây 46px, nay có cạnh bằng đường kính nút X.
+- Nút X dùng --btn-round = 2.2rem, đo thực tế 40.47px ở cả Hẹp, TB và Rộng. --essay-header-a nay bằng --essay-header-btn, tức --btn-round, nên hai nút luôn bằng nhau.
+- Chữ thu nhỏ theo tỉ lệ 2.2/2.5: chữ A từ 1.35rem xuống 1.19rem, dấu + và − từ 1rem xuống 0.88rem, khoảng cách từ 0.12rem xuống 0.1rem. Chữ vẫn nằm giữa nút.
+- Hai nút cùng mép trên 0.65rem, cùng tâm dọc, cách nhau 9.2px như cũ.
+- Kiểm tra headless 1280×800, 700×900, 390×844, 360×740: nút A 40.47×40.47, nút X 40.47×40.47.
+- Test: workers/site/essay-font-btn.test.mjs; sửa kiểm tra cũ trong ui-overlays.test.mjs.

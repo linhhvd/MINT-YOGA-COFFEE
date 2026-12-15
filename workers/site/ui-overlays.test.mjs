@@ -47,7 +47,7 @@ test("bài viết: dirty tính tiêu đề, ngày, chữ, thêm xóa đổi th�
   for (const key of ["title:", "date:", "parts:", "texts:", "pending:"]) assert.ok(body.includes(key), key);
 });
 
-test("nút A cỡ chữ: 5 bước từ nhỏ nhất, nhãn Cỡ chữ n/5, nút từ 40px", () => {
+test("nút A cỡ chữ: 5 bước từ nhỏ nhất, nhãn Cỡ chữ n/5, cạnh bằng nút X", () => {
   const m = src("main.js");
   assert.match(m, /const ESSAY_FONT_SCALES = \[1, 1\.1, 1\.25, 1\.4, 1\.6\];/);
   assert.match(m, /const ESSAY_FONT_DEFAULT_INDEX = 0;/);
@@ -57,7 +57,7 @@ test("nút A cỡ chữ: 5 bước từ nhỏ nhất, nhãn Cỡ chữ n/5, nút
   /* Bước tiếp theo vòng về 1 sau bước 5. */
   assert.match(m, /\(cur \+ 1\) % ESSAY_FONT_SCALES\.length/);
   const css = readFileSync(new URL("../../css/styles.css", import.meta.url), "utf8");
-  assert.match(css, /--essay-header-a: max\(2\.5rem, 40px\);/);
+  assert.match(css, /--essay-header-a: var\(--essay-header-btn\);/);
 });
 
 test("xuất bản: dùng khung busy, không còn overlay riêng, tóm tắt gạch đầu dòng", () => {
