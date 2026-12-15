@@ -2,6 +2,16 @@
 
 ## Đang làm
 
+- [x] Tóm tắt Bảo trì: «Có file bài viết bị mất», «Có ảnh hoạt động bị mất». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:43, GMT+7)_
+
+- [x] Tóm tắt Bảo trì: «Phát hiện file lạ trong essays/…/: tên file» thay «File bài viết sai tên», mỗi thư mục một dòng rose. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Bảo trì: file lạ trong thư mục bài». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:40, GMT+7)_
+
+- [x] Bảo trì còn nháp: một câu hỏi «Bảo trì trang web», Tiếp tục xanh, Hủy đỏ; «Danh sách bài viết hỏng, chưa phục hồi». Chỉ client. Chi tiết PROJECT.md mục «Bảo trì: một câu hỏi bỏ nháp, «Danh sách bài viết hỏng, chưa phục hồi»». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:28, GMT+7)_
+- [ ] Sếp Linh quyết: có cho Bảo trì tự sửa tham chiếu mất file, hoặc dựng lại danh sách bài viết hỏng hay không. Chưa làm. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:28, GMT+7)_
+
+- [x] Bảo trì chỉ dùng một khung busy cho mọi bước, câu hỏi bỏ nháp, xác nhận và kết quả; bước và kết quả gạch đầu dòng; bỏ maint-overlay. Chỉ client. Chi tiết PROJECT.md mục «Bảo trì chỉ dùng một khung busy». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:04, GMT+7)_
+- [ ] Sếp Linh kiểm trên bản xem trước: Bảo trì khi còn nháp và khi không còn nháp, Hủy, kết quả. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:04, GMT+7)_
+
 - [x] Tóm tắt Bảo trì rút gọn («Đã xóa…», «Đã phục hồi…», «File bài viết bị mất»…); bỏ chữ trong ngoặc ở tóm tắt và các hộp thoại Bảo trì. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Bảo trì rút gọn, không chữ trong ngoặc». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:32, GMT+7)_
 
 - [x] Tóm tắt Bảo trì chỉ theo loại, mỗi loại một dòng ngắn đánh số; «Không có lỗi»; bỏ dòng nhắc Xuất bản. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Bảo trì theo loại». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:26, GMT+7)_
@@ -409,3 +419,10 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 - [x] Title «Hoạt động» luôn hiện kể cả khi không có thumb. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:52, GMT+7)_
 
 - [x] Sửa mất viền dưới band admin «Hoạt động» khi chưa có thumb. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 20:15, GMT+7)_
+
+## Xong: báo file lạ trong ảnh hoạt động
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:48, GMT+7)_
+
+- [x] Worker báo invalidFiles cho activity/{năm}/, không tự phục hồi ảnh tên lạ.
+- [x] Dòng cảnh báo phía client và test.
+- [ ] Chờ Sếp Linh nói merge vào main để có hiệu lực trên Cloudflare.

@@ -92,14 +92,14 @@ test("bảo trì: tóm tắt theo loại, đúng thứ tự xoá → phục hồ
     "Đã phục hồi bài viết vào Nháp",
     "Đã sửa bộ đếm tên file",
     "Đã đồng bộ R2/KV",
-    "File bài viết bị mất",
-    "Ảnh hoạt động bị mất",
-    "File bài viết sai tên",
+    "Có file bài viết bị mất",
+    "Có ảnh hoạt động bị mất",
+    "Phát hiện file lạ trong essays/005/: x.bin",
   ]);
   assert.deepEqual(lines.filter((l) => l.tone === "warn").map((l) => l.text), [
-    "File bài viết bị mất",
-    "Ảnh hoạt động bị mất",
-    "File bài viết sai tên",
+    "Có file bài viết bị mất",
+    "Có ảnh hoạt động bị mất",
+    "Phát hiện file lạ trong essays/005/: x.bin",
   ]);
   const all = lines.map((l) => l.text).join("\n");
   assert.doesNotMatch(all, /002|004|pic_|photo_|2023|2024|Ma|Bốn|Xuất bản|\d+ khối/);
@@ -116,7 +116,7 @@ test("bảo trì: sửa số bài kế tiếp / danh sách bài viết hỏng; �
   assert.deepEqual(lines, [
     "Đã phục hồi ảnh hoạt động vào Nháp",
     "Đã sửa số bài kế tiếp",
-    "Danh sách bài viết hỏng",
+    "Danh sách bài viết hỏng, chưa phục hồi",
   ]);
 });
 
@@ -173,7 +173,7 @@ test("xuất bản: giao diện sau xuất bản không còn gợi ý Bảo trì
 
 test("bảo trì: chữ tóm tắt ngắn, không có dấu ngoặc", () => {
   const lines = pure.maintenanceSummaryLines(
-    { essays: { leftoverMeta: [{}], restored: [{}], notFound: [{}], invalidFiles: [{}], indexFixed: { nextId: 3 }, indexBroken: true, synced: [1] }, photos: { restored: [{}], notFound: [{ year: "2025" }] }, counters: [{}] },
+    { essays: { leftoverMeta: [{}], restored: [{}], notFound: [{}], invalidFiles: [{ id: "005", names: ["x.bin"] }], indexFixed: { nextId: 3 }, indexBroken: true, synced: [1] }, photos: { restored: [{}], notFound: [{ year: "2025" }] }, counters: [{}] },
     { discarded: true }
   ).map((l) => l.text);
   assert.equal(lines.length, 11);
@@ -189,4 +189,76 @@ test("bảo trì: các hộp thoại Bảo trì không hiện chữ trong ngoặ
   }
   assert.doesNotMatch(src, /" \(" \+ names/);
   assert.doesNotMatch(src, /Bảo trì lỗi \("/);
+});
+
+/* Bảo trì một overlay busy (15/12/2026). */
+test("bảo trì: không còn hộp thoại maint-overlay riêng; câu hỏi và lỗi nằm trong khung busy", () => {
+  const ui = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../../js/admin.js", import.meta.url), "utf8");
+  assert.doesNotMatch(ui, /data-maint-overlay|maint-overlay/);
+  assert.match(ui, /showBusyPrompt/);
+  assert.match(ui, /"Kiểm tra bản nháp"/);
+  assert.match(ui, /beginBusySteps\(steps, "Đang bảo trì", \{ bullets: true \}\)/);
+  assert.match(ui, /ordered: false/);
+  assert.match(admin, /showBusyPrompt,/);
+  assert.match(admin, /closeBusy,/);
+});
+
+test("bảo trì: chữ trong luồng Bảo trì không có dấu ngoặc", () => {
+  const ui = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  for (const m of ui.matchAll(/(?:text|note|label|title):\s*"([^"]*)"|text:\s*\n\s*"([^"]*)"|lines\.push\(\{ text: "([^"]*)"/g)) {
+    const t = m[1] ?? m[2] ?? m[3];
+    assert.doesNotMatch(t, /[()]/, t);
+  }
+});
+
+/* Câu hỏi bỏ nháp một bước + danh sách bài viết hỏng (15/12/2026). */
+test("bảo trì: còn nháp → một câu hỏi «Bảo trì trang web», Tiếp tục xanh, Hủy đỏ; bỏ xác nhận lần 2 và tên mục", () => {
+  const ui = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /title: "Bảo trì trang web"/);
+  for (const t of ["Trang có nội dung nháp chưa xuất bản.", "Bảo trì sẽ hủy bỏ các nội dung này.", "Bạn có muốn tiếp tục bảo trì?"]) assert.ok(ui.includes(t), t);
+  assert.match(ui, /label: "Tiếp tục", primary: true/);
+  assert.match(ui, /label: "Hủy", danger: true/);
+  assert.doesNotMatch(ui, /Xác nhận bỏ bản nháp|Bỏ bản nháp và tiến hành bảo trì|Hủy, không bảo trì|SECTION_LABELS/);
+});
+
+test("bảo trì: danh sách bài viết hỏng → ghi rõ chưa phục hồi, màu cảnh báo", () => {
+  const lines = pure.maintenanceSummaryLines({ essays: { indexBroken: true, skipped: true } });
+  assert.deepEqual(lines, [{ text: "Danh sách bài viết hỏng, chưa phục hồi", tone: "warn" }]);
+});
+
+/* File lạ trong thư mục bài (15/12/2026). */
+test("bảo trì: file lạ → mỗi thư mục essays/id/ một dòng rose, liệt kê tên file", () => {
+  const lines = pure.maintenanceSummaryLines({
+    essays: {
+      notFound: [{ id: "001" }],
+      invalidFiles: [
+        { id: "010", names: ["b.txt", "a.jpg"] },
+        { id: "002", names: Array.from({ length: 12 }, (_, i) => "f" + i + ".bin") },
+      ],
+      indexBroken: true,
+    },
+  });
+  assert.deepEqual(lines.map((l) => l.text), [
+    "Có file bài viết bị mất",
+    "Phát hiện file lạ trong essays/002/: f0.bin, f1.bin, f2.bin, f3.bin, f4.bin, f5.bin, f6.bin, f7.bin, f8.bin, f9.bin, … tổng 12 file",
+    "Phát hiện file lạ trong essays/010/: b.txt, a.jpg",
+    "Danh sách bài viết hỏng, chưa phục hồi",
+  ]);
+  assert.ok(lines.every((l) => l.tone === "warn"));
+  assert.ok(!lines.some((l) => l.text.includes("sai tên")));
+});
+
+test("bảo trì: file lạ ảnh hoạt động → mỗi năm một dòng rose, sau dòng file lạ bài viết", () => {
+  const lines = pure.maintenanceSummaryLines({
+    essays: { invalidFiles: [{ id: "001", names: ["x.bin"] }], indexBroken: true },
+    photos: { invalidFiles: [{ year: "2026", names: ["a.jpg", "b.txt"] }, { year: "2024", names: Array.from({ length: 11 }, (_, i) => "p" + i + ".png") }] },
+  });
+  assert.deepEqual(lines.map((l) => l.text), [
+    "Phát hiện file lạ trong essays/001/: x.bin",
+    "Phát hiện file lạ trong activity/2024/: p0.png, p1.png, p2.png, p3.png, p4.png, p5.png, p6.png, p7.png, p8.png, p9.png, … tổng 11 file",
+    "Phát hiện file lạ trong activity/2026/: a.jpg, b.txt",
+    "Danh sách bài viết hỏng, chưa phục hồi",
+  ]);
+  assert.ok(lines.every((l) => l.tone === "warn"));
 });

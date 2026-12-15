@@ -327,3 +327,56 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:32, GMT+7)_
 - Chỉ client. `?v=maint-short-20261215-1232` cho `js/admin-pure.js` và `js/maintenance-ui.js`.
 - Test: `workers/site/admin-pure.test.mjs` cập nhật câu chữ, thêm 2 test kiểm tra không có dấu ngoặc trong tóm tắt và trong các hộp thoại Bảo trì. Ảnh: `/workspace/maint-summary4.png`.
 
+## Bảo trì chỉ dùng một khung busy (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:04, GMT+7)_
+
+- Sếp Linh yêu cầu: chỉ cần 1 overlay busy xử lý hết các bước; các bước chỉ cần gạch đầu dòng, không đánh số; kết quả cũng trong busy, cũng gạch đầu dòng.
+- Bỏ hộp thoại riêng `maint-overlay` trong `js/maintenance-ui.js`. Cả luồng Bảo trì nằm trong khung busy của admin:
+  1. Bấm Bảo trì → mở khung busy, tiêu đề «Đang bảo trì», bước đầu «Kiểm tra bản nháp».
+  2. Còn bản nháp → câu hỏi hiện ngay trong khung busy, tiêu đề «Đang có bản nháp», giữ nguyên câu chữ cũ không ngoặc: «Đang có thay đổi chưa xuất bản: <tên mục>. Bảo trì chỉ chạy trên bản Khách, nên phải bỏ hết bản nháp trước.» + ghi chú «Muốn giữ thay đổi thì chọn Hủy, Xuất bản trước rồi chạy Bảo trì sau.» Hai nút «Hủy, không bảo trì» và «Bỏ bản nháp và tiến hành bảo trì» màu đỏ.
+  3. Xác nhận lần 2 cũng trong khung busy: «Xác nhận bỏ bản nháp», «Mọi thay đổi chưa xuất bản, kể cả ảnh và bài mới up, sẽ bị xoá và không lấy lại được.», «Chắc chắn bỏ bản nháp và tiến hành bảo trì?», cùng hai nút. Hủy đóng khung busy.
+  4. Các bước gạch đầu dòng: «Kiểm tra bản nháp» ✓, «Bỏ bản nháp» nếu đã chọn, «Bảo trì ảnh hoạt động và bài viết».
+  5. Kết quả trong cùng khung: «Bảo trì xong» / «Bảo trì chưa xong», danh sách tóm tắt gạch đầu dòng, nút Đóng. Đóng vẫn tải lại trang nếu đã bỏ nháp hoặc có phục hồi, không thì làm mới trạng thái Xuất bản như trước.
+- Lỗi cũng trong khung busy, không ngoặc: Worker chưa có chức năng mới, không kiểm tra được bản nháp, còn bản nháp 409, lỗi chạy; mỗi lỗi có nút Đóng.
+- `js/admin.js`: thêm `showBusyPrompt` hiện thông báo + nút trong khung busy, `closeBusy`; `beginBusySteps(steps, title, opts)` nhận `opts.bullets` để đổi danh sách bước sang `<ul>` gạch đầu dòng, chỉ Bảo trì dùng; khi đóng busy trả lại `<ol>`. Xuất bản giữ nguyên luồng và tóm tắt đánh số.
+- CSS: `.admin-busy__prompt-*`, nút đỏ `.admin-busy__danger`. Chỉ client.
+- `?v=maint-busy-20261215-1402` cho `css/styles.css`, `js/admin.js`, `js/maintenance-ui.js`.
+- Test: `workers/site/admin-pure.test.mjs` thêm 2 test. Kiểm tra headless với Worker giả: `/workspace/maint-busy-q.png` câu hỏi bỏ nháp, `/workspace/maint-busy-confirm.png` xác nhận lần 2, `/workspace/maint-busy-steps.png` các bước gạch đầu dòng, `/workspace/maint-busy-result.png` kết quả; Xuất bản vẫn đánh số.
+
+## Bảo trì: một câu hỏi bỏ nháp, «Danh sách bài viết hỏng, chưa phục hồi» (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:28, GMT+7)_
+
+- **Câu hỏi khi còn nháp:** bỏ hai bước hỏi + xác nhận lần 2, chỉ còn một câu hỏi trong khung busy. Tiêu đề «Bảo trì trang web». Ba dòng: «Trang có nội dung nháp chưa xuất bản.» / «Bảo trì sẽ hủy bỏ các nội dung này.» / «Bạn có muốn tiếp tục bảo trì?». Nút «Tiếp tục» xanh, bỏ nháp rồi bảo trì; nút «Hủy» đỏ, đóng khung busy. Không liệt kê tên mục. `showBusyPrompt` nhận `lines` để mỗi câu một dòng.
+- **«Danh sách bài viết hỏng, chưa phục hồi»:** thay «Danh sách bài viết hỏng». Worker coi danh sách hỏng khi file danh sách bài viết `essays/_index.json` trên R2, hoặc `essays/index` trên KV nếu R2 không có, đọc được nhưng không phải JSON có mảng `ids`. Khi đó Worker bỏ qua toàn bộ bảo trì bài viết, không sửa, không dựng lại, không ghi Nháp; ảnh hoạt động và bộ đếm vẫn bảo trì. Nên câu ghi «chưa phục hồi» là đúng.
+- **«File bài viết bị mất»:** bài có trong danh sách bài viết, và: meta của bài liệt kê một khối chữ hoặc ảnh mà file không còn trên R2; hoặc bài không có meta đọc được và cũng không còn file nội dung nào. Bảo trì chỉ báo, không sửa.
+- **«Ảnh hoạt động bị mất»:** list ảnh của một năm ghi tên ảnh mà file không còn trên R2; hoặc một năm có trong danh sách năm nhưng không có list ảnh và không có ảnh nào. Bảo trì chỉ báo, trừ khi năm đó cũng có ảnh lạc: khi đó list phục hồi vào Nháp bỏ luôn tên thiếu file, và không báo dòng này.
+- Chỉ client. `?v=maint-prompt-20261215-1428` cho `js/admin-pure.js`, `js/admin.js`, `js/maintenance-ui.js`.
+- Test: `workers/site/admin-pure.test.mjs` cập nhật câu chữ, thêm 2 test. Ảnh: `/workspace/maint-prompt2.png`, `/workspace/maint-result2.png`.
+
+## Tóm tắt Bảo trì: file lạ trong thư mục bài (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:40, GMT+7)_
+
+- Thay dòng «File bài viết sai tên» bằng mỗi thư mục bài một dòng rose: «Phát hiện file lạ trong essays/001/: abc.jpg, xyz.txt». Lấy từ `essays.invalidFiles` của Worker, dạng `{id, names}`. Các thư mục xếp theo số bài.
+- Tối đa 10 tên; nhiều hơn thì ghi 10 tên đầu, rồi «, … tổng N file». Không dùng ngoặc.
+- Dòng này nằm trong nhóm cảnh báo, sau «Ảnh hoạt động bị mất» và trước «Danh sách bài viết hỏng, chưa phục hồi». Đây là ngoại lệ duy nhất của quy tắc mỗi loại một dòng.
+- Ảnh hoạt động: Worker bỏ qua file không phải ảnh/video trong `activity/{năm}/`, không báo lại, nên chưa có dòng «Phát hiện file lạ trong activity/…». Không đổi Worker.
+- Chỉ client. `?v=odd-files-20261215-1439` cho `js/admin-pure.js`. Ảnh: `/workspace/maint-result3.png`.
+
+## Tóm tắt Bảo trì: thêm chữ «Có» (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:43, GMT+7)_
+
+- Hai dòng cảnh báo đổi thành «Có file bài viết bị mất» và «Có ảnh hoạt động bị mất», vẫn màu rose. Chỉ client.
+
+
+## Bảo trì: báo file lạ trong ảnh hoạt động
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:48, GMT+7)_
+
+- Worker workers/site/maintenance-plan.mjs: trong activity/{năm}/ chỉ file đúng mẫu photo_NNNNNNN.<webp|jpg|jpeg|png|gif|mp4|mov> mới được coi là ảnh; _list.txt và _meta.json bỏ qua.
+- Mọi file khác, kể cả ảnh thật tên lạ như IMG_1234.jpg, được báo trong findings.photos.invalidFiles dạng {year, names}; không phục hồi vào Nháp, không xoá, không đổi tên. Năm chỉ có file lạ không được thêm vào danh sách năm.
+- Trước đây: ảnh thật tên lạ bị phục hồi vào list Nháp; file không phải ảnh bị bỏ qua im lặng.
+- Client js/admin-pure.js maintenanceSummaryLines: mỗi năm một dòng màu hồng "Phát hiện file lạ trong activity/2026/: a.jpg, b.txt", cắt ở 10 tên, nằm sau các dòng file lạ của bài viết.
+- Cần merge vào main thì Worker trên Cloudflare mới có hiệu lực.

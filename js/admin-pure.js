@@ -186,13 +186,30 @@
     add(list(r.counters).length > 0, "Đã sửa bộ đếm tên file");
     add(list(essays.synced).length + list(photos.synced).length > 0, "Đã đồng bộ R2/KV");
     /* Cảnh báo. */
-    add(list(essays.notFound).length > 0, "File bài viết bị mất", "warn");
+    add(list(essays.notFound).length > 0, "Có file bài viết bị mất", "warn");
     const photoNotFound = list(photos.notFound).filter(
       (row) => !list(photos.restored).some((fix) => fix.year === row.year && list(fix.dropped).length)
     );
-    add(photoNotFound.length > 0, "Ảnh hoạt động bị mất", "warn");
-    add(list(essays.invalidFiles).length > 0, "File bài viết sai tên", "warn");
-    add(Boolean(essays.indexBroken), "Danh sách bài viết hỏng", "warn");
+    add(photoNotFound.length > 0, "Có ảnh hoạt động bị mất", "warn");
+    /* File lạ trong thư mục bài: mỗi thư mục một dòng rose. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    const oddRows = list(essays.invalidFiles)
+      .filter((row) => row && row.id != null && list(row.names).length)
+      .slice()
+      .sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+    const oddLine = (folder, names) => {
+      const all = list(names).map(String);
+      const shown = all.length > 10 ? all.slice(0, 10).join(", ") + ", … tổng " + all.length + " file" : all.join(", ");
+      findings += 1;
+      out.push({ text: "Phát hiện file lạ trong " + folder + ": " + shown, tone: "warn" });
+    };
+    for (const row of oddRows) oddLine("essays/" + row.id + "/", row.names);
+    /* File lạ trong thư mục ảnh hoạt động, sau dòng bài viết. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    const oddYears = list(photos.invalidFiles)
+      .filter((row) => row && row.year != null && list(row.names).length)
+      .slice()
+      .sort((a, b) => Number(a.year) - Number(b.year));
+    for (const row of oddYears) oddLine("activity/" + row.year + "/", row.names);
+    add(Boolean(essays.indexBroken), "Danh sách bài viết hỏng, chưa phục hồi", "warn");
     if (!findings) out.push({ text: "Không có lỗi", tone: "ok" });
     return out;
   }

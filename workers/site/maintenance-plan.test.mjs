@@ -224,7 +224,7 @@ test("ảnh: bản Khách sạch → không phát hiện gì", () => {
   const plan = planPhotoMaintenance(photoState());
   noLive(plan);
   assert.deepEqual(plan.draft, []);
-  assert.deepEqual(plan.findings, { restored: [], notFound: [], synced: [] });
+  assert.deepEqual(plan.findings, { restored: [], notFound: [], synced: [], invalidFiles: [] });
 });
 
 test("ảnh: file không có trong list → thêm vào list Nháp (không còn meta/nextId từng năm)", () => {
@@ -302,7 +302,7 @@ test("ảnh: idempotent — áp kết quả phục hồi như sau xuất bản r
   const second = planPhotoMaintenance(next);
   assert.deepEqual(second.draft, []);
   noLive(second);
-  assert.deepEqual(second.findings, { restored: [], notFound: [], synced: [] });
+  assert.deepEqual(second.findings, { restored: [], notFound: [], synced: [], invalidFiles: [] });
 });
 
 test("bài: idempotent — áp kết quả phục hồi như sau xuất bản rồi chạy lại thì không còn gì", () => {
@@ -369,4 +369,41 @@ test("bộ đếm: thiếu hoặc hỏng → sửa; bằng số lớn nhất →
   /* Tên cũ (0001.webp, 003-anh.webp, anh-00042, van-ban-00017) không còn được nhận. */
   const old = planCounterMaintenance({ counters: {}, r2Keys: ["activity/2025/0001.webp", "essays/003/003-anh.webp", "essays/003/anh-00042.webp", "essays/003/van-ban-00017.txt"] });
   assert.deepEqual(old.findings.counters, []);
+});
+
+/* File lạ trong activity/{năm}/ (15/12/2026): chỉ báo, không phục hồi, không xoá, không đổi tên. */
+test("ảnh: file tên lạ, kể cả ảnh thật, chỉ báo invalidFiles; không đưa vào Nháp, không xoá", () => {
+  const state = photoState();
+  state.r2Keys.push(
+    "activity/2025/IMG_1234.jpg",
+    "activity/2025/notes.txt",
+    "activity/2025/photo_123.webp",
+    "activity/2025/_meta.json",
+    "activity/2024/abc.png",
+    "activity/2024/sub/x.webp"
+  );
+  const plan = planPhotoMaintenance(state);
+  noLive(plan);
+  assert.deepEqual(plan.draft, []);
+  assert.deepEqual(plan.findings.restored, []);
+  assert.deepEqual(plan.findings.invalidFiles, [
+    { year: "2024", names: ["abc.png", "sub/x.webp"] },
+    { year: "2025", names: ["IMG_1234.jpg", "notes.txt", "photo_123.webp"] },
+  ]);
+});
+
+test("ảnh: ảnh lạc đúng tên photo_ vẫn phục hồi; ảnh tên lạ cùng năm thì không vào list Nháp", () => {
+  const state = photoState();
+  state.r2Keys.push("activity/2025/photo_0000007.webp", "activity/2025/IMG_9.jpg");
+  const plan = planPhotoMaintenance(state);
+  assert.equal(draftOf(plan, "activity/2025/_list.txt").body, "photo_0000001.webp\nphoto_0000002.webp\nphoto_0000007.webp\n");
+  assert.deepEqual(plan.findings.invalidFiles, [{ year: "2025", names: ["IMG_9.jpg"] }]);
+});
+
+test("ảnh: năm chỉ có file tên lạ → không thêm năm vào danh sách năm", () => {
+  const state = photoState();
+  state.r2Keys.push("activity/2023/DSC_1.jpg");
+  const plan = planPhotoMaintenance(state);
+  assert.deepEqual(plan.draft, []);
+  assert.deepEqual(plan.findings.invalidFiles, [{ year: "2023", names: ["DSC_1.jpg"] }]);
 });
