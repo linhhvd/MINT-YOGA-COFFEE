@@ -355,3 +355,13 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:28, GMT+7)_
 - Chỉ client. `?v=maint-prompt-20261215-1428` cho `js/admin-pure.js`, `js/admin.js`, `js/maintenance-ui.js`.
 - Test: `workers/site/admin-pure.test.mjs` cập nhật câu chữ, thêm 2 test. Ảnh: `/workspace/maint-prompt2.png`, `/workspace/maint-result2.png`.
 
+## Tóm tắt Bảo trì: file lạ trong thư mục bài (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:40, GMT+7)_
+
+- Thay dòng «File bài viết sai tên» bằng mỗi thư mục bài một dòng rose: «Phát hiện file lạ trong essays/001/: abc.jpg, xyz.txt». Lấy từ `essays.invalidFiles` của Worker, dạng `{id, names}`. Các thư mục xếp theo số bài.
+- Tối đa 10 tên; nhiều hơn thì ghi 10 tên đầu, rồi «, … tổng N file». Không dùng ngoặc.
+- Dòng này nằm trong nhóm cảnh báo, sau «Ảnh hoạt động bị mất» và trước «Danh sách bài viết hỏng, chưa phục hồi». Đây là ngoại lệ duy nhất của quy tắc mỗi loại một dòng.
+- Ảnh hoạt động: Worker bỏ qua file không phải ảnh/video trong `activity/{năm}/`, không báo lại, nên chưa có dòng «Phát hiện file lạ trong activity/…». Không đổi Worker.
+- Chỉ client. `?v=odd-files-20261215-1439` cho `js/admin-pure.js`. Ảnh: `/workspace/maint-result3.png`.
+

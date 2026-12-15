@@ -191,7 +191,17 @@
       (row) => !list(photos.restored).some((fix) => fix.year === row.year && list(fix.dropped).length)
     );
     add(photoNotFound.length > 0, "Ảnh hoạt động bị mất", "warn");
-    add(list(essays.invalidFiles).length > 0, "File bài viết sai tên", "warn");
+    /* File lạ trong thư mục bài: mỗi thư mục một dòng rose. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    const oddRows = list(essays.invalidFiles)
+      .filter((row) => row && row.id != null && list(row.names).length)
+      .slice()
+      .sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+    for (const row of oddRows) {
+      const names = list(row.names).map(String);
+      const shown = names.length > 10 ? names.slice(0, 10).join(", ") + ", … tổng " + names.length + " file" : names.join(", ");
+      findings += 1;
+      out.push({ text: "Phát hiện file lạ trong essays/" + row.id + "/: " + shown, tone: "warn" });
+    }
     add(Boolean(essays.indexBroken), "Danh sách bài viết hỏng, chưa phục hồi", "warn");
     if (!findings) out.push({ text: "Không có lỗi", tone: "ok" });
     return out;

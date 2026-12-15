@@ -94,12 +94,12 @@ test("bảo trì: tóm tắt theo loại, đúng thứ tự xoá → phục hồ
     "Đã đồng bộ R2/KV",
     "File bài viết bị mất",
     "Ảnh hoạt động bị mất",
-    "File bài viết sai tên",
+    "Phát hiện file lạ trong essays/005/: x.bin",
   ]);
   assert.deepEqual(lines.filter((l) => l.tone === "warn").map((l) => l.text), [
     "File bài viết bị mất",
     "Ảnh hoạt động bị mất",
-    "File bài viết sai tên",
+    "Phát hiện file lạ trong essays/005/: x.bin",
   ]);
   const all = lines.map((l) => l.text).join("\n");
   assert.doesNotMatch(all, /002|004|pic_|photo_|2023|2024|Ma|Bốn|Xuất bản|\d+ khối/);
@@ -173,7 +173,7 @@ test("xuất bản: giao diện sau xuất bản không còn gợi ý Bảo trì
 
 test("bảo trì: chữ tóm tắt ngắn, không có dấu ngoặc", () => {
   const lines = pure.maintenanceSummaryLines(
-    { essays: { leftoverMeta: [{}], restored: [{}], notFound: [{}], invalidFiles: [{}], indexFixed: { nextId: 3 }, indexBroken: true, synced: [1] }, photos: { restored: [{}], notFound: [{ year: "2025" }] }, counters: [{}] },
+    { essays: { leftoverMeta: [{}], restored: [{}], notFound: [{}], invalidFiles: [{ id: "005", names: ["x.bin"] }], indexFixed: { nextId: 3 }, indexBroken: true, synced: [1] }, photos: { restored: [{}], notFound: [{ year: "2025" }] }, counters: [{}] },
     { discarded: true }
   ).map((l) => l.text);
   assert.equal(lines.length, 11);
@@ -225,4 +225,26 @@ test("bảo trì: còn nháp → một câu hỏi «Bảo trì trang web», Ti�
 test("bảo trì: danh sách bài viết hỏng → ghi rõ chưa phục hồi, màu cảnh báo", () => {
   const lines = pure.maintenanceSummaryLines({ essays: { indexBroken: true, skipped: true } });
   assert.deepEqual(lines, [{ text: "Danh sách bài viết hỏng, chưa phục hồi", tone: "warn" }]);
+});
+
+/* File lạ trong thư mục bài (15/12/2026). */
+test("bảo trì: file lạ → mỗi thư mục essays/id/ một dòng rose, liệt kê tên file", () => {
+  const lines = pure.maintenanceSummaryLines({
+    essays: {
+      notFound: [{ id: "001" }],
+      invalidFiles: [
+        { id: "010", names: ["b.txt", "a.jpg"] },
+        { id: "002", names: Array.from({ length: 12 }, (_, i) => "f" + i + ".bin") },
+      ],
+      indexBroken: true,
+    },
+  });
+  assert.deepEqual(lines.map((l) => l.text), [
+    "File bài viết bị mất",
+    "Phát hiện file lạ trong essays/002/: f0.bin, f1.bin, f2.bin, f3.bin, f4.bin, f5.bin, f6.bin, f7.bin, f8.bin, f9.bin, … tổng 12 file",
+    "Phát hiện file lạ trong essays/010/: b.txt, a.jpg",
+    "Danh sách bài viết hỏng, chưa phục hồi",
+  ]);
+  assert.ok(lines.every((l) => l.tone === "warn"));
+  assert.ok(!lines.some((l) => l.text.includes("sai tên")));
 });
