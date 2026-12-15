@@ -19,26 +19,28 @@ Mở http://127.0.0.1:5500/
 
 ## Git — nhánh làm việc (chốt)
 
+Nhánh `unpublished-version` đã đổi tên thành `preview` ngày 15/12/2026 (Sếp Linh đồng ý). Nhánh `preview` là nhánh làm việc, đẩy lên đó thì trang preview GitHub Pages tự dựng lại. Đổi tên nhánh không liên quan tới Xuất bản (đưa nháp lên trang Khách). _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 10:36, GMT+7)_
+
 | Nhánh | Vai trò |
 |-------|---------|
 | **`main`** | Bản đã publish / deploy (Cloudflare `main`). |
-| **`unpublished-version`** | **Một nhánh duy nhất** cho mọi sửa đang chờ — agent + local commit/push ở đây. |
+| **`preview`** | **Một nhánh duy nhất** cho mọi sửa đang chờ — agent + local commit/push ở đây. |
 | `cursor/*` (cũ) | Nhánh Cloud Agent từng task — **không dùng nữa**; dọn bằng script bên dưới. |
 
 ### Quy tắc cứng (Cloud Agent / Cursor)
 
-1. **Luôn** làm trên **`unpublished-version`** — **cấm** tạo nhánh khác (`cursor/…`, feature branch, v.v.).
-2. Xong việc có nghĩa → **được phép tự commit + push** `origin unpublished-version` (preview GitHub tự chạy sau push).
-3. **Không tạo PR** khi đang sửa hoặc vừa push. **Chỉ** khi user bảo merge / xuất bản: tạo **đúng 1 PR** `unpublished-version` → `main` rồi merge ngay. Không mở PR trước để chờ.
+1. **Luôn** làm trên **`preview`** — **cấm** tạo nhánh khác (`cursor/…`, feature branch, v.v.).
+2. Xong việc có nghĩa → **được phép tự commit + push** `origin preview` (preview GitHub tự chạy sau push).
+3. **Không tạo PR** khi đang sửa hoặc vừa push. **Chỉ** khi user bảo merge / xuất bản: tạo **đúng 1 PR** `preview` → `main` rồi merge ngay. Không mở PR trước để chờ.
 
 **Quy trình**
 
-1. Checkout: `git checkout unpublished-version && git pull origin unpublished-version` (lần đầu: `git fetch origin && git checkout -b unpublished-version origin/unpublished-version` hoặc tạo từ `main` rồi push `-u`).
-2. Sửa → commit → `git push origin unpublished-version`. Không tạo PR.
-3. Khi user bảo merge: tạo 1 PR **`unpublished-version` → `main`**, merge, rồi tiếp tục làm trên `unpublished-version`.
-4. **Preview UI (GitHub only):** nhánh `unpublished-version` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-yoga-coffee` (trang + bot + `/api`) Builds khi push `main`. Worker `mint-oauth-exchange` đã xóa cùng Builds (8/12/2026). KV `mint-yoga-data` và R2 `mint-yoga-media` giữ. Secret trên `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay), `GITHUB_CLIENT_SECRET`.
+1. Checkout: `git checkout preview && git pull origin preview` (lần đầu: `git fetch origin && git checkout -b preview origin/preview` hoặc tạo từ `main` rồi push `-u`).
+2. Sửa → commit → `git push origin preview`. Không tạo PR.
+3. Khi user bảo merge: tạo 1 PR **`preview` → `main`**, merge, rồi tiếp tục làm trên `preview`.
+4. **Preview UI (GitHub only):** nhánh `preview` → Pages / workflow — URL https://linhhvd.github.io/MINT-YOGA-COFFEE/ . **Production (CF only):** `main`. Worker `mint-yoga-coffee` (trang + bot + `/api`) Builds khi push `main`. Worker `mint-oauth-exchange` đã xóa cùng Builds (8/12/2026). KV `mint-yoga-data` và R2 `mint-yoga-media` giữ. Secret trên `mint-yoga-coffee`: `GEMINI_API_KEY_MINTYOGACOFFEE`, `GEMINI_API_KEY_LSTHUYTIEN` (xoay), `GITHUB_CLIENT_SECRET`.
 
-**Dọn nhánh remote thừa** (giữ `main` + `unpublished-version`):
+**Dọn nhánh remote thừa** (giữ `main` + `preview`):
 
 ```bash
 bash scripts/cleanup-remote-branches.sh --dry-run   # xem trước
@@ -52,7 +54,7 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 ## Cloudflare MCP (agent ↔ tài khoản)
 
 - **Repo:** `.cursor/mcp.json` — MCP `cloudflare` → `https://mcp.cloudflare.com/mcp` (OAuth trên Cursor lần đầu dùng tool).
-- **Quy ước:** code vẫn trên Git (`unpublished-version`); **chỉ** gọi MCP/API Cloudflare khi user yêu cầu rõ (xem build, KV, tạo tài nguyên…). Rule: `.cursor/rules/cloudflare-agent.mdc`.
+- **Quy ước:** code vẫn trên Git (`preview`); **chỉ** gọi MCP/API Cloudflare khi user yêu cầu rõ (xem build, KV, tạo tài nguyên…). Rule: `.cursor/rules/cloudflare-agent.mdc`.
 - **Ví dụ hữu ích:** đối chiếu **KV production** với API live (vd. `site/appearance.json` vs `GET …/api/site/appearance`) và **thời điểm deploy** Worker — không cần `wrangler login` trên máy agent.
 - **Skills (local, không commit):** `npx -y skills add cloudflare/skills --skill '*' --yes` → `.agents/` (gitignore).
 
@@ -127,7 +129,7 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 ## Xuất bản
 
 - **Production:** Cloudflare — https://mint-yoga-coffee.linh-hvd.workers.dev — chỉ **`main`** (`docs/cf-pages-host.md`).
-- **Preview UI:** GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chỉ **`unpublished-version`**. Nội dung có bản nháp `draft/` trên cùng KV/R2. Admin đã login thấy và Lưu/Xóa trên nháp. Mở lại form cũng đọc nháp (lựa chọn giới thiệu, ảnh nền, chữ và ảnh bài). Trang bài, ảnh hero, nền thư và overlay ảnh hoạt động sau Lưu đọc file nháp. Poll sau Lưu gửi token nên thấy nháp. Mọi chờ cập nhật 5 giây một lần, trần 180s. Chạm trần nháp: alert «Timeout 180s. Trang nháp chưa thấy cập nhật. Refresh và kiểm tra lại nội dung.» Xuất bản chạm trần ghi «Timeout 180s. Trang xuất bản chưa thấy cập nhật. Logout và kiểm tra lại nội dung.» Overlay timeout ẩn Hủy và Đồng ý, chỉ còn X. Khách thấy bản đã xuất bản. Menu **Xuất bản** bật khi nháp khác bản khách. Busy xuất bản: từng mục «Chép …», rồi «Chờ cập nhật» đến khi bản khách khớp. Không tải lại nháp. Overlay đóng, kể cả timeout, thì menu Xuất bản tắt đến lần Lưu sau. Không dùng bước Lưu. Ngang: Logout rồi Xuất bản. Dọc: Logout trên, Xuất bản dưới. Chữ «có thay đổi» màu đỏ. Title xuất bản «Cập nhật trang xuất bản». Bước chờ nháp và xuất bản: «Chờ cập nhật». `lsthuytien` không xuất bản Mint bot.
+- **Preview UI:** GitHub Pages — https://linhhvd.github.io/MINT-YOGA-COFFEE/ — chỉ **`preview`**. Nội dung có bản nháp `draft/` trên cùng KV/R2. Admin đã login thấy và Lưu/Xóa trên nháp. Mở lại form cũng đọc nháp (lựa chọn giới thiệu, ảnh nền, chữ và ảnh bài). Trang bài, ảnh hero, nền thư và overlay ảnh hoạt động sau Lưu đọc file nháp. Poll sau Lưu gửi token nên thấy nháp. Mọi chờ cập nhật 5 giây một lần, trần 180s. Chạm trần nháp: alert «Timeout 180s. Trang nháp chưa thấy cập nhật. Refresh và kiểm tra lại nội dung.» Xuất bản chạm trần ghi «Timeout 180s. Trang xuất bản chưa thấy cập nhật. Logout và kiểm tra lại nội dung.» Overlay timeout ẩn Hủy và Đồng ý, chỉ còn X. Khách thấy bản đã xuất bản. Menu **Xuất bản** bật khi nháp khác bản khách. Busy xuất bản: từng mục «Chép …», rồi «Chờ cập nhật» đến khi bản khách khớp. Không tải lại nháp. Overlay đóng, kể cả timeout, thì menu Xuất bản tắt đến lần Lưu sau. Không dùng bước Lưu. Ngang: Logout rồi Xuất bản. Dọc: Logout trên, Xuất bản dưới. Chữ «có thay đổi» màu đỏ. Title xuất bản «Cập nhật trang xuất bản». Bước chờ nháp và xuất bản: «Chờ cập nhật». `lsthuytien` không xuất bản Mint bot. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 10:36, GMT+7)_
 - Xuất bản ảnh: list năm khách là nguồn. Năm đã gỡ thì xoá luôn list/meta KV, không để lần đọc sau chép KV ngược R2. Quản lý ảnh chỉ hiện năm có trong list năm; không tự thêm năm hiện tại khi list rỗng. Thêm ảnh vẫn ghi năm của file vào list.
 - CF **Workers Builds** đỏ trên PR ≠ nhánh `main`: có thể bỏ qua hoặc tắt Preview Builds (CF Settings → Builds).
 - `mintyogacoffee.com` vẫn Google Sites. DNS GoDaddy giữ đến khi gắn domain lên CF.
@@ -243,6 +245,85 @@ Chốt với Sếp Linh 14/12/2026. Thay hẳn bảo trì tự chạy sau login 
   - *Bản sao R2/KV lệch:* R2 tốt mà KV khác → ghi KV = R2 trên Khách; R2 thiếu mà KV tốt → chép KV sang R2 trên Khách (giống đường đọc `photoTextGet`). Khách không thấy khác, dấu vân tay không đổi.
   - Index bài hỏng (không đọc được JSON) → bỏ qua bài viết, báo lỗi. Thông báo, lịch, giới thiệu, giao diện, bot không có meta → không bảo trì (như trước).
 - **Xuất bản sau bảo trì:** chỉ sáng khi có mục **phục hồi vào Nháp**. Không lỗi, hoặc chỉ xoá meta sót / not found / đồng bộ bản sao → không có khoá `draft/` → Xuất bản không sáng (có test, kể cả sentinel thiếu ≠ rỗng của lỗi 3).
-- **Sau xuất bản:** không tự bảo trì. Khung busy hiện «Xuất bản xong» + «Lần bảo trì gần nhất: DD/MM/YYYY.» (nếu có) + gợi ý chạy Bảo trì. Lần gần nhất lưu ở KV `maintenance/last` (ISO, ngoài `draft/` và ngoài mọi mục xuất bản), trả kèm `GET /api/publish` (`lastMaintenance`).
+- **Sau xuất bản:** không tự bảo trì. ~~Khung busy hiện «Xuất bản xong» + «Lần bảo trì gần nhất: DD/MM/YYYY.» (nếu có) + gợi ý chạy Bảo trì.~~ Từ 15/12/2026 khung busy hiện tóm tắt đánh số các mục đã xuất bản (xem mục «Tóm tắt sau Xuất bản»); bỏ câu gợi ý Bảo trì và «Lần bảo trì gần nhất». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:33, GMT+7)_. Lần bảo trì gần nhất vẫn lưu ở KV `maintenance/last` (ISO, ngoài `draft/` và ngoài mọi mục xuất bản), trả kèm `GET /api/publish` (`lastMaintenance`), chỉ là không còn hiện sau Xuất bản. Lần gần nhất lưu ở KV `maintenance/last` (ISO, ngoài `draft/` và ngoài mọi mục xuất bản), trả kèm `GET /api/publish` (`lastMaintenance`).
 - **Test:** `workers/site/maintenance-plan.test.mjs` (23, quy tắc thuần), `workers/site/maintenance.test.mjs` (8, API + xuất bản với KV/R2 giả: còn nháp → 409 → bỏ nháp → bảo trì; Xuất bản chỉ sáng khi phục hồi; xuất bản rồi bảo trì lại = 0), thêm 3 test tóm tắt trong `admin-pure.test.mjs`; 4 test cũ trong `type1-fixes.test.mjs` viết lại theo endpoint mới. `node --test workers/site/*.test.mjs` → 59/59. Ngoài repo chạy thử trình duyệt headless (1280, 700, 390 px): vị trí menu, hộp thoại 2 nút, nhãn dài/ngắn, tóm tắt, gợi ý sau xuất bản.
 - **Deploy:** phần Worker (`/api/maintenance*`, `lastMaintenance`) chỉ có hiệu lực sau khi merge `main`. Trước đó bản xem trước dùng Worker production cũ: menu Bảo trì báo «Worker chưa có chức năng Bảo trì mới…», nhãn chưa xuất bản và gợi ý sau xuất bản vẫn chạy (không có ngày bảo trì). `?v=` → `maint-manual-20261214-…` cho `css/styles.css`, `js/admin.js`, `js/admin-pure.js`, `js/publish-ui.js`, `js/maintenance-ui.js`.
+
+## Tóm tắt sau Xuất bản (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:33, GMT+7)_
+
+- Sếp Linh yêu cầu: Xuất bản xong hiện tóm tắt các phần đã xuất bản dạng danh sách đánh số; bỏ câu «Anh có thể chạy Bảo trì (menu Bảo trì) nếu cần.» và dòng «Lần bảo trì gần nhất: …».
+- **Chỗ hiện:** vẫn trong khung busy kết quả Xuất bản (`showBusySummary` trong `js/admin.js`), tiêu đề «Xuất bản xong», có nút **Đóng**. Danh sách là `<ol>` đánh số (`opts.ordered`), CSS `.admin-busy__summary-list--ordered`. Tóm tắt Bảo trì vẫn là `<ul>` như cũ.
+- **Nội dung:** mỗi mục có nháp và đã xuất bản một dòng, theo thứ tự xuất bản (thứ tự các mục trong hộp xác nhận Xuất bản):
+  1. Thay đổi ở Ảnh hoạt động đã được xuất bản
+  2. Thay đổi ở Thông báo đã được xuất bản
+  3. Thay đổi ở Bài viết đã được xuất bản
+- **Tên mục:** lấy `label` Worker trả trong `GET /api/publish`: Home, Lời giới thiệu, Ảnh hoạt động, Thông báo, Lịch học, Bài viết, Mint bot.
+- **Lỗi giữa chừng:** khung busy hiện tiêu đề «Xuất bản chưa xong» với cùng danh sách: mục đã xong «… đã được xuất bản», mục lỗi «Thay đổi ở <tên mục> chưa xuất bản được (lỗi).» (màu cảnh báo), mục chưa tới lượt «Thay đổi ở <tên mục> chưa được xuất bản.». Hộp xác nhận vẫn giữ câu «Xuất bản chưa xong. Bấm Đồng ý để chép tiếp.» để thử lại. Hết giờ chờ 180s vẫn như cũ (câu timeout trong hộp xác nhận).
+- **Code:** `js/publish-ui.js` ghi kết quả từng mục; câu chữ nằm trong `publishSummaryLines` (`js/admin-pure.js`). Menu Bảo trì và chức năng Bảo trì không đổi. Chỉ client, không đổi Worker; KV `maintenance/last` giữ nguyên.
+- **Test:** `workers/site/admin-pure.test.mjs` thêm 3 test (danh sách đã xuất bản, mục lỗi / chưa tới lượt, không còn hai câu cũ). Kiểm tra trình duyệt headless với Worker giả: `/workspace/publish-summary.png` (thành công), `/workspace/publish-summary-fail.png` (lỗi ở Thông báo).
+- `?v=publish-summary-20261215-1131` cho `css/styles.css`, `js/admin-pure.js`, `js/admin.js`, `js/publish-ui.js`.
+- **Deploy:** chỉ client → bản xem trước (GitHub Pages từ `preview`) có hiệu lực khi build xong, không cần merge `main`.
+
+## Tóm tắt Xuất bản / Bảo trì: chữ thường, đánh số (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:48, GMT+7)_
+
+- Sếp Linh góp ý: chữ tóm tắt sau Xuất bản phải là chữ đen thường như phần còn lại của khung, không màu teal, không đậm. Tóm tắt kết quả Bảo trì cũng chữ thường, mỗi mục một dòng, đánh số 1, 2, 3 giống tóm tắt Xuất bản.
+- `css/styles.css`: mọi dòng trong `.admin-busy__summary-list` dùng `color: var(--ink)` (màu chữ thường của khung busy) và `font-weight: 400`. Bỏ teal + đậm của `li.is-ok` và bỏ đậm của `li.is-next`. Chỉ dòng cảnh báo `li.is-warn` (mục xuất bản lỗi, «not found — không sửa», lỗi Bảo trì) giữ màu rose, không đậm.
+- `js/maintenance-ui.js`: tóm tắt Bảo trì gọi `showBusySummary(..., { ordered: true })` → `<ol>` đánh số như tóm tắt Xuất bản. «Không phát hiện lỗi.» và «Có mục đã phục hồi vào Nháp: anh xem lại rồi bấm Xuất bản.» cũng là mục đánh số cùng kiểu. Hai tóm tắt dùng chung một kiểu danh sách.
+- Chỉ client. `?v=summary-style-20261215-1147` cho `css/styles.css` và `js/maintenance-ui.js`.
+- Kiểm tra headless với Worker giả: `/workspace/publish-summary2.png`, `/workspace/maint-summary2.png` (Bảo trì có nhiều phát hiện, có một dòng not found), `/workspace/publish-summary2-fail.png` (xuất bản lỗi một mục).
+
+## Tóm tắt Bảo trì theo loại (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:26, GMT+7)_
+
+- Sếp Linh yêu cầu: Bảo trì xong chỉ hiện tóm tắt ngắn theo loại, không chi tiết từng mục (không mã/tên bài, tên file, năm, số lượng). Vẫn đánh số, chữ đen thường như trước.
+- `maintenanceSummaryLines` (`js/admin-pure.js`) đổi sang mỗi loại một dòng, mỗi loại chỉ hiện một lần. Các dòng có thể hiện, theo thứ tự:
+  1. «Đã bỏ toàn bộ bản nháp trước khi bảo trì» — chỉ khi đã chọn bỏ nháp trước khi bảo trì (giữ lại, đứng đầu).
+  2. «Có file bài viết thừa đã bị xóa» — meta/file bài sót bị xoá thẳng trên bản Khách.
+  3. «Có ảnh hoạt động được phục hồi vào bản Nháp»
+  4. «Có bài viết được phục hồi vào bản Nháp»
+  5. «Có số bài kế tiếp trong danh sách bài viết đã được sửa» — sửa `nextId` thẳng trên bản Khách.
+  6. «Có bộ đếm tên file đã được sửa»
+  7. «Có dữ liệu R2/KV đã được đồng bộ lại»
+  8. «Có file bài viết bị mất, không sửa được» (rose)
+  9. «Có ảnh hoạt động bị mất, không sửa được» (rose)
+  10. «Có file bài viết tên không hợp lệ, đã bỏ qua» (rose)
+  11. «Danh sách bài viết bị hỏng, chưa bảo trì bài viết» (rose)
+  - Không có phát hiện nào: «Không có lỗi» (thay «Không phát hiện lỗi.»).
+- Thứ tự: đã xoá → phục hồi → sửa/đồng bộ → cảnh báo. Bỏ dòng cuối «Có mục đã phục hồi vào Nháp: anh xem lại rồi bấm Xuất bản.»
+- «Có ảnh hoạt động thừa đã bị xóa»: code không có trường hợp xoá dữ liệu ảnh hoạt động thừa (ảnh lạc được phục hồi vào Nháp), nên dòng này không bao giờ hiện.
+- Logic bật Xuất bản sau bảo trì không đổi. Chỉ client. `?v=maint-brief-20261215-1225` cho `js/admin-pure.js`.
+- Test: `workers/site/admin-pure.test.mjs` cập nhật 3 test cũ và thêm 1 test (thứ tự, mỗi loại một lần, không còn chi tiết/nhắc Xuất bản, cảnh báo rose). Ảnh kiểm tra headless: `/workspace/maint-summary3.png`.
+
+## Tóm tắt Bảo trì rút gọn, không chữ trong ngoặc (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:32, GMT+7)_
+
+- Sếp Linh yêu cầu: khi hiện thì không có chữ trong ngoặc, và rút gọn câu ngắn hơn nữa. Giữ nguyên thứ tự, loại, màu và logic.
+- Các dòng tóm tắt Bảo trì (`maintenanceSummaryLines`, `js/admin-pure.js`), theo thứ tự:
+  1. «Đã bỏ bản nháp» — chỉ khi đã chọn bỏ nháp trước khi bảo trì.
+  2. «Đã xóa file bài viết thừa»
+  3. «Đã phục hồi ảnh hoạt động vào Nháp»
+  4. «Đã phục hồi bài viết vào Nháp»
+  5. «Đã sửa số bài kế tiếp»
+  6. «Đã sửa bộ đếm tên file»
+  7. «Đã đồng bộ R2/KV»
+  8. «File bài viết bị mất» (rose)
+  9. «Ảnh hoạt động bị mất» (rose)
+  10. «File bài viết sai tên» (rose)
+  11. «Danh sách bài viết hỏng» (rose)
+  - Không có phát hiện: «Không có lỗi».
+- Các hộp thoại Bảo trì khác (`js/maintenance-ui.js`) bỏ chữ trong ngoặc:
+  - «Cần cập nhật Worker, merge vào main, rồi thử lại.»
+  - «Không kiểm tra được bản nháp, lỗi <mã>. Thử lại sau.»
+  - «Đang có thay đổi chưa xuất bản: <tên mục>. Bảo trì chỉ chạy trên bản Khách, nên phải bỏ hết bản nháp trước.»
+  - «Worker chưa có chức năng Bảo trì mới, cần merge vào main.»
+  - «Bảo trì lỗi: <mã>. Thử lại sau.»
+  - «Bản nháp đã bị bỏ, một phần hoặc toàn bộ.»
+- Chỉ client. `?v=maint-short-20261215-1232` cho `js/admin-pure.js` và `js/maintenance-ui.js`.
+- Test: `workers/site/admin-pure.test.mjs` cập nhật câu chữ, thêm 2 test kiểm tra không có dấu ngoặc trong tóm tắt và trong các hộp thoại Bảo trì. Ảnh: `/workspace/maint-summary4.png`.
+

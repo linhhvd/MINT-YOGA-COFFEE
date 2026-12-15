@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Xóa nhánh remote trên origin, giữ main + unpublished-version (và nhánh KEEP_* nếu đặt).
+# Xóa nhánh remote trên origin, giữ main + preview (và nhánh KEEP_* nếu đặt).
 set -euo pipefail
 
 REMOTE="${REMOTE:-origin}"
@@ -13,7 +13,7 @@ fi
 
 git fetch "$REMOTE" --prune
 
-KEEP_REGEX='^(main|unpublished-version)$'
+KEEP_REGEX='^(main|preview)$'
 if [[ -n "${KEEP_BRANCHES:-}" ]]; then
   # Extra comma-separated names, e.g. KEEP_BRANCHES=foo,bar
   IFS=',' read -r -a extra <<< "$KEEP_BRANCHES"
@@ -44,7 +44,7 @@ mapfile -t to_delete < <(
 )
 
 echo "Remote: $REMOTE"
-echo "Giữ: main, unpublished-version${KEEP_BRANCHES:+, $KEEP_BRANCHES}"
+echo "Giữ: main, preview${KEEP_BRANCHES:+, $KEEP_BRANCHES}"
 echo "Sẽ xóa: ${#to_delete[@]} nhánh"
 if ((${#to_delete[@]} == 0)); then
   exit 0

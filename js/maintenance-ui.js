@@ -141,7 +141,7 @@
   function workerMissing() {
     showDialog({
       title: "Bảo trì",
-      text: "Worker chưa có chức năng Bảo trì mới. Cần cập nhật Worker (merge vào main) rồi thử lại.",
+      text: "Worker chưa có chức năng Bảo trì mới. Cần cập nhật Worker, merge vào main, rồi thử lại.",
       buttons: [{ label: "Đóng", primary: true, onClick: cancel }],
     });
   }
@@ -164,7 +164,7 @@
     if (!status.ok) {
       showDialog({
         title: "Bảo trì",
-        text: "Không kiểm tra được bản nháp (lỗi " + (status.status || "mạng") + "). Thử lại sau.",
+        text: "Không kiểm tra được bản nháp, lỗi " + (status.status || "mạng") + ". Thử lại sau.",
         buttons: [{ label: "Đóng", primary: true, onClick: cancel }],
       });
       return;
@@ -175,7 +175,7 @@
       showDialog({
         title: "Đang có bản nháp",
         text:
-          "Đang có thay đổi chưa xuất bản" + (names ? " (" + names + ")" : "") +
+          "Đang có thay đổi chưa xuất bản" + (names ? ": " + names : "") +
           ". Bảo trì chỉ chạy trên bản Khách, nên phải bỏ hết bản nháp trước.",
         note: "Muốn giữ thay đổi thì chọn Hủy, Xuất bản trước rồi chạy Bảo trì sau.",
         buttons: [
@@ -242,10 +242,10 @@
     } catch (error) {
       const code = String((error && error.message) || "");
       const lines = [];
-      if (code === "worker_missing") lines.push({ text: "Worker chưa có chức năng Bảo trì mới (cần merge vào main).", tone: "warn" });
+      if (code === "worker_missing") lines.push({ text: "Worker chưa có chức năng Bảo trì mới, cần merge vào main.", tone: "warn" });
       else if (code === "draft_exists") lines.push({ text: "Vẫn còn bản nháp nên chưa bảo trì. Thử lại.", tone: "warn" });
-      else lines.push({ text: "Bảo trì lỗi (" + (code || "mạng") + "). Thử lại sau.", tone: "warn" });
-      if (discarded) lines.push({ text: "Bản nháp đã bị bỏ (một phần hoặc toàn bộ).", tone: "info" });
+      else lines.push({ text: "Bảo trì lỗi: " + (code || "mạng") + ". Thử lại sau.", tone: "warn" });
+      if (discarded) lines.push({ text: "Bản nháp đã bị bỏ, một phần hoặc toàn bộ.", tone: "info" });
       finish("Bảo trì chưa xong", lines, discarded);
     }
   }
@@ -257,7 +257,8 @@
       if (reload) window.location.reload();
       else if (window.MintPublish && window.MintPublish.refresh) window.MintPublish.refresh().catch(() => {});
     };
-    if (a && a.showBusySummary) a.showBusySummary(title, lines, { onClose: done });
+    if (a && a.showBusySummary) /* Danh sách đánh số như tóm tắt sau Xuất bản. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    a.showBusySummary(title, lines, { onClose: done, ordered: true });
     else done();
   }
 

@@ -4,7 +4,7 @@ name: GitHub Pages preview
 on:
   push:
     branches:
-      - unpublished-version
+      - preview
   workflow_dispatch:
 
 permissions:
@@ -20,10 +20,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Guard — preview chỉ nhánh unpublished-version
+      - name: Guard — preview chỉ nhánh preview
         run: |
-          if [ "${GITHUB_REF}" != "refs/heads/unpublished-version" ]; then
-            echo "::error::Chọn Branch: unpublished-version khi Run workflow (đang: ${GITHUB_REF_NAME}). Production = CF + main."
+          if [ "${GITHUB_REF}" != "refs/heads/preview" ]; then
+            echo "::error::Chọn Branch: preview khi Run workflow (đang: ${GITHUB_REF_NAME}). Production = CF + main."
             exit 1
           fi
 

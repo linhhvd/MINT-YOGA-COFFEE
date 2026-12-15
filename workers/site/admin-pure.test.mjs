@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 
 /* Hàm thuần phía client (js/admin-pure.js) — sửa lỗi loại 1, 14/12/2026. */
 const require = createRequire(import.meta.url);
@@ -62,32 +63,61 @@ test("lỗi 5: EXIF hỏng / cụt / không phải JPEG thì không ném lỗi, 
 });
 
 /* Bảo trì chạy tay (14/12/2026): tóm tắt kết quả trong busy bảo trì. */
-test("bảo trì: không có gì → 'Không phát hiện lỗi.', không có dòng Xuất bản", () => {
+/* Tóm tắt bảo trì theo loại (15/12/2026): mỗi loại một dòng ngắn, không chi tiết từng mục. */
+test("bảo trì: không có gì → 'Không có lỗi'", () => {
   const lines = pure.maintenanceSummaryLines({ ok: true, restored: false, essays: { leftoverMeta: [], restored: [], notFound: [], synced: [] }, photos: { restored: [], notFound: [], synced: [] } });
-  assert.deepEqual(lines.map((l) => l.text), ["Không phát hiện lỗi."]);
+  assert.deepEqual(lines.map((l) => l.text), ["Không có lỗi"]);
 });
 
-test("bảo trì: liệt kê meta sót, phục hồi (số khối/ảnh), not found và nhắc Xuất bản", () => {
+test("bảo trì: tóm tắt theo loại, đúng thứ tự xoá → phục hồi → sửa/đồng bộ → cảnh báo, không nhắc Xuất bản", () => {
   const lines = pure.maintenanceSummaryLines(
     {
       restored: true,
       essays: {
-        leftoverMeta: [{ id: "002", title: "Ma" }],
+        leftoverMeta: [{ id: "002", title: "Ma" }, { id: "003", title: "Ma 2" }],
         restored: [{ id: "004", title: "Bốn", kind: "orphan", blocks: 2, dropped: [], hadMeta: true }],
-        notFound: [{ id: "001", title: "Một", missing: ["001-anh.webp"] }],
-        synced: [],
+        notFound: [{ id: "001", title: "Một", missing: ["pic_0000009.webp"] }],
+        invalidFiles: [{ id: "005", names: ["x.bin"] }],
+        synced: ["essays/index"],
       },
-      photos: { restored: [{ year: "2023", added: 3, yearAdded: true, nextIdFixed: true, dropped: [] }], notFound: [], synced: [] },
+      photos: { restored: [{ year: "2023", added: 3, yearAdded: true, dropped: [] }], notFound: [{ year: "2024", missing: ["photo_0000003.webp"] }], synced: [] },
+      counters: [{ kind: "photo", from: 3, to: 43 }],
     },
     { discarded: true }
-  ).map((l) => l.text);
-  assert.equal(lines[0], "Đã bỏ toàn bộ bản nháp trước khi bảo trì.");
-  assert.ok(lines.some((t) => t.includes("Bài viết 002 \u201cMa\u201d: xoá meta sót")));
-  assert.ok(lines.some((t) => t.includes("Bài viết 004 \u201cBốn\u201d: phục hồi vào Nháp") && t.includes("2 khối")));
-  assert.ok(lines.some((t) => t.startsWith("Ảnh hoạt động 2023: phục hồi 3 ảnh lạc vào Nháp; thêm năm")));
-  assert.ok(lines.some((t) => t.includes("không tìm thấy file 001-anh.webp")));
-  assert.ok(!lines.includes("Không phát hiện lỗi."));
-  assert.equal(lines[lines.length - 1], "Có mục đã phục hồi vào Nháp: anh xem lại rồi bấm Xuất bản.");
+  );
+  assert.deepEqual(lines.map((l) => l.text), [
+    "Đã bỏ bản nháp",
+    "Đã xóa file bài viết thừa",
+    "Đã phục hồi ảnh hoạt động vào Nháp",
+    "Đã phục hồi bài viết vào Nháp",
+    "Đã sửa bộ đếm tên file",
+    "Đã đồng bộ R2/KV",
+    "File bài viết bị mất",
+    "Ảnh hoạt động bị mất",
+    "File bài viết sai tên",
+  ]);
+  assert.deepEqual(lines.filter((l) => l.tone === "warn").map((l) => l.text), [
+    "File bài viết bị mất",
+    "Ảnh hoạt động bị mất",
+    "File bài viết sai tên",
+  ]);
+  const all = lines.map((l) => l.text).join("\n");
+  assert.doesNotMatch(all, /002|004|pic_|photo_|2023|2024|Ma|Bốn|Xuất bản|\d+ khối/);
+});
+
+test("bảo trì: sửa số bài kế tiếp / danh sách bài viết hỏng; ảnh not found đã xử lý khi phục hồi thì không báo lại", () => {
+  const lines = pure
+    .maintenanceSummaryLines({
+      restored: false,
+      essays: { indexFixed: { nextId: 9 }, indexBroken: true },
+      photos: { restored: [{ year: "2026", added: 1, dropped: ["photo_0000002.webp"] }], notFound: [{ year: "2026", missing: ["photo_0000002.webp"] }] },
+    })
+    .map((line) => line.text);
+  assert.deepEqual(lines, [
+    "Đã phục hồi ảnh hoạt động vào Nháp",
+    "Đã sửa số bài kế tiếp",
+    "Danh sách bài viết hỏng",
+  ]);
 });
 
 test("bảo trì: ngày giờ VN của lần bảo trì gần nhất", () => {
@@ -97,7 +127,7 @@ test("bảo trì: ngày giờ VN của lần bảo trì gần nhất", () => {
   assert.equal(pure.formatVnDate(null), "");
 });
 
-test("tóm tắt bảo trì: sửa bộ đếm / số kế tiếp ghi rõ là trên bản Khách", () => {
+test("tóm tắt bảo trì: sửa bộ đếm / số kế tiếp → mỗi loại một dòng, không chi tiết", () => {
   const lines = pure
     .maintenanceSummaryLines({
       restored: false,
@@ -105,9 +135,58 @@ test("tóm tắt bảo trì: sửa bộ đếm / số kế tiếp ghi rõ là tr
       counters: [{ kind: "photo", from: 3, to: 43 }, { kind: "essay-image", from: null, to: 8 }],
     })
     .map((line) => line.text);
-  assert.ok(lines.includes("Danh sách bài viết: sửa số bài kế tiếp thành 9 (trên bản Khách, không cần Xuất bản)."));
-  assert.ok(lines.includes("Bộ đếm ảnh hoạt động: đang 3 → sửa thành 43 (trên bản Khách, không cần Xuất bản)."));
-  assert.ok(lines.includes("Bộ đếm ảnh bài viết: thiếu hoặc hỏng → sửa thành 8 (trên bản Khách, không cần Xuất bản)."));
-  assert.ok(!lines.includes("Không phát hiện lỗi."));
-  assert.ok(!lines.some((text) => text.includes("Xuất bản.") && text.startsWith("Có mục")));
+  assert.deepEqual(lines, ["Đã sửa số bài kế tiếp", "Đã sửa bộ đếm tên file"]);
+});
+
+/* Tóm tắt sau Xuất bản (15/12/2026). */
+test("xuất bản: tóm tắt liệt kê các mục đã xuất bản theo tên hiển thị", () => {
+  const lines = pure.publishSummaryLines([
+    { id: "photos", label: "Ảnh hoạt động", state: "ok" },
+    { id: "essays", label: "Bài viết", state: "ok" },
+  ]);
+  assert.deepEqual(lines.map((l) => l.text), [
+    "Thay đổi ở Ảnh hoạt động đã được xuất bản",
+    "Thay đổi ở Bài viết đã được xuất bản",
+  ]);
+});
+
+test("xuất bản: mục lỗi ghi rõ là lỗi, mục chưa tới lượt ghi chưa được xuất bản", () => {
+  const lines = pure.publishSummaryLines([
+    { id: "photos", label: "Ảnh hoạt động", state: "ok" },
+    { id: "essays", label: "Bài viết", state: "failed" },
+    { id: "news", label: "Thông báo", state: "pending" },
+  ]);
+  assert.deepEqual(lines.map((l) => l.text), [
+    "Thay đổi ở Ảnh hoạt động đã được xuất bản",
+    "Thay đổi ở Bài viết chưa xuất bản được (lỗi).",
+    "Thay đổi ở Thông báo chưa được xuất bản.",
+  ]);
+  assert.equal(lines[1].tone, "warn");
+});
+
+test("xuất bản: giao diện sau xuất bản không còn gợi ý Bảo trì và «Lần bảo trì gần nhất»", () => {
+  const src = readFileSync(new URL("../../js/publish-ui.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /Anh có thể chạy Bảo trì/);
+  assert.doesNotMatch(src, /Lần bảo trì gần nhất/);
+  assert.doesNotMatch(src, /lastMaintenance/);
+});
+
+test("bảo trì: chữ tóm tắt ngắn, không có dấu ngoặc", () => {
+  const lines = pure.maintenanceSummaryLines(
+    { essays: { leftoverMeta: [{}], restored: [{}], notFound: [{}], invalidFiles: [{}], indexFixed: { nextId: 3 }, indexBroken: true, synced: [1] }, photos: { restored: [{}], notFound: [{ year: "2025" }] }, counters: [{}] },
+    { discarded: true }
+  ).map((l) => l.text);
+  assert.equal(lines.length, 11);
+  for (const t of lines) assert.doesNotMatch(t, /[()]/, t);
+  assert.deepEqual(pure.maintenanceSummaryLines({}).map((l) => l.text), ["Không có lỗi"]);
+});
+
+test("bảo trì: các hộp thoại Bảo trì không hiện chữ trong ngoặc", () => {
+  const src = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  for (const m of src.matchAll(/(?:text|note|label):\s*"([^"]*)"|text:\s*\n\s*"([^"]*)"|lines\.push\(\{ text: "([^"]*)"/g)) {
+    const t = m[1] ?? m[2] ?? m[3];
+    assert.doesNotMatch(t, /[()]/, t);
+  }
+  assert.doesNotMatch(src, /" \(" \+ names/);
+  assert.doesNotMatch(src, /Bảo trì lỗi \("/);
 });
