@@ -411,3 +411,14 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 16:45, GMT+7)_
 - Khi đã đăng nhập, có một dòng đỏ nhỏ ngay dưới logo header, dạng "1280 × 800 (Rộng)". Số đo là my-safe lấy từ window.mySafeViewportBox trong js/main.js: viewport trình duyệt, khi ngang và có tai thỏ thì trừ safe-area trái và phải. Chiều cao không trừ safe trên dưới. Làm tròn số nguyên.
 - Cập nhật khi resize, đổi hướng màn hình và visualViewport resize. Ẩn khi đăng xuất. Đặt tuyệt đối nên không đẩy nội dung header.
 - Code: js/admin.js syncViewportBadge, js/admin-pure.js viewportBadgeText, css/styles.css .viewport-badge. Test trong workers/site/admin-pure.test.mjs.
+
+## Chat: header gọn theo chiều cao my-safe dưới 400px
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 17:42, GMT+7)_
+
+- Quy tắc mới thay cho ngưỡng cũ: chiều cao my-safe dưới 400px thì header chat gọn, icon thu về còn chữ «Mint bot». Từ 400px trở lên thì header thường có icon.
+- Đo bằng window.mySafeViewportBox().height trong js/main.js, làm tròn như dòng đỏ admin, nên số trên dòng đỏ dưới 400 nghĩa là gọn.
+- Bỏ ngưỡng cũ 150px theo chiều cao history và bỏ 8px trễ. Đã xoá CHAT_COMPACT_MIN_LOG, CHAT_COMPACT_HYST và fullHeadH.
+- Vẫn tính lại mỗi lần placeChat: mở chat, resize, visualViewport resize, bàn phím. Giữ nguyên các hiệu ứng bay, mờ dần và dock.
+- Lưu ý iOS: my-safe lấy innerHeight/clientHeight, không lấy visualViewport. Khi bàn phím iOS mở, layout viewport thường không co, nên chiều cao my-safe thường không đổi và bàn phím không làm header chuyển sang gọn.
+- Kiểm tra headless: 390×399 gọn, header 47.8px; 390×400 và 1280×800 header thường 80.9px; đổi cỡ qua lại 399/400 đổi đúng trạng thái.
+- Lịch sử: ngưỡng cũ 150px ghi ở mục 13/12 17:55 bên trên, nay đã thay.

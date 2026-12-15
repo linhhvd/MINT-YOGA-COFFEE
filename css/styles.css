@@ -5330,7 +5330,7 @@ html.notch-lr-safe .admin-busy {
   right: 2.5%;
 }
 
-/* Header gọn: khi history (tính với header thường) < 150px → dải mỏng vừa nút đóng, chữ «Mint bot» thay mặt bot. */
+/* Header gọn: khi chiều cao my-safe < 400px → dải mỏng vừa nút đóng, chữ «Mint bot» thay mặt bot. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
 /* Chữ «Mint bot»: luôn có trong header nhưng trong suốt; chỉ hiện dần khi header gọn (.chat-title-shown). */
 .chat-head__title {
   display: block;

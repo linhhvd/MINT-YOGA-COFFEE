@@ -275,23 +275,14 @@ function setupBotToggle() {
     }
     pinFixedTop(mid, head.getBoundingClientRect().top + 0.7 * rem);
   };
-  /* Header gọn: quyết định theo chiều cao history NẾU dùng header thường (= đỉnh ô nhập − đỉnh header
-     − cao header thường), không theo header hiện tại, để không lật qua lật lại. Ngưỡng 150px,
-     thêm 8px trễ (hysteresis) khi trở về header thường. */
-  let fullHeadH = 0;
-  const CHAT_COMPACT_MIN_LOG = 150;
-  const CHAT_COMPACT_HYST = 8;
-  const syncChatHeadCompact = (safeTop) => {
+  /* Header gọn: chiều cao my-safe, làm tròn như dòng đỏ admin, dưới 400px thì gọn, icon thu về còn chữ «Mint bot».
+     Từ 400px trở lên thì header thường có icon. Một ngưỡng duy nhất, không trễ.
+     (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+  const CHAT_COMPACT_MYSAFE_H = 400;
+  const syncChatHeadCompact = () => {
     const compact = head.classList.contains("chat-head--compact");
-    if (!compact) {
-      const h = head.getBoundingClientRect().height;
-      if (h > 0) fullHeadH = h;
-    }
-    if (!(fullHeadH > 0) || !botForm) return;
-    const formTop = botForm.getBoundingClientRect().top;
-    const logWithFullHead = formTop - safeTop - fullHeadH;
-    const limit = compact ? CHAT_COMPACT_MIN_LOG + CHAT_COMPACT_HYST : CHAT_COMPACT_MIN_LOG;
-    const wantCompact = logWithFullHead < limit;
+    const safeH = Math.round(Number(safeBox().height) || 0);
+    const wantCompact = safeH < CHAT_COMPACT_MYSAFE_H;
     if (wantCompact !== compact) head.classList.toggle("chat-head--compact", wantCompact);
     updateCompactVisuals();
   };
@@ -340,7 +331,7 @@ function setupBotToggle() {
     botForm.style.width = `${Math.round(box.width)}px`;
     const formH = botForm.getBoundingClientRect().height;
     pinFixedTop(botForm, visualBottomPx() - formH);
-    syncChatHeadCompact(safeTop);
+    syncChatHeadCompact();
     const headBottom = head.getBoundingClientRect().bottom;
     const formTop = botForm.getBoundingClientRect().top;
     botLog.style.right = "auto";
