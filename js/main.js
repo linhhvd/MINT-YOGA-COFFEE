@@ -2480,10 +2480,10 @@ function applyEssayThumbOrient(card, img) {
   else img.addEventListener("load", setOrient, { once: true });
 }
 
-/** Cỡ chữ thân bài: bình thường → +10% → +25% → lặp. */
-const ESSAY_FONT_SCALES = [1, 1.1, 1.25];
+/** Cỡ chữ thân bài: 5 bước, bước 1 nhỏ nhất và mặc định, bấm tới bước 5 rồi về 1. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+const ESSAY_FONT_SCALES = [1, 1.1, 1.25, 1.4, 1.6];
 const ESSAY_FONT_DEFAULT_INDEX = 0;
-const ESSAY_FONT_LABELS = ["Cỡ chữ bình thường", "Cỡ chữ +10%", "Cỡ chữ +25%"];
+const ESSAY_FONT_LABELS = ESSAY_FONT_SCALES.map((_, i) => "Cỡ chữ " + (i + 1) + "/" + ESSAY_FONT_SCALES.length);
 
 function syncEssayFontControls() {
   const state = essayOverlayState;
@@ -2527,8 +2527,8 @@ function ensureEssayOverlay() {
           <p class="article-overlay__date"></p>
         </div>
         <div class="article-overlay__actions">
-          <button type="button" class="article-overlay__font-btn" data-essay-font-cycle aria-label="Cỡ chữ bình thường">
-            <span class="article-overlay__font-btn-mark" aria-hidden="true">A</span>
+          <button type="button" class="article-overlay__font-btn" data-essay-font-cycle aria-label="Cỡ chữ 1/5">
+            <span class="article-overlay__font-btn-mark" aria-hidden="true"><span class="article-overlay__font-btn-a">A</span><span class="article-overlay__font-btn-pm"><span>+</span><span>−</span></span></span>
           </button>
         </div>
         <button class="photo-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>

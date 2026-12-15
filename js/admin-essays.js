@@ -402,7 +402,6 @@
         <button type="button" class="admin__btn admin__btn--danger is-empty" data-articles-admin-delete disabled>Xóa (0)</button>
       </div>
       <div class="admin-overlay__foot" data-articles-admin-foot-form hidden>
-        <button type="button" class="admin__btn admin__btn--cancel" data-articles-admin-cancel>Hủy</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-text>+ Text</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-add-img>+ Ảnh</button>
         <button type="button" class="admin__btn admin__btn--primary" data-articles-admin-save>Lưu</button>
@@ -421,8 +420,6 @@
     bindActivate(overlay.querySelector("[data-articles-admin-add-text]"), appendTextBlock);
     bindActivate(overlay.querySelector("[data-articles-admin-add-img]"), pickAndAppendImage);
     bindActivate(overlay.querySelector("[data-articles-admin-save]"), saveEdit);
-    const cancelBtn = overlay.querySelector("[data-articles-admin-cancel]");
-    if (cancelBtn) bindActivate(cancelBtn, requestCancelEssayEdit);
     return overlay;
   }
 
@@ -444,19 +441,6 @@
       onBackToList: exitEssayEditToList,
       confirmMessage: msg,
     };
-  }
-
-  function requestCancelEssayEdit() {
-    const api = window.MintAdminEditInOverlay;
-    if (api) {
-      api.requestCancelAdminSubform({
-        ...essayEditInOverlayOpts(),
-        isBusy: isBusy,
-      });
-      return;
-    }
-    if (isBusy()) return;
-    exitEssayEditToList();
   }
 
   function setEssayOverlayTitle(text) {

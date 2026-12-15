@@ -3,7 +3,8 @@
  * Dirty → confirm; OK thoát form → về list (`onClose` trả `false`, giữ MintWindowStack).
  */
 (function (global) {
-  const DEFAULT_DISCARD_MSG = "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+  /* 15/12/2026: câu hỏi chung cho thông báo và bài viết. (Chỉnh bởi Grok Bot (Coder)) */
+  const DEFAULT_DISCARD_MSG = "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?";
 
   /**
    * @param {{
