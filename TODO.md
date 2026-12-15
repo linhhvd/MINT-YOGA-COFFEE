@@ -419,3 +419,10 @@ Hướng đã chốt bàn: **giữ Pages + ảnh trong repo**; admin = **tài kh
 - [x] Title «Hoạt động» luôn hiện kể cả khi không có thumb. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:52, GMT+7)_
 
 - [x] Sửa mất viền dưới band admin «Hoạt động» khi chưa có thumb. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 20:15, GMT+7)_
+
+## Xong: báo file lạ trong ảnh hoạt động
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:48, GMT+7)_
+
+- [x] Worker báo invalidFiles cho activity/{năm}/, không tự phục hồi ảnh tên lạ.
+- [x] Dòng cảnh báo phía client và test.
+- [ ] Chờ Sếp Linh nói merge vào main để có hiệu lực trên Cloudflare.

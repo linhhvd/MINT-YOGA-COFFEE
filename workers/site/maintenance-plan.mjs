@@ -11,6 +11,10 @@ import { COUNTER_KINDS, counterKey, counterMaxes, parseCounter } from "./counter
  */
 
 const PHOTO_MEDIA = /\.(webp|jpe?g|png|gif|mp4|mov)$/i;
+/* Ảnh hoạt động hợp lệ: đúng tên bộ đếm photo_NNNNNNN.<ảnh/video>. File khác trong activity/{năm}/ là file lạ:
+   chỉ báo, không bao giờ phục hồi vào Nháp, xoá hay đổi tên. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+const PHOTO_COUNTER_NAME = /^photo_\d{7}\.(webp|jpe?g|png|gif|mp4|mov)$/i;
+const PHOTO_YEAR_OWN_FILES = new Set(["_list.txt", "_meta.json"]);
 const ESSAY_PART = /^[\w.-]+\.(txt|webp|jpe?g|png|gif|mp4|mov)$/i;
 const JSON_TYPE = "application/json; charset=utf-8";
 const TEXT_TYPE = "text/plain; charset=utf-8";
@@ -268,21 +272,32 @@ function buildEssayMeta(base, content, today) {
 /**
  * Ảnh hoạt động. Đối chiếu với _years.txt và _list.txt từng năm của bản Khách.
  * state: { yearsR2, yearsKv, r2Keys, lists: {year: {r2, kv}} }
- *  - File trong activity/{năm}/ không có trong list → thêm vào list ở Nháp; năm chưa có trong _years → thêm năm ở Nháp.
+ *  - File photo_NNNNNNN.* trong activity/{năm}/ không có trong list → thêm vào list ở Nháp; năm chưa có trong _years → thêm năm ở Nháp.
+ *  - File tên khác (kể cả ảnh thật) → chỉ báo invalidFiles {year, names}, không phục hồi, không xoá, không đổi tên.
  *  - Tên trong list mà file không có → chỉ báo not found (list phục hồi thì bỏ tên đó).
  *  - Không còn _meta.json (nextId) từng năm: số ảnh do bộ đếm chung (counters/photo.json) giữ.
  */
 export function planPhotoMaintenance(state = {}) {
   const plan = emptyPlan();
-  plan.findings = { restored: [], notFound: [], synced: [] };
+  plan.findings = { restored: [], notFound: [], synced: [], invalidFiles: [] };
   const mediaByYear = new Map();
+  const oddByYear = new Map();
   for (const key of state.r2Keys || []) {
-    const match = String(key).match(/^activity\/(\d{4})\/([^/]+)$/);
+    const match = String(key).match(/^activity\/(\d{4})\/(.+)$/);
     if (!match) continue;
-    if (match[2] === "_list.txt") continue;
-    if (!PHOTO_MEDIA.test(match[2])) continue;
-    if (!mediaByYear.has(match[1])) mediaByYear.set(match[1], []);
-    mediaByYear.get(match[1]).push(match[2]);
+    const year = match[1];
+    const name = match[2];
+    if (PHOTO_YEAR_OWN_FILES.has(name)) continue;
+    if (!name.includes("/") && PHOTO_COUNTER_NAME.test(name)) {
+      if (!mediaByYear.has(year)) mediaByYear.set(year, []);
+      mediaByYear.get(year).push(name);
+      continue;
+    }
+    if (!oddByYear.has(year)) oddByYear.set(year, new Set());
+    oddByYear.get(year).add(name);
+  }
+  for (const year of [...oddByYear.keys()].sort((a, b) => Number(a) - Number(b))) {
+    plan.findings.invalidFiles.push({ year, names: [...oddByYear.get(year)].sort() });
   }
   const yearsR2 = state.yearsR2 == null ? null : String(state.yearsR2);
   const yearsKv = state.yearsKv == null ? null : String(state.yearsKv);

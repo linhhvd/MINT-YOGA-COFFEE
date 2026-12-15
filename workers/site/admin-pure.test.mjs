@@ -248,3 +248,17 @@ test("bảo trì: file lạ → mỗi thư mục essays/id/ một dòng rose, li
   assert.ok(lines.every((l) => l.tone === "warn"));
   assert.ok(!lines.some((l) => l.text.includes("sai tên")));
 });
+
+test("bảo trì: file lạ ảnh hoạt động → mỗi năm một dòng rose, sau dòng file lạ bài viết", () => {
+  const lines = pure.maintenanceSummaryLines({
+    essays: { invalidFiles: [{ id: "001", names: ["x.bin"] }], indexBroken: true },
+    photos: { invalidFiles: [{ year: "2026", names: ["a.jpg", "b.txt"] }, { year: "2024", names: Array.from({ length: 11 }, (_, i) => "p" + i + ".png") }] },
+  });
+  assert.deepEqual(lines.map((l) => l.text), [
+    "Phát hiện file lạ trong essays/001/: x.bin",
+    "Phát hiện file lạ trong activity/2024/: p0.png, p1.png, p2.png, p3.png, p4.png, p5.png, p6.png, p7.png, p8.png, p9.png, … tổng 11 file",
+    "Phát hiện file lạ trong activity/2026/: a.jpg, b.txt",
+    "Danh sách bài viết hỏng, chưa phục hồi",
+  ]);
+  assert.ok(lines.every((l) => l.tone === "warn"));
+});

@@ -371,3 +371,12 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:43, GMT+7)_
 
 - Hai dòng cảnh báo đổi thành «Có file bài viết bị mất» và «Có ảnh hoạt động bị mất», vẫn màu rose. Chỉ client.
 
+
+## Bảo trì: báo file lạ trong ảnh hoạt động
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:48, GMT+7)_
+
+- Worker workers/site/maintenance-plan.mjs: trong activity/{năm}/ chỉ file đúng mẫu photo_NNNNNNN.<webp|jpg|jpeg|png|gif|mp4|mov> mới được coi là ảnh; _list.txt và _meta.json bỏ qua.
+- Mọi file khác, kể cả ảnh thật tên lạ như IMG_1234.jpg, được báo trong findings.photos.invalidFiles dạng {year, names}; không phục hồi vào Nháp, không xoá, không đổi tên. Năm chỉ có file lạ không được thêm vào danh sách năm.
+- Trước đây: ảnh thật tên lạ bị phục hồi vào list Nháp; file không phải ảnh bị bỏ qua im lặng.
+- Client js/admin-pure.js maintenanceSummaryLines: mỗi năm một dòng màu hồng "Phát hiện file lạ trong activity/2026/: a.jpg, b.txt", cắt ở 10 tên, nằm sau các dòng file lạ của bài viết.
+- Cần merge vào main thì Worker trên Cloudflare mới có hiệu lực.
