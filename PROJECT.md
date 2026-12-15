@@ -400,3 +400,14 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 16:05, GMT+7)_
 - Tiếp tục: các bước chạy dạng gạch đầu dòng, rồi kết quả cũng gạch đầu dòng, không đánh số. Lỗi hoặc hết giờ chờ cũng hiện trong khung này. Câu lỗi bỏ dấu ngoặc: "Thay đổi ở X chưa xuất bản được, có lỗi.".
 - showBusyPrompt trong js/admin.js nhận thêm tùy chọn bullets. Chữ trong câu hỏi dùng font sans như phần kết quả.
 - Test mới: workers/site/ui-overlays.test.mjs. Cần merge vào main thì mới lên trang thật; bản preview đã có.
+
+## Dòng đỏ kích thước my-safe dưới logo khi đăng nhập
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 16:45, GMT+7)_
+
+- Định nghĩa chế độ, Quy tắc 3: chỉ theo bề ngang my-safe. Hẹp ≤499px, TB 500–900px, Rộng ≥901px. Không phụ thuộc chiều cao, hướng màn hay loại con trỏ.
+- JS: hằng số BP_NARROW_MAX_PX 499, BP_TB_MIN_PX 500, BP_TB_MAX_PX 900, BP_WIDE_MIN_PX 901 trong js/main.js, dùng qua matchMedia. narrowLayout dùng max-width 499.98px.
+- CSS: min-width 500px, max-width 499px, max-width 499.98px, max-width 900px, min-width 901px, min-width 500px and max-width 900px. Khớp JS.
+- Lưu ý: CSS và matchMedia đo bề ngang viewport. my-safe chỉ nhỏ hơn viewport khi ngang và có tai thỏ, lúc đó hai số có thể lệch nhau ở sát ngưỡng.
+- Khi đã đăng nhập, có một dòng đỏ nhỏ ngay dưới logo header, dạng "1280 × 800 (Rộng)". Số đo là my-safe lấy từ window.mySafeViewportBox trong js/main.js: viewport trình duyệt, khi ngang và có tai thỏ thì trừ safe-area trái và phải. Chiều cao không trừ safe trên dưới. Làm tròn số nguyên.
+- Cập nhật khi resize, đổi hướng màn hình và visualViewport resize. Ẩn khi đăng xuất. Đặt tuyệt đối nên không đẩy nội dung header.
+- Code: js/admin.js syncViewportBadge, js/admin-pure.js viewportBadgeText, css/styles.css .viewport-badge. Test trong workers/site/admin-pure.test.mjs.

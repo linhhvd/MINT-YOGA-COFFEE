@@ -915,11 +915,55 @@
     );
   }
 
+  /* Dòng đỏ nhỏ dưới logo header khi đã đăng nhập: "1280 \u00d7 800 (Rộng)". Ẩn khi đăng xuất.
+     Số đo là my-safe: viewport trình duyệt, ngang và có tai thỏ thì trừ safe trái/phải. Không đụng bố cục vì đặt tuyệt đối.
+     (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+  let viewportBadgeBound = false;
+  function viewportBadge() {
+    let el = document.querySelector("[data-viewport-badge]");
+    if (el) return el;
+    const brand = document.querySelector(".site-header .brand");
+    if (!brand) return null;
+    el = document.createElement("span");
+    el.className = "viewport-badge";
+    el.setAttribute("data-viewport-badge", "1");
+    el.setAttribute("aria-hidden", "true");
+    el.hidden = true;
+    brand.append(el);
+    return el;
+  }
+  function refreshViewportBadge() {
+    const el = document.querySelector("[data-viewport-badge]");
+    if (!el || el.hidden) return;
+    const pure = window.MintAdminPure;
+    /* Số hiện ra = my-safe của trang: window.mySafeViewportBox trong js/main.js. Không có thì dùng innerWidth/innerHeight. */
+    const box = typeof window.mySafeViewportBox === "function" ? window.mySafeViewportBox() : null;
+    const w = box && Number.isFinite(box.width) ? box.width : window.innerWidth;
+    const h = box && Number.isFinite(box.height) ? box.height : window.innerHeight;
+    el.textContent = pure && pure.viewportBadgeText ? pure.viewportBadgeText(w, h) : "";
+  }
+  function syncViewportBadge(loggedIn) {
+    const el = viewportBadge();
+    if (!el) return;
+    el.hidden = !loggedIn;
+    if (!viewportBadgeBound) {
+      viewportBadgeBound = true;
+      window.addEventListener("resize", refreshViewportBadge);
+      window.addEventListener("orientationchange", () => {
+        refreshViewportBadge();
+        window.setTimeout(refreshViewportBadge, 300);
+      });
+      if (window.visualViewport) window.visualViewport.addEventListener("resize", refreshViewportBadge);
+    }
+    refreshViewportBadge();
+  }
+
   function updateChrome(session) {
     const loggedIn = Boolean(session && session.accessToken);
     const canWrite = Boolean(session && session.canWrite);
     document.documentElement.classList.toggle("is-admin-session", loggedIn);
     document.documentElement.classList.toggle("is-admin-overlay-open", anyAdminOverlayOpen());
+    syncViewportBadge(loggedIn);
     if (typeof window.syncNotchLrSafe === "function") window.syncNotchLrSafe();
     document.querySelectorAll("[data-admin-auth]").forEach((el) => {
       if (loggedIn) {

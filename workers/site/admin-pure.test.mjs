@@ -262,3 +262,23 @@ test("bảo trì: file lạ ảnh hoạt động → mỗi năm một dòng rose
   ]);
   assert.ok(lines.every((l) => l.tone === "warn"));
 });
+
+/* Dòng kích thước viewport cho admin (15/12/2026). */
+test("viewport: chữ dòng đỏ dưới logo theo chế độ Hẹp, TB, Rộng", () => {
+  assert.equal(pure.viewportBadgeText(1280, 800), "1280 \u00d7 800 (Rộng)");
+  assert.equal(pure.viewportBadgeText(360, 740), "360 \u00d7 740 (Hẹp)");
+  assert.equal(pure.viewportBadgeText(499, 900), "499 \u00d7 900 (Hẹp)");
+  assert.equal(pure.viewportBadgeText(500, 900), "500 \u00d7 900 (TB)");
+  assert.equal(pure.viewportBadgeText(900, 600), "900 \u00d7 600 (TB)");
+  assert.equal(pure.viewportBadgeText(901, 600), "901 \u00d7 600 (Rộng)");
+  /* Chỉ bề ngang quyết định chế độ. */
+  assert.equal(pure.viewportBadgeText(360, 300), "360 \u00d7 300 (Hẹp)");
+});
+
+test("viewport: ngưỡng khớp hằng số trong main.js", () => {
+  const m = readFileSync(new URL("../../js/main.js", import.meta.url), "utf8");
+  assert.match(m, /const BP_NARROW_MAX_PX = 499;/);
+  assert.match(m, /const BP_TB_MIN_PX = 500;/);
+  assert.match(m, /const BP_TB_MAX_PX = 900;/);
+  assert.match(m, /const BP_WIDE_MIN_PX = 901;/);
+});

@@ -324,6 +324,15 @@
     return out;
   }
 
+  /* Dòng kích thước viewport cho admin. Chế độ theo Quy tắc 3: hẹp <= 499, TB 500 đến 900, rộng >= 901, chỉ theo bề ngang.
+     (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+  function viewportBadgeText(width, height) {
+    const w = Math.round(Number(width) || 0);
+    const h = Math.round(Number(height) || 0);
+    const mode = w <= 499 ? "Hẹp" : w <= 900 ? "TB" : "Rộng";
+    return w + " \u00d7 " + h + " (" + mode + ")";
+  }
+
   return {
     isTempPartName,
     tempPartName,
@@ -339,5 +348,6 @@
     formatVnDate,
     maintenanceSummaryLines,
     publishSummaryLines,
+    viewportBadgeText,
   };
 });
