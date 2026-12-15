@@ -441,3 +441,9 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 16:05, GMT+7)_
 - [x] Nút A 5 bước, nút từ 40px.
 - [x] Xuất bản dùng khung busy, kết quả gạch đầu dòng.
 - [ ] Chờ Sếp Linh xem trên preview rồi nói merge.
+
+## Xong: dòng đỏ kích thước my-safe dưới logo
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 16:45, GMT+7)_
+
+- [x] Hiện khi đăng nhập, ẩn khi đăng xuất, cập nhật khi đổi kích thước.
+- [x] Dùng my-safe và ngưỡng Quy tắc 3.

@@ -429,6 +429,31 @@ html.is-chat-flow .site-header {
   text-decoration: none;
 }
 
+/* Admin đã đăng nhập: dòng đỏ nhỏ ngay dưới logo, đặt tuyệt đối nên không đẩy nội dung header.
+   (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+.site-header .brand {
+  position: relative;
+}
+
+.viewport-badge {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  margin-top: 0.2rem;
+  white-space: nowrap;
+  font-family: var(--sans);
+  font-size: 0.62rem;
+  line-height: 1;
+  font-weight: 600;
+  color: #e11d48;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.viewport-badge[hidden] {
+  display: none;
+}
+
 .brand__slogan {
   margin: 0;
   max-width: 17.5rem;
