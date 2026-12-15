@@ -2235,7 +2235,8 @@ function sortEssaysByPostedNewestFirst(items) {
 async function loadEssaysFromCf(section) {
   if (!window.MintDataApi) return null;
   const raw = await window.MintDataApi.essaysIndex();
-  if (raw == null || !String(raw).trim()) return null;
+  if (raw == null) return null; /* lỗi mạng / máy chủ → «Chưa tải được bài viết.» */
+  if (!String(raw).trim()) return []; /* chưa có index (kho trống) = chưa có bài → «Chưa có bài viết.» */
   let data;
   try {
     data = JSON.parse(raw);

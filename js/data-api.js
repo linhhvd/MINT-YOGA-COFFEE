@@ -86,6 +86,30 @@
     }
   }
 
+  /**
+   * Như getText, nhưng 404 (chưa có dữ liệu) → "" ; lỗi mạng / lỗi máy chủ khác → null.
+   * Nhờ vậy caller phân biệt "kho trống" (bình thường sau khi xoá sạch) với "không tải được".
+   */
+  async function getTextOrEmpty(path) {
+    const base = apiBase();
+    if (!base) return null;
+    try {
+      const headers = {};
+      const token = sessionToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`${base}${path.startsWith("/") ? path : `/${path}`}?t=${Date.now()}`, {
+        method: "GET",
+        cache: "no-store",
+        headers,
+      });
+      if (res.status === 404) return "";
+      if (!res.ok) return null;
+      return await res.text();
+    } catch (error) {
+      return null;
+    }
+  }
+
   function mediaPhotoUrl(year, name) {
     const base = apiBase();
     if (!base) return "";
@@ -153,6 +177,7 @@
   window.MintDataApi = {
     apiBase,
     getText,
+    getTextOrEmpty,
     getJson,
     mediaPhotoUrl,
     mediaIntroUrl,
@@ -160,7 +185,7 @@
     mediaEssayUrl,
     siteAppearance: () => getJson("/site/appearance"),
     siteAppearanceUrl,
-    essaysIndex: () => getText("/essays/index"),
+    essaysIndex: () => getTextOrEmpty("/essays/index"),
     essayMeta: (id) => getText(`/essays/${encodeURIComponent(id)}/meta`),
     news: () => getText("/news"),
     schedule: () => getText("/schedule"),

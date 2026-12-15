@@ -211,6 +211,18 @@ Theo yêu cầu Sếp Linh (15/12/2026): Sếp tự xoá sạch ảnh hoạt đ�
 
 Sau khi xoá: Xuất bản không sáng (không có khoá nháp), Bảo trì báo «Không phát hiện lỗi», lần lưu đầu cấp `photo_0000001` / `pic_0000001` / `text_0000001`. Lưu ý: Worker production phải là bản có `/api/counters/reserve` (merge `main`) trước khi lưu.
 
+### Kho trống sau khi xoá sạch — không báo «chạy migrate» _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 10:01, GMT+7)_
+
+- **Lỗi:** sau khi Sếp Linh xoá sạch ảnh hoạt động + bài viết, mở Quản lý bài viết thấy «Chưa có essays trên CF — chạy migrate.» và không thêm được bài. Nguyên nhân: `loadCatalog()` trong `js/admin-essays.js` coi index bài viết không có (Worker trả 404) là lỗi. Đây là câu cũ sót từ thời migrate dữ liệu lên Cloudflare.
+- **Sửa (chỉ client, không đổi Worker):**
+  - `js/data-api.js`: thêm `getTextOrEmpty` — 404 (chưa có dữ liệu) → `""`, lỗi mạng / lỗi máy chủ khác → `null`. `essaysIndex()` dùng hàm này, nên phân biệt được «kho trống» với «không tải được».
+  - `js/admin-essays.js` `loadCatalog()`: index thiếu (`""`) hoặc rỗng → danh sách rỗng `{ nextId: 1, ids: [] }`, hiện «Chưa có bài viết.» và nút Thêm bài dùng được. `raw == null` → «Không tải được danh sách bài viết.». `ids` luôn là mảng; `nextId` = max(nextId đã lưu, id lớn nhất trong ids + 1, 1) → bài đầu tiên là `001`, không trùng.
+  - `js/main.js` `loadEssaysFromCf()`: index thiếu → `[]` → band bài viết hiện «Chưa có bài viết.» (trước là «Chưa tải được bài viết.»). Lỗi mạng vẫn hiện «Chưa tải được bài viết.».
+  - Bỏ câu «chạy migrate» khỏi client (test kiểm tra không còn trong các file js admin/main).
+- **Đã soát, không cần sửa:** Quản lý ảnh hoạt động không có `_years.txt` → gallery trống, không lỗi; up ảnh đầu tạo `_years.txt` + list năm. Rail ảnh khách không có năm → ẩn, không chữ. Worker: đọc index/list thiếu → 404 (đúng); `publishStatus`/bảo trì trên kho trống → không nháp, «Không phát hiện lỗi», không tạo bộ đếm; lưu bài đầu ghi `draft/essays/_index.json` `{"nextId":2,"ids":["001"]}`; xuất bản khi Khách chưa có index chép đủ và không xoá nhầm.
+- **Kiểm:** `node --test workers/site/*.test.mjs` 78/78 (thêm `workers/site/empty-state.test.mjs`, 6 test). Trình duyệt với Worker giả cục bộ, kho trống: khách thấy «Chưa có bài viết.», rail ẩn; Bảo trì «Không phát hiện lỗi»; up ảnh đầu → `photo_0000001.webp`; Quản lý bài viết «Chưa có bài viết.» → Thêm bài → Lưu → `essays/001/text_0000001.txt` + `pic_0000001.webp`, index nháp có `001`; Xuất bản → khách thấy bài + năm 2026; Bảo trì lại «Không phát hiện lỗi», Xuất bản tắt.
+- **Deploy:** chỉ client → bản xem trước (GitHub Pages từ `unpublished-version`) có hiệu lực khi build xong, không cần merge `main`. `?v=empty-state-20261215-1001` cho `js/data-api.js`, `js/main.js`, `js/admin-essays.js`.
+
 ### Bảo trì chạy tay — thiết kế mới _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
 
 Chốt với Sếp Linh 14/12/2026. Thay hẳn bảo trì tự chạy sau login (bỏ cờ `needsMaintenance` ở `admin-oauth.html` và `js/admin.js`; phiên cũ còn cờ thì tự xoá).
