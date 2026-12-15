@@ -194,15 +194,11 @@
       if (list(row.dropped).length) bits.push("bỏ tên thiếu file: " + list(row.dropped).join(", "));
       out.push({ text: "Ảnh hoạt động " + row.year + ": " + bits.join("; ") + ".", tone: "fix" });
     }
-    for (const row of list(photos.metaFixed)) {
-      findings += 1;
-      out.push({ text: "Ảnh hoạt động " + row.year + ": sửa số ảnh kế tiếp thành " + row.nextId + " (trên bản Khách, không cần Xuất bản).", tone: "fix" });
-    }
     const counterNames = { "essay-image": "ảnh bài viết", "essay-text": "khối chữ bài viết", photo: "ảnh hoạt động" };
     for (const row of list(r.counters)) {
       findings += 1;
       out.push({
-        text: "Bộ đếm " + (counterNames[row.kind] || row.kind) + ": " + (row.from == null ? "hỏng" : "đang " + row.from) + " → sửa thành " + row.to + " (trên bản Khách, không cần Xuất bản).",
+        text: "Bộ đếm " + (counterNames[row.kind] || row.kind) + ": " + (row.from == null ? "thiếu hoặc hỏng" : "đang " + row.from) + " → sửa thành " + row.to + " (trên bản Khách, không cần Xuất bản).",
         tone: "fix",
       });
     }
@@ -241,7 +237,7 @@
   /*
    * Lưu bài chỉ ghi phần đổi + bộ đếm chung (14/12/2026).
    * Khối mới trong form mang tên tạm "__moi-<n>.<đuôi>"; lúc Lưu mới xin số ở Worker
-   * (POST /api/counters/reserve) và đổi sang tên thật: van-ban-00017.txt, anh-00042.webp.
+   * (POST /api/counters/reserve) và đổi sang tên thật: text_0000017.txt, pic_0000042.webp.
    * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bộ đếm chung)
    */
   const TEMP_PART = /^__moi-\d+\.[a-z0-9]+$/i;
@@ -272,7 +268,7 @@
   }
 
   /**
-   * Đổi tên tạm sang tên theo bộ đếm. stems: { "essay-text": ["van-ban-00017", ...], "essay-image": [...] }.
+   * Đổi tên tạm sang tên theo bộ đếm. stems: { "essay-text": ["text_0000017", ...], "essay-image": ["pic_0000042", ...] }.
    * Trả { tạm: thật }. Thiếu stem → ném lỗi (không đoán tên).
    */
   function counterNameMap(parts, stems) {
@@ -286,21 +282,6 @@
       map[name] = stem + extOf(name);
     }
     return map;
-  }
-
-  /**
-   * Tên kiểu cũ khi Worker chưa có bộ đếm: "<id>-van-ban.txt", "<id>-van-ban-1.txt"…
-   * Tránh mọi tên đã thấy trong phiên (used), không chỉ parts hiện tại (lỗ dùng lại tên đã xoá).
-   */
-  function legacyPartName(stem, ext, used) {
-    const seen = used instanceof Set ? used : new Set(used || []);
-    let name = stem + ext;
-    let n = 0;
-    while (seen.has(name)) {
-      n += 1;
-      name = stem + "-" + n + ext;
-    }
-    return name;
   }
 
   /** Áp bảng đổi tên vào parts / texts / loadedTexts / pendingImages (không đổi thứ tự). */
@@ -345,7 +326,6 @@
     tempPartName,
     tempPartCounts,
     counterNameMap,
-    legacyPartName,
     applyPartRenames,
     essaySavePlan,
     stripOneTrailingNewline,

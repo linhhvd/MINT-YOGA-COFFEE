@@ -1089,10 +1089,6 @@
     return `${ACTIVITY_DIR}/${year}`;
   }
 
-  function metaPath(year) {
-    return `${yearDir(year)}/_meta.json`;
-  }
-
   function listPath(year) {
     return `${yearDir(year)}/_list.txt`;
   }
@@ -1101,33 +1097,34 @@
     return `${ACTIVITY_DIR}/_list.txt`;
   }
 
-  function padId(n) {
-    return String(n).padStart(4, "0");
-  }
-
   /*
    * Bộ đếm chung, không bao giờ cấp lại (kiểu bộ đếm máy ảnh) — Worker giữ ở R2 counters/<loại>.json.
-   * Trả { numbers, stems } hoặc null khi Worker chưa có endpoint (404/405 → client dùng cách đặt tên cũ)
-   * hay đang chạy chế độ GitHub. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026)
+   * Trả { numbers, stems }. Không có endpoint / lỗi mạng → ném lỗi: KHÔNG ghi file với tên sai.
+   * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026, bỏ tên cũ + bỏ lùi về cách đặt tên cũ)
    */
+  const COUNTER_UNAVAILABLE =
+    "Chưa xin được số thứ tự file từ máy chủ (Worker chưa cập nhật hoặc lỗi mạng). Chưa lưu gì — thử lại sau.";
   async function reserveCounter(kind, count) {
     const n = Math.max(0, Math.floor(Number(count) || 0));
     if (!n) return { numbers: [], stems: [] };
-    if (!useCfData()) return null;
     const session = readSession();
     if (!session || !session.accessToken) throw new Error("Chưa đăng nhập.");
+    let out;
     try {
-      const out = await adminApi("/counters/reserve", {
+      out = await adminApi("/counters/reserve", {
         token: session.accessToken,
         method: "POST",
         body: { kind, count: n },
       });
-      if (!out || !Array.isArray(out.stems) || out.stems.length !== n) throw new Error("Bộ đếm trả sai số lượng.");
-      return out;
     } catch (error) {
-      if (error && (error.status === 404 || error.status === 405)) return null;
-      throw error;
+      if (error && (error.status === 401 || error.status === 403)) throw error;
+      if (error && error.status === 409) {
+        throw new Error("Bộ đếm tên file đang lỗi hoặc bận. Chưa lưu gì — chạy Bảo trì rồi thử lại.");
+      }
+      throw new Error(COUNTER_UNAVAILABLE);
     }
+    if (!out || !Array.isArray(out.stems) || out.stems.length !== n) throw new Error(COUNTER_UNAVAILABLE);
+    return out;
   }
 
   function parseListText(text) {
@@ -1135,16 +1132,13 @@
       .replace(/^\uFEFF/, "")
       .split(/\r?\n/)
       .map((l) => l.trim())
-      .filter((name) => name && name !== "_list.txt" && name !== "_meta.json");
+      .filter((name) => name && name !== "_list.txt");
   }
 
-  function idsFromNames(names) {
-    return names
-      .map((name) => {
-        const m = String(name).match(/^(\d{4,})\./);
-        return m ? parseInt(m[1], 10) : 0;
-      })
-      .filter((n) => n > 0);
+  /** Số trong tên photo_0000123.webp (0 nếu không đúng mẫu). */
+  function photoNumber(name) {
+    const m = String(name).match(/^photo_(\d+)\./);
+    return m ? parseInt(m[1], 10) : 0;
   }
 
   /** Năm mới → cũ. */
@@ -1157,8 +1151,8 @@
   /** Ảnh id lớn = mới hơn → trên. */
   function sortNamesNewestFirst(names) {
     return [...names].sort((a, b) => {
-      const idA = idsFromNames([a])[0] || 0;
-      const idB = idsFromNames([b])[0] || 0;
+      const idA = photoNumber(a);
+      const idB = photoNumber(b);
       return idB - idA;
     });
   }
@@ -1177,10 +1171,6 @@
       const parts = rest.split("/");
       if (parts.length === 2 && parts[1] === "_list.txt") {
         return window.MintDataApi.photoYearList(parts[0]);
-      }
-      if (parts.length === 2 && parts[1] === "_meta.json") {
-        const meta = await window.MintDataApi.photoYearMeta(parts[0]);
-        return meta == null ? null : `${JSON.stringify(meta, null, 2)}\n`;
       }
     }
     return null;
@@ -1514,60 +1504,18 @@
 
   async function loadYearState(token, year) {
     let names = [];
-    let nextId = 1;
     let listOk = false;
     if (useCfData() && window.MintDataApi) {
       const apiText = await window.MintDataApi.photoYearList(year);
       if (apiText != null) {
         listOk = true;
-        names = parseListText(apiText).filter(
-          (name) => name && name !== "_list.txt" && name !== "_meta.json"
-        );
+        names = parseListText(apiText).filter((name) => name && name !== "_list.txt");
       }
-      const meta = await window.MintDataApi.photoYearMeta(year);
-      if (meta && Number.isFinite(meta.nextId) && meta.nextId >= 1) {
-        nextId = Math.floor(meta.nextId);
-      }
-      const maxExisting = Math.max(0, ...idsFromNames(names));
-      nextId = Math.max(nextId, maxExisting + 1);
-      return { names, nextId, folderExists: listOk || names.length > 0 };
+      return { names, folderExists: listOk || names.length > 0 };
     }
     const listFile = await getFileIfExists(token, listPath(year));
-    const metaFile = await getFileIfExists(token, metaPath(year));
     names = listFile ? parseListText(decodeContent(listFile)) : [];
-    if (metaFile) {
-      try {
-        const meta = JSON.parse(decodeContent(metaFile));
-        if (meta && Number.isFinite(meta.nextId) && meta.nextId >= 1) nextId = Math.floor(meta.nextId);
-      } catch (error) {
-        /* ignore */
-      }
-    }
-    const maxExisting = Math.max(0, ...idsFromNames(names));
-    if (useCfData()) {
-      nextId = Math.max(nextId, maxExisting + 1);
-      return { names, nextId, folderExists: Boolean(listFile) || names.length > 0 };
-    }
-    // Thư mục có thể còn file đã gỡ khỏi list — quét GitHub để không tái dùng số.
-    const { owner, repo } = cfg();
-    try {
-      const listing = await githubJson(
-        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${contentsApiPath(
-          yearDir(year)
-        )}`,
-        token
-      );
-      if (Array.isArray(listing)) {
-        const fromDir = idsFromNames(listing.map((item) => item.name));
-        const maxDir = Math.max(0, ...fromDir);
-        nextId = Math.max(nextId, maxDir + 1, maxExisting + 1);
-      } else {
-        nextId = Math.max(nextId, maxExisting + 1);
-      }
-    } catch (error) {
-      nextId = Math.max(nextId, maxExisting + 1);
-    }
-    return { names, nextId, folderExists: Boolean(listFile) || names.length > 0 };
+    return { names, folderExists: Boolean(listFile) || names.length > 0 };
   }
 
   async function ensureRootYear(token, year) {
@@ -2741,10 +2689,7 @@
       async function yearState(year) {
         if (!yearStates.has(year)) {
           const remote = await loadYearState(session.accessToken, year);
-          yearStates.set(year, {
-            names: [...remote.names],
-            nextId: remote.nextId,
-          });
+          yearStates.set(year, { names: [...remote.names] });
         }
         return yearStates.get(year);
       }
@@ -2771,18 +2716,11 @@
         encodedItems.push({ year, encoded });
       }
 
-      /* Tên ảnh = số bộ đếm chung (00125.webp…), không theo năm; Worker cũ → nextId từng năm như trước. */
+      /* Tên ảnh = số bộ đếm chung (photo_0000125.webp…), không theo năm. Không xin được số → dừng, không ghi gì. */
       const reserved = encodedItems.length ? await reserveCounter("photo", encodedItems.length) : null;
       encodedItems.forEach(({ year, encoded }, index) => {
         const state = yearStates.get(year);
-        let stem;
-        if (reserved) {
-          stem = reserved.stems[index];
-          state.nextId = Math.max(state.nextId, reserved.numbers[index] + 1);
-        } else {
-          stem = padId(state.nextId);
-          state.nextId += 1;
-        }
+        const stem = reserved.stems[index];
         const fileName = `${stem}${encoded.ext || ".webp"}`;
         state.names.push(fileName);
         changesByPath.set(`${yearDir(year)}/${fileName}`, {
@@ -2800,12 +2738,6 @@
           path: listPath(year),
           contentBase64: utf8ToBase64(
             state.names.length ? `${state.names.join("\n")}\n` : ""
-          ),
-        });
-        changesByPath.set(metaPath(year), {
-          path: metaPath(year),
-          contentBase64: utf8ToBase64(
-            `${JSON.stringify({ nextId: state.nextId }, null, 2)}\n`
           ),
         });
       }
@@ -2870,7 +2802,7 @@
     if (!items.length) return;
     if (
       !window.confirm(
-        `Gỡ ${items.length} ảnh đã chọn? Số thứ tự sẽ không dùng lại.`
+        `Gỡ ${items.length} ảnh đã chọn? Số thứ tự file sẽ không dùng lại.`
       )
     ) {
       return;
@@ -2891,24 +2823,18 @@
       for (const [year, namesSet] of byYear) {
         const state = await loadYearState(session.accessToken, year);
         const newList = state.names.filter((n) => !namesSet.has(n));
-        const nextId = Math.max(state.nextId, Math.max(0, ...idsFromNames(state.names)) + 1);
         namesSet.forEach((name) => {
           changes.push({ path: `${yearDir(year)}/${name}`, delete: true });
         });
         if (newList.length) keptYears.set(year, namesSet);
         if (!newList.length) {
           changes.push({ path: listPath(year), delete: true });
-          changes.push({ path: metaPath(year), delete: true });
           droppedYears.push(year);
           continue;
         }
         changes.push({
           path: listPath(year),
           contentBase64: utf8ToBase64(`${newList.join("\n")}\n`),
-        });
-        changes.push({
-          path: metaPath(year),
-          contentBase64: utf8ToBase64(`${JSON.stringify({ nextId }, null, 2)}\n`),
         });
       }
       if (droppedYears.length) {

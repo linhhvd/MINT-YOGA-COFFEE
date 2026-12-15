@@ -71,7 +71,7 @@
 
   /*
    * Khối mới mang tên tạm "__moi-<n>.<đuôi>" tới lúc Lưu; Lưu mới xin số bộ đếm chung (Worker)
-   * rồi đổi thành van-ban-00017.txt / anh-00042.webp. Bỏ uniquePartName cũ (chỉ xét parts hiện tại
+   * rồi đổi thành text_0000017.txt / pic_0000042.webp. Bỏ uniquePartName cũ (chỉ xét parts hiện tại
    * nên tên vừa xoá có thể bị dùng lại). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026)
    */
   let tempSeq = 0;
@@ -85,42 +85,24 @@
     return pure().tempPartName(tempSeq, ext);
   }
 
-  /** Xin số bộ đếm cho các tên tạm, đổi tên trong editDraft + DOM form. Worker cũ → tên kiểu cũ không trùng tên đã thấy. */
+  /**
+   * Xin số bộ đếm cho các tên tạm rồi đổi tên trong editDraft + DOM form.
+   * Không xin được số (Worker chưa có endpoint, lỗi mạng, bộ đếm hỏng) → ném lỗi, KHÔNG ghi file nào.
+   */
   async function assignRealPartNames() {
     const P = pure();
     const counts = P.tempPartCounts(editDraft.parts);
-    const total = counts["essay-text"] + counts["essay-image"];
-    if (!total) return;
+    if (!counts["essay-text"] && !counts["essay-image"]) return;
     const reserve = window.MintAdmin && window.MintAdmin.reserveCounter;
-    let map = null;
-    if (reserve) {
-      const stems = {};
-      for (const kind of ["essay-text", "essay-image"]) {
-        if (!counts[kind]) continue;
-        const got = await reserve(kind, counts[kind]);
-        if (!got) {
-          map = null;
-          break;
-        }
-        stems[kind] = got.stems;
-        map = map || {};
-      }
-      if (map) map = P.counterNameMap(editDraft.parts, stems);
+    if (!reserve) throw new Error("Chưa xin được số thứ tự file từ máy chủ. Chưa lưu gì — thử lại sau.");
+    const stems = {};
+    for (const kind of ["essay-text", "essay-image"]) {
+      if (!counts[kind]) continue;
+      const got = await reserve(kind, counts[kind]);
+      stems[kind] = got.stems;
     }
-    if (!map) {
-      const used = new Set([...(editDraft.baselineParts || []), ...(editDraft.usedNames || []), ...editDraft.parts]);
-      map = {};
-      for (const name of editDraft.parts) {
-        if (!P.isTempPartName(name)) continue;
-        const isText = TXT.test(name);
-        const ext = (name.match(/(\.[a-z0-9]+)$/i) || [".txt"])[0].toLowerCase();
-        const real = P.legacyPartName(`${editingId}-${isText ? "van-ban" : "anh"}`, ext, used);
-        used.add(real);
-        map[name] = real;
-      }
-    }
-    const renamed = P.applyPartRenames(editDraft, map);
-    Object.assign(editDraft, renamed);
+    const map = P.counterNameMap(editDraft.parts, stems);
+    Object.assign(editDraft, P.applyPartRenames(editDraft, map));
     const form = document.querySelector(".articles-admin-form");
     if (form) {
       form.querySelectorAll("[data-part-name]").forEach((el) => {
@@ -590,7 +572,6 @@
       baselineParts: [],
       texts: { [partName]: "Nội dung bài viết mới" },
       loadedTexts: {},
-      usedNames: [],
       pendingImages: {},
     };
     renderEdit();
@@ -652,7 +633,6 @@
       texts,
       /* Nội dung lúc nạp: Lưu chỉ ghi khối khác bản này (khối không đổi giữ file cũ, không có bản nháp). */
       loadedTexts: { ...texts },
-      usedNames: [...item.parts],
       pendingImages: {},
     };
     renderEdit();
