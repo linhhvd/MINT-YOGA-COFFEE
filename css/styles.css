@@ -1851,8 +1851,8 @@ html[data-site-slogan="mint"]
 /* Header cố định: title + ngày + A (cycle cỡ) + X — không cuộn theo nội dung. */
 .article-overlay__chrome {
   --essay-header-btn: var(--btn-round);
-  /* Nút A rộng 2.5rem, tối thiểu 40px để bấm dễ. */
-  --essay-header-a: max(2.5rem, 40px);
+  /* Nút A vuông, cạnh bằng đường kính nút X = --btn-round, mọi chế độ. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+  --essay-header-a: var(--essay-header-btn);
   /* Khoảng A ↔ X. */
   --essay-header-btn-gap: 0.5rem;
   position: relative;
@@ -1888,14 +1888,14 @@ html[data-site-slogan="mint"]
   align-items: center;
 }
 
-/* Header: nút A vuông, cùng cạnh nút mở trên card (1.75rem). X = --btn-round. */
+/* Header: nút A vuông, cạnh = --essay-header-a = đường kính nút X. */
 .article-overlay__font-btn {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--essay-header-a, max(2.5rem, 40px));
-  height: var(--essay-header-a, max(2.5rem, 40px));
+  width: var(--essay-header-a, var(--btn-round));
+  height: var(--essay-header-a, var(--btn-round));
   margin: 0;
   padding: 0;
   border: 1px solid rgba(92, 107, 102, 0.22);
@@ -1910,14 +1910,15 @@ html[data-site-slogan="mint"]
 .article-overlay__font-btn-mark {
   display: inline-flex;
   align-items: center;
-  gap: 0.12rem;
+  gap: 0.1rem;
   font-weight: 700;
   line-height: 1;
   color: var(--ink);
 }
 
+/* Chữ thu nhỏ theo tỉ lệ 2.2/2.5 so với lúc nút 2.5rem. */
 .article-overlay__font-btn-a {
-  font-size: 1.35rem;
+  font-size: 1.19rem;
 }
 
 /* "+" xếp trên "−", đứng bên phải chữ A. */
@@ -1925,7 +1926,7 @@ html[data-site-slogan="mint"]
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  font-size: 1rem;
+  font-size: 0.88rem;
   line-height: 0.85;
 }
 

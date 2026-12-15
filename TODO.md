@@ -453,3 +453,9 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 17:42, GMT+7)_
 
 - [x] Dưới 400px gọn, từ 400px header thường, không trễ.
 - [x] Cập nhật ghi chú ngưỡng cũ.
+
+## Xong: nút A cỡ chữ bài viết bằng đường kính nút X
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 17:56, GMT+7)_
+
+- [x] Cạnh nút A = đường kính nút X, chữ thu nhỏ theo tỉ lệ.
+- [ ] Chỉ trên preview; chờ Sếp Linh nói mới PR và merge.
