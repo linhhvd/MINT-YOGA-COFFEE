@@ -333,6 +333,33 @@ html.is-chat-flow .site-header {
   display: none;
 }
 
+/* Hộp thoại Bảo trì (còn bản nháp / xác nhận bỏ nháp). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
+.maint-overlay__text {
+  margin: 0 0 0.6rem;
+}
+
+.maint-overlay__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.maint-overlay__note:empty,
+.maint-overlay__foot[hidden] {
+  display: none;
+}
+
+.maint-overlay__foot {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.maint-overlay .admin__btn.maint-overlay__danger {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: #fff;
+}
+
 /* Nút admin đặt display, nên [hidden] phải ghi đè. Timeout chỉ giữ X. */
 .publish-overlay .admin-overlay__foot[hidden],
 .publish-overlay .admin__btn[hidden] {
@@ -2779,6 +2806,16 @@ html.notch-lr-safe .event-overlay {
     grid-row: 4;
   }
 
+  /* Bảo trì: ngay dưới Xuất bản (cột phải, hàng 5). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
+  .site-nav.is-open ul:has([data-maint-item]:not([hidden])) {
+    grid-template-rows: repeat(5, auto);
+  }
+
+  .site-nav.is-open li:has(a[data-maint-open]) {
+    grid-column: 2;
+    grid-row: 5;
+  }
+
   .site-nav.is-open li {
     min-width: 0;
   }
@@ -3503,6 +3540,37 @@ html.notch-lr-safe .event-overlay {
   margin: 0;
   padding: 0;
   gap: 0;
+}
+
+/* Nhãn mục có nháp, nằm trước nút Admin. Rộng/TB: chữ dài; hẹp (≤499px): "có thay đổi". (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
+.admin-bar .admin__pending {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0.6rem;
+  color: var(--rose);
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-bar .admin__pending[hidden],
+.admin-bar .admin__pending-short {
+  display: none;
+}
+
+@media (max-width: 499.98px) {
+  .admin-bar .admin__pending-long {
+    display: none;
+  }
+
+  .admin-bar .admin__pending-short {
+    display: inline;
+  }
 }
 
 .admin-bar .admin__btn--manage {
@@ -4545,6 +4613,43 @@ html.notch-lr-safe .admin-busy {
 .admin-busy__steps li.is-active {
   color: var(--ink);
   font-weight: 600;
+}
+
+/* Tóm tắt cuối busy (bảo trì, xuất bản): thay vòng chờ, có nút Đóng. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
+.admin-busy__summary {
+  font-family: var(--sans);
+}
+
+.admin-busy__summary-list {
+  margin: 0;
+  padding: 0 0 0 1.15rem;
+  max-height: min(55vh, 22rem);
+  overflow: auto;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.admin-busy__summary-list li + li {
+  margin-top: 0.3rem;
+}
+
+.admin-busy__summary-list li.is-ok {
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.admin-busy__summary-list li.is-warn {
+  color: var(--rose);
+}
+
+.admin-busy__summary-list li.is-next {
+  font-weight: 600;
+}
+
+.admin-busy__summary-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.9rem;
 }
 
 /* Rail: xếp dọc; hẹp+TB trần 5+⅓ hàng thumb (JS); rộng flex dưới video. */

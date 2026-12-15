@@ -25,6 +25,16 @@ const SECTION_PREFIX = {
   bot: { r2: "", kv: "bot/" },
 };
 
+/** Mục xuất bản của một khoá logic (không có draft/). Không thuộc mục nào → null. */
+export function sectionOfKey(bucket, key) {
+  const name = String(key || "");
+  for (const [id, spec] of Object.entries(SECTION_PREFIX)) {
+    const prefix = bucket === "r2" ? spec.r2 : spec.kv;
+    if (prefix && name.startsWith(prefix)) return id;
+  }
+  return null;
+}
+
 function linesOf(text) {
   return String(text || "")
     .split(/\r?\n/)
@@ -38,17 +48,20 @@ async function sha256(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function readKv(env, key, mode, overlay) {
+/** Dấu cho key chưa có trong dấu vân tay: khác chuỗi rỗng (vd. `bot/model2` rỗng = tắt model 2). */
+const MISSING = "\u0000missing";
+
+async function readKv(env, key, mode, overlay, missing = "") {
   if (overlay && Object.prototype.hasOwnProperty.call(overlay, key)) {
     const value = overlay[key];
-    return value == null ? "" : String(value);
+    return value == null ? missing : String(value);
   }
   if (mode === "draft") {
     const draft = await env.MINT_DATA.get(DRAFT_PREFIX + key);
     if (draft != null) return String(draft);
   }
   const live = await env.MINT_DATA.get(key);
-  return live == null ? "" : String(live);
+  return live == null ? missing : String(live);
 }
 
 async function readR2Text(env, key, mode) {
@@ -61,10 +74,10 @@ async function readR2Text(env, key, mode) {
   return await live.text();
 }
 
-async function readText(env, r2Key, kvKey, mode, overlay) {
+async function readText(env, r2Key, kvKey, mode, overlay, missing = "") {
   const fromR2 = await readR2Text(env, r2Key, mode);
   if (fromR2 != null) return fromR2;
-  return readKv(env, kvKey, mode, overlay);
+  return readKv(env, kvKey, mode, overlay, missing);
 }
 
 async function etagOf(env, key, mode) {
@@ -94,8 +107,9 @@ async function listRaw(env, bucket, prefix) {
 }
 
 async function fingerprint(env, sectionId, mode, overlay) {
-  const kv = (key) => readKv(env, key, mode, overlay);
-  const text = (r2Key, kvKey) => readText(env, r2Key, kvKey, mode, overlay);
+  /* Thiếu ≠ rỗng (lỗi 3, 14/12/2026). Hai bên cùng thiếu thì vẫn trùng nhau. */
+  const kv = (key) => readKv(env, key, mode, overlay, MISSING);
+  const text = (r2Key, kvKey) => readText(env, r2Key, kvKey, mode, overlay, MISSING);
   const parts = [sectionId];
   if (sectionId === "news") parts.push(await kv("news/json"));
   if (sectionId === "schedule") parts.push(await kv("schedule/csv"));
@@ -124,9 +138,8 @@ async function fingerprint(env, sectionId, mode, overlay) {
     for (const year of linesOf(yearsText)) {
       if (!/^\d{4}$/.test(year)) continue;
       const list = await text(`activity/${year}/_list.txt`, `activity/${year}/list`);
-      const meta = await text(`activity/${year}/_meta.json`, `activity/${year}/meta`);
-      parts.push(year, list, meta);
-      for (const name of linesOf(list)) {
+      parts.push(year, list);
+      for (const name of list === MISSING ? [] : linesOf(list)) {
         parts.push(name, await etagOf(env, `activity/${year}/${name}`, mode));
       }
     }
@@ -153,16 +166,42 @@ async function fingerprint(env, sectionId, mode, overlay) {
   return sha256(parts.join("\n"));
 }
 
+/**
+ * Khoá KV đã biết của từng mục: đọc thẳng draft/<key> (KV list chậm cập nhật ~60s sau ghi).
+ * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, «có nháp» = «có thay đổi»)
+ */
+const KNOWN_KV = {
+  home: ["site/appearance.json"],
+  intro: ["intro/about", "intro/message", "intro/active", "intro/media.json"],
+  photos: ["activity/years"],
+  news: ["news/json"],
+  schedule: ["schedule/csv"],
+  essays: ["essays/index"],
+  bot: ["bot/prompt", "bot/model", "bot/model2"],
+};
+
+/** Số khoá draft/ của một mục (R2 list + KV list + KV đọc thẳng khoá đã biết). */
+async function sectionDraftKeys(env, sectionId) {
+  const spec = SECTION_PREFIX[sectionId];
+  const keys = new Set();
+  if (spec.r2) for (const key of await listRaw(env, "r2", DRAFT_PREFIX + spec.r2)) keys.add("r2:" + key);
+  if (spec.kv) for (const key of await listRaw(env, "kv", DRAFT_PREFIX + spec.kv)) keys.add("kv:" + key);
+  for (const key of KNOWN_KV[sectionId] || []) {
+    if ((await env.MINT_DATA.get(DRAFT_PREFIX + key)) != null) keys.add("kv:" + DRAFT_PREFIX + key);
+  }
+  return keys.size;
+}
+
+/**
+ * Trạng thái xuất bản: mục «có thay đổi» khi và chỉ khi còn ít nhất một khoá draft/ của mục đó.
+ * Không so nội dung nháp với Khách nữa (sửa rồi sửa lại như cũ vẫn là có thay đổi).
+ * Nút Xuất bản, nhãn từng mục và câu hỏi «Bỏ bản nháp…» của Bảo trì đều dùng hàm này.
+ */
 export async function publishStatus(env) {
   const sections = [];
   for (const section of PUBLISH_SECTIONS) {
-    const published = await fingerprint(env, section.id, "live");
-    const draft = await fingerprint(env, section.id, "draft");
-    sections.push({
-      id: section.id,
-      label: section.label,
-      changed: published !== draft,
-    });
+    const keys = await sectionDraftKeys(env, section.id);
+    sections.push({ id: section.id, label: section.label, changed: keys > 0, draftKeys: keys });
   }
   return {
     dirty: sections.some((section) => section.changed),
@@ -224,7 +263,6 @@ async function deletePhotoOrphans(env) {
   const keep = new Set(["activity/_years.txt"]);
   for (const year of years) {
     keep.add(`activity/${year}/_list.txt`);
-    keep.add(`activity/${year}/_meta.json`);
     const list = await readText(env, `activity/${year}/_list.txt`, `activity/${year}/list`, "live");
     for (const name of linesOf(list)) keep.add(`activity/${year}/${name}`);
   }
@@ -234,14 +272,13 @@ async function deletePhotoOrphans(env) {
   }
 }
 
-/** List/meta KV không còn năm thì xoá. Không thì lần đọc sau chép KV ngược lại R2. */
+/** List KV không còn năm thì xoá (khoá meta cũ nếu còn sót cũng bị dọn). Không thì lần đọc sau chép KV ngược lại R2. */
 async function deletePhotoKvOrphans(env) {
   const yearsText = await readText(env, "activity/_years.txt", "activity/years", "live");
   const years = new Set(linesOf(yearsText).filter((year) => /^\d{4}$/.test(year)));
   const keep = new Set(["activity/years"]);
   for (const year of years) {
     keep.add(`activity/${year}/list`);
-    keep.add(`activity/${year}/meta`);
   }
   const live = await listRaw(env, "kv", "activity/");
   for (const key of live) {
@@ -256,6 +293,13 @@ async function deleteEssayOrphans(env) {
   const orphans = orphanEssayStorageKeys(index, live);
   if (orphans) {
     for (const key of orphans) await env.MINT_MEDIA.delete(key);
+  }
+  /* Meta KV (`essays/{id}/meta`, ghi kèm khi Lưu) của bài không còn trong index cũng xoá.
+     Không thì bảo trì / lần đọc sau chép KV ngược R2 và bài đã xoá sống lại. */
+  const liveKv = (await listRaw(env, "kv", "essays/")).filter((key) => !key.startsWith(DRAFT_PREFIX));
+  const kvOrphans = orphanEssayStorageKeys(index, liveKv);
+  if (kvOrphans) {
+    for (const key of kvOrphans) await env.MINT_DATA.delete(key);
   }
   const ids = keptEssayIds(index);
   if (!ids) return;

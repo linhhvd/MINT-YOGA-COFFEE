@@ -59,6 +59,20 @@
     const dirty = Boolean(status && status.dirty) && !menuHeldOff;
     if (dirty && show) link.removeAttribute("aria-disabled");
     else link.setAttribute("aria-disabled", "true");
+    repaintBars();
+  }
+
+  /**
+   * Mục còn thay đổi chưa xuất bản (id), cho nhãn trên admin bar. Rỗng khi menu đang tạm tắt sau xuất bản.
+   * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bảo trì chạy tay)
+   */
+  function changedSections() {
+    if (!status || menuHeldOff || !Array.isArray(status.sections)) return [];
+    return status.sections.filter((section) => section.changed).map((section) => section.id);
+  }
+
+  function repaintBars() {
+    if (window.MintAdmin && typeof window.MintAdmin.refreshChrome === "function") window.MintAdmin.refreshChrome();
   }
 
   function holdPublishMenuOff() {
@@ -168,6 +182,7 @@
   function open() {
     const link = menuLink();
     if (!link || link.getAttribute("aria-disabled") === "true") return;
+    if (window.MintAdmin && window.MintAdmin.isBusy && window.MintAdmin.isBusy()) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     const overlay = ensureOverlay();
     overlay.hidden = false;
@@ -245,7 +260,18 @@
     holdPublishMenuOff();
     await refresh({ keepHold: true });
     close();
-    if (admin && admin.failBusyCheck) admin.failBusyCheck();
+    /* Không tự chạy bảo trì sau xuất bản — chỉ gợi ý. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
+    if (admin && admin.showBusySummary) admin.showBusySummary("Xuất bản xong", publishDoneLines());
+    else if (admin && admin.failBusyCheck) admin.failBusyCheck();
+  }
+
+  function publishDoneLines() {
+    const pure = window.MintAdminPure;
+    const last = status && status.lastMaintenance && pure && pure.formatVnDate ? pure.formatVnDate(status.lastMaintenance) : "";
+    const lines = [];
+    if (last) lines.push({ text: "Lần bảo trì gần nhất: " + last + ".", tone: "info" });
+    lines.push({ text: "Anh có thể chạy Bảo trì (menu Bảo trì) nếu cần.", tone: "next" });
+    return lines;
   }
 
   function sleep(ms) {
@@ -298,6 +324,6 @@
     });
   }
   window.addEventListener("mint-admin-change", onSessionChange);
-  window.MintPublish = { refresh, open, close };
+  window.MintPublish = { refresh, open, close, changedSections, status: () => status };
   onSessionChange();
 })();

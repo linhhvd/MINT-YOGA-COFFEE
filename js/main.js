@@ -3306,9 +3306,9 @@ function sortPhotoYearsNewestFirst(years) {
     .sort((a, b) => Number(b) - Number(a));
 }
 
-/** Id trong tên `0001.webp` — lớn = mới hơn (upload tăng dần). */
+/** Số trong tên `photo_0000001.webp` — lớn = mới hơn (bộ đếm chung tăng dần). */
 function photoMediaId(name) {
-  const m = String(name || "").match(/^(\d{4,})\./);
+  const m = String(name || "").match(/^photo_(\d+)\./);
   return m ? parseInt(m[1], 10) : 0;
 }
 

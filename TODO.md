@@ -2,6 +2,19 @@
 
 ## Đang làm
 
+- [x] Bảo trì chạy tay (menu Bảo trì sau Xuất bản): không tự chạy sau login; chỉ bảo trì bản Khách; còn nháp thì «Bỏ bản nháp và tiến hành bảo trì» / «Hủy, không bảo trì»; lạc mẹ phục hồi vào Nháp; tóm tắt trong busy; nhãn «có thay đổi chưa xuất bản» / «có thay đổi». Chi tiết PROJECT.md mục «Bảo trì chạy tay». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
+- [x] ~~Bộ đếm chung 5 chữ số / quét file khi cấp số / tên cũ~~ → làm lại 15/12/2026: tên 7 chữ số `photo_0000001`, `pic_0000001`, `text_0000001`; cấp số chỉ đọc bộ đếm; Bảo trì kiểm tra + sửa bộ đếm thẳng Khách; bỏ tên cũ, bỏ lùi cách đặt tên cũ (endpoint lỗi → chặn Lưu); bỏ `_meta.json`/`nextId` từng năm. Chi tiết + danh sách xoá sạch R2/KV: PROJECT.md mục «Bộ đếm chung». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 09:24, GMT+7)_
+- [ ] Sếp Linh xoá tay R2 + KV theo «Danh sách xoá sạch» (PROJECT.md) **sau khi** Worker mới đã merge `main` + deploy; rồi kiểm: Xuất bản không sáng, Bảo trì «Không phát hiện lỗi», thêm khối chữ/ảnh bài → `text_0000001.txt` / `pic_0000001.webp`, up ảnh hoạt động → `photo_0000001.webp`. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 09:24, GMT+7)_
+- [x] Bộ đếm chung không bao giờ dùng lại (ảnh bài / khối chữ bài / ảnh hoạt động), Lưu chỉ ghi phần đổi, «có nháp = có thay đổi», bảo trì sửa bộ đếm + nextId thẳng Khách. Chi tiết PROJECT.md mục «Bộ đếm chung». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 21:40, GMT+7)_
+- [ ] Merge `unpublished-version` → `main` để Worker có `/api/counters/reserve` (trước đó client tự dùng tên kiểu cũ). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 21:40, GMT+7)_
+- [ ] Sau deploy Worker, Sếp Linh kiểm tra: thêm khối chữ / ảnh vào bài → tên `van-ban-000NN.txt` / `anh-000NN.*`; up ảnh hoạt động → `000NN.webp`; xoá ảnh rồi up lại không trùng số; sửa 1 khối rồi Xuất bản, các khối khác còn nguyên. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 21:40, GMT+7)_
+- [ ] Merge `unpublished-version` → `main` để Worker có `/api/maintenance*` — trước đó menu Bảo trì trên bản xem trước chỉ báo Worker chưa cập nhật (Sếp Linh quyết). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
+- [ ] Sau deploy Worker, Sếp Linh kiểm tra: có nháp → chọn Bảo trì thấy 2 lựa chọn; Hủy không mất gì; không nháp → tóm tắt «Không phát hiện lỗi», Xuất bản không sáng; xuất bản xong thấy «Lần bảo trì gần nhất». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
+- [x] Sửa 6 lỗi loại 1 (quản lý / xuất bản / bảo trì), thứ tự 2 → 1 → 3 → 4 → 5 → 6, mỗi lỗi một commit kèm test; chi tiết ở PROJECT.md mục «Sửa 6 lỗi loại 1». _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
+- [ ] Merge `unpublished-version` → `main` để Workers Builds deploy Worker — lỗi 1, 2, 3 chỉ có hiệu lực sau bước này (Sếp Linh quyết). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
+- [ ] Sếp Linh kiểm tra trên iPhone: up ảnh hoạt động từ Ảnh (HEIC/PNG/ảnh chụp màn hình) xem năm có đúng không — iOS có thể đặt `lastModified` = lúc chọn file, khi đó ảnh không có EXIF sẽ vào năm nay. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
+- [ ] Sếp Linh kiểm tra: mở «Quản lý bài viết» không làm các band tải lại; menu Xuất bản vẫn giữ trạng thái; sửa bài lưu nhiều lần không dài thêm dòng trống. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
+- [ ] Sau deploy Worker: xoá một bài rồi xuất bản, chạy Bảo trì xem bài không sống lại (_(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_); gỡ hết ảnh một năm rồi up lại xem ảnh cũ không quay lại; để trống model 2 rồi xuất bản được. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 08:26, GMT+7)_
 - [x] Rail ảnh: thêm title «Hoạt động» phía trên rail, cùng kiểu title band nhưng ~72% cỡ; login thì band admin ảnh nằm ngay dưới title như các band khác; không thêm mục menu. ?v= → rail-title-20261213-1935. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:45, GMT+7)_
 - [ ] Sếp Linh kiểm tra: title «Hoạt động» trên rail ảnh (cỡ chữ, khoảng cách), khi login band nút admin ảnh nằm ngay dưới title, menu không có mục Hoạt động; chat, overlay d0 và overlay ảnh vẫn chạy. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 19:45, GMT+7)_
 - [x] Chat header gọn: mở thì icon bot vẫn bay từ band lên chỗ dock (thu vừa dải header gọn), tới nơi mờ dần trong khi «Mint bot» hiện dần; đóng thì ngược lại rồi bay về band; đổi gọn ↔ thường khi đang mở thì chuyển mờ dần. `?v=` → `chat-compactfly-20261213-1850`. _(Chỉnh bởi Grok Bot (Coder) — 13/12/2026 18:42, GMT+7)_
@@ -61,8 +74,8 @@
 - [x] Chữ liên lạc: «Chat với Mint bot», hở chân icon 6px.
 - [x] Sau xuất bản, «Tải lại trang» chờ bản khách đọc lại khớp rồi mới vẽ.
 - [x] Mở lại form sau Lưu nháp đọc nháp: giới thiệu, ảnh nền, chữ và ảnh bài.
-- [x] File thừa lúc maintenance vào list/index nháp, không xóa bản khách. Nháp đã sửa thì không thêm lại.
-- [x] Nhãn busy login: «Đang bảo trì». Maintenance ghi/xóa trên nháp.
+- [x] ~~File thừa lúc maintenance vào list/index nháp, không xóa bản khách. Nháp đã sửa thì không thêm lại.~~ Thay bằng Bảo trì chạy tay (chỉ khi không còn nháp). _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
+- [x] ~~Nhãn busy login: «Đang bảo trì». Maintenance ghi/xóa trên nháp.~~ Login không còn bảo trì; busy «Đang bảo trì» chỉ khi chọn menu Bảo trì. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
 - [x] Busy xuất bản theo việc đang làm: chép từng mục đã đổi, rồi tải lại trang. Không dùng 5 bước Lưu.
 - [x] Bước chờ đổi tên. «có thay đổi» màu đỏ. Menu ngang Logout rồi Xuất bản; menu dọc Logout trên, Xuất bản dưới.
 - [x] Busy kẹt «Chờ cập nhật trang» sau thêm thông báo: poll đọc bản khách. Nay poll gửi token, đọc nháp. Xuất bản hiện busy.
@@ -72,7 +85,7 @@
 - [x] Ô chat chưa cuộn được: `touch-action: none` + nuốt `touchmove`. `pan-y` lúc trống khiến iOS kéo trang và bỏ qua nuốt.
 - [x] Ô nhập chat hạ xuống: đệm dưới ô chat khi nở `1.6rem` → `0.75rem` (mọi case).
 - [x] Band xanh nở: cao = cao visual viewport, chiếm trọn vùng đó, đổi theo visual viewport. Cạnh dưới dính cạnh dưới visual viewport. Notch ngang vẫn `env(safe-area-inset-*)`.
-- [x] Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý. Khách không dọn CF. List rỗng khi còn file thì không xóa nội dung.
+- [x] ~~Login admin chạy Maintenance (ảnh, rồi bài) trước khi cho quản lý.~~ Bỏ — bảo trì chạy tay từ menu Bảo trì. Khách không dọn CF. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
 - [x] Xóa bài gỡ mọi file R2 trong thư mục bài và meta KV. Bài không còn trong index thì dọn file và meta sót (code cũ chỉ xóa `parts` và meta R2).
 - [x] CF production đã dọn bài sót sau merge #561 (19:22 giờ VN): R2 còn `essays/_index.json`; KV còn `essays/index` và cờ dọn. Meta 008/037 và ảnh 008 trả 404.
 - [x] Xóa hết ảnh một năm thì gỡ card, list và meta năm đó. Năm đang trống không còn file ảnh thì dọn khỏi danh sách năm.

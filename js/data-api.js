@@ -173,7 +173,6 @@
     introMedia: () => getJson("/intro/media"),
     photoYears: () => getText("/photo/years"),
     photoYearList: (year) => getText(`/photo/${year}/list`),
-    photoYearMeta: (year) => getJson(`/photo/${year}/meta`),
     ensureDraftTicket,
     clearDraftAccess,
     draftTicket,

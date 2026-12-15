@@ -4,7 +4,8 @@
 
 import { KV, R2, EssayR2, contentTypeForName } from "./keys.js";
 import { essayDeleteKeys } from "./essay-cleanup.mjs";
-import { planEssayMaintenance, planPhotoMaintenance } from "./maintenance-plan.mjs";
+import { discardDrafts, lastMaintenance, maintenanceStatus, runMaintenance } from "./maintenance.mjs";
+import { counterKnown, reserveNumbers } from "./counters.mjs";
 import {
   DEFAULT_GEMINI_MODEL,
   DEFAULT_GEMINI_MODEL_2,
@@ -167,20 +168,6 @@ async function photoTextPut(env, r2Key, kvKey, body, contentType) {
   return { missingBinding: false };
 }
 
-async function listKvKeys(env, prefix) {
-  if (!env.MINT_DATA) return { missingBinding: true, keys: [] };
-  const keys = [];
-  let cursor;
-  do {
-    const page = await env.MINT_DATA.list({ prefix, cursor, limit: 1000 });
-    for (const row of page.keys || []) {
-      if (row && row.name) keys.push(row.name);
-    }
-    cursor = page.list_complete === false ? page.cursor : undefined;
-  } while (cursor);
-  return { missingBinding: false, keys };
-}
-
 async function listR2Keys(env, prefix) {
   if (!env.MINT_MEDIA) return { missingBinding: true, keys: [] };
   const keys = [];
@@ -209,118 +196,6 @@ async function r2Delete(env, key) {
   if (!env.MINT_MEDIA) return { missingBinding: true };
   await env.MINT_MEDIA.delete(key);
   return { missingBinding: false };
-}
-
-async function applyMaintenancePlan(env, plan) {
-  for (const key of plan.deleteR2 || []) await r2Delete(env, key);
-  for (const key of plan.deleteKv || []) await kvDelete(env, key);
-}
-
-async function textOrigin(env, r2Key, kvKey) {
-  const media = env && env.MINT_MEDIA;
-  const data = env && env.MINT_DATA;
-  if (media && typeof media.origin === "function") {
-    const fromR2 = await media.origin(r2Key);
-    if (fromR2 === "draft") return "draft";
-  }
-  if (data && typeof data.origin === "function") {
-    const fromKv = await data.origin(kvKey);
-    if (fromKv === "draft") return "draft";
-  }
-  return "live";
-}
-
-/** Admin login: ảnh lệch list. File thừa thêm vào list nháp, không xóa file khách. */
-async function maintainPhotos(env) {
-  const listed = await listR2Keys(env, "activity/");
-  if (listed.missingBinding) return { missingBinding: true };
-  const draftYears = (await textOrigin(env, R2.photoYears, KV.photoYears)) === "draft";
-  const yearsGet = await photoTextGet(env, R2.photoYears, KV.photoYears);
-  if (yearsGet.missingBinding) return { missingBinding: true };
-  const years = new Set();
-  for (const key of listed.keys) {
-    const match = String(key).match(/^activity\/(\d{4})\//);
-    if (match) years.add(match[1]);
-  }
-  for (const year of String(yearsGet.value || "").split(/\r?\n/)) {
-    const name = year.trim();
-    if (/^\d{4}$/.test(name)) years.add(name);
-  }
-  const listsByYear = {};
-  const draftLists = {};
-  for (const year of years) {
-    draftLists[year] = (await textOrigin(env, R2.photoYearList(year), KV.photoYearList(year))) === "draft";
-    const got = await photoTextGet(env, R2.photoYearList(year), KV.photoYearList(year));
-    if (got.missingBinding) return { missingBinding: true };
-    listsByYear[year] = got.value;
-  }
-  const plan = planPhotoMaintenance(yearsGet.value, listsByYear, listed.keys, { draftYears, draftLists });
-  if (!plan.skipped) {
-    await applyMaintenancePlan(env, plan);
-    for (const write of plan.listWrites) {
-      await photoTextPut(env, R2.photoYearList(write.year), KV.photoYearList(write.year), write.body);
-    }
-    if (plan.yearsText != null) {
-      await photoTextPut(env, R2.photoYears, KV.photoYears, plan.yearsText);
-    }
-  }
-  return {
-    ok: true,
-    skipped: Boolean(plan.skipped),
-    deleted: (plan.deleteR2 || []).length,
-    rewritten: (plan.listWrites || []).length,
-  };
-}
-
-/** Admin login: bài lệch index. Index hỏng hoặc rỗng khi còn file thì không xóa. */
-async function maintainEssays(env) {
-  const listed = await listR2Keys(env, "essays/");
-  if (listed.missingBinding) return { missingBinding: true };
-  const kv = await listKvKeys(env, "essays/");
-  if (kv.missingBinding) return { missingBinding: true };
-  const index = await photoTextGet(env, EssayR2.index, KV.essaysIndex);
-  if (index.missingBinding) return { missingBinding: true };
-  let ids = [];
-  if (index.value != null) {
-    try {
-      const parsed = JSON.parse(index.value);
-      if (parsed && Array.isArray(parsed.ids)) ids = parsed.ids;
-    } catch (error) {
-      ids = [];
-    }
-  }
-  const draftIndex = (await textOrigin(env, EssayR2.index, KV.essaysIndex)) === "draft";
-  const metasById = {};
-  const draftMetas = {};
-  for (const id of ids) {
-    const norm = String(id).padStart(3, "0");
-    if (!/^\d+$/.test(norm)) continue;
-    draftMetas[norm] = (await textOrigin(env, EssayR2.meta(norm), `essays/${norm}/meta`)) === "draft";
-    const got = await photoTextGet(env, EssayR2.meta(norm), `essays/${norm}/meta`);
-    if (got.missingBinding) return { missingBinding: true };
-    metasById[norm] = got.value;
-  }
-  const plan = planEssayMaintenance(index.value, metasById, listed.keys, kv.keys, { draftIndex, draftMetas });
-  if (!plan.skipped) {
-    await applyMaintenancePlan(env, plan);
-    if (plan.indexText != null) {
-      await photoTextPut(env, EssayR2.index, KV.essaysIndex, plan.indexText, "application/json; charset=utf-8");
-    }
-    for (const write of plan.metaWrites || []) {
-      await photoTextPut(
-        env,
-        EssayR2.meta(write.id),
-        `essays/${write.id}/meta`,
-        write.body,
-        "application/json; charset=utf-8"
-      );
-    }
-  }
-  return {
-    ok: true,
-    skipped: Boolean(plan.skipped),
-    deleted: (plan.deleteR2 || []).length + (plan.deleteKv || []).length,
-  };
 }
 
 async function readTextBody(request) {
@@ -413,7 +288,9 @@ export async function handleApiRequest(request, env, cors, path) {
         return json(ready, status, cors);
       }
       const status = await publishStatus(env);
-      return json({ ...status, login: auth.login }, 200, cors);
+      /* Gợi ý sau Xuất bản: "Lần bảo trì gần nhất". (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
+      const lastMaint = await lastMaintenance(env);
+      return json({ ...status, login: auth.login, lastMaintenance: lastMaint }, 200, cors);
     }
     if (path === "/api/publish" && method === "POST") {
       const body = await readJsonBody(request);
@@ -429,6 +306,40 @@ export async function handleApiRequest(request, env, cors, path) {
     return json({ error: "method_not_allowed" }, 405, cors);
   }
 
+  /* Bảo trì chạy tay (menu Bảo trì): chỉ bản Khách, env gốc (không bọc nháp).
+     GET → còn nháp không + lần gần nhất. POST discard-drafts → bỏ mọi nháp (theo lô).
+     POST run → 409 nếu còn nháp. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
+  if (path === "/api/maintenance" || path.startsWith("/api/maintenance/")) {
+    if (!env.MINT_DATA || !env.MINT_MEDIA) return notConfigured(cors);
+    const auth = await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
+    if (path === "/api/maintenance" && method === "GET") {
+      return json(await maintenanceStatus(env), 200, cors);
+    }
+    if (path === "/api/maintenance/discard-drafts" && method === "POST") {
+      return json(await discardDrafts(env), 200, cors);
+    }
+    if (path === "/api/maintenance/run" && method === "POST") {
+      const result = await runMaintenance(env);
+      return json(result, result.error ? 409 : 200, cors);
+    }
+    return json({ error: "method_not_allowed" }, 405, cors);
+  }
+
+  /* Bộ đếm chung (ảnh bài, khối chữ bài, ảnh hoạt động): giữ N số, không bao giờ cấp lại; chỉ đọc bộ đếm, không quét file.
+     Khoá R2 counters/* nằm ngoài draft/ — bỏ nháp không lùi bộ đếm. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
+  if (path === "/api/counters/reserve") {
+    if (!env.MINT_DATA || !env.MINT_MEDIA) return notConfigured(cors);
+    const auth = await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
+    if (method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
+    const body = await readJsonBody(request);
+    const kind = String((body && body.kind) || "");
+    if (!counterKnown(kind)) return json({ error: "unknown_counter" }, 400, cors);
+    const result = await reserveNumbers(env, kind, body && body.count);
+    return json(result, result.error ? 409 : 200, cors);
+  }
+
   let writeAuth = null;
   /* —— Writes need admin —— */
   const isWrite = method === "PUT" || method === "POST" || method === "DELETE";
@@ -439,18 +350,6 @@ export async function handleApiRequest(request, env, cors, path) {
 
   const readDraft = !isWrite && (method === "GET" || method === "HEAD") && (await draftReadAllowed(request, env));
   if ((isWrite && writeAuth && writeAuth.ok) || readDraft) env = createDraftEnv(env);
-
-  if (path === "/api/maintenance/photos" && method === "POST") {
-    const result = await maintainPhotos(env);
-    if (result.missingBinding) return notConfigured(cors);
-    return json(result, 200, cors);
-  }
-
-  if (path === "/api/maintenance/essays" && method === "POST") {
-    const result = await maintainEssays(env);
-    if (result.missingBinding) return notConfigured(cors);
-    return json(result, 200, cors);
-  }
 
   /* GET/PUT news */
   if (path === "/api/news") {
@@ -672,47 +571,11 @@ export async function handleApiRequest(request, env, cors, path) {
       return json({ ok: true }, 200, cors);
     }
     if (method === "DELETE") {
-      const { missingBinding } = await photoTextDelete(
-        env,
-        R2.photoYearList(year),
-        KV.photoYearList(year)
-      );
-      if (missingBinding) return notConfigured(cors);
-      return json({ ok: true }, 200, cors);
-    }
-  }
-
-  const yearMeta = path.match(/^\/api\/(?:photo|activity)\/(\d{4})\/meta$/);
-  if (yearMeta) {
-    const year = yearMeta[1];
-    if (method === "GET") {
-      const { missingBinding, value } = await photoTextGet(
-        env,
-        R2.photoYearMeta(year),
-        KV.photoYearMeta(year)
-      );
-      if (missingBinding) return notConfigured(cors);
-      if (value == null) return json({ error: "not_found" }, 404, cors);
-      return text(value, 200, cors, "application/json; charset=utf-8");
-    }
-    if (method === "PUT") {
-      const body = await readTextBody(request);
-      const { missingBinding } = await photoTextPut(
-        env,
-        R2.photoYearMeta(year),
-        KV.photoYearMeta(year),
-        body,
-        "application/json; charset=utf-8"
-      );
-      if (missingBinding) return notConfigured(cors);
-      return json({ ok: true }, 200, cors);
-    }
-    if (method === "DELETE") {
-      const { missingBinding } = await photoTextDelete(
-        env,
-        R2.photoYearMeta(year),
-        KV.photoYearMeta(year)
-      );
+      /* Nháp: ghi list rỗng thay vì xoá. Xoá key nháp thì lần đọc sau rơi về list khách
+         (ảnh đã gỡ sống lại khi up thêm ảnh cùng năm). Bản khách: xoá thật. */
+      const { missingBinding } = env.__draft
+        ? await photoTextPut(env, R2.photoYearList(year), KV.photoYearList(year), "")
+        : await photoTextDelete(env, R2.photoYearList(year), KV.photoYearList(year));
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true }, 200, cors);
     }

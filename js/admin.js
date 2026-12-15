@@ -132,14 +132,36 @@
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
   const LETTER_BUSY_STEPS = BUSY_STEPS;
   const BOT_PROMPT_BUSY_STEPS = BUSY_STEPS;
-  const MAINTENANCE_STEPS = ["Ảnh hoạt động", "Bài viết"];
   /** Nút bar section: `Admin-<login>`; aria-label phân biệt mục. */
   function adminBarManageLabel(session) {
     if (!session || !session.login) return "Admin";
     return `Admin-${session.login}`;
   }
 
-  function syncSectionAdminBar(bar, session, manageSelector, allow) {
+  /**
+   * Nhãn "có thay đổi chưa xuất bản" (màn hẹp: "có thay đổi") trước nút Admin.
+   * Lấy từ cùng dữ liệu bật nút Xuất bản (MintPublish.changedSections).
+   * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bảo trì chạy tay)
+   */
+  function syncPendingLabel(bar, sectionId, visible) {
+    const actions = bar.querySelector(".admin__actions");
+    if (!actions || !sectionId) return;
+    let label = actions.querySelector("[data-admin-pending]");
+    if (!label) {
+      label = document.createElement("span");
+      label.className = "admin__pending";
+      label.setAttribute("data-admin-pending", sectionId);
+      label.hidden = true;
+      label.innerHTML =
+        '<span class="admin__pending-long">có thay đổi chưa xuất bản</span><span class="admin__pending-short" aria-hidden="true">có thay đổi</span>';
+      actions.insertBefore(label, actions.firstChild);
+    }
+    const publish = window.MintPublish;
+    const changed = publish && typeof publish.changedSections === "function" ? publish.changedSections() : [];
+    label.hidden = !(visible && changed.includes(sectionId));
+  }
+
+  function syncSectionAdminBar(bar, session, manageSelector, allow, sectionId) {
     if (!bar) return;
     const canWrite = Boolean(session && session.canWrite);
     const loggedIn = Boolean(session && session.accessToken);
@@ -153,9 +175,10 @@
     }
     if (manageBtn) {
       manageBtn.hidden = !shown || anyAdminOverlayOpen();
-      manageBtn.disabled = !canWrite || !shown || busy || Boolean(session && session.needsMaintenance);
+      manageBtn.disabled = !canWrite || !shown || busy;
       manageBtn.textContent = adminBarManageLabel(session);
     }
+    syncPendingLabel(bar, sectionId, shown && canWrite && Boolean(manageBtn) && !manageBtn.hidden);
   }
 
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
@@ -467,6 +490,7 @@
     const steps = document.querySelector("[data-admin-busy-steps]");
     const title = document.querySelector("[data-admin-busy-title]");
     if (modal) modal.classList.remove("admin-busy--encode");
+    removeBusySummary();
     if (steps) steps.hidden = false;
     if (title) title.textContent = busyTitleText;
   }
@@ -895,38 +919,51 @@
     syncSectionAdminBar(
       document.querySelector("[data-admin-bar]"),
       session,
-      "[data-admin-manage]"
+      "[data-admin-manage]",
+      true,
+      "photos"
     );
     syncSectionAdminBar(
       document.querySelector("[data-notices-admin-bar]"),
       session,
-      "[data-notices-admin-manage]"
+      "[data-notices-admin-manage]",
+      true,
+      "news"
     );
     syncSectionAdminBar(
       document.querySelector("[data-schedule-admin-bar]"),
       session,
-      "[data-schedule-admin-manage]"
+      "[data-schedule-admin-manage]",
+      true,
+      "schedule"
     );
     syncSectionAdminBar(
       document.querySelector("[data-intro-admin-bar]"),
       session,
-      "[data-intro-admin-manage]"
+      "[data-intro-admin-manage]",
+      true,
+      "intro"
     );
     syncSectionAdminBar(
       document.querySelector("[data-articles-admin-bar]"),
       session,
-      "[data-articles-admin-manage]"
+      "[data-articles-admin-manage]",
+      true,
+      "essays"
     );
     syncSectionAdminBar(
       document.querySelector("[data-hero-admin-bar]"),
       session,
-      "[data-hero-admin-manage]"
+      "[data-hero-admin-manage]",
+      true,
+      "home"
     );
     syncSectionAdminBar(
       document.querySelector("[data-bot-admin-bar]"),
       session,
       "[data-bot-admin-manage]",
-      canManageBot(session)
+      canManageBot(session),
+      "bot"
     );
     const overlay = document.querySelector("[data-admin-overlay]");
     if (overlay) {
@@ -1052,10 +1089,6 @@
     return `${ACTIVITY_DIR}/${year}`;
   }
 
-  function metaPath(year) {
-    return `${yearDir(year)}/_meta.json`;
-  }
-
   function listPath(year) {
     return `${yearDir(year)}/_list.txt`;
   }
@@ -1064,8 +1097,34 @@
     return `${ACTIVITY_DIR}/_list.txt`;
   }
 
-  function padId(n) {
-    return String(n).padStart(4, "0");
+  /*
+   * Bộ đếm chung, không bao giờ cấp lại (kiểu bộ đếm máy ảnh) — Worker giữ ở R2 counters/<loại>.json.
+   * Trả { numbers, stems }. Không có endpoint / lỗi mạng → ném lỗi: KHÔNG ghi file với tên sai.
+   * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026, bỏ tên cũ + bỏ lùi về cách đặt tên cũ)
+   */
+  const COUNTER_UNAVAILABLE =
+    "Chưa xin được số thứ tự file từ máy chủ (Worker chưa cập nhật hoặc lỗi mạng). Chưa lưu gì — thử lại sau.";
+  async function reserveCounter(kind, count) {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    if (!n) return { numbers: [], stems: [] };
+    const session = readSession();
+    if (!session || !session.accessToken) throw new Error("Chưa đăng nhập.");
+    let out;
+    try {
+      out = await adminApi("/counters/reserve", {
+        token: session.accessToken,
+        method: "POST",
+        body: { kind, count: n },
+      });
+    } catch (error) {
+      if (error && (error.status === 401 || error.status === 403)) throw error;
+      if (error && error.status === 409) {
+        throw new Error("Bộ đếm tên file đang lỗi hoặc bận. Chưa lưu gì — chạy Bảo trì rồi thử lại.");
+      }
+      throw new Error(COUNTER_UNAVAILABLE);
+    }
+    if (!out || !Array.isArray(out.stems) || out.stems.length !== n) throw new Error(COUNTER_UNAVAILABLE);
+    return out;
   }
 
   function parseListText(text) {
@@ -1073,16 +1132,13 @@
       .replace(/^\uFEFF/, "")
       .split(/\r?\n/)
       .map((l) => l.trim())
-      .filter((name) => name && name !== "_list.txt" && name !== "_meta.json");
+      .filter((name) => name && name !== "_list.txt");
   }
 
-  function idsFromNames(names) {
-    return names
-      .map((name) => {
-        const m = String(name).match(/^(\d{4,})\./);
-        return m ? parseInt(m[1], 10) : 0;
-      })
-      .filter((n) => n > 0);
+  /** Số trong tên photo_0000123.webp (0 nếu không đúng mẫu). */
+  function photoNumber(name) {
+    const m = String(name).match(/^photo_(\d+)\./);
+    return m ? parseInt(m[1], 10) : 0;
   }
 
   /** Năm mới → cũ. */
@@ -1095,8 +1151,8 @@
   /** Ảnh id lớn = mới hơn → trên. */
   function sortNamesNewestFirst(names) {
     return [...names].sort((a, b) => {
-      const idA = idsFromNames([a])[0] || 0;
-      const idB = idsFromNames([b])[0] || 0;
+      const idA = photoNumber(a);
+      const idB = photoNumber(b);
       return idB - idA;
     });
   }
@@ -1115,10 +1171,6 @@
       const parts = rest.split("/");
       if (parts.length === 2 && parts[1] === "_list.txt") {
         return window.MintDataApi.photoYearList(parts[0]);
-      }
-      if (parts.length === 2 && parts[1] === "_meta.json") {
-        const meta = await window.MintDataApi.photoYearMeta(parts[0]);
-        return meta == null ? null : `${JSON.stringify(meta, null, 2)}\n`;
       }
     }
     return null;
@@ -1452,60 +1504,18 @@
 
   async function loadYearState(token, year) {
     let names = [];
-    let nextId = 1;
     let listOk = false;
     if (useCfData() && window.MintDataApi) {
       const apiText = await window.MintDataApi.photoYearList(year);
       if (apiText != null) {
         listOk = true;
-        names = parseListText(apiText).filter(
-          (name) => name && name !== "_list.txt" && name !== "_meta.json"
-        );
+        names = parseListText(apiText).filter((name) => name && name !== "_list.txt");
       }
-      const meta = await window.MintDataApi.photoYearMeta(year);
-      if (meta && Number.isFinite(meta.nextId) && meta.nextId >= 1) {
-        nextId = Math.floor(meta.nextId);
-      }
-      const maxExisting = Math.max(0, ...idsFromNames(names));
-      nextId = Math.max(nextId, maxExisting + 1);
-      return { names, nextId, folderExists: listOk || names.length > 0 };
+      return { names, folderExists: listOk || names.length > 0 };
     }
     const listFile = await getFileIfExists(token, listPath(year));
-    const metaFile = await getFileIfExists(token, metaPath(year));
     names = listFile ? parseListText(decodeContent(listFile)) : [];
-    if (metaFile) {
-      try {
-        const meta = JSON.parse(decodeContent(metaFile));
-        if (meta && Number.isFinite(meta.nextId) && meta.nextId >= 1) nextId = Math.floor(meta.nextId);
-      } catch (error) {
-        /* ignore */
-      }
-    }
-    const maxExisting = Math.max(0, ...idsFromNames(names));
-    if (useCfData()) {
-      nextId = Math.max(nextId, maxExisting + 1);
-      return { names, nextId, folderExists: Boolean(listFile) || names.length > 0 };
-    }
-    // Thư mục có thể còn file đã gỡ khỏi list — quét GitHub để không tái dùng số.
-    const { owner, repo } = cfg();
-    try {
-      const listing = await githubJson(
-        `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${contentsApiPath(
-          yearDir(year)
-        )}`,
-        token
-      );
-      if (Array.isArray(listing)) {
-        const fromDir = idsFromNames(listing.map((item) => item.name));
-        const maxDir = Math.max(0, ...fromDir);
-        nextId = Math.max(nextId, maxDir + 1, maxExisting + 1);
-      } else {
-        nextId = Math.max(nextId, maxExisting + 1);
-      }
-    } catch (error) {
-      nextId = Math.max(nextId, maxExisting + 1);
-    }
-    return { names, nextId, folderExists: Boolean(listFile) || names.length > 0 };
+    return { names, folderExists: Boolean(listFile) || names.length > 0 };
   }
 
   async function ensureRootYear(token, year) {
@@ -1517,60 +1527,6 @@
       path: rootListPath(),
       contentBase64: utf8ToBase64(`${next.join("\n")}\n`),
     };
-  }
-
-  /** Đọc DateTimeOriginal JPEG nếu có → Date; không thì null. */
-  function exifDateFromJpeg(buffer) {
-    const view = new DataView(buffer);
-    if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return null;
-    let offset = 2;
-    while (offset + 4 < view.byteLength) {
-      if (view.getUint8(offset) !== 0xff) break;
-      const marker = view.getUint8(offset + 1);
-      const size = view.getUint16(offset + 2);
-      if (marker === 0xe1) {
-        const start = offset + 4;
-        const exifHeader = String.fromCharCode(
-          view.getUint8(start),
-          view.getUint8(start + 1),
-          view.getUint8(start + 2),
-          view.getUint8(start + 3)
-        );
-        if (exifHeader !== "Exif") break;
-        const tiff = start + 6;
-        const little = view.getUint16(tiff) === 0x4949;
-        const u16 = (o) => (little ? view.getUint16(o, true) : view.getUint16(o, false));
-        const u32 = (o) => (little ? view.getUint32(o, true) : view.getUint32(o, false));
-        const ifd0 = tiff + u32(tiff + 4);
-        const entries0 = u16(ifd0);
-        let exifOffset = 0;
-        for (let i = 0; i < entries0; i += 1) {
-          const e = ifd0 + 2 + i * 12;
-          if (u16(e) === 0x8769) exifOffset = u32(e + 8);
-        }
-        if (!exifOffset) break;
-        const ifdExif = tiff + exifOffset;
-        const entries = u16(ifdExif);
-        for (let i = 0; i < entries; i += 1) {
-          const e = ifdExif + 2 + i * 12;
-          if (u16(e) !== 0x9003) continue;
-          const type = u16(e + 2);
-          const count = u32(e + 4);
-          const valOff = u32(e + 8);
-          if (type !== 2 || count < 19) continue;
-          let s = "";
-          for (let c = 0; c < count - 1; c += 1) s += String.fromCharCode(view.getUint8(tiff + valOff + c));
-          // "YYYY:MM:DD HH:MM:SS"
-          const m = s.match(/^(\d{4}):(\d{2}):(\d{2})/);
-          if (!m) return null;
-          return new Date(`${m[1]}-${m[2]}-${m[3]}T12:00:00+07:00`);
-        }
-        break;
-      }
-      if (marker === 0xda) break;
-      offset += 2 + size;
-    }
-    return null;
   }
 
   function vietnamNow() {
@@ -1587,13 +1543,25 @@
     return new Date(`${y}-${mo}-${d}T12:00:00+07:00`);
   }
 
+  /**
+   * Ngày dùng để xếp năm: EXIF nếu là JPEG (nhận theo byte), không thì năm sửa file,
+   * cuối cùng là hôm nay. Không bao giờ ném lỗi — EXIF hỏng không làm hỏng cả lượt up (lỗi 5).
+   */
   async function takenDateForFile(file) {
-    if (/\.jpe?g$/i.test(file.name)) {
-      const buf = await file.arrayBuffer();
-      const fromExif = exifDateFromJpeg(buf);
-      if (fromExif && !Number.isNaN(fromExif.getTime())) return fromExif;
+    try {
+      const pure = window.MintAdminPure;
+      if (!pure || typeof pure.photoYearFor !== "function") return vietnamNow();
+      /* APP1 (EXIF) nằm đầu file, tối đa 64KB; đọc 256KB đầu là đủ, không đọc cả video. */
+      const head = new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer());
+      const year = pure.photoYearFor({
+        bytes: head,
+        lastModified: file.lastModified,
+        nowYear: Number(yearFromDate(vietnamNow())),
+      });
+      return new Date(`${year}-07-01T12:00:00+07:00`);
+    } catch (error) {
+      return vietnamNow();
     }
-    return vietnamNow();
   }
 
   function yearFromDate(date) {
@@ -1711,7 +1679,6 @@
       canWrite,
       denyReason,
       checkedAt: Date.now(),
-      needsMaintenance: Boolean(session.needsMaintenance),
     };
     writeSession(next);
     return next;
@@ -1940,6 +1907,13 @@
       clearAdminShellInline(publishOverlay);
       publishOverlay.classList.toggle("admin-overlay--portrait", portrait);
       publishOverlay.classList.toggle("admin-overlay--landscape", !portrait);
+    }
+    /* Hộp thoại Bảo trì (js/maintenance-ui.js). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
+    const maintOverlay = document.querySelector("[data-maint-overlay]");
+    if (maintOverlay && !maintOverlay.hidden) {
+      clearAdminShellInline(maintOverlay);
+      maintOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      maintOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
     const busyEl = document.querySelector("[data-admin-busy]");
     if (busyEl && !busyEl.hidden) {
@@ -2321,7 +2295,7 @@
 
   async function openManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-photos")) return;
     manageOpen = true;
@@ -2584,7 +2558,7 @@
 
   async function openEssayManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-essay")) return;
     essayManageOpen = true;
@@ -2710,14 +2684,12 @@
       const addedNames = [];
       const oversized = [];
       const rootYears = new Set();
+      const encodedItems = [];
 
       async function yearState(year) {
         if (!yearStates.has(year)) {
           const remote = await loadYearState(session.accessToken, year);
-          yearStates.set(year, {
-            names: [...remote.names],
-            nextId: remote.nextId,
-          });
+          yearStates.set(year, { names: [...remote.names] });
         }
         return yearStates.get(year);
       }
@@ -2740,10 +2712,16 @@
           throw error;
         }
         rootYears.add(year);
-        const state = await yearState(year);
-        const id = state.nextId;
-        state.nextId = id + 1;
-        const fileName = `${padId(id)}${encoded.ext || ".webp"}`;
+        await yearState(year);
+        encodedItems.push({ year, encoded });
+      }
+
+      /* Tên ảnh = số bộ đếm chung (photo_0000125.webp…), không theo năm. Không xin được số → dừng, không ghi gì. */
+      const reserved = encodedItems.length ? await reserveCounter("photo", encodedItems.length) : null;
+      encodedItems.forEach(({ year, encoded }, index) => {
+        const state = yearStates.get(year);
+        const stem = reserved.stems[index];
+        const fileName = `${stem}${encoded.ext || ".webp"}`;
         state.names.push(fileName);
         changesByPath.set(`${yearDir(year)}/${fileName}`, {
           path: `${yearDir(year)}/${fileName}`,
@@ -2753,19 +2731,13 @@
         lastYear = year;
         lastName = fileName;
         addedNames.push(`${year}/${fileName}`);
-      }
+      });
 
       for (const [year, state] of yearStates) {
         changesByPath.set(listPath(year), {
           path: listPath(year),
           contentBase64: utf8ToBase64(
             state.names.length ? `${state.names.join("\n")}\n` : ""
-          ),
-        });
-        changesByPath.set(metaPath(year), {
-          path: metaPath(year),
-          contentBase64: utf8ToBase64(
-            `${JSON.stringify({ nextId: state.nextId }, null, 2)}\n`
           ),
         });
       }
@@ -2830,7 +2802,7 @@
     if (!items.length) return;
     if (
       !window.confirm(
-        `Gỡ ${items.length} ảnh đã chọn? Số thứ tự sẽ không dùng lại.`
+        `Gỡ ${items.length} ảnh đã chọn? Số thứ tự file sẽ không dùng lại.`
       )
     ) {
       return;
@@ -2851,24 +2823,18 @@
       for (const [year, namesSet] of byYear) {
         const state = await loadYearState(session.accessToken, year);
         const newList = state.names.filter((n) => !namesSet.has(n));
-        const nextId = Math.max(state.nextId, Math.max(0, ...idsFromNames(state.names)) + 1);
         namesSet.forEach((name) => {
           changes.push({ path: `${yearDir(year)}/${name}`, delete: true });
         });
         if (newList.length) keptYears.set(year, namesSet);
         if (!newList.length) {
           changes.push({ path: listPath(year), delete: true });
-          changes.push({ path: metaPath(year), delete: true });
           droppedYears.push(year);
           continue;
         }
         changes.push({
           path: listPath(year),
           contentBase64: utf8ToBase64(`${newList.join("\n")}\n`),
-        });
-        changes.push({
-          path: metaPath(year),
-          contentBase64: utf8ToBase64(`${JSON.stringify({ nextId }, null, 2)}\n`),
         });
       }
       if (droppedYears.length) {
@@ -3437,7 +3403,7 @@
 
   async function saveNewsEditor() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     const item = readNewsForm();
     if (!item) return;
     await beginBusyCheck();
@@ -3482,7 +3448,7 @@
 
   async function deleteSelectedNews() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (!newsSelected.size) return;
     const n = newsSelected.size;
     if (!window.confirm(`Xóa ${n} thông báo đã chọn?`)) return;
@@ -3502,7 +3468,7 @@
 
   async function openNewsManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-news")) return;
     newsManageOpen = true;
@@ -3870,7 +3836,7 @@
 
   async function saveScheduleEditor() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (scheduleFormSnapshot() === scheduleBaseline) return;
     const next = readScheduleFormIntoData();
     if (!next) return;
@@ -3888,7 +3854,7 @@
 
   async function openScheduleManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-schedule")) return;
     scheduleManageOpen = true;
@@ -4551,7 +4517,7 @@
 
   async function saveLetterEditor() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (letterEncodeBusy > 0) return;
     const shot = captureLetterSave();
     if (
@@ -4659,7 +4625,7 @@
 
   async function saveHomeAppearance() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     syncAppearanceDraftFromForm();
     const colorsDirty = appearanceIsDirty();
     const heroSlots = ["landscape", "portrait"].filter((slot) => heroPending[slot]);
@@ -4735,7 +4701,7 @@
 
   async function openHomeManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-home")) return;
     resetHeroPending();
@@ -4782,7 +4748,7 @@
 
   async function openLetterManage() {
     const session = readSession();
-    if (!session || !session.canWrite || busy || session.needsMaintenance) return;
+    if (!session || !session.canWrite || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-letter")) return;
     letterManageOpen = true;
@@ -4987,7 +4953,7 @@
 
   async function saveBotPromptEditor() {
     const session = readSession();
-    if (!session || !canManageBot(session) || busy || session.needsMaintenance) return;
+    if (!session || !canManageBot(session) || busy) return;
     if (!botPromptIsDirty()) return;
     const model = botModelFormSnapshot();
     const model2 = botModel2FormSnapshot();
@@ -5014,7 +4980,7 @@
 
   async function openBotPromptManage() {
     const session = readSession();
-    if (!session || !canManageBot(session) || busy || session.needsMaintenance) return;
+    if (!session || !canManageBot(session) || busy) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     if (!softCloseOthersFor("admin-bot")) return;
     botPromptManageOpen = true;
@@ -5237,47 +5203,58 @@
     });
   }
 
-  function showMaintenanceBusy() {
-    activeBusySteps = MAINTENANCE_STEPS;
-    busyTitleText = "Đang bảo trì";
-    setBusy(true);
+  /**
+   * Kết thúc busy bằng bản tóm tắt ngay trong khung busy (thay vòng chờ), có nút Đóng.
+   * Busy vẫn bật (khoá sửa / Xuất bản) tới khi bấm Đóng.
+   * lines: [{ text, tone }]. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bảo trì chạy tay)
+   */
+  function showBusySummary(title, lines, opts) {
     const modal = document.querySelector("[data-admin-busy]");
-    const title = document.querySelector("[data-admin-busy-title]");
-    restoreBusyChrome();
-    if (title) title.textContent = busyTitleText;
-    if (modal) {
-      modal.hidden = false;
-      placeAdminShell();
-    }
-    busyStepIndex = -1;
+    if (!modal) return;
     stopBusyDots();
-    paintBusySteps();
+    stopBusyDoneCount();
+    if (!busy) setBusy(true);
+    const titleEl = document.querySelector("[data-admin-busy-title]");
+    const steps = document.querySelector("[data-admin-busy-steps]");
+    modal.classList.remove("admin-busy--encode");
+    if (steps) steps.hidden = true;
+    if (titleEl) titleEl.textContent = title || "Hoàn thành";
+    const card = modal.querySelector(".admin-busy__card");
+    removeBusySummary();
+    const box = document.createElement("div");
+    box.className = "admin-busy__summary";
+    box.setAttribute("data-admin-busy-summary", "1");
+    const ul = document.createElement("ul");
+    ul.className = "admin-busy__summary-list";
+    for (const line of Array.isArray(lines) ? lines : []) {
+      const li = document.createElement("li");
+      li.textContent = String((line && line.text) || line || "");
+      if (line && line.tone) li.className = "is-" + line.tone;
+      ul.append(li);
+    }
+    box.append(ul);
+    const foot = document.createElement("div");
+    foot.className = "admin-busy__summary-foot";
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "admin__btn admin__btn--primary";
+    closeBtn.setAttribute("data-admin-busy-summary-close", "1");
+    closeBtn.textContent = "Đóng";
+    foot.append(closeBtn);
+    box.append(foot);
+    if (card) card.append(box);
+    modal.hidden = false;
+    placeAdminShell();
+    bindActivate(closeBtn, () => {
+      removeBusySummary();
+      setBusy(false);
+      if (opts && typeof opts.onClose === "function") opts.onClose();
+    });
+    closeBtn.focus({ preventScroll: true });
   }
 
-  /** Login xong: dọn ảnh rồi bài. Cả hai xong mới tắt busy. */
-  async function runLoginMaintenance(session) {
-    setBusyProgress(0);
-    await new Promise((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(resolve));
-    });
-    await adminApi("/maintenance/photos", {
-      token: session.accessToken,
-      method: "POST",
-      body: {},
-    });
-    setBusyProgress(1);
-    await adminApi("/maintenance/essays", {
-      token: session.accessToken,
-      method: "POST",
-      body: {},
-    });
-    stopBusyDots();
-    busyStepIndex = MAINTENANCE_STEPS.length;
-    paintBusySteps();
-    session.needsMaintenance = false;
-    writeSession(session);
-    await sleep(500);
-    setBusy(false);
+  function removeBusySummary() {
+    document.querySelectorAll("[data-admin-busy-summary]").forEach((el) => el.remove());
   }
 
   async function initBar() {
@@ -5400,7 +5377,11 @@
     }
 
     let session = readSession();
-    if (session && session.needsMaintenance) showMaintenanceBusy();
+    /* Bảo trì không còn tự chạy sau login (menu Bảo trì). Phiên cũ có cờ thì bỏ. */
+    if (session && session.needsMaintenance) {
+      delete session.needsMaintenance;
+      writeSession(session);
+    }
     if (session) {
       try {
         session = await refreshPermissions(session);
@@ -5411,19 +5392,6 @@
         setStatus("Phiên hết hạn — đăng nhập lại.", true);
         setBusy(false);
       }
-    }
-    if (session && session.canWrite && session.needsMaintenance) {
-      try {
-        await runLoginMaintenance(session);
-        session = readSession();
-      } catch (error) {
-        setStatus("Maintenance lỗi. Tải lại trang để chạy lại.", true);
-        setBusy(false);
-      }
-    } else if (session && session.needsMaintenance) {
-      session.needsMaintenance = false;
-      writeSession(session);
-      setBusy(false);
     }
     updateChrome(session);
     window.dispatchEvent(new CustomEvent("mint-admin-change", { detail: session }));
@@ -5438,6 +5406,7 @@
     commitFiles,
     finishBusyAndReload,
     persistEssayFiles,
+    reserveCounter,
     beginBusyCheck,
     busyCommitSteps: BUSY_STEPS_COMMIT,
     failBusyCheck,
@@ -5448,6 +5417,9 @@
     markBusyDone,
     beginBusySteps,
     setBusyStep,
+    showBusySummary,
+    isBusy: () => busy,
+    refreshChrome: () => updateChrome(readSession()),
     todayDmY,
     plusDaysDmY,
     closeEssayManageToMain,

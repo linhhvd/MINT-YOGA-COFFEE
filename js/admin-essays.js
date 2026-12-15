@@ -69,14 +69,47 @@
     return btoa(unescape(encodeURIComponent(String(text ?? ""))));
   }
 
-  function uniquePartName(stem, ext) {
-    let name = `${stem}${ext}`;
-    let n = 0;
-    while (editDraft.parts.includes(name)) {
-      n += 1;
-      name = `${stem}-${n}${ext}`;
+  /*
+   * Khối mới mang tên tạm "__moi-<n>.<đuôi>" tới lúc Lưu; Lưu mới xin số bộ đếm chung (Worker)
+   * rồi đổi thành text_0000017.txt / pic_0000042.webp. Bỏ uniquePartName cũ (chỉ xét parts hiện tại
+   * nên tên vừa xoá có thể bị dùng lại). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026)
+   */
+  let tempSeq = 0;
+
+  function pure() {
+    return window.MintAdminPure || {};
+  }
+
+  function newTempPartName(ext) {
+    tempSeq += 1;
+    return pure().tempPartName(tempSeq, ext);
+  }
+
+  /**
+   * Xin số bộ đếm cho các tên tạm rồi đổi tên trong editDraft + DOM form.
+   * Không xin được số (Worker chưa có endpoint, lỗi mạng, bộ đếm hỏng) → ném lỗi, KHÔNG ghi file nào.
+   */
+  async function assignRealPartNames() {
+    const P = pure();
+    const counts = P.tempPartCounts(editDraft.parts);
+    if (!counts["essay-text"] && !counts["essay-image"]) return;
+    const reserve = window.MintAdmin && window.MintAdmin.reserveCounter;
+    if (!reserve) throw new Error("Chưa xin được số thứ tự file từ máy chủ. Chưa lưu gì — thử lại sau.");
+    const stems = {};
+    for (const kind of ["essay-text", "essay-image"]) {
+      if (!counts[kind]) continue;
+      const got = await reserve(kind, counts[kind]);
+      stems[kind] = got.stems;
     }
-    return name;
+    const map = P.counterNameMap(editDraft.parts, stems);
+    Object.assign(editDraft, P.applyPartRenames(editDraft, map));
+    const form = document.querySelector(".articles-admin-form");
+    if (form) {
+      form.querySelectorAll("[data-part-name]").forEach((el) => {
+        const next = map[el.dataset.partName];
+        if (next) el.dataset.partName = next;
+      });
+    }
   }
 
   function syncEditDraftFromForm() {
@@ -152,7 +185,7 @@
   }
 
   function appendTextBlock() {
-    const name = uniquePartName(`${editingId}-van-ban`, ".txt");
+    const name = newTempPartName(".txt");
     appendPart(name, { text: "" });
   }
 
@@ -193,7 +226,7 @@
       };
       const encoded = encode ? await encode(prepare) : await prepare();
       if (!editDraft || !editingId) return;
-      const name = uniquePartName(`${editingId}-anh`, encoded.ext || ".webp");
+      const name = newTempPartName(encoded.ext || ".webp");
       appendPart(name, {
         imageBytes: encoded.bytes,
         contentType: encoded.type,
@@ -531,13 +564,14 @@
     const id = String(Number(indexData.nextId) || 1).padStart(3, "0");
     editingId = id;
     editIsNew = true;
-    const partName = `${id}-van-ban.txt`;
+    const partName = newTempPartName(".txt");
     editDraft = {
       title: "",
       date: window.MintAdmin && window.MintAdmin.todayDmY ? window.MintAdmin.todayDmY() : "",
       parts: [partName],
       baselineParts: [],
       texts: { [partName]: "Nội dung bài viết mới" },
+      loadedTexts: {},
       pendingImages: {},
     };
     renderEdit();
@@ -581,7 +615,12 @@
           cache: "no-store",
           headers: draftReadHeaders(),
         });
-        texts[name] = res.ok ? await res.text() : "";
+        /* File kết thúc bằng "\n" do Lưu thêm; bỏ đúng một cái để Lưu lại không dài thêm (lỗi 4). */
+        const raw = res.ok ? await res.text() : "";
+        texts[name] =
+          window.MintAdminPure && window.MintAdminPure.stripOneTrailingNewline
+            ? window.MintAdminPure.stripOneTrailingNewline(raw)
+            : raw.replace(/\r?\n$/, "");
       } catch (error) {
         texts[name] = "";
       }
@@ -592,6 +631,8 @@
       parts: [...item.parts],
       baselineParts: [...item.parts],
       texts,
+      /* Nội dung lúc nạp: Lưu chỉ ghi khối khác bản này (khối không đổi giữ file cũ, không có bản nháp). */
+      loadedTexts: { ...texts },
       pendingImages: {},
     };
     renderEdit();
@@ -825,9 +866,17 @@
     form.querySelectorAll("textarea[data-part-name]").forEach((ta) => {
       editDraft.texts[ta.dataset.partName] = ta.value;
     });
+    try {
+      await assignRealPartNames();
+    } catch (error) {
+      if (window.MintAdmin && window.MintAdmin.failBusyCheck) window.MintAdmin.failBusyCheck();
+      window.alert(error.message || "Không xin được số file.");
+      return;
+    }
     const meta = { title, date, parts: editDraft.parts };
-    const baseline = editDraft.baselineParts || [];
-    const removed = baseline.filter((name) => !editDraft.parts.includes(name));
+    const plan = window.MintAdminPure.essaySavePlan(editDraft);
+    const removed = plan.removed;
+    const writeNames = new Set([...plan.writeTexts, ...plan.writeImages]);
     const removeId = editingId;
     /* Xóa khối cũ sau khi meta mới đã lưu — lưu lỗi thì bài cũ vẫn đủ ảnh. */
     const deleteRemoved = async () => {
@@ -849,6 +898,7 @@
       },
     ];
     editDraft.parts.forEach((name) => {
+      if (!writeNames.has(name)) return;
       if (TXT.test(name)) {
         files.push({
           path: `essays/${editingId}/${name}`,
@@ -990,7 +1040,9 @@
       }
     }
     registerEssayWindow();
-    window.dispatchEvent(new CustomEvent("mint-admin-change", { detail: s }));
+    /* Không phát mint-admin-change khi chỉ mở popup (lỗi 6): sự kiện đó dành cho
+       đổi phiên (login/logout). Phát ở đây làm bật lại menu Xuất bản đang giữ tắt
+       và tải lại mọi band. Thanh admin đã cập nhật qua setEssayManageOpen ở trên. */
   }
 
   window.MintEssayAdmin = { updateListActions: updateEssayListActions };
