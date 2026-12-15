@@ -186,11 +186,11 @@
     add(list(r.counters).length > 0, "Đã sửa bộ đếm tên file");
     add(list(essays.synced).length + list(photos.synced).length > 0, "Đã đồng bộ R2/KV");
     /* Cảnh báo. */
-    add(list(essays.notFound).length > 0, "File bài viết bị mất", "warn");
+    add(list(essays.notFound).length > 0, "Có file bài viết bị mất", "warn");
     const photoNotFound = list(photos.notFound).filter(
       (row) => !list(photos.restored).some((fix) => fix.year === row.year && list(fix.dropped).length)
     );
-    add(photoNotFound.length > 0, "Ảnh hoạt động bị mất", "warn");
+    add(photoNotFound.length > 0, "Có ảnh hoạt động bị mất", "warn");
     /* File lạ trong thư mục bài: mỗi thư mục một dòng rose. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
     const oddRows = list(essays.invalidFiles)
       .filter((row) => row && row.id != null && list(row.names).length)

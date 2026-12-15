@@ -365,3 +365,9 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:40, GMT+7)_
 - Ảnh hoạt động: Worker bỏ qua file không phải ảnh/video trong `activity/{năm}/`, không báo lại, nên chưa có dòng «Phát hiện file lạ trong activity/…». Không đổi Worker.
 - Chỉ client. `?v=odd-files-20261215-1439` cho `js/admin-pure.js`. Ảnh: `/workspace/maint-result3.png`.
 
+## Tóm tắt Bảo trì: thêm chữ «Có» (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:43, GMT+7)_
+
+- Hai dòng cảnh báo đổi thành «Có file bài viết bị mất» và «Có ảnh hoạt động bị mất», vẫn màu rose. Chỉ client.
+

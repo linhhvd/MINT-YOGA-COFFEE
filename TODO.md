@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Tóm tắt Bảo trì: «Có file bài viết bị mất», «Có ảnh hoạt động bị mất». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:43, GMT+7)_
+
 - [x] Tóm tắt Bảo trì: «Phát hiện file lạ trong essays/…/: tên file» thay «File bài viết sai tên», mỗi thư mục một dòng rose. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Bảo trì: file lạ trong thư mục bài». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:40, GMT+7)_
 
 - [x] Bảo trì còn nháp: một câu hỏi «Bảo trì trang web», Tiếp tục xanh, Hủy đỏ; «Danh sách bài viết hỏng, chưa phục hồi». Chỉ client. Chi tiết PROJECT.md mục «Bảo trì: một câu hỏi bỏ nháp, «Danh sách bài viết hỏng, chưa phục hồi»». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:28, GMT+7)_

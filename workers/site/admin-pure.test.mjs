@@ -92,13 +92,13 @@ test("bảo trì: tóm tắt theo loại, đúng thứ tự xoá → phục hồ
     "Đã phục hồi bài viết vào Nháp",
     "Đã sửa bộ đếm tên file",
     "Đã đồng bộ R2/KV",
-    "File bài viết bị mất",
-    "Ảnh hoạt động bị mất",
+    "Có file bài viết bị mất",
+    "Có ảnh hoạt động bị mất",
     "Phát hiện file lạ trong essays/005/: x.bin",
   ]);
   assert.deepEqual(lines.filter((l) => l.tone === "warn").map((l) => l.text), [
-    "File bài viết bị mất",
-    "Ảnh hoạt động bị mất",
+    "Có file bài viết bị mất",
+    "Có ảnh hoạt động bị mất",
     "Phát hiện file lạ trong essays/005/: x.bin",
   ]);
   const all = lines.map((l) => l.text).join("\n");
@@ -240,7 +240,7 @@ test("bảo trì: file lạ → mỗi thư mục essays/id/ một dòng rose, li
     },
   });
   assert.deepEqual(lines.map((l) => l.text), [
-    "File bài viết bị mất",
+    "Có file bài viết bị mất",
     "Phát hiện file lạ trong essays/002/: f0.bin, f1.bin, f2.bin, f3.bin, f4.bin, f5.bin, f6.bin, f7.bin, f8.bin, f9.bin, … tổng 12 file",
     "Phát hiện file lạ trong essays/010/: b.txt, a.jpg",
     "Danh sách bài viết hỏng, chưa phục hồi",
