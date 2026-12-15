@@ -190,3 +190,24 @@ test("bảo trì: các hộp thoại Bảo trì không hiện chữ trong ngoặ
   assert.doesNotMatch(src, /" \(" \+ names/);
   assert.doesNotMatch(src, /Bảo trì lỗi \("/);
 });
+
+/* Bảo trì một overlay busy (15/12/2026). */
+test("bảo trì: không còn hộp thoại maint-overlay riêng; câu hỏi và lỗi nằm trong khung busy", () => {
+  const ui = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../../js/admin.js", import.meta.url), "utf8");
+  assert.doesNotMatch(ui, /data-maint-overlay|maint-overlay/);
+  assert.match(ui, /showBusyPrompt/);
+  assert.match(ui, /"Kiểm tra bản nháp"/);
+  assert.match(ui, /beginBusySteps\(steps, "Đang bảo trì", \{ bullets: true \}\)/);
+  assert.match(ui, /ordered: false/);
+  assert.match(admin, /showBusyPrompt,/);
+  assert.match(admin, /closeBusy,/);
+});
+
+test("bảo trì: chữ trong luồng Bảo trì không có dấu ngoặc", () => {
+  const ui = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  for (const m of ui.matchAll(/(?:text|note|label|title):\s*"([^"]*)"|text:\s*\n\s*"([^"]*)"|lines\.push\(\{ text: "([^"]*)"/g)) {
+    const t = m[1] ?? m[2] ?? m[3];
+    assert.doesNotMatch(t, /[()]/, t);
+  }
+});

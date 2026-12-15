@@ -491,6 +491,7 @@
     const title = document.querySelector("[data-admin-busy-title]");
     if (modal) modal.classList.remove("admin-busy--encode");
     removeBusySummary();
+    removeBusyPrompt();
     if (steps) steps.hidden = false;
     if (title) title.textContent = busyTitleText;
   }
@@ -504,6 +505,7 @@
     busyDoneStartedAt = 0;
     busyTitleText = "Cập nhật trang nháp";
     activeBusySteps = BUSY_STEPS;
+    setBusyStepsBullets(false);
     const modal = document.querySelector("[data-admin-busy]");
     if (modal) modal.hidden = true;
     restoreBusyChrome();
@@ -650,11 +652,25 @@
     setBusyProgress(busyDoneStep());
   }
 
+  /** Đổi danh sách bước giữa <ol> số và <ul> gạch đầu dòng. */
+  function setBusyStepsBullets(bullets) {
+    const steps = document.querySelector("[data-admin-busy-steps]");
+    if (!steps) return;
+    const want = bullets ? "UL" : "OL";
+    if (steps.tagName === want) return;
+    const next = document.createElement(bullets ? "ul" : "ol");
+    for (const attr of Array.from(steps.attributes)) next.setAttribute(attr.name, attr.value);
+    while (steps.firstChild) next.append(steps.firstChild);
+    steps.replaceWith(next);
+  }
+
   /** Busy riêng: danh sách bước do người gọi đưa, không dùng 5 bước Lưu/Xóa. */
-  async function beginBusySteps(steps, title) {
+  async function beginBusySteps(steps, title, opts) {
     const list = (Array.isArray(steps) ? steps : []).map((step) => String(step || "").trim()).filter(Boolean);
     activeBusySteps = list.length ? list : ["Đang xuất bản"];
     busyTitleText = title || "Cập nhật trang xuất bản";
+    /* opts.bullets: danh sách bước gạch đầu dòng, chỉ Bảo trì dùng. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    setBusyStepsBullets(Boolean(opts && opts.bullets));
     setBusy(true);
     busyStepIndex = -1;
     setBusyProgress(0);
@@ -5208,6 +5224,71 @@
    * Busy vẫn bật (khoá sửa / Xuất bản) tới khi bấm Đóng.
    * lines: [{ text, tone }]. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bảo trì chạy tay)
    */
+  /**
+   * Câu hỏi / thông báo kèm nút ngay trong khung busy, thay danh sách bước. Busy vẫn bật tới khi bấm nút.
+   * opts: { title, text, note, buttons: [{ label, primary, danger, data, onClick }] }.
+   * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026, Bảo trì một overlay)
+   */
+  function showBusyPrompt(opts) {
+    const modal = document.querySelector("[data-admin-busy]");
+    if (!modal) return;
+    const o = opts || {};
+    stopBusyDots();
+    stopBusyDoneCount();
+    if (!busy) setBusy(true);
+    modal.classList.remove("admin-busy--encode");
+    removeBusySummary();
+    removeBusyPrompt();
+    const steps = document.querySelector("[data-admin-busy-steps]");
+    if (steps) steps.hidden = true;
+    const titleEl = document.querySelector("[data-admin-busy-title]");
+    if (titleEl) titleEl.textContent = o.title || busyTitleText;
+    const card = modal.querySelector(".admin-busy__card");
+    const box = document.createElement("div");
+    box.className = "admin-busy__prompt";
+    box.setAttribute("data-admin-busy-prompt", "1");
+    if (o.text) {
+      const p = document.createElement("p");
+      p.className = "admin-busy__prompt-text";
+      p.textContent = o.text;
+      box.append(p);
+    }
+    if (o.note) {
+      const n = document.createElement("p");
+      n.className = "admin-busy__prompt-note";
+      n.textContent = o.note;
+      box.append(n);
+    }
+    const foot = document.createElement("div");
+    foot.className = "admin-busy__prompt-foot";
+    for (const btn of Array.isArray(o.buttons) ? o.buttons : []) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "admin__btn " + (btn.primary ? "admin__btn--primary" : "admin__btn--cancel");
+      if (btn.danger) el.classList.add("admin-busy__danger");
+      if (btn.data) el.setAttribute(btn.data, "1");
+      el.textContent = btn.label;
+      if (typeof bindActivate === "function") bindActivate(el, btn.onClick);
+      else el.addEventListener("click", btn.onClick);
+      foot.append(el);
+    }
+    if (foot.children.length) box.append(foot);
+    if (card) card.append(box);
+    modal.hidden = false;
+    placeAdminShell();
+    const focusBtn = foot.querySelector(".admin__btn--cancel") || foot.querySelector("button");
+    if (focusBtn) focusBtn.focus({ preventScroll: true });
+  }
+
+  function removeBusyPrompt() {
+    document.querySelectorAll("[data-admin-busy-prompt]").forEach((el) => el.remove());
+  }
+
+  /** Đóng khung busy từ bên ngoài, ví dụ Hủy trong câu hỏi Bảo trì. */
+  function closeBusy() {
+    setBusy(false);
+  }
+
   function showBusySummary(title, lines, opts) {
     const modal = document.querySelector("[data-admin-busy]");
     if (!modal) return;
@@ -5419,6 +5500,8 @@
     beginBusySteps,
     setBusyStep,
     showBusySummary,
+    showBusyPrompt,
+    closeBusy,
     isBusy: () => busy,
     refreshChrome: () => updateChrome(readSession()),
     todayDmY,

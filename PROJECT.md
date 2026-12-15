@@ -327,3 +327,20 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:32, GMT+7)_
 - Chỉ client. `?v=maint-short-20261215-1232` cho `js/admin-pure.js` và `js/maintenance-ui.js`.
 - Test: `workers/site/admin-pure.test.mjs` cập nhật câu chữ, thêm 2 test kiểm tra không có dấu ngoặc trong tóm tắt và trong các hộp thoại Bảo trì. Ảnh: `/workspace/maint-summary4.png`.
 
+## Bảo trì chỉ dùng một khung busy (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:04, GMT+7)_
+
+- Sếp Linh yêu cầu: chỉ cần 1 overlay busy xử lý hết các bước; các bước chỉ cần gạch đầu dòng, không đánh số; kết quả cũng trong busy, cũng gạch đầu dòng.
+- Bỏ hộp thoại riêng `maint-overlay` trong `js/maintenance-ui.js`. Cả luồng Bảo trì nằm trong khung busy của admin:
+  1. Bấm Bảo trì → mở khung busy, tiêu đề «Đang bảo trì», bước đầu «Kiểm tra bản nháp».
+  2. Còn bản nháp → câu hỏi hiện ngay trong khung busy, tiêu đề «Đang có bản nháp», giữ nguyên câu chữ cũ không ngoặc: «Đang có thay đổi chưa xuất bản: <tên mục>. Bảo trì chỉ chạy trên bản Khách, nên phải bỏ hết bản nháp trước.» + ghi chú «Muốn giữ thay đổi thì chọn Hủy, Xuất bản trước rồi chạy Bảo trì sau.» Hai nút «Hủy, không bảo trì» và «Bỏ bản nháp và tiến hành bảo trì» màu đỏ.
+  3. Xác nhận lần 2 cũng trong khung busy: «Xác nhận bỏ bản nháp», «Mọi thay đổi chưa xuất bản, kể cả ảnh và bài mới up, sẽ bị xoá và không lấy lại được.», «Chắc chắn bỏ bản nháp và tiến hành bảo trì?», cùng hai nút. Hủy đóng khung busy.
+  4. Các bước gạch đầu dòng: «Kiểm tra bản nháp» ✓, «Bỏ bản nháp» nếu đã chọn, «Bảo trì ảnh hoạt động và bài viết».
+  5. Kết quả trong cùng khung: «Bảo trì xong» / «Bảo trì chưa xong», danh sách tóm tắt gạch đầu dòng, nút Đóng. Đóng vẫn tải lại trang nếu đã bỏ nháp hoặc có phục hồi, không thì làm mới trạng thái Xuất bản như trước.
+- Lỗi cũng trong khung busy, không ngoặc: Worker chưa có chức năng mới, không kiểm tra được bản nháp, còn bản nháp 409, lỗi chạy; mỗi lỗi có nút Đóng.
+- `js/admin.js`: thêm `showBusyPrompt` hiện thông báo + nút trong khung busy, `closeBusy`; `beginBusySteps(steps, title, opts)` nhận `opts.bullets` để đổi danh sách bước sang `<ul>` gạch đầu dòng, chỉ Bảo trì dùng; khi đóng busy trả lại `<ol>`. Xuất bản giữ nguyên luồng và tóm tắt đánh số.
+- CSS: `.admin-busy__prompt-*`, nút đỏ `.admin-busy__danger`. Chỉ client.
+- `?v=maint-busy-20261215-1402` cho `css/styles.css`, `js/admin.js`, `js/maintenance-ui.js`.
+- Test: `workers/site/admin-pure.test.mjs` thêm 2 test. Kiểm tra headless với Worker giả: `/workspace/maint-busy-q.png` câu hỏi bỏ nháp, `/workspace/maint-busy-confirm.png` xác nhận lần 2, `/workspace/maint-busy-steps.png` các bước gạch đầu dòng, `/workspace/maint-busy-result.png` kết quả; Xuất bản vẫn đánh số.
+

@@ -4615,6 +4615,34 @@ html.notch-lr-safe .admin-busy {
   font-weight: 600;
 }
 
+/* Bảo trì: câu hỏi / thông báo kèm nút ngay trong khung busy. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+.admin-busy__prompt-text {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.admin-busy__prompt-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.admin-busy__prompt-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.admin-busy .admin__btn.admin-busy__danger {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: #fff;
+}
+
 /* Tóm tắt cuối busy (bảo trì, xuất bản): thay vòng chờ, có nút Đóng. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
 .admin-busy__summary {
   font-family: var(--sans);

@@ -2,6 +2,9 @@
 
 ## Đang làm
 
+- [x] Bảo trì chỉ dùng một khung busy cho mọi bước, câu hỏi bỏ nháp, xác nhận và kết quả; bước và kết quả gạch đầu dòng; bỏ maint-overlay. Chỉ client. Chi tiết PROJECT.md mục «Bảo trì chỉ dùng một khung busy». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:04, GMT+7)_
+- [ ] Sếp Linh kiểm trên bản xem trước: Bảo trì khi còn nháp và khi không còn nháp, Hủy, kết quả. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:04, GMT+7)_
+
 - [x] Tóm tắt Bảo trì rút gọn («Đã xóa…», «Đã phục hồi…», «File bài viết bị mất»…); bỏ chữ trong ngoặc ở tóm tắt và các hộp thoại Bảo trì. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Bảo trì rút gọn, không chữ trong ngoặc». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:32, GMT+7)_
 
 - [x] Tóm tắt Bảo trì chỉ theo loại, mỗi loại một dòng ngắn đánh số; «Không có lỗi»; bỏ dòng nhắc Xuất bản. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Bảo trì theo loại». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:26, GMT+7)_
