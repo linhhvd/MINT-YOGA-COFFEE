@@ -3543,11 +3543,14 @@ html.notch-lr-safe .event-overlay {
 }
 
 /* Nhãn mục có nháp, nằm trước nút Admin. Rộng/TB: chữ dài; hẹp (≤499px): "có thay đổi". (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
+/* 15/12/2026: luôn chữ đầy đủ "Có thay đổi chưa xuất bản", canh trái, một dòng, thiếu chỗ thì "…". (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
 .admin-bar .admin__pending {
-  display: flex;
-  align-items: center;
+  display: block;
+  align-self: center;
+  flex: 0 1 auto;
+  text-align: left;
   min-width: 0;
-  margin: 0;
+  margin: 0 auto 0 0;
   padding: 0 0.6rem;
   color: var(--rose);
   font-weight: 600;
@@ -3558,19 +3561,8 @@ html.notch-lr-safe .event-overlay {
   text-overflow: ellipsis;
 }
 
-.admin-bar .admin__pending[hidden],
-.admin-bar .admin__pending-short {
+.admin-bar .admin__pending[hidden] {
   display: none;
-}
-
-@media (max-width: 499.98px) {
-  .admin-bar .admin__pending-long {
-    display: none;
-  }
-
-  .admin-bar .admin__pending-short {
-    display: inline;
-  }
 }
 
 .admin-bar .admin__btn--manage {

@@ -426,3 +426,10 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:48, GMT+7)_
 - [x] Worker báo invalidFiles cho activity/{năm}/, không tự phục hồi ảnh tên lạ.
 - [x] Dòng cảnh báo phía client và test.
 - [ ] Chờ Sếp Linh nói merge vào main để có hiệu lực trên Cloudflare.
+
+## Xong: band admin, nhãn nháp và nút Admin
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 15:18, GMT+7)_
+
+- [x] "Có thay đổi chưa xuất bản": viết hoa, canh trái, một dòng, thiếu chỗ thì "…".
+- [x] Nút band hiện "Admin".
+- [ ] Chờ Sếp Linh xem trên preview rồi nói merge.

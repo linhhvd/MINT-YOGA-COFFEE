@@ -380,3 +380,11 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:48, GMT+7)_
 - Trước đây: ảnh thật tên lạ bị phục hồi vào list Nháp; file không phải ảnh bị bỏ qua im lặng.
 - Client js/admin-pure.js maintenanceSummaryLines: mỗi năm một dòng màu hồng "Phát hiện file lạ trong activity/2026/: a.jpg, b.txt", cắt ở 10 tên, nằm sau các dòng file lạ của bài viết.
 - Cần merge vào main thì Worker trên Cloudflare mới có hiệu lực.
+
+## Band admin: nhãn nháp và nút Admin
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 15:18, GMT+7)_
+
+- Nhãn nháp trên cả 7 band admin đổi thành "Có thay đổi chưa xuất bản", viết hoa chữ C, canh trái, luôn một dòng; thiếu chỗ thì hiện "…".
+- Bỏ bản rút gọn "có thay đổi" trên màn hẹp dưới 500px.
+- Nút trên band luôn hiện "Admin", không còn tên đăng nhập. aria-label vẫn ghi tên mục, ví dụ "Admin — ảnh hoạt động".
+- Đã kiểm tra bằng trình duyệt headless ở 1280px và 360px: cả 7 band đều đúng, chữ nằm một dòng.

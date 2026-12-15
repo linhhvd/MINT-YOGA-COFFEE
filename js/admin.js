@@ -132,14 +132,13 @@
   const SCHEDULE_BUSY_STEPS = BUSY_STEPS;
   const LETTER_BUSY_STEPS = BUSY_STEPS;
   const BOT_PROMPT_BUSY_STEPS = BUSY_STEPS;
-  /** Nút bar section: `Admin-<login>`; aria-label phân biệt mục. */
-  function adminBarManageLabel(session) {
-    if (!session || !session.login) return "Admin";
-    return `Admin-${session.login}`;
+  /** Nút bar section: luôn "Admin"; aria-label phân biệt mục. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+  function adminBarManageLabel() {
+    return "Admin";
   }
 
   /**
-   * Nhãn "có thay đổi chưa xuất bản" (màn hẹp: "có thay đổi") trước nút Admin.
+   * Nhãn "Có thay đổi chưa xuất bản", canh trái, một dòng, trước nút Admin.
    * Lấy từ cùng dữ liệu bật nút Xuất bản (MintPublish.changedSections).
    * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bảo trì chạy tay)
    */
@@ -152,8 +151,7 @@
       label.className = "admin__pending";
       label.setAttribute("data-admin-pending", sectionId);
       label.hidden = true;
-      label.innerHTML =
-        '<span class="admin__pending-long">có thay đổi chưa xuất bản</span><span class="admin__pending-short" aria-hidden="true">có thay đổi</span>';
+      label.textContent = "Có thay đổi chưa xuất bản";
       actions.insertBefore(label, actions.firstChild);
     }
     const publish = window.MintPublish;
