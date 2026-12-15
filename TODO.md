@@ -2,6 +2,9 @@
 
 ## Đang làm
 
+- [x] Bảo trì còn nháp: một câu hỏi «Bảo trì trang web», Tiếp tục xanh, Hủy đỏ; «Danh sách bài viết hỏng, chưa phục hồi». Chỉ client. Chi tiết PROJECT.md mục «Bảo trì: một câu hỏi bỏ nháp, «Danh sách bài viết hỏng, chưa phục hồi»». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:28, GMT+7)_
+- [ ] Sếp Linh quyết: có cho Bảo trì tự sửa tham chiếu mất file, hoặc dựng lại danh sách bài viết hỏng hay không. Chưa làm. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:28, GMT+7)_
+
 - [x] Bảo trì chỉ dùng một khung busy cho mọi bước, câu hỏi bỏ nháp, xác nhận và kết quả; bước và kết quả gạch đầu dòng; bỏ maint-overlay. Chỉ client. Chi tiết PROJECT.md mục «Bảo trì chỉ dùng một khung busy». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:04, GMT+7)_
 - [ ] Sếp Linh kiểm trên bản xem trước: Bảo trì khi còn nháp và khi không còn nháp, Hủy, kết quả. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:04, GMT+7)_
 

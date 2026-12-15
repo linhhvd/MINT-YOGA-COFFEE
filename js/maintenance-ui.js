@@ -1,21 +1,11 @@
 /**
  * Menu Bảo trì (sau Xuất bản). Chỉ chạy khi admin chọn — không tự chạy sau login hay sau xuất bản.
- * Bảo trì chỉ bản Khách. Còn bản nháp → hỏi: "Bỏ bản nháp và tiến hành bảo trì" (xác nhận lần 2) hoặc "Hủy, không bảo trì".
+ * Bảo trì chỉ bản Khách. Còn bản nháp → một câu hỏi trong khung busy: Tiếp tục bỏ nháp rồi bảo trì, hoặc Hủy.
  * Mọi bước, câu hỏi và kết quả nằm trong một khung busy; bước và kết quả dạng gạch đầu dòng. Xuất bản chỉ sáng khi có mục được phục hồi vào Nháp.
  * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bảo trì chạy tay)
  */
 (function () {
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
-  const SECTION_LABELS = {
-    home: "Home",
-    intro: "Lời giới thiệu",
-    photos: "Ảnh hoạt động",
-    news: "Thông báo",
-    schedule: "Lịch học",
-    essays: "Bài viết",
-    bot: "Mint bot",
-    other: "khác",
-  };
   const RUN_STEP = "Bảo trì ảnh hoạt động và bài viết";
   const DISCARD_STEP = "Bỏ bản nháp";
   let running = false;
@@ -138,41 +128,22 @@
     }
     const drafts = Number(status.data.drafts) || 0;
     if (drafts > 0) {
-      const names = (status.data.sections || []).map((id) => SECTION_LABELS[id] || id).join(", ");
+      /* Một câu hỏi duy nhất, không liệt kê mục, không xác nhận lần 2. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
       promptBusy({
-        title: "Đang có bản nháp",
-        text:
-          "Đang có thay đổi chưa xuất bản" + (names ? ": " + names : "") +
-          ". Bảo trì chỉ chạy trên bản Khách, nên phải bỏ hết bản nháp trước.",
-        note: "Muốn giữ thay đổi thì chọn Hủy, Xuất bản trước rồi chạy Bảo trì sau.",
+        title: "Bảo trì trang web",
+        lines: [
+          "Trang có nội dung nháp chưa xuất bản.",
+          "Bảo trì sẽ hủy bỏ các nội dung này.",
+          "Bạn có muốn tiếp tục bảo trì?",
+        ],
         buttons: [
-          { label: "Hủy, không bảo trì", onClick: cancel, data: "data-maint-cancel" },
-          { label: "Bỏ bản nháp và tiến hành bảo trì", primary: true, danger: true, onClick: confirmDiscard, data: "data-maint-discard" },
+          { label: "Tiếp tục", primary: true, data: "data-maint-continue", onClick: () => runMaintenance(true) },
+          { label: "Hủy", danger: true, onClick: cancel, data: "data-maint-cancel" },
         ],
       });
       return;
     }
     await runMaintenance(false);
-  }
-
-  function confirmDiscard() {
-    promptBusy({
-      title: "Xác nhận bỏ bản nháp",
-      text: "Mọi thay đổi chưa xuất bản, kể cả ảnh và bài mới up, sẽ bị xoá và không lấy lại được.",
-      note: "Chắc chắn bỏ bản nháp và tiến hành bảo trì?",
-      buttons: [
-        { label: "Hủy, không bảo trì", onClick: cancel, data: "data-maint-cancel" },
-        {
-          label: "Bỏ bản nháp và tiến hành bảo trì",
-          primary: true,
-          danger: true,
-          data: "data-maint-discard-confirm",
-          onClick: () => {
-            runMaintenance(true);
-          },
-        },
-      ],
-    });
   }
 
   async function runMaintenance(discard) {

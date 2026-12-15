@@ -5247,10 +5247,12 @@
     const box = document.createElement("div");
     box.className = "admin-busy__prompt";
     box.setAttribute("data-admin-busy-prompt", "1");
-    if (o.text) {
+    /* opts.lines: mỗi câu một dòng. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    const texts = Array.isArray(o.lines) && o.lines.length ? o.lines : o.text ? [o.text] : [];
+    for (const t of texts) {
       const p = document.createElement("p");
       p.className = "admin-busy__prompt-text";
-      p.textContent = o.text;
+      p.textContent = t;
       box.append(p);
     }
     if (o.note) {

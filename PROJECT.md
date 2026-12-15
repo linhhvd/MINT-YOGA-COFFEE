@@ -344,3 +344,14 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:04, GMT+7)_
 - `?v=maint-busy-20261215-1402` cho `css/styles.css`, `js/admin.js`, `js/maintenance-ui.js`.
 - Test: `workers/site/admin-pure.test.mjs` thêm 2 test. Kiểm tra headless với Worker giả: `/workspace/maint-busy-q.png` câu hỏi bỏ nháp, `/workspace/maint-busy-confirm.png` xác nhận lần 2, `/workspace/maint-busy-steps.png` các bước gạch đầu dòng, `/workspace/maint-busy-result.png` kết quả; Xuất bản vẫn đánh số.
 
+## Bảo trì: một câu hỏi bỏ nháp, «Danh sách bài viết hỏng, chưa phục hồi» (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:28, GMT+7)_
+
+- **Câu hỏi khi còn nháp:** bỏ hai bước hỏi + xác nhận lần 2, chỉ còn một câu hỏi trong khung busy. Tiêu đề «Bảo trì trang web». Ba dòng: «Trang có nội dung nháp chưa xuất bản.» / «Bảo trì sẽ hủy bỏ các nội dung này.» / «Bạn có muốn tiếp tục bảo trì?». Nút «Tiếp tục» xanh, bỏ nháp rồi bảo trì; nút «Hủy» đỏ, đóng khung busy. Không liệt kê tên mục. `showBusyPrompt` nhận `lines` để mỗi câu một dòng.
+- **«Danh sách bài viết hỏng, chưa phục hồi»:** thay «Danh sách bài viết hỏng». Worker coi danh sách hỏng khi file danh sách bài viết `essays/_index.json` trên R2, hoặc `essays/index` trên KV nếu R2 không có, đọc được nhưng không phải JSON có mảng `ids`. Khi đó Worker bỏ qua toàn bộ bảo trì bài viết, không sửa, không dựng lại, không ghi Nháp; ảnh hoạt động và bộ đếm vẫn bảo trì. Nên câu ghi «chưa phục hồi» là đúng.
+- **«File bài viết bị mất»:** bài có trong danh sách bài viết, và: meta của bài liệt kê một khối chữ hoặc ảnh mà file không còn trên R2; hoặc bài không có meta đọc được và cũng không còn file nội dung nào. Bảo trì chỉ báo, không sửa.
+- **«Ảnh hoạt động bị mất»:** list ảnh của một năm ghi tên ảnh mà file không còn trên R2; hoặc một năm có trong danh sách năm nhưng không có list ảnh và không có ảnh nào. Bảo trì chỉ báo, trừ khi năm đó cũng có ảnh lạc: khi đó list phục hồi vào Nháp bỏ luôn tên thiếu file, và không báo dòng này.
+- Chỉ client. `?v=maint-prompt-20261215-1428` cho `js/admin-pure.js`, `js/admin.js`, `js/maintenance-ui.js`.
+- Test: `workers/site/admin-pure.test.mjs` cập nhật câu chữ, thêm 2 test. Ảnh: `/workspace/maint-prompt2.png`, `/workspace/maint-result2.png`.
+

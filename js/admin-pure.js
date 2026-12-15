@@ -192,7 +192,7 @@
     );
     add(photoNotFound.length > 0, "Ảnh hoạt động bị mất", "warn");
     add(list(essays.invalidFiles).length > 0, "File bài viết sai tên", "warn");
-    add(Boolean(essays.indexBroken), "Danh sách bài viết hỏng", "warn");
+    add(Boolean(essays.indexBroken), "Danh sách bài viết hỏng, chưa phục hồi", "warn");
     if (!findings) out.push({ text: "Không có lỗi", tone: "ok" });
     return out;
   }

@@ -116,7 +116,7 @@ test("bảo trì: sửa số bài kế tiếp / danh sách bài viết hỏng; �
   assert.deepEqual(lines, [
     "Đã phục hồi ảnh hoạt động vào Nháp",
     "Đã sửa số bài kế tiếp",
-    "Danh sách bài viết hỏng",
+    "Danh sách bài viết hỏng, chưa phục hồi",
   ]);
 });
 
@@ -210,4 +210,19 @@ test("bảo trì: chữ trong luồng Bảo trì không có dấu ngoặc", () =
     const t = m[1] ?? m[2] ?? m[3];
     assert.doesNotMatch(t, /[()]/, t);
   }
+});
+
+/* Câu hỏi bỏ nháp một bước + danh sách bài viết hỏng (15/12/2026). */
+test("bảo trì: còn nháp → một câu hỏi «Bảo trì trang web», Tiếp tục xanh, Hủy đỏ; bỏ xác nhận lần 2 và tên mục", () => {
+  const ui = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /title: "Bảo trì trang web"/);
+  for (const t of ["Trang có nội dung nháp chưa xuất bản.", "Bảo trì sẽ hủy bỏ các nội dung này.", "Bạn có muốn tiếp tục bảo trì?"]) assert.ok(ui.includes(t), t);
+  assert.match(ui, /label: "Tiếp tục", primary: true/);
+  assert.match(ui, /label: "Hủy", danger: true/);
+  assert.doesNotMatch(ui, /Xác nhận bỏ bản nháp|Bỏ bản nháp và tiến hành bảo trì|Hủy, không bảo trì|SECTION_LABELS/);
+});
+
+test("bảo trì: danh sách bài viết hỏng → ghi rõ chưa phục hồi, màu cảnh báo", () => {
+  const lines = pure.maintenanceSummaryLines({ essays: { indexBroken: true, skipped: true } });
+  assert.deepEqual(lines, [{ text: "Danh sách bài viết hỏng, chưa phục hồi", tone: "warn" }]);
 });
