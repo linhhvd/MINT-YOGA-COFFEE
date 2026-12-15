@@ -279,7 +279,7 @@ function buildEssayMeta(base, content, today) {
  */
 export function planPhotoMaintenance(state = {}) {
   const plan = emptyPlan();
-  plan.findings = { restored: [], notFound: [], synced: [], invalidFiles: [] };
+  plan.findings = { restored: [], notFound: [], synced: [], invalidFiles: [], deleted: [], keptNoList: [], keptDraft: [] };
   const mediaByYear = new Map();
   const oddByYear = new Map();
   for (const key of state.r2Keys || []) {
@@ -306,6 +306,11 @@ export function planPhotoMaintenance(state = {}) {
   const namedSet = new Set(named);
   const years = [...new Set([...named, ...mediaByYear.keys()])].sort((a, b) => Number(b) - Number(a));
   const addYears = [];
+  /* Ảnh photo_NNNNNNN có trên Khách mà list năm không có: XÓA thay vì đưa lại vào Nháp.
+     An toàn: Bảo trì chỉ chạy khi không còn Nháp; thêm nữa, tên nào list Nháp còn nhắc tới thì giữ.
+     Năm không có list nào cả: giữ file, chỉ báo, tránh xóa nhầm cả năm khi list bị mất.
+     Năm có list nhắc tới ảnh nhưng thiếu trong _years.txt: thêm năm vào Nháp như trước.
+     (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
   for (const year of years) {
     const listR2 = pick(state.lists && state.lists[year], "r2");
     const listKv = pick(state.lists && state.lists[year], "kv");
@@ -314,35 +319,30 @@ export function planPhotoMaintenance(state = {}) {
     const media = [...new Set(mediaByYear.get(year) || [])].sort();
     const have = new Set(media);
     const known = new Set(names);
+    const draftNames = new Set(lines(state.draftLists && state.draftLists[year]));
     const missing = names.filter((name) => !have.has(name));
     const extras = media.filter((name) => !known.has(name));
     const listed = namedSet.has(year);
-    const writeList = extras.length > 0;
-    const addYear = !listed && media.length > 0;
-    if (writeList || addYear) {
-      if (writeList) {
-        const body = [...names.filter((name) => have.has(name)), ...extras].join("\n") + "\n";
-        plan.draft.push({
-          r2Key: "activity/" + year + "/_list.txt",
-          kvKey: "activity/" + year + "/list",
-          body,
-          contentType: TEXT_TYPE,
-        });
+    const hasList = listText != null;
+    if (extras.length) {
+      if (!hasList) {
+        plan.findings.keptNoList.push({ year, names: extras });
+      } else {
+        const del = extras.filter((name) => !draftNames.has(name));
+        const kept = extras.filter((name) => draftNames.has(name));
+        for (const name of del) plan.live.deleteR2.push("activity/" + year + "/" + name);
+        if (del.length) plan.findings.deleted.push({ year, names: del });
+        if (kept.length) plan.findings.keptDraft.push({ year, names: kept });
       }
-      if (addYear) addYears.push(year);
-      plan.findings.restored.push({
-        year,
-        added: extras.length,
-        yearAdded: addYear,
-        dropped: writeList ? missing : [],
-      });
-      if (missing.length) plan.findings.notFound.push({ year, missing });
-      if (!writeList) mirrorList(plan, year, listR2, listKv, listed);
-      continue;
+    }
+    const addYear = !listed && hasList && media.some((name) => known.has(name));
+    if (addYear) {
+      addYears.push(year);
+      plan.findings.restored.push({ year, added: 0, yearAdded: true, dropped: [] });
     }
     if (missing.length) plan.findings.notFound.push({ year, missing });
-    if (listed && listText == null && media.length === 0) plan.findings.notFound.push({ year, missing: [], noList: true });
-    mirrorList(plan, year, listR2, listKv, listed);
+    if (listed && !hasList && media.length === 0) plan.findings.notFound.push({ year, missing: [], noList: true });
+    mirrorList(plan, year, listR2, listKv, listed || addYear);
   }
   if (addYears.length) {
     const want = [...new Set([...named, ...addYears])].sort((a, b) => Number(b) - Number(a));

@@ -4767,6 +4767,68 @@ html.notch-lr-safe .admin-busy {
   color: #fff;
 }
 
+/* Reset: khung busy cảnh báo đỏ + checkbox từng mục. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset) */
+.admin-busy--danger .admin-busy__card {
+  border: 2px solid #c0392b;
+  box-shadow: 0 0 0 4px rgba(192, 57, 43, 0.14), 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+.admin-busy--danger [data-admin-busy-title] {
+  color: #c0392b;
+}
+
+.admin-busy--danger .admin-busy__prompt-text {
+  color: #a93226;
+  font-weight: 600;
+}
+
+.admin-busy--danger .admin__btn.admin-busy__danger {
+  background: #c0392b;
+  border-color: #c0392b;
+}
+
+.reset-pick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.9rem;
+  margin: 0.2rem 0 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid rgba(192, 57, 43, 0.35);
+  border-radius: 10px;
+  background: rgba(192, 57, 43, 0.05);
+}
+
+.reset-pick__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 1.9rem;
+}
+
+.reset-pick__row input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: #c0392b;
+  flex: none;
+}
+
+.reset-pick__error {
+  grid-column: 1 / -1;
+  margin: 0.2rem 0 0;
+  color: #c0392b;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+@media (max-width: 420px) {
+  .reset-pick {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Tóm tắt cuối busy (bảo trì, xuất bản): thay vòng chờ, có nút Đóng. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
 .admin-busy__summary {
   font-family: var(--sans);

@@ -227,10 +227,10 @@ test("bảo trì: dọn id ẩn không còn trên Khách, có dòng «Đã dọn
   assert.deepEqual(lines2, ["Không có lỗi"]);
 });
 
-test("bảo trì: tạo lại bộ đếm thiếu theo danh sách Khách + Nháp, kể cả ảnh chỉ vừa phục hồi vào Nháp; không bao giờ hạ", async () => {
+test("bảo trì: tạo lại bộ đếm thiếu theo danh sách Khách + Nháp, ảnh lạc bị xóa không tính; không bao giờ hạ", async () => {
   const env = makeEnv();
   await seedSite(env);
-  /* Khách: list ảnh 2026 có photo_0000004; ảnh lạc photo_0000012 chưa có trong list → Bảo trì phục hồi vào Nháp. */
+  /* Khách: list ảnh 2026 có photo_0000004; ảnh lạc photo_0000012 không có trong list → Bảo trì xóa (16/12/2026). */
   await env.MINT_MEDIA.put("activity/_years.txt", "2026\n");
   await env.MINT_DATA.put("activity/years", "2026\n");
   await env.MINT_MEDIA.put("activity/2026/photo_0000004.webp", "a");
@@ -245,18 +245,20 @@ test("bảo trì: tạo lại bộ đếm thiếu theo danh sách Khách + Nháp
   }
   const res = await run(env);
   assert.equal(res.status, 200);
-  assert.equal(res.json.restored, true);
-  assert.ok(draftKeys(env).includes("draft/activity/2026/_list.txt"));
+  assert.equal(res.json.restored, false);
+  assert.deepEqual(draftKeys(env), []);
+  assert.equal(env.MINT_MEDIA.data.has("activity/2026/photo_0000012.mp4"), false);
   assert.deepEqual(res.json.counters, [
     { kind: "essay", from: null, to: 3, created: true },
     { kind: "essay-image", from: null, to: 1, created: true },
-    { kind: "photo", from: null, to: 13, created: true },
+    { kind: "photo", from: null, to: 5, created: true },
   ]);
   const read = async (kind) => JSON.parse(await (await env.MINT_MEDIA.get("counters/" + kind + ".json")).text()).next;
   assert.equal(await read("essay-text"), 50, "không hạ");
-  assert.equal(await read("photo"), 13);
+  assert.equal(await read("photo"), 5);
   const lines = pure.maintenanceSummaryLines(res.json).map((row) => row.text);
   assert.ok(lines.includes("Đã tạo lại bộ đếm"));
+  assert.ok(lines.includes("Đã xóa 1 ảnh hoạt động không có trong danh sách năm 2026, khách vốn không thấy các ảnh này"));
   assert.equal(lines.includes("Đã sửa bộ đếm tên file"), false);
   /* Sau khi tạo lại, cấp số tiếp từ số mới. */
   assert.deepEqual((await call(env, "POST", "/api/counters/reserve", '{"kind":"essay","count":1}', JSONT)).json.stems, ["003"]);

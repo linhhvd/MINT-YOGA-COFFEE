@@ -3,7 +3,7 @@
  */
 
 import { KV, R2, EssayR2, contentTypeForName } from "./keys.js";
-import { essayDeleteKeys } from "./essay-cleanup.mjs";
+import { essayDeleteKeys, essayIdFromStorageKey, normalizeEssayId } from "./essay-cleanup.mjs";
 import { discardDrafts, lastMaintenance, maintenanceStatus, runMaintenance } from "./maintenance.mjs";
 import { counterKnown, reserveNumbers } from "./counters.mjs";
 import {
@@ -15,6 +15,7 @@ import {
 import { requireAdmin, isBotAdminLogin } from "./auth.js";
 import { createDraftEnv } from "./draft-store.mjs";
 import { filterIndexText, liveEssayIds, readHidden, setEssayHidden } from "./essay-hidden.mjs";
+import { resetRunning, resetStatus, startReset, stepReset } from "./reset.mjs";
 import { publishReady, publishStatus, publishStep, sectionKnown } from "./publish.mjs";
 
 function json(data, status, extraHeaders) {
@@ -248,6 +249,37 @@ export async function handleApiRequest(request, env, cors, path) {
   }
 
   const method = request.method;
+
+  /* Reset đang chạy (khoá reset/state): mọi lệnh ghi khác trả 409 để không ghi xen vào lúc đang xóa.
+     (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset) */
+  const isWriteMethod = method === "PUT" || method === "POST" || method === "DELETE";
+  if (isWriteMethod && !path.startsWith("/api/admin/reset") && path !== "/api/draft-ticket" && (await resetRunning(env))) {
+    return json({ error: "reset_running" }, 409, cors);
+  }
+
+  /* Reset từng mục: chỉ admin full quyền (ADMIN_BOT_LOGIN). Env gốc, không bọc nháp.
+     GET → trạng thái + lần reset gần nhất. POST { sections, backup, confirm: "RESET" } → bắt đầu.
+     POST /step → làm tiếp tới khi done. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset) */
+  if (path === "/api/admin/reset" || path === "/api/admin/reset/step") {
+    if (!env.MINT_DATA || !env.MINT_MEDIA) return notConfigured(cors);
+    const auth = await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
+    if (!isBotAdminLogin(env, auth.login)) return json({ error: "not_full_admin", login: auth.login }, 403, cors);
+    if (path === "/api/admin/reset" && method === "GET") return json(await resetStatus(env), 200, cors);
+    if (path === "/api/admin/reset" && method === "POST") {
+      const body = await readJsonBody(request);
+      if (!body || body.confirm !== "RESET") return json({ error: "confirm_required" }, 400, cors);
+      const result = await startReset(env, { sections: body.sections, backup: body.backup === true, login: auth.login });
+      const status = result.error === "no_sections" ? 400 : result.error === "reset_running" ? 409 : result.error ? 500 : 200;
+      return json(result, status, cors);
+    }
+    if (path === "/api/admin/reset/step" && method === "POST") {
+      const result = await stepReset(env);
+      const status = result.error === "no_reset" ? 409 : result.error ? 500 : 200;
+      return json(result, status, cors);
+    }
+    return json({ error: "method_not_allowed" }, 405, cors);
+  }
 
   if (path === "/api" || path === "/api/health") {
     if (method !== "GET") return json({ error: "method_not_allowed" }, 405, cors);
@@ -712,6 +744,41 @@ export async function handleApiRequest(request, env, cors, path) {
       if (missingBinding) return notConfigured(cors);
       return json({ ok: true }, 200, cors);
     }
+  }
+
+  /* Xóa nhiều bài một lần (Nháp): ghi index không còn các id TRƯỚC, rồi mới xóa thư mục bài.
+     Lỗi giữa chừng chỉ để lại file mồ côi, Xuất bản hoặc Bảo trì dọn. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
+  if (path === "/api/essays/delete" && method === "POST") {
+    const body = await readJsonBody(request);
+    const ids = [...new Set((body && Array.isArray(body.ids) ? body.ids : []).map(normalizeEssayId).filter(Boolean))];
+    if (!ids.length) return json({ error: "no_ids" }, 400, cors);
+    const current = await photoTextGet(env, EssayR2.index, KV.essaysIndex);
+    if (current.missingBinding) return notConfigured(cors);
+    let index = { nextId: 1, ids: [] };
+    if (current.value != null && String(current.value).trim()) {
+      try {
+        index = JSON.parse(current.value);
+      } catch (error) {
+        return json({ error: "index_broken" }, 409, cors);
+      }
+      if (!index || typeof index !== "object" || !Array.isArray(index.ids)) return json({ error: "index_broken" }, 409, cors);
+    }
+    const drop = new Set(ids);
+    index.ids = index.ids.filter((raw) => !drop.has(normalizeEssayId(raw)));
+    await photoTextPut(env, EssayR2.index, KV.essaysIndex, JSON.stringify(index, null, 2) + "\n", "application/json; charset=utf-8");
+    for (const id of ids) {
+      const listed = await listR2Keys(env, "essays/" + id + "/");
+      const plan = essayDeleteKeys(id, listed.keys.filter((key) => essayIdFromStorageKey(key) === id));
+      for (const key of plan.r2) await r2Delete(env, key);
+      for (const key of plan.kv) {
+        try {
+          await kvDelete(env, key);
+        } catch (error) {
+          /* ignore */
+        }
+      }
+    }
+    return json({ ok: true, ids, index }, 200, cors);
   }
 
   const essayDelete = path.match(/^\/api\/essays\/(\d{3,})$/);

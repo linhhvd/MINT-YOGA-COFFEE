@@ -163,6 +163,53 @@
    * Trả về [{ text, tone }] — tone: "ok" | "info" | "fix" | "warn".
    * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026, tóm tắt bảo trì theo loại)
    */
+  /**
+   * Dòng kết quả Reset trong khung busy, mỗi mục một dòng. Không dùng dấu ngoặc.
+   * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset)
+   */
+  const RESET_LABELS = {
+    home: "Home",
+    intro: "Lời giới thiệu",
+    photos: "Ảnh hoạt động",
+    news: "Thông báo",
+    schedule: "Lịch học",
+    essays: "Bài viết",
+    bot: "Mint bot",
+  };
+
+  function resetSummaryLines(result, opts) {
+    const r = result || {};
+    const o = opts || {};
+    const out = [];
+    const label = (id) => RESET_LABELS[id] || String(id);
+    if (r.done && r.last) {
+      const last = r.last;
+      const counts = (last.counts && last.counts.deleted) || {};
+      for (const id of last.sections || []) {
+        const n = Number(counts[id]) || 0;
+        let text = label(id) + ": đã xóa sạch Nháp và Khách, " + n + " khóa";
+        if (id === "photos") text += ", bộ đếm ảnh về 1";
+        if (id === "essays") text += ", danh sách bài trống, bộ đếm về 1";
+        out.push({ text, tone: "ok" });
+      }
+      if (last.backup) {
+        const c = last.counts || {};
+        out.push({ text: "Đã sao lưu " + (Number(c.backupR2) || 0) + " file R2 và " + (Number(c.backupKv) || 0) + " giá trị KV vào " + last.backup, tone: "info" });
+      }
+      return out;
+    }
+    const code = String(r.error || "");
+    if (o.status === 403) out.push({ text: "Chỉ admin full quyền được Reset.", tone: "warn" });
+    else if (o.status === 404 || o.status === 405) out.push({ text: "Worker chưa có chức năng Reset, cần merge vào main.", tone: "warn" });
+    else if (code === "backup_failed") out.push({ text: "Sao lưu lỗi nên chưa xóa gì. Thử lại sau.", tone: "warn" });
+    else if (code === "reset_running") out.push({ text: "Đang có lần Reset khác chưa xong. Mở lại Reset để chạy tiếp.", tone: "warn" });
+    else {
+      out.push({ text: "Reset dừng giữa chừng, lỗi " + (code || o.status || "mạng") + ".", tone: "warn" });
+      out.push({ text: "Mở lại Reset để chạy tiếp. Trong lúc đó trang không nhận lệnh ghi khác.", tone: "info" });
+    }
+    return out;
+  }
+
   function maintenanceSummaryLines(report, opts) {
     const out = [];
     const r = report || {};
@@ -176,8 +223,15 @@
       findings += 1;
       out.push({ text: text, tone: tone || "fix" });
     };
-    /* Đã xoá thẳng trên bản Khách. Ảnh hoạt động không có trường hợp xoá thừa trong code. */
+    /* Đã xoá thẳng trên bản Khách. */
     add(list(essays.leftoverMeta).length > 0, "Đã xóa file bài viết thừa");
+    /* Ảnh photo_NNNNNNN trên Khách không có trong list năm: xóa, không đưa lại vào Nháp. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
+    const delRows = list(photos.deleted).filter((row) => row && list(row.names).length);
+    const delCount = delRows.reduce((n, row) => n + list(row.names).length, 0);
+    add(
+      delCount > 0,
+      "Đã xóa " + delCount + " ảnh hoạt động không có trong danh sách năm " + delRows.map((row) => row.year).join(", ") + ", khách vốn không thấy các ảnh này"
+    );
     /* Phục hồi vào Nháp. */
     add(list(photos.restored).length > 0, "Đã phục hồi ảnh hoạt động vào Nháp");
     add(list(essays.restored).length > 0, "Đã phục hồi bài viết vào Nháp");
@@ -194,6 +248,9 @@
       (row) => !list(photos.restored).some((fix) => fix.year === row.year && list(fix.dropped).length)
     );
     add(photoNotFound.length > 0, "Có ảnh hoạt động bị mất", "warn");
+    const noListYears = list(photos.keptNoList).filter((row) => row && list(row.names).length).map((row) => row.year);
+    add(noListYears.length > 0, "Năm " + noListYears.join(", ") + " có ảnh nhưng mất danh sách, chưa xóa ảnh nào", "warn");
+    add(list(photos.keptDraft).length > 0, "Có ảnh ngoài danh sách Khách nhưng Nháp còn dùng, chưa xóa", "warn");
     /* File lạ trong thư mục bài: mỗi thư mục một dòng rose. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
     const oddRows = list(essays.invalidFiles)
       .filter((row) => row && row.id != null && list(row.names).length)
@@ -393,6 +450,7 @@
     vietnamYearOf,
     formatVnDate,
     maintenanceSummaryLines,
+    resetSummaryLines,
     publishSummaryLines,
     viewportBadgeText,
   };

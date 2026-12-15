@@ -468,3 +468,13 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 21:33, GMT+7)_
 - [x] Bộ đếm số bài `counters/essay.json`, thiếu bộ đếm thì từ chối.
 - [x] Bảo trì tạo lại hoặc nâng bộ đếm theo danh sách, dọn danh sách bài ẩn.
 - [ ] Chờ Sếp Linh nói PR và merge. Sau merge: chạy Bảo trì một lần để tạo `counters/essay.json`.
+
+## Xong trên preview: Reset từng mục, Sao lưu rồi Reset, sửa thứ tự xóa
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 05:13, GMT+7)_
+
+- [x] Ẩn/hiện bài viết đã merge ở PR #603.
+- [x] Menu Reset chỉ linhhvd, Worker 403 với người khác, khoá `reset/state` chặn ghi 409, chạy tiếp được.
+- [x] Sao lưu rồi Reset vào R2 `backup/<giờ>/`, lỗi thì không xóa.
+- [x] Xóa bài ghi index trước, xóa ảnh sau list, Xuất bản chép media trước list, Bảo trì xóa ảnh ngoài list.
+- [ ] Chờ Sếp Linh nói PR và merge. Preview gọi Worker production nên chỉ thử Reset được sau merge.
+- [ ] Chưa có nút khôi phục từ `backup/`.

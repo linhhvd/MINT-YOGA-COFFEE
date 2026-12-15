@@ -991,26 +991,17 @@
     await window.MintAdmin.beginBusyCheck(window.MintAdmin.busyCommitSteps);
     window.MintAdmin.markBusySend();
     try {
-      for (const id of ids) {
-        await adminApi(`/essays/${encodeURIComponent(id)}`, {
-          method: "DELETE",
-          token: s.accessToken,
-        });
-      }
+      /* Một lệnh Worker: ghi index Nháp không còn các bài TRƯỚC, rồi mới xóa thư mục bài.
+         (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
+      await adminApi("/essays/delete", {
+        method: "POST",
+        token: s.accessToken,
+        body: { ids },
+      });
       const idSet = new Set(ids);
       indexData.ids = indexData.ids.filter((x) => !idSet.has(String(x).padStart(3, "0")));
       essaySelected = new Set();
-      const ok = await window.MintAdmin.persistEssayFiles(
-        s.accessToken,
-        [
-          {
-            path: "essays/_index.json",
-            contentBase64: utf8ToBase64(`${JSON.stringify(indexData, null, 2)}\n`),
-          },
-        ],
-        `Admin: xóa ${n} bài`
-      );
-      if (!ok) return;
+      await window.MintAdmin.finishBusyAndReload("articles");
     } catch (error) {
       if (window.MintAdmin && window.MintAdmin.failBusyCheck) window.MintAdmin.failBusyCheck();
       window.alert(error.message || "Không xóa được.");

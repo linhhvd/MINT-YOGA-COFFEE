@@ -460,3 +460,23 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 21:33, GMT+7)_
 
 **Khởi động sau khi merge**: Sếp Linh chạy Bảo trì một lần. Bảo trì tạo `counters/essay.json` và mọi bộ đếm còn thiếu. Trước đó, Lưu bài mới sẽ báo «Mất bộ đếm, hãy chạy Bảo trì.».
 - Test: workers/site/hide-essay.test.mjs; cập nhật counters.test.mjs, empty-state.test.mjs, maintenance.test.mjs, maintenance-plan.test.mjs.
+
+## Reset từng mục + sửa thứ tự xóa
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 05:13, GMT+7)_
+
+**Reset** — menu `Reset` sau Bảo trì, chỉ admin full quyền `ADMIN_BOT_LOGIN` = linhhvd thấy; Worker chặn 403 `not_full_admin` với lsthuytien và người khác.
+- Khung busy viền đỏ, 7 checkbox Home, Lời giới thiệu, Ảnh hoạt động, Thông báo, Lịch học, Bài viết, Mint bot; mặc định không chọn. Nút «Reset», «Sao lưu rồi Reset», «Hủy». Xác nhận lần 2 «Xóa sạch N mục? Không hoàn tác.» rồi mới chạy. Kết quả mỗi mục một dòng, Đóng thì tải lại trang.
+- Endpoint, env gốc không bọc nháp: `GET /api/admin/reset` trạng thái + lần gần nhất; `POST /api/admin/reset` `{ sections, backup, confirm: "RESET" }`; `POST /api/admin/reset/step` làm tiếp. Mỗi lần gọi tối đa khoảng 40 thao tác, client gọi tới khi `done`. Code: workers/site/reset.mjs.
+- Tiền tố từng mục, cả Khách lẫn `draft/`: home R2+KV `site/`; intro `intro/`; photos `activity/`; news KV `news/`; schedule KV `schedule/`; essays R2+KV `essays/` gồm cả `_hidden.json`; bot KV `bot/`.
+- Thứ tự: sao lưu nếu chọn → xóa `draft/` → xóa Khách → index bài `{nextId:1, ids:[]}` ở R2 và KV, bộ đếm của mục về `{next:1}`, xóa `publish/progress/{mục}` → ghi `reset/last` `{at, login, sections, backup, counts}`.
+- Khoá KV `reset/state`: còn khoá thì mọi PUT/POST/DELETE khác của /api trả 409 `reset_running`, trừ `/api/draft-ticket`; đọc vẫn được. Dừng giữa chừng thì mở lại Reset, khung hỏi «Chạy tiếp».
+- Sao lưu rồi Reset: trước khi xóa, chép mọi object R2 và giá trị KV của mục chọn, Khách + Nháp, vào R2 `backup/YYYYMMDD-HHMMSS/r2/{khoá}` và `backup/…/kv/{khoá}`, giờ GMT+7, cuối cùng `manifest.json` có sections, số file, giá trị bộ đếm. Lỗi bất kỳ bước sao lưu → bỏ khoá, trả `backup_failed`, không xóa gì. Chưa có nút khôi phục.
+- `backup/` không nằm trong tiền tố nào nên Reset, Bỏ bản nháp, Bảo trì, Xuất bản không đụng tới.
+- Preview gọi Worker production nên Reset chỉ chạy được sau khi merge.
+
+**Sửa thứ tự xóa**
+- Xóa bài: `POST /api/essays/delete` `{ ids }` trên Nháp, ghi index không còn các id TRƯỚC rồi mới xóa thư mục bài; js/admin-essays.js dùng một lệnh này thay cho DELETE từng bài.
+- Xóa ảnh: js/admin.js cfWriteKind cho file xóa chạy cuối, sau list năm và `_years.txt`; xóa list cả năm xếp cùng hạng list.
+- Xuất bản: publish.mjs compareCopyKeys chép media trước, `_list.txt`/`_meta.json` sau, `_years.txt`/`_index.json` cuối. Tiến độ hỏng thì làm lại từ đầu.
+- Bảo trì: ảnh `photo_NNNNNNN` trên Khách mà list năm không có thì XÓA, không đưa lại vào Nháp; dòng kết quả «Đã xóa N ảnh hoạt động không có trong danh sách năm …». An toàn: Bảo trì chỉ chạy khi không còn Nháp, và tên nào list Nháp còn nhắc thì giữ. Năm có ảnh mà mất hẳn list thì giữ file, chỉ cảnh báo. Năm có list nhắc ảnh nhưng thiếu trong `_years.txt` vẫn thêm năm vào Nháp như cũ.
+- Test: workers/site/reset.test.mjs; cập nhật maintenance-plan.test.mjs, maintenance.test.mjs, hide-essay.test.mjs.
