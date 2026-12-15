@@ -100,21 +100,31 @@ test("kho trống: đọc index bài / list năm → 404; trạng thái xuất b
   assert.equal(JSON.parse(maint.text).drafts, 0);
 });
 
-test("kho trống: Bảo trì báo không lỗi, không tạo nháp, không tạo bộ đếm", async () => {
+test("kho trống: Bảo trì không tạo nháp, tạo lại 4 bộ đếm từ 1", async () => {
   const env = makeEnv();
   const run = await call(env, "POST", "/api/maintenance/run", "{}", { type: "application/json" });
   assert.equal(run.status, 200);
   const body = JSON.parse(run.text);
   assert.equal(body.ok, true);
   assert.equal(body.restored, false);
-  assert.equal(body.liveChanges, 0);
-  assert.deepEqual([...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("draft/") || k.startsWith("counters/")), []);
+  assert.equal(body.liveChanges, 4);
+  assert.deepEqual([...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("draft/")), []);
+  assert.deepEqual([...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("counters/")).sort(), ["counters/essay-image.json", "counters/essay-text.json", "counters/essay.json", "counters/photo.json"]);
+  assert.ok(body.counters.every((row) => row.created && row.to === 1));
   assert.deepEqual([...env.MINT_DATA.data.keys()].filter((k) => k.startsWith("draft/")), []);
 });
 
-test("kho trống: bộ đếm bắt đầu photo_0000001 / pic_0000001 / text_0000001", async () => {
+const bootstrap = (env) => call(env, "POST", "/api/maintenance/run", "{}", { type: "application/json" });
+
+test("kho trống: thiếu bộ đếm → counter_missing; sau Bảo trì bắt đầu photo_0000001 / pic_0000001 / text_0000001 / 001", async () => {
   const env = makeEnv();
-  for (const [kind, stem] of [["photo", "photo_0000001"], ["essay-image", "pic_0000001"], ["essay-text", "text_0000001"]]) {
+  for (const kind of ["photo", "essay-image", "essay-text", "essay"]) {
+    const r = await reserve(env, kind, 1);
+    assert.equal(r.status, 409);
+    assert.equal(JSON.parse(r.text).error, "counter_missing");
+  }
+  await bootstrap(env);
+  for (const [kind, stem] of [["photo", "photo_0000001"], ["essay-image", "pic_0000001"], ["essay-text", "text_0000001"], ["essay", "001"]]) {
     const r = await reserve(env, kind, 1);
     assert.equal(r.status, 200);
     assert.deepEqual(JSON.parse(r.text).stems, [stem]);
@@ -123,6 +133,7 @@ test("kho trống: bộ đếm bắt đầu photo_0000001 / pic_0000001 / text_0
 
 test("kho trống: bài đầu tiên (001) ghi nháp kèm index, xuất bản khi Khách chưa có index", async () => {
   const env = makeEnv();
+  await bootstrap(env);
   const t = JSON.parse((await reserve(env, "essay-text", 1)).text).stems[0] + ".txt";
   const p = JSON.parse((await reserve(env, "essay-image", 1)).text).stems[0] + ".webp";
   assert.equal(t, "text_0000001.txt");
@@ -149,6 +160,7 @@ test("kho trống: bài đầu tiên (001) ghi nháp kèm index, xuất bản kh
 
 test("kho trống: ảnh đầu tiên của năm tạo _years + list năm trong nháp, xuất bản được", async () => {
   const env = makeEnv();
+  await bootstrap(env);
   const stem = JSON.parse((await reserve(env, "photo", 1)).text).stems[0];
   assert.equal(stem, "photo_0000001");
   await call(env, "PUT", "/api/media/photo/2026/" + stem + ".webp", "img", { type: "image/webp" });

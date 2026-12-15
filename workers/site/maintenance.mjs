@@ -5,8 +5,9 @@
  */
 
 import { DRAFT_PREFIX } from "./draft-store.mjs";
-import { essayIdFromStorageKey } from "./essay-cleanup.mjs";
-import { COUNTER_KINDS, counterKey, counterScanKeys } from "./counters.mjs";
+import { essayIdFromStorageKey, keptEssayIds } from "./essay-cleanup.mjs";
+import { COUNTER_KINDS, counterKey, counterNeeds } from "./counters.mjs";
+import { pruneHidden, readHidden } from "./essay-hidden.mjs";
 import { planCounterMaintenance, planEssayMaintenance, planPhotoMaintenance } from "./maintenance-plan.mjs";
 import { publishStatus } from "./publish.mjs";
 
@@ -152,6 +153,34 @@ async function applyPlan(env, plan) {
   return plan.live.deleteR2.length + plan.live.deleteKv.length + plan.live.putR2.length + plan.live.putKv.length;
 }
 
+/**
+ * Đầu vào bộ đếm từ danh sách, không quét file.
+ *  - Khách: list ảnh từng năm (R2 + KV), meta bài (R2 + KV), index (R2 + KV, gồm nextId), id bài ẩn, id thư mục có meta.
+ *  - Nháp: Bảo trì chỉ chạy khi không còn nháp, nên Nháp = những gì chính lần này vừa phục hồi (plan.draft):
+ *    list ảnh, meta, index phục hồi.
+ * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026)
+ */
+async function counterStateFromLists(env, photoState0, essayState0, photoPlan, essayPlan, hidden0) {
+  const photoLists = [];
+  for (const row of Object.values(photoState0.lists || {})) photoLists.push(row.r2, row.kv);
+  const essayMetas = [...Object.values(essayState0.metaR2 || {}), ...Object.values(essayState0.metaKv || {})];
+  const essayIndexes = [essayState0.indexR2, essayState0.indexKv];
+  const essayIds = [...(hidden0.ids || []), ...Object.keys(essayState0.metaR2 || {}), ...Object.keys(essayState0.metaKv || {})];
+  const drafts = [...photoPlan.draft, ...(essayPlan.skipped ? [] : essayPlan.draft)];
+  for (const row of drafts) {
+    const key = String(row.r2Key || "");
+    if (/^activity\/\d{4}\/_list\.txt$/.test(key)) photoLists.push(row.body);
+    else if (/^essays\/\d+\/_meta\.json$/.test(key)) essayMetas.push(row.body);
+    else if (key === "essays/_index.json") essayIndexes.push(row.body);
+  }
+  const counters = {};
+  for (const kind of COUNTER_KINDS) {
+    const obj = await env.MINT_MEDIA.get(counterKey(kind));
+    counters[kind] = obj ? await obj.text() : null;
+  }
+  return { counters, needs: counterNeeds({ photoLists, essayMetas, essayIndexes, essayIds }) };
+}
+
 /** Ngày hôm nay giờ VN, DD/MM/YYYY (như todayDmY phía client). */
 export function todayDmYVn(now) {
   const date = new Date(Number(now) + 7 * 60 * 60 * 1000);
@@ -174,16 +203,20 @@ export async function runMaintenance(env, opts = {}) {
   const essayState0 = await essayState(env, todayDmYVn(now));
   const photoPlan = planPhotoMaintenance(photoState0);
   const essayPlan = planEssayMaintenance(essayState0);
-  /* Quét Khách + nháp tìm số lớn nhất đã dùng cho từng bộ đếm. */
-  const counterState = { counters: {}, r2Keys: await counterScanKeys(env, true) };
-  for (const kind of COUNTER_KINDS) {
-    const obj = await env.MINT_MEDIA.get(counterKey(kind));
-    counterState.counters[kind] = obj ? await obj.text() : null;
-  }
-  const counterPlan = planCounterMaintenance(counterState);
   let liveChanges = 0;
   liveChanges += await applyPlan(env, photoPlan);
   if (!essayPlan.skipped) liveChanges += await applyPlan(env, essayPlan);
+  /* Bài ẩn: bỏ id không còn trong index bản Khách. Index hỏng → không dọn. */
+  const hidden0 = await readHidden(env);
+  let hiddenPruned = [];
+  if (!essayPlan.skipped) {
+    const liveIndex = essayState0.indexR2 != null ? essayState0.indexR2 : essayState0.indexKv;
+    const keep = liveIndex == null ? new Set() : keptEssayIds(liveIndex);
+    if (keep) hiddenPruned = (await pruneHidden(env, keep, { now })).removed;
+    liveChanges += hiddenPruned.length ? 1 : 0;
+  }
+  /* Bước cuối: bộ đếm theo danh sách Khách + Nháp (không quét file). */
+  const counterPlan = planCounterMaintenance(await counterStateFromLists(env, photoState0, essayState0, photoPlan, essayPlan, hidden0));
   liveChanges += await applyPlan(env, counterPlan);
   const at = new Date(now).toISOString();
   await env.MINT_DATA.put(MAINTENANCE_LAST_KEY, at);
@@ -195,7 +228,7 @@ export async function runMaintenance(env, opts = {}) {
     draftWrites: restoredCount,
     liveChanges,
     photos: photoPlan.findings,
-    essays: { ...essayPlan.findings, skipped: Boolean(essayPlan.skipped) },
+    essays: { ...essayPlan.findings, skipped: Boolean(essayPlan.skipped), hiddenPruned },
     counters: counterPlan.findings.counters,
   };
 }

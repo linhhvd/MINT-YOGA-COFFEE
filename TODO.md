@@ -459,3 +459,12 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 17:56, GMT+7)_
 
 - [x] Cạnh nút A = đường kính nút X, chữ thu nhỏ theo tỉ lệ.
 - [ ] Chỉ trên preview; chờ Sếp Linh nói mới PR và merge.
+
+## Xong trên preview: ẩn/hiện bài viết, bộ đếm số bài, Bảo trì bộ đếm theo danh sách
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 21:33, GMT+7)_
+
+- [x] `essays/_hidden.json` chỉ ở Khách, endpoint GET/POST `/api/essays/hidden`, khách không thấy bài ẩn.
+- [x] Nút mắt trên thẻ bài, mắt chỉ xem trong danh sách, mắt khoá cho bài chưa xuất bản.
+- [x] Bộ đếm số bài `counters/essay.json`, thiếu bộ đếm thì từ chối.
+- [x] Bảo trì tạo lại hoặc nâng bộ đếm theo danh sách, dọn danh sách bài ẩn.
+- [ ] Chờ Sếp Linh nói PR và merge. Sau merge: chạy Bảo trì một lần để tạo `counters/essay.json`.

@@ -14,6 +14,11 @@
   let essaySelected = new Set();
   let editingId = null;
   let editIsNew = false;
+  /* Bài mới chưa có số: số bài lấy từ bộ đếm chung counters/essay.json lúc Lưu lần đầu vào Nháp,
+     không dùng nextId nữa. Giữ số rồi mà Lưu lỗi → lần Lưu sau dùng lại đúng số đó. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+  const NEW_ESSAY_ID = "new";
+  /* Bài ẩn: { ids, published } từ GET /api/essays/hidden, chỉ admin. */
+  let hiddenInfo = null;
   let editDraft = null;
   /** Snapshot lúc mở form edit — dirty confirm (Phần D). */
   let editBaseline = "";
@@ -110,6 +115,17 @@
         if (next) el.dataset.partName = next;
       });
     }
+  }
+
+  /** Bài mới: xin số bài ở bộ đếm chung (3 chữ số). Đã có số thì thôi. Không xin được → ném lỗi, không ghi gì. */
+  async function assignRealEssayId() {
+    if (!editIsNew || editingId !== NEW_ESSAY_ID) return;
+    const reserve = window.MintAdmin && window.MintAdmin.reserveCounter;
+    if (!reserve) throw new Error("Chưa xin được số bài từ máy chủ. Chưa lưu gì — thử lại sau.");
+    const got = await reserve("essay", 1);
+    const id = String(got.stems[0] || "");
+    if (!/^\d{3,}$/.test(id)) throw new Error("Chưa xin được số bài từ máy chủ. Chưa lưu gì — thử lại sau.");
+    editingId = id;
   }
 
   function syncEditDraftFromForm() {
@@ -349,6 +365,8 @@
       });
     }
     sortCatalogByPostedNewestFirst();
+    hiddenInfo =
+      window.MintAdmin && window.MintAdmin.essayHiddenInfo ? await window.MintAdmin.essayHiddenInfo() : null;
   }
 
   function ensureEssayImageInput(overlay) {
@@ -539,6 +557,19 @@
       main.append(title, dates, kind);
       row.classList.toggle("is-selected", check.checked);
       row.append(check, main);
+      /* Mắt chỉ để xem: mở = khách thấy, gạch = đang ẩn, khoá = bài chưa xuất bản. Đổi ẩn/hiện ở thẻ bài ngoài trang. */
+      const P = window.MintAdminPure;
+      if (P && P.essayEyeState && !item.missing) {
+        const eye = P.essayEyeState(item.id, hiddenInfo);
+        const icon = document.createElement("span");
+        icon.className = "notices-admin-row__eye is-" + eye.state;
+        icon.setAttribute("role", "img");
+        icon.setAttribute("aria-label", eye.listLabel);
+        icon.title = eye.listLabel;
+        icon.innerHTML = P.essayEyeSvg(eye.hidden);
+        row.append(icon);
+        row.classList.toggle("is-hidden-essay", eye.hidden);
+      }
       list.append(row);
     });
     body.append(list);
@@ -555,8 +586,7 @@
   function addEssayItem() {
     if (isBusy()) return;
     essaySelected = new Set();
-    const id = String(Number(indexData.nextId) || 1).padStart(3, "0");
-    editingId = id;
+    editingId = NEW_ESSAY_ID;
     editIsNew = true;
     const partName = newTempPartName(".txt");
     editDraft = {
@@ -861,8 +891,10 @@
       editDraft.texts[ta.dataset.partName] = ta.value;
     });
     try {
+      await assignRealEssayId();
       await assignRealPartNames();
     } catch (error) {
+      if (window.MintAdmin && window.MintAdmin.showCounterProblem && window.MintAdmin.showCounterProblem(error)) return;
       if (window.MintAdmin && window.MintAdmin.failBusyCheck) window.MintAdmin.failBusyCheck();
       window.alert(error.message || "Không xin được số file.");
       return;
