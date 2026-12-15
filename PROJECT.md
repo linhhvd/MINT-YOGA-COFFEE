@@ -265,3 +265,14 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:33, GMT+7)_
 - **Test:** `workers/site/admin-pure.test.mjs` thêm 3 test (danh sách đã xuất bản, mục lỗi / chưa tới lượt, không còn hai câu cũ). Kiểm tra trình duyệt headless với Worker giả: `/workspace/publish-summary.png` (thành công), `/workspace/publish-summary-fail.png` (lỗi ở Thông báo).
 - `?v=publish-summary-20261215-1131` cho `css/styles.css`, `js/admin-pure.js`, `js/admin.js`, `js/publish-ui.js`.
 - **Deploy:** chỉ client → bản xem trước (GitHub Pages từ `preview`) có hiệu lực khi build xong, không cần merge `main`.
+
+## Tóm tắt Xuất bản / Bảo trì: chữ thường, đánh số (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:48, GMT+7)_
+
+- Sếp Linh góp ý: chữ tóm tắt sau Xuất bản phải là chữ đen thường như phần còn lại của khung, không màu teal, không đậm. Tóm tắt kết quả Bảo trì cũng chữ thường, mỗi mục một dòng, đánh số 1, 2, 3 giống tóm tắt Xuất bản.
+- `css/styles.css`: mọi dòng trong `.admin-busy__summary-list` dùng `color: var(--ink)` (màu chữ thường của khung busy) và `font-weight: 400`. Bỏ teal + đậm của `li.is-ok` và bỏ đậm của `li.is-next`. Chỉ dòng cảnh báo `li.is-warn` (mục xuất bản lỗi, «not found — không sửa», lỗi Bảo trì) giữ màu rose, không đậm.
+- `js/maintenance-ui.js`: tóm tắt Bảo trì gọi `showBusySummary(..., { ordered: true })` → `<ol>` đánh số như tóm tắt Xuất bản. «Không phát hiện lỗi.» và «Có mục đã phục hồi vào Nháp: anh xem lại rồi bấm Xuất bản.» cũng là mục đánh số cùng kiểu. Hai tóm tắt dùng chung một kiểu danh sách.
+- Chỉ client. `?v=summary-style-20261215-1147` cho `css/styles.css` và `js/maintenance-ui.js`.
+- Kiểm tra headless với Worker giả: `/workspace/publish-summary2.png`, `/workspace/maint-summary2.png` (Bảo trì có nhiều phát hiện, có một dòng not found), `/workspace/publish-summary2-fail.png` (xuất bản lỗi một mục).
+

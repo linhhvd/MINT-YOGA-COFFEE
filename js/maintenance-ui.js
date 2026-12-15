@@ -257,7 +257,8 @@
       if (reload) window.location.reload();
       else if (window.MintPublish && window.MintPublish.refresh) window.MintPublish.refresh().catch(() => {});
     };
-    if (a && a.showBusySummary) a.showBusySummary(title, lines, { onClose: done });
+    if (a && a.showBusySummary) /* Danh sách đánh số như tóm tắt sau Xuất bản. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    a.showBusySummary(title, lines, { onClose: done, ordered: true });
     else done();
   }
 

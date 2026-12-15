@@ -4629,7 +4629,7 @@ html.notch-lr-safe .admin-busy {
   line-height: 1.45;
 }
 
-/* Tóm tắt sau Xuất bản: danh sách đánh số. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+/* Tóm tắt sau Xuất bản và sau Bảo trì: danh sách đánh số. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
 .admin-busy__summary-list--ordered {
   list-style: decimal;
 }
@@ -4638,17 +4638,26 @@ html.notch-lr-safe .admin-busy {
   margin-top: 0.3rem;
 }
 
+/* Chữ tóm tắt (xuất bản, bảo trì): màu chữ thường của khung, không đậm. Chỉ dòng cảnh báo (warn) giữ màu rose, không đậm.
+   (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+.admin-busy__summary-list li {
+  color: var(--ink);
+  font-weight: 400;
+}
+
 .admin-busy__summary-list li.is-ok {
-  color: var(--teal);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 400;
 }
 
 .admin-busy__summary-list li.is-warn {
   color: var(--rose);
+  font-weight: 400;
 }
 
 .admin-busy__summary-list li.is-next {
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 400;
 }
 
 .admin-busy__summary-foot {
