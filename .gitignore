@@ -7,3 +7,5 @@ desktop.ini
 # Cloudflare skills (cài local: npx -y skills add cloudflare/skills --skill '*' --yes)
 .agents/
 skills-lock.json
+# Log server kiểm tra local
+static.log
