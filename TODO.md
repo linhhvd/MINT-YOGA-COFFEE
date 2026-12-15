@@ -447,3 +447,9 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 16:45, GMT+7)_
 
 - [x] Hiện khi đăng nhập, ẩn khi đăng xuất, cập nhật khi đổi kích thước.
 - [x] Dùng my-safe và ngưỡng Quy tắc 3.
+
+## Xong: chat header gọn khi my-safe dưới 400px
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 17:42, GMT+7)_
+
+- [x] Dưới 400px gọn, từ 400px header thường, không trễ.
+- [x] Cập nhật ghi chú ngưỡng cũ.
