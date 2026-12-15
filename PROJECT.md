@@ -299,3 +299,31 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:26, GMT+7)_
 - Logic bật Xuất bản sau bảo trì không đổi. Chỉ client. `?v=maint-brief-20261215-1225` cho `js/admin-pure.js`.
 - Test: `workers/site/admin-pure.test.mjs` cập nhật 3 test cũ và thêm 1 test (thứ tự, mỗi loại một lần, không còn chi tiết/nhắc Xuất bản, cảnh báo rose). Ảnh kiểm tra headless: `/workspace/maint-summary3.png`.
 
+## Tóm tắt Bảo trì rút gọn, không chữ trong ngoặc (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:32, GMT+7)_
+
+- Sếp Linh yêu cầu: khi hiện thì không có chữ trong ngoặc, và rút gọn câu ngắn hơn nữa. Giữ nguyên thứ tự, loại, màu và logic.
+- Các dòng tóm tắt Bảo trì (`maintenanceSummaryLines`, `js/admin-pure.js`), theo thứ tự:
+  1. «Đã bỏ bản nháp» — chỉ khi đã chọn bỏ nháp trước khi bảo trì.
+  2. «Đã xóa file bài viết thừa»
+  3. «Đã phục hồi ảnh hoạt động vào Nháp»
+  4. «Đã phục hồi bài viết vào Nháp»
+  5. «Đã sửa số bài kế tiếp»
+  6. «Đã sửa bộ đếm tên file»
+  7. «Đã đồng bộ R2/KV»
+  8. «File bài viết bị mất» (rose)
+  9. «Ảnh hoạt động bị mất» (rose)
+  10. «File bài viết sai tên» (rose)
+  11. «Danh sách bài viết hỏng» (rose)
+  - Không có phát hiện: «Không có lỗi».
+- Các hộp thoại Bảo trì khác (`js/maintenance-ui.js`) bỏ chữ trong ngoặc:
+  - «Cần cập nhật Worker, merge vào main, rồi thử lại.»
+  - «Không kiểm tra được bản nháp, lỗi <mã>. Thử lại sau.»
+  - «Đang có thay đổi chưa xuất bản: <tên mục>. Bảo trì chỉ chạy trên bản Khách, nên phải bỏ hết bản nháp trước.»
+  - «Worker chưa có chức năng Bảo trì mới, cần merge vào main.»
+  - «Bảo trì lỗi: <mã>. Thử lại sau.»
+  - «Bản nháp đã bị bỏ, một phần hoặc toàn bộ.»
+- Chỉ client. `?v=maint-short-20261215-1232` cho `js/admin-pure.js` và `js/maintenance-ui.js`.
+- Test: `workers/site/admin-pure.test.mjs` cập nhật câu chữ, thêm 2 test kiểm tra không có dấu ngoặc trong tóm tắt và trong các hộp thoại Bảo trì. Ảnh: `/workspace/maint-summary4.png`.
+

@@ -2,6 +2,8 @@
 
 ## Đang làm
 
+- [x] Tóm tắt Bảo trì rút gọn («Đã xóa…», «Đã phục hồi…», «File bài viết bị mất»…); bỏ chữ trong ngoặc ở tóm tắt và các hộp thoại Bảo trì. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Bảo trì rút gọn, không chữ trong ngoặc». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:32, GMT+7)_
+
 - [x] Tóm tắt Bảo trì chỉ theo loại, mỗi loại một dòng ngắn đánh số; «Không có lỗi»; bỏ dòng nhắc Xuất bản. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Bảo trì theo loại». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:26, GMT+7)_
 - [ ] Sếp Linh kiểm trên bản xem trước: Bảo trì xong chỉ hiện các dòng tóm tắt theo loại. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:26, GMT+7)_
 

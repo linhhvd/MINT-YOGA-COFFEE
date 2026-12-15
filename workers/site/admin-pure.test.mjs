@@ -86,20 +86,20 @@ test("bảo trì: tóm tắt theo loại, đúng thứ tự xoá → phục hồ
     { discarded: true }
   );
   assert.deepEqual(lines.map((l) => l.text), [
-    "Đã bỏ toàn bộ bản nháp trước khi bảo trì",
-    "Có file bài viết thừa đã bị xóa",
-    "Có ảnh hoạt động được phục hồi vào bản Nháp",
-    "Có bài viết được phục hồi vào bản Nháp",
-    "Có bộ đếm tên file đã được sửa",
-    "Có dữ liệu R2/KV đã được đồng bộ lại",
-    "Có file bài viết bị mất, không sửa được",
-    "Có ảnh hoạt động bị mất, không sửa được",
-    "Có file bài viết tên không hợp lệ, đã bỏ qua",
+    "Đã bỏ bản nháp",
+    "Đã xóa file bài viết thừa",
+    "Đã phục hồi ảnh hoạt động vào Nháp",
+    "Đã phục hồi bài viết vào Nháp",
+    "Đã sửa bộ đếm tên file",
+    "Đã đồng bộ R2/KV",
+    "File bài viết bị mất",
+    "Ảnh hoạt động bị mất",
+    "File bài viết sai tên",
   ]);
   assert.deepEqual(lines.filter((l) => l.tone === "warn").map((l) => l.text), [
-    "Có file bài viết bị mất, không sửa được",
-    "Có ảnh hoạt động bị mất, không sửa được",
-    "Có file bài viết tên không hợp lệ, đã bỏ qua",
+    "File bài viết bị mất",
+    "Ảnh hoạt động bị mất",
+    "File bài viết sai tên",
   ]);
   const all = lines.map((l) => l.text).join("\n");
   assert.doesNotMatch(all, /002|004|pic_|photo_|2023|2024|Ma|Bốn|Xuất bản|\d+ khối/);
@@ -114,9 +114,9 @@ test("bảo trì: sửa số bài kế tiếp / danh sách bài viết hỏng; �
     })
     .map((line) => line.text);
   assert.deepEqual(lines, [
-    "Có ảnh hoạt động được phục hồi vào bản Nháp",
-    "Có số bài kế tiếp trong danh sách bài viết đã được sửa",
-    "Danh sách bài viết bị hỏng, chưa bảo trì bài viết",
+    "Đã phục hồi ảnh hoạt động vào Nháp",
+    "Đã sửa số bài kế tiếp",
+    "Danh sách bài viết hỏng",
   ]);
 });
 
@@ -135,7 +135,7 @@ test("tóm tắt bảo trì: sửa bộ đếm / số kế tiếp → mỗi lo�
       counters: [{ kind: "photo", from: 3, to: 43 }, { kind: "essay-image", from: null, to: 8 }],
     })
     .map((line) => line.text);
-  assert.deepEqual(lines, ["Có số bài kế tiếp trong danh sách bài viết đã được sửa", "Có bộ đếm tên file đã được sửa"]);
+  assert.deepEqual(lines, ["Đã sửa số bài kế tiếp", "Đã sửa bộ đếm tên file"]);
 });
 
 /* Tóm tắt sau Xuất bản (15/12/2026). */
@@ -169,4 +169,24 @@ test("xuất bản: giao diện sau xuất bản không còn gợi ý Bảo trì
   assert.doesNotMatch(src, /Anh có thể chạy Bảo trì/);
   assert.doesNotMatch(src, /Lần bảo trì gần nhất/);
   assert.doesNotMatch(src, /lastMaintenance/);
+});
+
+test("bảo trì: chữ tóm tắt ngắn, không có dấu ngoặc", () => {
+  const lines = pure.maintenanceSummaryLines(
+    { essays: { leftoverMeta: [{}], restored: [{}], notFound: [{}], invalidFiles: [{}], indexFixed: { nextId: 3 }, indexBroken: true, synced: [1] }, photos: { restored: [{}], notFound: [{ year: "2025" }] }, counters: [{}] },
+    { discarded: true }
+  ).map((l) => l.text);
+  assert.equal(lines.length, 11);
+  for (const t of lines) assert.doesNotMatch(t, /[()]/, t);
+  assert.deepEqual(pure.maintenanceSummaryLines({}).map((l) => l.text), ["Không có lỗi"]);
+});
+
+test("bảo trì: các hộp thoại Bảo trì không hiện chữ trong ngoặc", () => {
+  const src = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  for (const m of src.matchAll(/(?:text|note|label):\s*"([^"]*)"|text:\s*\n\s*"([^"]*)"|lines\.push\(\{ text: "([^"]*)"/g)) {
+    const t = m[1] ?? m[2] ?? m[3];
+    assert.doesNotMatch(t, /[()]/, t);
+  }
+  assert.doesNotMatch(src, /" \(" \+ names/);
+  assert.doesNotMatch(src, /Bảo trì lỗi \("/);
 });

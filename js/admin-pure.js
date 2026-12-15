@@ -169,7 +169,7 @@
     const essays = r.essays || {};
     const photos = r.photos || {};
     const list = (value) => (Array.isArray(value) ? value : []);
-    if (opts && opts.discarded) out.push({ text: "Đã bỏ toàn bộ bản nháp trước khi bảo trì", tone: "info" });
+    if (opts && opts.discarded) out.push({ text: "Đã bỏ bản nháp", tone: "info" });
     let findings = 0;
     const add = (cond, text, tone) => {
       if (!cond) return;
@@ -177,22 +177,22 @@
       out.push({ text: text, tone: tone || "fix" });
     };
     /* Đã xoá thẳng trên bản Khách. Ảnh hoạt động không có trường hợp xoá thừa trong code. */
-    add(list(essays.leftoverMeta).length > 0, "Có file bài viết thừa đã bị xóa");
+    add(list(essays.leftoverMeta).length > 0, "Đã xóa file bài viết thừa");
     /* Phục hồi vào Nháp. */
-    add(list(photos.restored).length > 0, "Có ảnh hoạt động được phục hồi vào bản Nháp");
-    add(list(essays.restored).length > 0, "Có bài viết được phục hồi vào bản Nháp");
+    add(list(photos.restored).length > 0, "Đã phục hồi ảnh hoạt động vào Nháp");
+    add(list(essays.restored).length > 0, "Đã phục hồi bài viết vào Nháp");
     /* Sửa thẳng trên bản Khách. */
-    add(Boolean(essays.indexFixed && essays.indexFixed.nextId), "Có số bài kế tiếp trong danh sách bài viết đã được sửa");
-    add(list(r.counters).length > 0, "Có bộ đếm tên file đã được sửa");
-    add(list(essays.synced).length + list(photos.synced).length > 0, "Có dữ liệu R2/KV đã được đồng bộ lại");
+    add(Boolean(essays.indexFixed && essays.indexFixed.nextId), "Đã sửa số bài kế tiếp");
+    add(list(r.counters).length > 0, "Đã sửa bộ đếm tên file");
+    add(list(essays.synced).length + list(photos.synced).length > 0, "Đã đồng bộ R2/KV");
     /* Cảnh báo. */
-    add(list(essays.notFound).length > 0, "Có file bài viết bị mất, không sửa được", "warn");
+    add(list(essays.notFound).length > 0, "File bài viết bị mất", "warn");
     const photoNotFound = list(photos.notFound).filter(
       (row) => !list(photos.restored).some((fix) => fix.year === row.year && list(fix.dropped).length)
     );
-    add(photoNotFound.length > 0, "Có ảnh hoạt động bị mất, không sửa được", "warn");
-    add(list(essays.invalidFiles).length > 0, "Có file bài viết tên không hợp lệ, đã bỏ qua", "warn");
-    add(Boolean(essays.indexBroken), "Danh sách bài viết bị hỏng, chưa bảo trì bài viết", "warn");
+    add(photoNotFound.length > 0, "Ảnh hoạt động bị mất", "warn");
+    add(list(essays.invalidFiles).length > 0, "File bài viết sai tên", "warn");
+    add(Boolean(essays.indexBroken), "Danh sách bài viết hỏng", "warn");
     if (!findings) out.push({ text: "Không có lỗi", tone: "ok" });
     return out;
   }
