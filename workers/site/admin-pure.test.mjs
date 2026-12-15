@@ -63,32 +63,61 @@ test("lỗi 5: EXIF hỏng / cụt / không phải JPEG thì không ném lỗi, 
 });
 
 /* Bảo trì chạy tay (14/12/2026): tóm tắt kết quả trong busy bảo trì. */
-test("bảo trì: không có gì → 'Không phát hiện lỗi.', không có dòng Xuất bản", () => {
+/* Tóm tắt bảo trì theo loại (15/12/2026): mỗi loại một dòng ngắn, không chi tiết từng mục. */
+test("bảo trì: không có gì → 'Không có lỗi'", () => {
   const lines = pure.maintenanceSummaryLines({ ok: true, restored: false, essays: { leftoverMeta: [], restored: [], notFound: [], synced: [] }, photos: { restored: [], notFound: [], synced: [] } });
-  assert.deepEqual(lines.map((l) => l.text), ["Không phát hiện lỗi."]);
+  assert.deepEqual(lines.map((l) => l.text), ["Không có lỗi"]);
 });
 
-test("bảo trì: liệt kê meta sót, phục hồi (số khối/ảnh), not found và nhắc Xuất bản", () => {
+test("bảo trì: tóm tắt theo loại, đúng thứ tự xoá → phục hồi → sửa/đồng bộ → cảnh báo, không nhắc Xuất bản", () => {
   const lines = pure.maintenanceSummaryLines(
     {
       restored: true,
       essays: {
-        leftoverMeta: [{ id: "002", title: "Ma" }],
+        leftoverMeta: [{ id: "002", title: "Ma" }, { id: "003", title: "Ma 2" }],
         restored: [{ id: "004", title: "Bốn", kind: "orphan", blocks: 2, dropped: [], hadMeta: true }],
-        notFound: [{ id: "001", title: "Một", missing: ["001-anh.webp"] }],
-        synced: [],
+        notFound: [{ id: "001", title: "Một", missing: ["pic_0000009.webp"] }],
+        invalidFiles: [{ id: "005", names: ["x.bin"] }],
+        synced: ["essays/index"],
       },
-      photos: { restored: [{ year: "2023", added: 3, yearAdded: true, nextIdFixed: true, dropped: [] }], notFound: [], synced: [] },
+      photos: { restored: [{ year: "2023", added: 3, yearAdded: true, dropped: [] }], notFound: [{ year: "2024", missing: ["photo_0000003.webp"] }], synced: [] },
+      counters: [{ kind: "photo", from: 3, to: 43 }],
     },
     { discarded: true }
-  ).map((l) => l.text);
-  assert.equal(lines[0], "Đã bỏ toàn bộ bản nháp trước khi bảo trì.");
-  assert.ok(lines.some((t) => t.includes("Bài viết 002 \u201cMa\u201d: xoá meta sót")));
-  assert.ok(lines.some((t) => t.includes("Bài viết 004 \u201cBốn\u201d: phục hồi vào Nháp") && t.includes("2 khối")));
-  assert.ok(lines.some((t) => t.startsWith("Ảnh hoạt động 2023: phục hồi 3 ảnh lạc vào Nháp; thêm năm")));
-  assert.ok(lines.some((t) => t.includes("không tìm thấy file 001-anh.webp")));
-  assert.ok(!lines.includes("Không phát hiện lỗi."));
-  assert.equal(lines[lines.length - 1], "Có mục đã phục hồi vào Nháp: anh xem lại rồi bấm Xuất bản.");
+  );
+  assert.deepEqual(lines.map((l) => l.text), [
+    "Đã bỏ toàn bộ bản nháp trước khi bảo trì",
+    "Có file bài viết thừa đã bị xóa",
+    "Có ảnh hoạt động được phục hồi vào bản Nháp",
+    "Có bài viết được phục hồi vào bản Nháp",
+    "Có bộ đếm tên file đã được sửa",
+    "Có dữ liệu R2/KV đã được đồng bộ lại",
+    "Có file bài viết bị mất, không sửa được",
+    "Có ảnh hoạt động bị mất, không sửa được",
+    "Có file bài viết tên không hợp lệ, đã bỏ qua",
+  ]);
+  assert.deepEqual(lines.filter((l) => l.tone === "warn").map((l) => l.text), [
+    "Có file bài viết bị mất, không sửa được",
+    "Có ảnh hoạt động bị mất, không sửa được",
+    "Có file bài viết tên không hợp lệ, đã bỏ qua",
+  ]);
+  const all = lines.map((l) => l.text).join("\n");
+  assert.doesNotMatch(all, /002|004|pic_|photo_|2023|2024|Ma|Bốn|Xuất bản|\d+ khối/);
+});
+
+test("bảo trì: sửa số bài kế tiếp / danh sách bài viết hỏng; ảnh not found đã xử lý khi phục hồi thì không báo lại", () => {
+  const lines = pure
+    .maintenanceSummaryLines({
+      restored: false,
+      essays: { indexFixed: { nextId: 9 }, indexBroken: true },
+      photos: { restored: [{ year: "2026", added: 1, dropped: ["photo_0000002.webp"] }], notFound: [{ year: "2026", missing: ["photo_0000002.webp"] }] },
+    })
+    .map((line) => line.text);
+  assert.deepEqual(lines, [
+    "Có ảnh hoạt động được phục hồi vào bản Nháp",
+    "Có số bài kế tiếp trong danh sách bài viết đã được sửa",
+    "Danh sách bài viết bị hỏng, chưa bảo trì bài viết",
+  ]);
 });
 
 test("bảo trì: ngày giờ VN của lần bảo trì gần nhất", () => {
@@ -98,7 +127,7 @@ test("bảo trì: ngày giờ VN của lần bảo trì gần nhất", () => {
   assert.equal(pure.formatVnDate(null), "");
 });
 
-test("tóm tắt bảo trì: sửa bộ đếm / số kế tiếp ghi rõ là trên bản Khách", () => {
+test("tóm tắt bảo trì: sửa bộ đếm / số kế tiếp → mỗi loại một dòng, không chi tiết", () => {
   const lines = pure
     .maintenanceSummaryLines({
       restored: false,
@@ -106,11 +135,7 @@ test("tóm tắt bảo trì: sửa bộ đếm / số kế tiếp ghi rõ là tr
       counters: [{ kind: "photo", from: 3, to: 43 }, { kind: "essay-image", from: null, to: 8 }],
     })
     .map((line) => line.text);
-  assert.ok(lines.includes("Danh sách bài viết: sửa số bài kế tiếp thành 9 (trên bản Khách, không cần Xuất bản)."));
-  assert.ok(lines.includes("Bộ đếm ảnh hoạt động: đang 3 → sửa thành 43 (trên bản Khách, không cần Xuất bản)."));
-  assert.ok(lines.includes("Bộ đếm ảnh bài viết: thiếu hoặc hỏng → sửa thành 8 (trên bản Khách, không cần Xuất bản)."));
-  assert.ok(!lines.includes("Không phát hiện lỗi."));
-  assert.ok(!lines.some((text) => text.includes("Xuất bản.") && text.startsWith("Có mục")));
+  assert.deepEqual(lines, ["Có số bài kế tiếp trong danh sách bài viết đã được sửa", "Có bộ đếm tên file đã được sửa"]);
 });
 
 /* Tóm tắt sau Xuất bản (15/12/2026). */

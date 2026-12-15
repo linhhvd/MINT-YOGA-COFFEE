@@ -276,3 +276,26 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:48, GMT+7)_
 - Chỉ client. `?v=summary-style-20261215-1147` cho `css/styles.css` và `js/maintenance-ui.js`.
 - Kiểm tra headless với Worker giả: `/workspace/publish-summary2.png`, `/workspace/maint-summary2.png` (Bảo trì có nhiều phát hiện, có một dòng not found), `/workspace/publish-summary2-fail.png` (xuất bản lỗi một mục).
 
+## Tóm tắt Bảo trì theo loại (15/12/2026)
+
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:26, GMT+7)_
+
+- Sếp Linh yêu cầu: Bảo trì xong chỉ hiện tóm tắt ngắn theo loại, không chi tiết từng mục (không mã/tên bài, tên file, năm, số lượng). Vẫn đánh số, chữ đen thường như trước.
+- `maintenanceSummaryLines` (`js/admin-pure.js`) đổi sang mỗi loại một dòng, mỗi loại chỉ hiện một lần. Các dòng có thể hiện, theo thứ tự:
+  1. «Đã bỏ toàn bộ bản nháp trước khi bảo trì» — chỉ khi đã chọn bỏ nháp trước khi bảo trì (giữ lại, đứng đầu).
+  2. «Có file bài viết thừa đã bị xóa» — meta/file bài sót bị xoá thẳng trên bản Khách.
+  3. «Có ảnh hoạt động được phục hồi vào bản Nháp»
+  4. «Có bài viết được phục hồi vào bản Nháp»
+  5. «Có số bài kế tiếp trong danh sách bài viết đã được sửa» — sửa `nextId` thẳng trên bản Khách.
+  6. «Có bộ đếm tên file đã được sửa»
+  7. «Có dữ liệu R2/KV đã được đồng bộ lại»
+  8. «Có file bài viết bị mất, không sửa được» (rose)
+  9. «Có ảnh hoạt động bị mất, không sửa được» (rose)
+  10. «Có file bài viết tên không hợp lệ, đã bỏ qua» (rose)
+  11. «Danh sách bài viết bị hỏng, chưa bảo trì bài viết» (rose)
+  - Không có phát hiện nào: «Không có lỗi» (thay «Không phát hiện lỗi.»).
+- Thứ tự: đã xoá → phục hồi → sửa/đồng bộ → cảnh báo. Bỏ dòng cuối «Có mục đã phục hồi vào Nháp: anh xem lại rồi bấm Xuất bản.»
+- «Có ảnh hoạt động thừa đã bị xóa»: code không có trường hợp xoá dữ liệu ảnh hoạt động thừa (ảnh lạc được phục hồi vào Nháp), nên dòng này không bao giờ hiện.
+- Logic bật Xuất bản sau bảo trì không đổi. Chỉ client. `?v=maint-brief-20261215-1225` cho `js/admin-pure.js`.
+- Test: `workers/site/admin-pure.test.mjs` cập nhật 3 test cũ và thêm 1 test (thứ tự, mỗi loại một lần, không còn chi tiết/nhắc Xuất bản, cảnh báo rose). Ảnh kiểm tra headless: `/workspace/maint-summary3.png`.
+

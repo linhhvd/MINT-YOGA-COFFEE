@@ -156,9 +156,12 @@
   }
 
   /**
-   * Tóm tắt kết quả bảo trì (JSON của POST /api/maintenance/run) thành các dòng tiếng Việt.
+   * Tóm tắt kết quả bảo trì (JSON của POST /api/maintenance/run): chỉ theo loại, mỗi loại một dòng ngắn,
+   * không ghi mã/tên bài, tên file, năm hay số lượng.
+   * Thứ tự: đã xoá → đã phục hồi vào Nháp → đã sửa/đồng bộ → cảnh báo.
    * opts.discarded: đã bỏ bản nháp trước khi bảo trì.
-   * Trả về [{ text, tone }] — tone: "ok" | "info" | "fix" | "warn" | "next".
+   * Trả về [{ text, tone }] — tone: "ok" | "info" | "fix" | "warn".
+   * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026, tóm tắt bảo trì theo loại)
    */
   function maintenanceSummaryLines(report, opts) {
     const out = [];
@@ -166,72 +169,34 @@
     const essays = r.essays || {};
     const photos = r.photos || {};
     const list = (value) => (Array.isArray(value) ? value : []);
-    if (opts && opts.discarded) out.push({ text: "Đã bỏ toàn bộ bản nháp trước khi bảo trì.", tone: "info" });
+    if (opts && opts.discarded) out.push({ text: "Đã bỏ toàn bộ bản nháp trước khi bảo trì", tone: "info" });
     let findings = 0;
-    for (const row of list(essays.leftoverMeta)) {
+    const add = (cond, text, tone) => {
+      if (!cond) return;
       findings += 1;
-      out.push({ text: essayLabel(row) + ": xoá meta sót (bài không còn trong danh sách, không còn file).", tone: "fix" });
-    }
-    for (const row of list(essays.restored)) {
-      findings += 1;
-      let what = "phục hồi vào Nháp";
-      if (row.kind === "orphan") what += " (bài lạc khỏi danh sách" + (row.hadMeta ? "" : ", chưa có meta") + ")";
-      else if (row.kind === "missingMeta") what += " (tạo lại meta bị thiếu)";
-      else if (row.kind === "extraFiles") what += " (thêm " + (row.added || 0) + " file lạc vào bài)";
-      what += ", " + (row.blocks || 0) + " khối";
-      if (list(row.dropped).length) what += "; bỏ khối thiếu file: " + list(row.dropped).join(", ");
-      out.push({ text: essayLabel(row) + ": " + what + ".", tone: "fix" });
-    }
-    if (essays.indexFixed && essays.indexFixed.nextId) {
-      findings += 1;
-      out.push({ text: "Danh sách bài viết: sửa số bài kế tiếp thành " + essays.indexFixed.nextId + " (trên bản Khách, không cần Xuất bản).", tone: "fix" });
-    }
-    for (const row of list(photos.restored)) {
-      findings += 1;
-      const bits = [];
-      if (row.added) bits.push("phục hồi " + row.added + " ảnh lạc vào Nháp");
-      if (row.yearAdded) bits.push("thêm năm vào danh sách năm (Nháp)");
-      if (list(row.dropped).length) bits.push("bỏ tên thiếu file: " + list(row.dropped).join(", "));
-      out.push({ text: "Ảnh hoạt động " + row.year + ": " + bits.join("; ") + ".", tone: "fix" });
-    }
-    const counterNames = { "essay-image": "ảnh bài viết", "essay-text": "khối chữ bài viết", photo: "ảnh hoạt động" };
-    for (const row of list(r.counters)) {
-      findings += 1;
-      out.push({
-        text: "Bộ đếm " + (counterNames[row.kind] || row.kind) + ": " + (row.from == null ? "thiếu hoặc hỏng" : "đang " + row.from) + " → sửa thành " + row.to + " (trên bản Khách, không cần Xuất bản).",
-        tone: "fix",
-      });
-    }
-    for (const row of list(essays.notFound)) {
-      findings += 1;
-      const what = row.noMeta
-        ? "không có meta và không có file"
-        : "không tìm thấy file " + list(row.missing).join(", ");
-      out.push({ text: essayLabel(row) + ": " + what + " (not found — không sửa).", tone: "warn" });
-    }
-    for (const row of list(photos.notFound)) {
-      if (list(photos.restored).some((fix) => fix.year === row.year && list(fix.dropped).length)) continue;
-      findings += 1;
-      const what = row.noList ? "có trong danh sách năm nhưng không có list ảnh" : "không tìm thấy file " + list(row.missing).join(", ");
-      out.push({ text: "Ảnh hoạt động " + row.year + ": " + what + " (not found — không sửa).", tone: "warn" });
-    }
-    for (const row of list(essays.invalidFiles)) {
-      findings += 1;
-      out.push({ text: "Bài viết " + row.id + ": file tên không hợp lệ, bỏ qua: " + list(row.names).join(", ") + ".", tone: "warn" });
-    }
-    if (essays.indexBroken) {
-      findings += 1;
-      out.push({ text: "Danh sách bài viết hỏng (không đọc được) — không bảo trì bài viết.", tone: "warn" });
-    }
-    const synced = list(essays.synced).length + list(photos.synced).length;
-    if (synced) {
-      findings += 1;
-      out.push({ text: "Đồng bộ " + synced + " bản sao dữ liệu (R2/KV) trên bản Khách — khách không thấy khác.", tone: "fix" });
-    }
-    if (!findings) out.push({ text: "Không phát hiện lỗi.", tone: "ok" });
-    if (r.restored) out.push({ text: "Có mục đã phục hồi vào Nháp: anh xem lại rồi bấm Xuất bản.", tone: "next" });
+      out.push({ text: text, tone: tone || "fix" });
+    };
+    /* Đã xoá thẳng trên bản Khách. Ảnh hoạt động không có trường hợp xoá thừa trong code. */
+    add(list(essays.leftoverMeta).length > 0, "Có file bài viết thừa đã bị xóa");
+    /* Phục hồi vào Nháp. */
+    add(list(photos.restored).length > 0, "Có ảnh hoạt động được phục hồi vào bản Nháp");
+    add(list(essays.restored).length > 0, "Có bài viết được phục hồi vào bản Nháp");
+    /* Sửa thẳng trên bản Khách. */
+    add(Boolean(essays.indexFixed && essays.indexFixed.nextId), "Có số bài kế tiếp trong danh sách bài viết đã được sửa");
+    add(list(r.counters).length > 0, "Có bộ đếm tên file đã được sửa");
+    add(list(essays.synced).length + list(photos.synced).length > 0, "Có dữ liệu R2/KV đã được đồng bộ lại");
+    /* Cảnh báo. */
+    add(list(essays.notFound).length > 0, "Có file bài viết bị mất, không sửa được", "warn");
+    const photoNotFound = list(photos.notFound).filter(
+      (row) => !list(photos.restored).some((fix) => fix.year === row.year && list(fix.dropped).length)
+    );
+    add(photoNotFound.length > 0, "Có ảnh hoạt động bị mất, không sửa được", "warn");
+    add(list(essays.invalidFiles).length > 0, "Có file bài viết tên không hợp lệ, đã bỏ qua", "warn");
+    add(Boolean(essays.indexBroken), "Danh sách bài viết bị hỏng, chưa bảo trì bài viết", "warn");
+    if (!findings) out.push({ text: "Không có lỗi", tone: "ok" });
     return out;
   }
+
 
 
   /*

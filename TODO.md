@@ -2,6 +2,9 @@
 
 ## Đang làm
 
+- [x] Tóm tắt Bảo trì chỉ theo loại, mỗi loại một dòng ngắn đánh số; «Không có lỗi»; bỏ dòng nhắc Xuất bản. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Bảo trì theo loại». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:26, GMT+7)_
+- [ ] Sếp Linh kiểm trên bản xem trước: Bảo trì xong chỉ hiện các dòng tóm tắt theo loại. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 12:26, GMT+7)_
+
 - [x] Tóm tắt Xuất bản và Bảo trì: chữ thường màu mực, không đậm (cảnh báo giữ màu rose); Bảo trì đánh số từng dòng như Xuất bản. Chỉ client. Chi tiết PROJECT.md mục «Tóm tắt Xuất bản / Bảo trì: chữ thường, đánh số». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:48, GMT+7)_
 - [ ] Sếp Linh kiểm trên bản xem trước: tóm tắt sau Xuất bản và sau Bảo trì chữ thường, đánh số. _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 11:48, GMT+7)_
 
