@@ -1,5 +1,5 @@
 import { essayIdFromStorageKey, normalizeEssayId } from "./essay-cleanup.mjs";
-import { COUNTER_KINDS, counterKey, counterMaxes, parseCounter } from "./counters.mjs";
+import { COUNTER_KINDS, counterKey, parseCounter } from "./counters.mjs";
 
 /*
  * Bảo trì (thiết kế mới — chạy tay từ menu Bảo trì, chỉ khi KHÔNG còn bản nháp).
@@ -359,24 +359,26 @@ function mirrorList(plan, year, r2Text, kvText, listed) {
 }
 
 /**
- * Bộ đếm chung (counters/{kind}.json). Phải lớn hơn mọi số file đang có trên Khách và nháp.
- * Thiếu, hỏng hoặc ≤ số lớn nhất đã dùng (khi có file đánh số) → ghi lại thẳng Khách = lớn nhất + 1,
- * không bật Xuất bản. Không có file đánh số nào (bộ dữ liệu trống) thì không làm gì: lần cấp đầu bắt đầu từ 1.
- * state: { counters: { kind: text|null }, r2Keys }
- * (Chỉnh bởi Grok Bot (Coder) — 14/12/2026, bộ đếm chung)
+ * Bộ đếm chung (counters/{kind}.json), bước CUỐI của Bảo trì. Phải lớn hơn mọi số đang dùng theo danh sách
+ * Khách + Nháp (counterNeeds: list ảnh, meta bài, index + nextId, bài ẩn) — không quét file.
+ *  - Thiếu khoá → tạo lại = lớn nhất + 1 (bộ dữ liệu trống → 1). finding.created = true.
+ *  - Hỏng hoặc ≤ lớn nhất → ghi lại = lớn nhất + 1. Không bao giờ hạ bộ đếm.
+ * Ghi thẳng Khách, không bật Xuất bản.
+ * state: { counters: { kind: text|null }, needs: { kind: số lớn nhất đã dùng } }
+ * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026, kiểm tra theo danh sách, tạo lại bộ đếm thiếu)
  */
 export function planCounterMaintenance(state = {}) {
   const plan = emptyPlan();
   plan.findings = { counters: [] };
-  const maxes = counterMaxes(state.r2Keys || []);
+  const needs = state.needs || {};
   for (const kind of COUNTER_KINDS) {
-    const current = parseCounter(pick(state.counters, kind));
-    const max = maxes[kind] || 0;
-    if (max === 0) continue;
+    const text = pick(state.counters, kind);
+    const current = parseCounter(text);
+    const max = Math.max(0, Math.floor(Number(needs[kind]) || 0));
     if (current && current.next > max) continue;
     const next = max + 1;
     plan.live.putR2.push({ key: counterKey(kind), body: JSON.stringify({ next }), contentType: JSON_TYPE });
-    plan.findings.counters.push({ kind, from: current ? current.next : null, to: next });
+    plan.findings.counters.push({ kind, from: current ? current.next : null, to: next, created: text == null });
   }
   return plan;
 }

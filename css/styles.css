@@ -1764,6 +1764,63 @@ html[data-site-slogan="mint"]
   outline-offset: 2px;
 }
 
+/* Ẩn / hiện bài viết, chỉ admin: nút mắt bên trái nút mở bài; thẻ bài ẩn mờ đi.
+   (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+.article-card__eye {
+  position: absolute;
+  top: 1ch;
+  right: calc(1ch + 1.75rem + 0.4rem);
+  z-index: 2;
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(92, 107, 102, 0.55);
+  border-radius: 0.2rem;
+  background: var(--paper);
+  color: var(--teal);
+  cursor: pointer;
+}
+
+.article-card__eye svg {
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.article-card__eye.is-hidden {
+  color: #b4536b;
+  border-color: rgba(180, 83, 107, 0.6);
+}
+
+.article-card__eye.is-locked,
+.article-card__eye:disabled {
+  color: rgba(92, 107, 102, 0.45);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.article-card__eye:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.article-card--has-eye .article-card__title {
+  padding-right: calc(2.15rem + 1.75rem + 0.4rem);
+}
+
+.article-card--hidden .article-card__hit {
+  opacity: 0.42;
+  filter: grayscale(0.6);
+}
+
+.article-card--hidden {
+  background: repeating-linear-gradient(135deg, var(--paper) 0 10px, rgba(92, 107, 102, 0.06) 10px 20px);
+}
+
 .essay__photos {
   display: grid;
   gap: 0.65rem;
@@ -4108,6 +4165,34 @@ html.notch-lr-safe .event-overlay {
   margin-top: 0.15rem;
   font-size: 0.8rem;
   color: var(--muted);
+}
+
+/* Mắt chỉ để xem trong danh sách Quản lý bài viết. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+.notices-admin-row__eye {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  color: var(--teal);
+}
+
+.notices-admin-row__eye svg {
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.notices-admin-row__eye.is-hidden {
+  color: #b4536b;
+}
+
+.notices-admin-row__eye.is-locked {
+  color: rgba(92, 107, 102, 0.45);
+}
+
+.notices-admin-row.is-hidden-essay .notices-admin-row__main {
+  opacity: 0.45;
 }
 
 .notices-admin-row__kind {

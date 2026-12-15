@@ -2,6 +2,7 @@
 
 import { DRAFT_PREFIX } from "./draft-store.mjs";
 import { keptEssayIds, orphanEssayStorageKeys } from "./essay-cleanup.mjs";
+import { HIDDEN_KEY, pruneHidden } from "./essay-hidden.mjs";
 
 export const PUBLISH_SECTIONS = [
   { id: "home", label: "Home" },
@@ -244,7 +245,12 @@ async function commitSection(env, sectionId) {
     await deletePhotoOrphans(env);
     await deletePhotoKvOrphans(env);
   }
-  if (sectionId === "essays") await deleteEssayOrphans(env);
+  if (sectionId === "essays") {
+    await deleteEssayOrphans(env);
+    /* Bài đã xoá khỏi index Khách → bỏ khỏi danh sách bài ẩn. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    const index = await readText(env, "essays/_index.json", "essays/index", "live");
+    if (index !== "") await pruneHidden(env, keptEssayIds(index));
+  }
   if (spec.r2) {
     const draftKeys = await listRaw(env, "r2", DRAFT_PREFIX + spec.r2);
     await deleteKeys(env, "r2", draftKeys);
@@ -339,9 +345,11 @@ export async function publishStep(env, sectionId) {
   if (!progress) {
     const keys = spec.r2 ? await listRaw(env, "r2", DRAFT_PREFIX + spec.r2) : [];
     progress = {
+      /* essays/_hidden.json chỉ có ở Khách: Xuất bản không bao giờ chép đè (kể cả khi lỡ có bản draft/). */
       keys: keys
         .filter((key) => key.startsWith(DRAFT_PREFIX))
         .map((key) => key.slice(DRAFT_PREFIX.length))
+        .filter((key) => key !== HIDDEN_KEY)
         .sort(),
       index: 0,
     };

@@ -183,7 +183,10 @@
     add(list(essays.restored).length > 0, "Đã phục hồi bài viết vào Nháp");
     /* Sửa thẳng trên bản Khách. */
     add(Boolean(essays.indexFixed && essays.indexFixed.nextId), "Đã sửa số bài kế tiếp");
-    add(list(r.counters).length > 0, "Đã sửa bộ đếm tên file");
+    /* Bộ đếm thiếu → tạo lại; thấp/hỏng → sửa. Bài ẩn không còn trên Khách → dọn. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    add(list(r.counters).some((row) => row && row.created), "Đã tạo lại bộ đếm");
+    add(list(r.counters).some((row) => row && !row.created), "Đã sửa bộ đếm tên file");
+    add(list(essays.hiddenPruned).length > 0, "Đã dọn danh sách bài ẩn");
     add(list(essays.synced).length + list(photos.synced).length > 0, "Đã đồng bộ R2/KV");
     /* Cảnh báo. */
     add(list(essays.notFound).length > 0, "Có file bài viết bị mất", "warn");
@@ -333,7 +336,50 @@
     return w + " \u00d7 " + h + " (" + mode + ")";
   }
 
+  /*
+   * Nút mắt ẩn/hiện bài viết. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026)
+   * info: { ids: [id ẩn], published: [id có trên bản Khách] | null } từ GET /api/essays/hidden.
+   * Bài chưa xuất bản (chỉ có ở Nháp) → "locked": luôn hiện, không bấm được.
+   */
+  function essayEyeState(id, info) {
+    const pad = (value) => String(value ?? "").trim().padStart(3, "0");
+    const key = pad(id);
+    const published = info && Array.isArray(info.published) ? info.published.map(pad) : null;
+    if (!published || !published.includes(key)) {
+      return { state: "locked", hidden: false, label: "Bài chưa xuất bản, luôn hiện", listLabel: "Chưa xuất bản, luôn hiện" };
+    }
+    const hidden = Array.isArray(info.ids) && info.ids.map(pad).includes(key);
+    return hidden
+      ? { state: "hidden", hidden: true, label: "Bài đang ẩn, bấm để hiện", listLabel: "Đang ẩn với khách" }
+      : { state: "shown", hidden: false, label: "Bài đang hiện, bấm để ẩn", listLabel: "Đang hiện với khách" };
+  }
+
+  /** SVG mắt mở hoặc mắt gạch chéo, 16x16, nét theo currentColor. */
+  function essayEyeSvg(hidden) {
+    const eye =
+      '<path d="M1.5 8 C3.4 4.6 5.6 3.2 8 3.2 C10.4 3.2 12.6 4.6 14.5 8 C12.6 11.4 10.4 12.8 8 12.8 C5.6 12.8 3.4 11.4 1.5 8 Z"></path>' +
+      '<circle cx="8" cy="8" r="2.1"></circle>';
+    const slash = hidden ? '<path d="M2.6 2.6 L13.4 13.4"></path>' : "";
+    return (
+      '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' +
+      eye +
+      slash +
+      "</svg>"
+    );
+  }
+
+  /** Dòng kết quả sau Ẩn / Hiện bài viết. hide: true = vừa ẩn. result: JSON trả về hoặc { error }. */
+  function essayHideResultLines(hide, result) {
+    const r = result || {};
+    if (r.ok) return [{ text: hide ? "Đã ẩn bài viết, khách không còn thấy" : "Đã hiện bài viết, khách thấy ngay", tone: "ok" }];
+    if (r.error === "not_published") return [{ text: "Bài chưa xuất bản, luôn hiện", tone: "warn" }];
+    return [{ text: hide ? "Chưa ẩn được bài viết, có lỗi." : "Chưa hiện được bài viết, có lỗi.", tone: "warn" }];
+  }
+
   return {
+    essayEyeState,
+    essayEyeSvg,
+    essayHideResultLines,
     isTempPartName,
     tempPartName,
     tempPartCounts,

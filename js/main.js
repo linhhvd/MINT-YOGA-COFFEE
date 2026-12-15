@@ -2273,7 +2273,11 @@ async function loadArticlesFromList(section) {
   try {
     const items = await loadEssaysFromCf(section);
     if (items == null) throw new Error("no_cf");
-    renderEssaySection(section, items);
+    /* Admin đăng nhập: lấy danh sách bài ẩn để làm mờ thẻ và gắn nút mắt. Khách: Worker đã bỏ bài ẩn. */
+    const admin = window.MintAdmin;
+    const session = admin && admin.getSession ? admin.getSession() : null;
+    const hiddenInfo = session && admin.essayHiddenInfo ? await admin.essayHiddenInfo() : null;
+    renderEssaySection(section, items, { hiddenInfo, canWrite: Boolean(session && session.canWrite) });
   } catch (error) {
     if (status) status.textContent = section.failText;
   }
@@ -2713,7 +2717,7 @@ if (header) {
   });
 }
 
-function renderEssaySection(section, items) {
+function renderEssaySection(section, items, adminView) {
   const root = document.querySelector(section.rootSelector);
   if (!root) return;
 
@@ -2799,6 +2803,32 @@ function renderEssaySection(section, items) {
     bindActivate(card.querySelector(".article-card__open"), () => {
       openEssayOverlay(item, section);
     });
+    /* Ẩn / hiện bài viết, chỉ khi đăng nhập admin: mắt mở = khách thấy, mắt gạch = đang ẩn (thẻ mờ),
+       bài chỉ có ở Nháp = mắt khoá, luôn hiện. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+    const pure = window.MintAdminPure;
+    if (adminView && adminView.hiddenInfo && pure && pure.essayEyeState) {
+      const eye = pure.essayEyeState(item.essayId, adminView.hiddenInfo);
+      card.classList.toggle("article-card--hidden", eye.hidden);
+      if (adminView.canWrite) {
+        const eyeBtn = document.createElement("button");
+        eyeBtn.type = "button";
+        eyeBtn.className = "article-card__eye is-" + eye.state;
+        eyeBtn.setAttribute("aria-label", eye.label);
+        eyeBtn.title = eye.label;
+        eyeBtn.innerHTML = pure.essayEyeSvg(eye.hidden);
+        if (eye.state === "locked") {
+          eyeBtn.disabled = true;
+        } else {
+          bindActivate(eyeBtn, () => {
+            if (window.MintAdmin && window.MintAdmin.toggleEssayHidden) {
+              window.MintAdmin.toggleEssayHidden(item.essayId, !eye.hidden);
+            }
+          });
+        }
+        card.append(eyeBtn);
+        card.classList.add("article-card--has-eye");
+      }
+    }
     band.append(card);
   });
 

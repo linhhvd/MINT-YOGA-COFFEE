@@ -1162,6 +1162,61 @@
    */
   const COUNTER_UNAVAILABLE =
     "Chưa xin được số thứ tự file từ máy chủ (Worker chưa cập nhật hoặc lỗi mạng). Chưa lưu gì — thử lại sau.";
+  const COUNTER_MISSING_TEXT = "Mất bộ đếm, hãy chạy Bảo trì.";
+
+  /** Lỗi thiếu/hỏng bộ đếm → hiện trong khung busy, trả true. Lỗi khác → false. */
+  function showCounterProblem(error) {
+    const code = error && error.code;
+    if (code !== "counter_missing" && code !== "counter_corrupt") return false;
+    showBusySummary("Chưa lưu", [{ text: COUNTER_MISSING_TEXT, tone: "warn" }]);
+    return true;
+  }
+
+  /*
+   * Ẩn / hiện bài viết (essays/_hidden.json, chỉ bản Khách, có hiệu lực ngay, không cần Xuất bản).
+   * essayHiddenInfo → { ids, published } cho admin; null khi chưa đăng nhập / lỗi.
+   * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026)
+   */
+  async function essayHiddenInfo() {
+    const session = readSession();
+    if (!session || !session.accessToken) return null;
+    try {
+      const out = await adminApi("/essays/hidden", { token: session.accessToken });
+      if (!out || !Array.isArray(out.ids)) return null;
+      return { ids: out.ids, published: Array.isArray(out.published) ? out.published : null };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  async function toggleEssayHidden(id, hide) {
+    const session = readSession();
+    if (!session || !session.accessToken || !session.canWrite || busy) return;
+    const step = hide ? "Ẩn bài viết" : "Hiện bài viết";
+    await beginBusySteps([step], step, { bullets: true });
+    setBusyStep(0);
+    let result;
+    try {
+      result = await adminApi("/essays/hidden", {
+        token: session.accessToken,
+        method: "POST",
+        body: { id: String(id), hidden: Boolean(hide) },
+      });
+    } catch (error) {
+      const msg = String((error && error.message) || "");
+      result = { error: /not_published/.test(msg) ? "not_published" : "failed" };
+    }
+    const pure = window.MintAdminPure;
+    const lines = pure ? pure.essayHideResultLines(hide, result) : [{ text: step, tone: "info" }];
+    showBusySummary(step, lines, {
+      onClose: () => {
+        window.dispatchEvent(new CustomEvent("mint-essay-hidden-change", { detail: { id: String(id), hidden: Boolean(hide) } }));
+      },
+    });
+    /* Cập nhật thẻ ngay sau lưng khung kết quả. */
+    if (window.MintBandReload && window.MintBandReload.articles) window.MintBandReload.articles().catch(() => {});
+  }
+
   async function reserveCounter(kind, count) {
     const n = Math.max(0, Math.floor(Number(count) || 0));
     if (!n) return { numbers: [], stems: [] };
@@ -1177,7 +1232,14 @@
     } catch (error) {
       if (error && (error.status === 401 || error.status === 403)) throw error;
       if (error && error.status === 409) {
-        throw new Error("Bộ đếm tên file đang lỗi hoặc bận. Chưa lưu gì — chạy Bảo trì rồi thử lại.");
+        /* Thiếu hoặc hỏng bộ đếm: Worker từ chối, báo trong khung busy. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+        const msg = String(error.message || "");
+        if (/counter_missing|counter_corrupt/.test(msg)) {
+          const err = new Error(COUNTER_MISSING_TEXT);
+          err.code = /counter_missing/.test(msg) ? "counter_missing" : "counter_corrupt";
+          throw err;
+        }
+        throw new Error("Bộ đếm tên file đang bận. Chưa lưu gì — thử lại sau.");
       }
       throw new Error(COUNTER_UNAVAILABLE);
     }
@@ -2838,6 +2900,7 @@
       await finishBusyAndReload("photo-rail");
       return;
     } catch (error) {
+      if (showCounterProblem(error)) return;
       setStatus(humanAdminError(error), true);
       setBusy(false);
     }
@@ -5523,6 +5586,9 @@
     finishBusyAndReload,
     persistEssayFiles,
     reserveCounter,
+    showCounterProblem,
+    essayHiddenInfo,
+    toggleEssayHidden,
     beginBusyCheck,
     busyCommitSteps: BUSY_STEPS_COMMIT,
     failBusyCheck,

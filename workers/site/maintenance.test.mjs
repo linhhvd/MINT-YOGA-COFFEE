@@ -83,6 +83,10 @@ async function seedSite(env) {
   await publishAll(env);
   /* Bộ đếm như Worker đã cấp 2 số ảnh (Bảo trì không phải sửa gì). */
   await env.MINT_MEDIA.put("counters/photo.json", '{"next":3}');
+  /* Đủ 4 bộ đếm (15/12/2026): số bài 001 đã cấp; bài 001 chưa có khối đánh số. */
+  await env.MINT_MEDIA.put("counters/essay.json", '{"next":2}');
+  await env.MINT_MEDIA.put("counters/essay-image.json", '{"next":1}');
+  await env.MINT_MEDIA.put("counters/essay-text.json", '{"next":1}');
   assert.deepEqual(draftKeys(env), []);
   assert.equal((await publishStatus(env)).dirty, false);
 }
@@ -237,8 +241,12 @@ test("lạc mẹ: phục hồi vào Nháp, Xuất bản sáng; xuất bản xong
   assert.equal((await call(env, "GET", "/api/photo/2025/list", undefined, { guest: true })).text, "photo_0000001.webp\nphoto_0000002.webp\nphoto_0000007.webp\n");
   assert.ok(env.MINT_MEDIA.data.has("activity/2025/photo_0000007.webp"));
   assert.ok(env.MINT_MEDIA.data.has("activity/2023/photo_0000001.webp"));
-  /* Bộ đếm ảnh (3) thấp hơn photo_0000007 → Bảo trì sửa thẳng Khách thành 8, cùng lần chạy. */
-  assert.deepEqual(res.json.counters, [{ kind: "photo", from: 3, to: 8 }]);
+  /* Bộ đếm ảnh (3) thấp hơn photo_0000007 trong list Nháp vừa phục hồi → sửa thẳng Khách thành 8, cùng lần chạy.
+     Số bài (2) thấp hơn index Nháp vừa phục hồi (004, 006, nextId 7) → 7. */
+  assert.deepEqual(res.json.counters, [
+    { kind: "essay", from: 2, to: 7, created: false },
+    { kind: "photo", from: 3, to: 8, created: false },
+  ]);
   assert.equal(JSON.parse(await (await env.MINT_MEDIA.get("counters/photo.json")).text()).next, 8);
 
   const again = await run(env);

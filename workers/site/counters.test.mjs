@@ -3,7 +3,7 @@ import test from "node:test";
 import { createRequire } from "node:module";
 import { handleApiRequest } from "./api.js";
 import { publishStatus, publishStep } from "./publish.mjs";
-import { reserveNumbers, counterStem, counterMaxes } from "./counters.mjs";
+import { reserveNumbers, counterStem, counterNeeds } from "./counters.mjs";
 
 /*
  * Bộ đếm chung + Lưu chỉ ghi phần đổi + quy tắc "có nháp = có thay đổi".
@@ -115,7 +115,13 @@ async function seedSite(env) {
   await env.MINT_MEDIA.put("counters/photo.json", '{"next":3}');
   await env.MINT_MEDIA.put("counters/essay-image.json", '{"next":2}');
   await env.MINT_MEDIA.put("counters/essay-text.json", '{"next":3}');
+  await env.MINT_MEDIA.put("counters/essay.json", '{"next":2}');
   assert.deepEqual(draftKeys(env), []);
+}
+
+/* Bộ đếm như sau lần Bảo trì đầu trên kho trống: đủ 4 khoá, next=1. (15/12/2026: thiếu khoá thì từ chối) */
+async function seedCounters(env) {
+  for (const kind of ["essay", "essay-image", "essay-text", "photo"]) await env.MINT_MEDIA.put("counters/" + kind + ".json", '{"next":1}');
 }
 
 /* —— Bộ đếm —— */
@@ -126,8 +132,9 @@ test("bộ đếm: API cần admin, loại lạ 400", async () => {
   assert.equal((await reserve(env, "khac", 1)).status, 400);
 });
 
-test("bộ đếm: tăng đơn điệu, giữ N số một lần, tên 7 chữ số, bắt đầu từ 1 khi dữ liệu trống", async () => {
+test("bộ đếm: tăng đơn điệu, giữ N số một lần, tên 7 chữ số, bắt đầu từ 1 khi bộ đếm mới tạo", async () => {
   const env = makeEnv();
+  await seedCounters(env);
   const a = await reserve(env, "essay-image", 3);
   assert.equal(a.status, 200);
   assert.deepEqual(a.json.numbers, [1, 2, 3]);
@@ -142,19 +149,31 @@ test("bộ đếm: tăng đơn điệu, giữ N số một lần, tên 7 chữ s
   assert.equal(counterStem("essay-image", 42), "pic_0000042");
   assert.equal(counterStem("essay-text", 17), "text_0000017");
   assert.equal(counterStem("photo", 12345678), "photo_12345678");
+  /* Số bài: 3 chữ số. */
+  const e1 = await reserve(env, "essay", 1);
+  assert.deepEqual(e1.json.stems, ["001"]);
+  assert.deepEqual((await reserve(env, "essay", 1)).json.stems, ["002"]);
+  assert.equal(counterStem("essay", 7), "007");
+  assert.equal(counterStem("essay", 1234), "1234");
 });
 
-test("bộ đếm: cấp số CHỈ đọc bộ đếm đã lưu, không quét file; thiếu khoá = bắt đầu từ 1; hỏng = 409", async () => {
+test("bộ đếm: cấp số CHỈ đọc bộ đếm đã lưu, không quét file; thiếu khoá = counter_missing; hỏng = 409", async () => {
   const env = makeEnv();
   await seedSite(env);
   /* File đang có photo_0000041 nhưng bộ đếm đã lưu nói next=3 → cấp 3 (Bảo trì mới là nơi kiểm tra). */
   env.MINT_MEDIA.data.set("activity/2019/photo_0000041.jpg", env.MINT_MEDIA.data.get("activity/2025/photo_0000001.webp"));
   const p = await reserve(env, "photo", 2);
   assert.deepEqual(p.json.numbers, [3, 4]);
-  /* Thiếu khoá → 1, dù có file. */
-  env.MINT_MEDIA.data.delete("counters/essay-image.json");
-  const e = await reserve(env, "essay-image", 1);
-  assert.deepEqual(e.json.numbers, [1]);
+  /* Thiếu khoá → từ chối counter_missing, không tự tạo khoá (cả 4 loại). */
+  for (const kind of ["essay", "essay-image", "essay-text", "photo"]) {
+    const saved = env.MINT_MEDIA.data.get("counters/" + kind + ".json");
+    env.MINT_MEDIA.data.delete("counters/" + kind + ".json");
+    const e = await reserve(env, kind, 1);
+    assert.equal(e.status, 409, kind);
+    assert.equal(e.json.error, "counter_missing", kind);
+    assert.equal(env.MINT_MEDIA.data.has("counters/" + kind + ".json"), false, kind);
+    env.MINT_MEDIA.data.set("counters/" + kind + ".json", saved);
+  }
   /* Khoá hỏng → không đoán số, không ghi. */
   env.MINT_MEDIA.data.set("counters/essay-text.json", { ...env.MINT_MEDIA.data.get("counters/photo.json"), async text() { return "{hỏng"; } });
   const t = await reserve(env, "essay-text", 1);
@@ -164,7 +183,16 @@ test("bộ đếm: cấp số CHỈ đọc bộ đếm đã lưu, không quét f
   /* Tối đa 200 một lần. */
   const big = await reserve(env, "photo", 999);
   assert.equal(big.json.numbers.length, 200);
-  assert.deepEqual(counterMaxes(["activity/2026/photo_0000030.mp4", "draft/activity/2026/photo_0000031.png", "activity/2026/00099.webp", "essays/001/pic_0000007.gif"]), { "essay-image": 7, "essay-text": 0, photo: 31 });
+  /* Số lớn nhất theo danh sách (không theo khoá file). */
+  assert.deepEqual(
+    counterNeeds({
+      photoLists: ["photo_0000030.mp4\nphoto_0000031.png\n00099.webp\n", null],
+      essayMetas: [JSON.stringify({ parts: ["pic_0000007.gif", "text_0000004.txt", "la.webp"] }), "{hỏng"],
+      essayIndexes: [JSON.stringify({ nextId: 9, ids: ["003"] }), JSON.stringify({ ids: ["011"] })],
+      essayIds: ["004"],
+    }),
+    { essay: 11, "essay-image": 7, "essay-text": 4, photo: 31 }
+  );
 });
 
 test("bộ đếm: không bao giờ dùng lại — khác đuôi, khác bài, khác năm, sau khi xoá file và sau Bỏ nháp", async () => {
@@ -203,6 +231,7 @@ test("bộ đếm: không bao giờ dùng lại — khác đuôi, khác bài, kh
 
 test("bộ đếm: etag lệch (lần cấp song song) → đọc lại, không trùng số", async () => {
   const env = makeEnv();
+  await seedCounters(env);
   await reserveNumbers(env, "photo", 1);
   let raced = false;
   env.MINT_MEDIA.beforePut = async (key) => {
@@ -224,8 +253,8 @@ test("bảo trì: bộ đếm thiếu/thấp hơn file lớn nhất → sửa th
   const res = await run(env);
   assert.equal(res.status, 200);
   assert.deepEqual(res.json.counters, [
-    { kind: "essay-text", from: null, to: 3 },
-    { kind: "photo", from: 1, to: 3 },
+    { kind: "essay-text", from: null, to: 3, created: true },
+    { kind: "photo", from: 1, to: 3, created: false },
   ]);
   assert.equal(res.json.restored, false);
   assert.deepEqual(draftKeys(env), []);
@@ -364,14 +393,21 @@ test("quy tắc B: có khoá nháp ⇔ nút sáng ⇔ nhãn mục ⇔ bảo trì
 
 /* —— Bắt đầu từ bộ dữ liệu trống (Sếp Linh xoá sạch R2 + KV) —— */
 
-test("dữ liệu trống: không nháp, Bảo trì không làm gì, cấp số từ 1, lưu rồi xuất bản bình thường", async () => {
+test("dữ liệu trống: chưa Bảo trì thì từ chối cấp số; Bảo trì tạo 4 bộ đếm từ 1, không nháp; lưu rồi xuất bản bình thường", async () => {
   const env = makeEnv();
   assert.equal((await publishStatus(env)).dirty, false);
+  assert.equal((await reserve(env, "photo", 1)).json.error, "counter_missing");
   const m = await run(env);
   assert.equal(m.status, 200);
-  assert.equal(m.json.liveChanges, 0);
-  assert.deepEqual(m.json.counters, []);
-  assert.equal(env.MINT_MEDIA.data.size, 0);
+  assert.equal(m.json.liveChanges, 4);
+  assert.deepEqual(m.json.counters.map((row) => [row.kind, row.from, row.to, row.created]), [
+    ["essay", null, 1, true],
+    ["essay-image", null, 1, true],
+    ["essay-text", null, 1, true],
+    ["photo", null, 1, true],
+  ]);
+  assert.deepEqual([...env.MINT_MEDIA.data.keys()].sort(), ["counters/essay-image.json", "counters/essay-text.json", "counters/essay.json", "counters/photo.json"]);
+  assert.deepEqual(draftKeys(env), []);
   const p = await reserve(env, "photo", 2);
   assert.deepEqual(p.json.stems, ["photo_0000001", "photo_0000002"]);
   await call(env, "PUT", "/api/media/photo/2026/photo_0000001.webp", "a", { type: "image/webp" });

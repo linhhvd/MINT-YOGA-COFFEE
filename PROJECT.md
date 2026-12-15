@@ -432,3 +432,31 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 17:56, GMT+7)_
 - Hai nút cùng mép trên 0.65rem, cùng tâm dọc, cách nhau 9.2px như cũ.
 - Kiểm tra headless 1280×800, 700×900, 390×844, 360×740: nút A 40.47×40.47, nút X 40.47×40.47.
 - Test: workers/site/essay-font-btn.test.mjs; sửa kiểm tra cũ trong ui-overlays.test.mjs.
+
+## Ẩn/hiện bài viết, bộ đếm số bài, thiếu bộ đếm, Bảo trì bộ đếm theo danh sách
+_(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 21:33, GMT+7)_
+
+**Ẩn/hiện bài viết**
+- Danh sách bài ẩn: R2 `essays/_hidden.json` = `{ ids: ["002"], updatedAt }`, chỉ ở bản Khách. Không có bản nháp, không nằm trong meta hay index. Xuất bản không bao giờ chép hay ghi đè file này, kể cả khi lỡ có `draft/essays/_hidden.json`.
+- Endpoint admin, env gốc không bọc nháp: `GET /api/essays/hidden` → `{ ids, published, corrupt }`; `POST /api/essays/hidden` `{ id, hidden: true|false }`. Đọc mới, ghi có điều kiện etag, thử lại 8 lần. Bài chỉ có ở Nháp → 409 `not_published`. Code: workers/site/essay-hidden.mjs.
+- Khách: `GET /api/essays/index` bỏ id ẩn; `GET /api/essays/{id}/meta` của bài ẩn → 404. Admin đọc bằng phiên thấy đủ. Đọc thẳng R2 nên đổi là có hiệu lực ngay, không cần Xuất bản, kể cả khi đang có nháp. File media không chặn, theo ý Sếp Linh.
+- Trang chính, khi đăng nhập: thẻ bài có nút mắt bên trái nút mở bài. Mắt mở = khách thấy; mắt gạch = đang ẩn, thẻ mờ có sọc; mắt nét đứt bị khoá = bài chỉ có ở Nháp, luôn hiện, không bấm được. Bấm mắt chạy khung busy bước «Ẩn bài viết» hoặc «Hiện bài viết», rồi kết quả gạch đầu dòng.
+- Danh sách Quản lý bài viết: mắt chỉ để xem, bài ẩn mờ đi.
+- Xuất bản mục Bài viết: id không còn trong index Khách bị bỏ khỏi danh sách ẩn. Bảo trì cũng dọn như vậy, dòng «Đã dọn danh sách bài ẩn» chỉ khi có dọn.
+- Code client: js/main.js renderEssaySection; js/admin.js toggleEssayHidden, essayHiddenInfo, showCounterProblem; js/admin-essays.js renderList, assignRealEssayId; js/admin-pure.js essayEyeState, essayEyeSvg, essayHideResultLines; css/styles.css .article-card__eye, .article-card--hidden, .notices-admin-row__eye.
+
+**Bộ đếm số bài `counters/essay.json`**
+- Loại mới "essay" trong workers/site/counters.mjs, số 3 chữ số: 001, 002… Bài mới giữ số lúc Lưu lần đầu vào Nháp, không dùng lại. Lưu lỗi sau khi đã giữ số thì lần Lưu sau dùng lại đúng số đó.
+- nextId: client vẫn ghi nextId = lớn nhất của nextId cũ và số bài + 1, nhưng không dùng để cấp số nữa. Giữ vì Bảo trì đọc nextId − 1 làm mốc dự phòng khi tạo lại bộ đếm, và index cũ vẫn hợp lệ.
+
+**Thiếu bộ đếm**
+- Cả 4 bộ đếm essay, essay-image, essay-text, photo: thiếu khoá → Worker trả 409 `{ error: "counter_missing" }`, không tự tạo. Hỏng → `counter_corrupt`. Khung busy admin báo «Mất bộ đếm, hãy chạy Bảo trì.», không ghi gì.
+
+**Bảo trì: bộ đếm là bước cuối, theo danh sách, không quét file**
+- photo: list ảnh từng năm, R2 và KV. essay-image, essay-text: parts trong meta bài, R2 và KV. essay: ids trong index và nextId − 1 ở R2 và KV, id bài ẩn trước khi dọn, id thư mục có meta.
+- Nháp: Bảo trì chỉ chạy khi không còn nháp, nên Nháp là những list, meta, index chính lần đó vừa phục hồi vào Nháp.
+- Thiếu → tạo lại = lớn nhất + 1, kho trống thì 1, dòng «Đã tạo lại bộ đếm». Hỏng hoặc thấp → nâng lên, dòng «Đã sửa bộ đếm tên file». Không bao giờ hạ. Đã bỏ counterMaxes, counterScanKeys, counterNumberOf.
+- Ngoại lệ đã biết: số đã cấp mà file đã bị bỏ nháp hoặc xoá thì không còn trong danh sách nào; nếu sau đó bộ đếm mất, số đó có thể được cấp lại. Không trùng file đang có, chỉ có thể trùng ảnh cũ còn trong cache tối đa 60 giây. Index bài hỏng → bỏ qua phần bài, không dọn danh sách ẩn; bộ đếm số bài vẫn tính từ meta và bài ẩn. File `_hidden.json` hỏng → khách thấy mọi bài, nút mắt báo lỗi.
+
+**Khởi động sau khi merge**: Sếp Linh chạy Bảo trì một lần. Bảo trì tạo `counters/essay.json` và mọi bộ đếm còn thiếu. Trước đó, Lưu bài mới sẽ báo «Mất bộ đếm, hãy chạy Bảo trì.».
+- Test: workers/site/hide-essay.test.mjs; cập nhật counters.test.mjs, empty-state.test.mjs, maintenance.test.mjs, maintenance-plan.test.mjs.

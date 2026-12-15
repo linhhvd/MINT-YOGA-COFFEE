@@ -336,20 +336,15 @@ test("bài: idempotent — áp kết quả phục hồi như sau xuất bản r�
 /* —— Bộ đếm chung (15/12/2026): tên 7 chữ số, kiểm tra ở Bảo trì —— */
 import { planCounterMaintenance } from "./maintenance-plan.mjs";
 
-test("bộ đếm: thấp hơn số file lớn nhất (Khách + nháp) → sửa thẳng Khách, không nháp", () => {
+test("bộ đếm: thấp hơn số lớn nhất theo danh sách → sửa thẳng Khách, không nháp, không bao giờ hạ", () => {
   const plan = planCounterMaintenance({
-    counters: { "essay-image": '{"next":3}', "essay-text": '{"next":99}', photo: '{"next":5}' },
-    r2Keys: [
-      "essays/003/pic_0000007.webp",
-      "essays/004/text_0000012.txt",
-      "activity/2019/photo_0000042.webp",
-      "draft/activity/2026/photo_0000050.mp4",
-    ],
+    counters: { essay: '{"next":9}', "essay-image": '{"next":3}', "essay-text": '{"next":99}', photo: '{"next":5}' },
+    needs: { essay: 4, "essay-image": 7, "essay-text": 12, photo: 50 },
   });
   assert.deepEqual(plan.draft, []);
   assert.deepEqual(plan.findings.counters, [
-    { kind: "essay-image", from: 3, to: 8 },
-    { kind: "photo", from: 5, to: 51 },
+    { kind: "essay-image", from: 3, to: 8, created: false },
+    { kind: "photo", from: 5, to: 51, created: false },
   ]);
   assert.deepEqual(plan.live.putR2.map((row) => [row.key, row.body]), [
     ["counters/essay-image.json", '{"next":8}'],
@@ -357,18 +352,20 @@ test("bộ đếm: thấp hơn số file lớn nhất (Khách + nháp) → sửa
   ]);
 });
 
-test("bộ đếm: thiếu hoặc hỏng → sửa; bằng số lớn nhất → sửa; không có file đánh số → không làm gì", () => {
-  const keys = ["activity/2025/photo_0000001.webp"];
-  assert.deepEqual(planCounterMaintenance({ counters: {}, r2Keys: keys }).findings.counters, [{ kind: "photo", from: null, to: 2 }]);
-  assert.deepEqual(planCounterMaintenance({ counters: { photo: "{hỏng" }, r2Keys: keys }).findings.counters, [{ kind: "photo", from: null, to: 2 }]);
-  assert.deepEqual(planCounterMaintenance({ counters: { photo: '{"next":1}' }, r2Keys: keys }).findings.counters, [{ kind: "photo", from: 1, to: 2 }]);
-  assert.deepEqual(planCounterMaintenance({ counters: { photo: '{"next":2}' }, r2Keys: keys }).findings.counters, []);
-  const empty = planCounterMaintenance({ counters: {}, r2Keys: ["essays/_index.json", "activity/_years.txt"] });
-  assert.deepEqual(empty.findings.counters, []);
-  assert.deepEqual(empty.live.putR2, []);
-  /* Tên cũ (0001.webp, 003-anh.webp, anh-00042, van-ban-00017) không còn được nhận. */
-  const old = planCounterMaintenance({ counters: {}, r2Keys: ["activity/2025/0001.webp", "essays/003/003-anh.webp", "essays/003/anh-00042.webp", "essays/003/van-ban-00017.txt"] });
-  assert.deepEqual(old.findings.counters, []);
+test("bộ đếm: thiếu → tạo lại (kể cả kho trống, từ 1); hỏng hoặc bằng số lớn nhất → sửa", () => {
+  const ok = { essay: '{"next":1}', "essay-image": '{"next":1}', "essay-text": '{"next":1}' };
+  const at = (counters, needs) => planCounterMaintenance({ counters: { ...ok, ...counters }, needs }).findings.counters;
+  assert.deepEqual(at({ photo: null }, { photo: 1 }), [{ kind: "photo", from: null, to: 2, created: true }]);
+  assert.deepEqual(at({ photo: "{hỏng" }, { photo: 1 }), [{ kind: "photo", from: null, to: 2, created: false }]);
+  assert.deepEqual(at({ photo: '{"next":1}' }, { photo: 1 }), [{ kind: "photo", from: 1, to: 2, created: false }]);
+  assert.deepEqual(at({ photo: '{"next":2}' }, { photo: 1 }), []);
+  const empty = planCounterMaintenance({ counters: {}, needs: {} });
+  assert.deepEqual(empty.findings.counters.map((row) => [row.kind, row.to, row.created]), [
+    ["essay", 1, true],
+    ["essay-image", 1, true],
+    ["essay-text", 1, true],
+    ["photo", 1, true],
+  ]);
 });
 
 /* File lạ trong activity/{năm}/ (15/12/2026): chỉ báo, không phục hồi, không xoá, không đổi tên. */

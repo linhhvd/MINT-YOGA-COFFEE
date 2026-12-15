@@ -14,6 +14,7 @@ import {
 } from "./bot.js";
 import { requireAdmin, isBotAdminLogin } from "./auth.js";
 import { createDraftEnv } from "./draft-store.mjs";
+import { filterIndexText, liveEssayIds, readHidden, setEssayHidden } from "./essay-hidden.mjs";
 import { publishReady, publishStatus, publishStep, sectionKnown } from "./publish.mjs";
 
 function json(data, status, extraHeaders) {
@@ -340,6 +341,28 @@ export async function handleApiRequest(request, env, cors, path) {
     return json(result, result.error ? 409 : 200, cors);
   }
 
+  /* Ẩn / hiện bài viết: essays/_hidden.json chỉ ở R2 bản Khách, env gốc (không bọc nháp), có hiệu lực ngay.
+     GET → { ids, published, corrupt } cho admin. POST { id, hidden } → ẩn hoặc hiện một bài đã xuất bản.
+     (Chỉnh bởi Grok Bot (Coder) — 15/12/2026, ẩn/hiện bài viết) */
+  if (path === "/api/essays/hidden") {
+    if (!env.MINT_DATA || !env.MINT_MEDIA) return notConfigured(cors);
+    const auth = await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
+    if (method === "GET") {
+      const hidden = await readHidden(env);
+      const live = await liveEssayIds(env);
+      return json({ ids: hidden.ids, corrupt: hidden.corrupt, published: live ? [...live] : null }, 200, cors);
+    }
+    if (method === "POST") {
+      const body = await readJsonBody(request);
+      if (!body || typeof body.hidden !== "boolean") return json({ error: "bad_request" }, 400, cors);
+      const result = await setEssayHidden(env, body.id, body.hidden);
+      if (result.error) return json(result, result.error === "bad_id" ? 400 : 409, cors);
+      return json(result, 200, cors);
+    }
+    return json({ error: "method_not_allowed" }, 405, cors);
+  }
+
   let writeAuth = null;
   /* —— Writes need admin —— */
   const isWrite = method === "PUT" || method === "POST" || method === "DELETE";
@@ -638,6 +661,11 @@ export async function handleApiRequest(request, env, cors, path) {
       );
       if (missingBinding) return notConfigured(cors);
       if (value == null) return json({ error: "not_found" }, 404, cors);
+      /* Khách (không phiên admin, không vé nháp): bỏ bài ẩn khỏi index. */
+      if (!readDraft) {
+        const hidden = await readHidden(env);
+        return text(filterIndexText(value, hidden.ids), 200, cors, "application/json; charset=utf-8");
+      }
       return text(value, 200, cors, "application/json; charset=utf-8");
     }
     if (method === "PUT") {
@@ -658,6 +686,11 @@ export async function handleApiRequest(request, env, cors, path) {
   if (essayMeta) {
     const id = essayMeta[1];
     if (method === "GET") {
+      /* Khách mở bài ẩn → như không có bài. */
+      if (!readDraft) {
+        const hidden = await readHidden(env);
+        if (hidden.ids.includes(String(id).padStart(3, "0"))) return json({ error: "not_found" }, 404, cors);
+      }
       const { missingBinding, value } = await photoTextGet(
         env,
         EssayR2.meta(id),
