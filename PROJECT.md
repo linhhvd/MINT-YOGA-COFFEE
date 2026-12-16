@@ -558,3 +558,16 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:27, GMT+7)_
 - Giữ quy tắc bullet: nhiều dòng thì có bullet, đúng một dòng thì không bullet. Chữ giao diện không có dấu ngoặc.
 - js/admin.js: showBusySummary nhận opts.titleTone và opts.buttons; restoreBusyChrome xoá màu tiêu đề cũ.
 - ?v=bt6-20261216-1522. Ảnh chụp: /workspace/bt6-error.png, bt6-drafts.png, bt6-clean.png, bt6-drafts-mobile.png. Test: maintenance.test.mjs thêm 2 test. Tổng 138/138 đạt.
+
+
+## Kết quả Bảo trì ngay trong khung busy
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:50, GMT+7)_
+
+- Sếp Linh: đã bảo trì xong là xong, không có chuyện chưa xong. Bước nào có lỗi thì màu đỏ và ghi lỗi cùng đã xử lý thế nào, ngắn gọn. Không ghi chú thêm bên dưới, không overlay thêm.
+- Kết quả nằm ngay trong khung busy, giữ danh sách bước, không có khung kết quả riêng. Tiêu đề "Bảo trì xong" khi chạy xong. Chỉ có nút Đóng; đã bỏ nút Xuất bản và việc mở Xuất bản sau khi tải lại.
+- Bước không có vấn đề: ✓ xanh, chữ xanh. Bước tìm thấy vấn đề dữ liệu: ✕ đỏ, chữ đỏ, ngay dưới bước là dòng ngắn đỏ dạng vấn đề, đã xử lý. Nhiều dòng có bullet, một dòng không bullet.
+- Một bước không chạy xong vì lỗi mạng hoặc máy chủ: bước đó đỏ với dòng "Mất mạng, chưa chạy" hoặc "Máy chủ lỗi, chưa chạy", các bước sau vẫn chờ, tiêu đề "Bảo trì dừng".
+- Không kiểm tra được bản nháp lúc mở: bước Kiểm tra bản nháp đỏ ngay trong khung busy, tiêu đề "Bảo trì dừng".
+- Worker cũ chạy gộp: chia photos, essays, counters của kết quả gộp về ba bước.
+- js/admin.js thêm showBusyStepsResult. Server giữ nguyên draftCounts và findings.
+- ?v=bt7-20261216-1550. Test 138/138 đạt.

@@ -199,7 +199,7 @@ test("bảo trì: không còn hộp thoại maint-overlay riêng; câu hỏi và
   assert.match(ui, /showBusyPrompt/);
   assert.match(ui, /"Kiểm tra bản nháp"/);
   assert.match(ui, /beginBusySteps\(steps, "Đang bảo trì", \{ bullets: true \}\)/);
-  assert.match(ui, /ordered: false/);
+  assert.match(ui, /showBusyStepsResult/);
   assert.match(admin, /showBusyPrompt,/);
   assert.match(admin, /closeBusy,/);
 });
