@@ -403,3 +403,51 @@ test("giao diện Bảo trì: gửi phase, thiếu phase trả về thì coi là
   assert.match(ui, /label: "Bảo trì bài viết"/);
   assert.match(ui, /label: "Kiểm tra bộ đếm"/);
 });
+
+/* Kết quả Bảo trì: số mục đưa vào Nháp theo mục. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, kết quả Bảo trì) */
+test("draftCounts: chạy sạch trả 0, có phục hồi trả số mục theo mục, bản gộp cũng có", async () => {
+  const clean = makeEnv();
+  await seedSite(clean);
+  for (const id of ["photos", "essays", "counters"]) {
+    const res = await phase(clean, id);
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.json.draftCounts, { photos: 0, essays: 0 }, id);
+  }
+  const env = makeEnv();
+  await seedSite(env);
+  await seedOrphans(env);
+  const p = await phase(env, "photos");
+  const e = await phase(env, "essays");
+  assert.equal(p.json.draftCounts.photos, p.json.photos.restored.length);
+  assert.equal(e.json.draftCounts.essays, e.json.essays.restored.length);
+  assert.ok(p.json.draftCounts.photos + e.json.draftCounts.essays > 0);
+  assert.deepEqual((await phase(env, "counters")).json.draftCounts, { photos: 0, essays: 0 });
+  const combinedEnv = makeEnv();
+  await seedSite(combinedEnv);
+  await seedOrphans(combinedEnv);
+  const c = await run(combinedEnv);
+  assert.equal(c.json.draftCounts.photos, c.json.photos.restored.length);
+  assert.equal(c.json.draftCounts.essays, c.json.essays.restored.length);
+  assert.ok(c.json.draftCounts.photos + c.json.draftCounts.essays > 0);
+});
+
+test("giao diện Bảo trì: ba kết quả lỗi, có mục mới trong Nháp, sạch", async () => {
+  const { readFileSync } = await import("node:fs");
+  const ui = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /finish\("Bảo trì chưa xong"/);
+  assert.match(ui, /titleTone: "error"/);
+  assert.match(ui, /"Bước lỗi: " \+ failedLabel/);
+  assert.match(ui, /"Đã xong trước đó: "/);
+  assert.match(ui, /"Bảo trì xong, có mục mới trong Nháp"/);
+  assert.match(ui, /titleTone: "attention"/);
+  assert.match(ui, /"Hãy kiểm tra các mục này trong Nháp rồi Xuất bản"/);
+  assert.match(ui, /label: "Xuất bản"/);
+  assert.match(ui, /"Bảo trì xong, không cần làm gì thêm"/);
+  /* Worker cũ: suy từ photos.restored và essays.restored; không suy được thì nhắc kiểm tra Nháp. */
+  assert.match(ui, /list\(d\.photos\.restored\)/);
+  assert.match(ui, /Hãy kiểm tra mục Nháp để xem Bảo trì có đưa gì vào đó không/);
+  /* Không có dấu ngoặc trong chữ hiện trên giao diện. */
+  for (const m of ui.matchAll(/(?:text|label): "([^"]*)"|finish\("([^"]*)"/g)) {
+    assert.doesNotMatch(m[1] || m[2] || "", /[()]/);
+  }
+});

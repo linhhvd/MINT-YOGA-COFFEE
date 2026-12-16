@@ -274,6 +274,7 @@ export async function runMaintenance(env, opts = {}) {
     restored: restoredCount > 0,
     draftWrites: restoredCount,
     liveChanges,
+    draftCounts: draftCountsOf(photoPlan.findings, essayPlan.skipped ? null : essayPlan.findings),
     photos: photoPlan.findings,
     essays: { ...essayPlan.findings, skipped: Boolean(essayPlan.skipped), hiddenPruned },
     counters: counterPlan.findings.counters,
@@ -291,6 +292,15 @@ export async function runMaintenance(env, opts = {}) {
  * Mỗi bước đọc lại trạng thái mới nên chạy lại an toàn.
  * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Bảo trì theo bước)
  */
+/* Số mục Bảo trì đã đưa vào Nháp, theo mục: ảnh = số năm được thêm vào danh sách năm Nháp,
+   bài = số bài được phục hồi vào Nháp. Giao diện dùng để báo người dùng cần kiểm tra và Xuất bản.
+   (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, kết quả Bảo trì) */
+function draftCountsOf(photoFindings, essayFindings) {
+  const photos = photoFindings && Array.isArray(photoFindings.restored) ? photoFindings.restored.length : 0;
+  const essays = essayFindings && Array.isArray(essayFindings.restored) ? essayFindings.restored.length : 0;
+  return { photos, essays };
+}
+
 export const MAINTENANCE_PHASES = ["photos", "essays", "counters"];
 export const MAINTENANCE_PHASES_KEY = "maintenance/phases";
 
@@ -316,6 +326,7 @@ export async function runMaintenancePhase(env, phase, opts = {}) {
       restored: photoPlan.draft.length > 0,
       draftWrites: photoPlan.draft.length,
       liveChanges,
+      draftCounts: { ...draftCountsOf(photoPlan.findings, null) },
       photos: photoPlan.findings,
     };
   }
@@ -345,6 +356,7 @@ export async function runMaintenancePhase(env, phase, opts = {}) {
       restored: !essayPlan.skipped && essayPlan.draft.length > 0,
       draftWrites: essayPlan.skipped ? 0 : essayPlan.draft.length,
       liveChanges,
+      draftCounts: draftCountsOf(null, essayPlan.skipped ? null : essayPlan.findings),
       essays: { ...essayPlan.findings, skipped: Boolean(essayPlan.skipped), hiddenPruned },
     };
   }
@@ -353,5 +365,5 @@ export async function runMaintenancePhase(env, phase, opts = {}) {
   const at = new Date(now).toISOString();
   await env.MINT_DATA.put(MAINTENANCE_LAST_KEY, at);
   await env.MINT_DATA.delete(MAINTENANCE_PHASES_KEY);
-  return { ok: true, phase, phases: true, at, restored: false, liveChanges, counters: counterPlan.findings.counters };
+  return { ok: true, phase, phases: true, at, restored: false, liveChanges, draftCounts: { photos: 0, essays: 0 }, counters: counterPlan.findings.counters };
 }

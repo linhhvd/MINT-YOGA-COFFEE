@@ -545,3 +545,16 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:10, GMT+7)_
 - Bước bài không dùng kết quả trong bộ nhớ của bước ảnh; dọn bài ẩn theo index Khách đọc lúc lập kế hoạch, như bản gộp.
 - Tương thích Worker cũ: Worker cũ ở main 836cc82 bỏ qua body và chạy gộp, trả kết quả không có phase. Worker mới trả phase đúng tên bước và phases true. Giao diện gửi { phase: "photos" } trước; nếu phản hồi không có phase đúng như đã gửi thì coi là Worker cũ đã chạy gộp đủ: tick cả ba bước, dùng kết quả lần chạy gộp, không gọi thêm.
 - ?v=bt5-20261216-1509. Test: workers/site/maintenance.test.mjs thêm 6 test. Tổng 136/136 đạt.
+
+## Kết quả Bảo trì: lỗi, có mục mới trong Nháp, sạch
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:27, GMT+7)_
+
+- Yêu cầu của Sếp Linh: chạy Bảo trì mà có lỗi hay tạo nháp thì người dùng phải biết để kiểm tra ngay; chỉ khi không lỗi mới không cần làm gì.
+- Lỗi, ở bất kỳ bước nào hoặc ở lần chạy gộp của Worker cũ: tiêu đề đỏ "Bảo trì chưa xong"; các dòng: bước lỗi, lỗi bằng lời tiếng Việt, các bước đã xong trước đó, phần trước đã đưa gì vào Nháp nếu có, việc cần làm. Danh sách bước vẫn hiện, bước lỗi có ✕ đỏ. Nếu bước trước đã đưa mục vào Nháp thì có thêm nút Xuất bản cạnh Đóng.
+- Xong nhưng có mục mới trong Nháp: tiêu đề màu chú ý #b45309 "Bảo trì xong, có mục mới trong Nháp"; số mục theo mục: số năm ảnh được thêm vào danh sách năm trong Nháp, số bài được phục hồi vào Nháp; dòng nhắc kiểm tra rồi Xuất bản. Nút Xuất bản cạnh nút Đóng trung tính: tải lại trang rồi mở khung Xuất bản sẵn có MintPublish.open.
+- Xong sạch: tiêu đề "Bảo trì xong, không cần làm gì thêm", các dòng kết quả như cũ, chỉ có Đóng.
+- Worker: mỗi bước và lần chạy gộp trả thêm draftCounts { photos, essays }. photos là số dòng photos.restored, tức số năm được thêm vào _years.txt Nháp; essays là số dòng essays.restored. Trường mới không ảnh hưởng client cũ.
+- Worker cũ ở main chưa có draftCounts: giao diện suy số mục từ photos.restored và essays.restored, đúng các dòng "Đã phục hồi … vào Nháp". Nếu phản hồi không có cả hai mảng này mà restored là true, hoặc không có mảng nào, giao diện hiện nhắc trung tính "Hãy kiểm tra mục Nháp để xem Bảo trì có đưa gì vào đó không" và vẫn hiện nút Xuất bản.
+- Giữ quy tắc bullet: nhiều dòng thì có bullet, đúng một dòng thì không bullet. Chữ giao diện không có dấu ngoặc.
+- js/admin.js: showBusySummary nhận opts.titleTone và opts.buttons; restoreBusyChrome xoá màu tiêu đề cũ.
+- ?v=bt6-20261216-1522. Ảnh chụp: /workspace/bt6-error.png, bt6-drafts.png, bt6-clean.png, bt6-drafts-mobile.png. Test: maintenance.test.mjs thêm 2 test. Tổng 138/138 đạt.

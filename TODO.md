@@ -527,4 +527,13 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:10, GMT+7)_
 - [x] Worker nhận phase; không có phase vẫn chạy gộp như cũ.
 - [x] Bước bộ đếm đọc mới; bước sau vẫn chạy khi bước trước phục hồi vào Nháp.
 - [x] Tương thích Worker cũ: không có phase trả về thì coi là đã chạy gộp.
-- [ ] Chờ Sếp Linh xem và nói PR và merge. Worker mới chỉ có trên production sau merge.
+- [ ] Đã xong; gộp vào lần PR và merge theo lời Sếp Linh.
+
+## Kết quả Bảo trì
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:27, GMT+7)_
+
+- [x] Lỗi: tiêu đề đỏ, bước lỗi, bước đã xong, mục đã vào Nháp, việc cần làm.
+- [x] Có mục mới trong Nháp: tiêu đề màu chú ý, số mục theo mục, nhắc kiểm tra và Xuất bản, nút Xuất bản.
+- [x] Sạch: Bảo trì xong, không cần làm gì thêm.
+- [x] draftCounts trên Worker; Worker cũ thì suy từ findings hoặc nhắc kiểm tra Nháp.
+- [ ] Sếp Linh đã nói PR và merge: chạy quy trình merge preview vào main.
