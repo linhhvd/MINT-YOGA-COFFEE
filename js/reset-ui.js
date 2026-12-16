@@ -137,7 +137,7 @@
   }
 
   function fail(text) {
-    promptBusy({ title: "Danger zone", text, buttons: [{ label: "Đóng", primary: true, onClick: cancel }] });
+    promptBusy({ title: "Danger zone", text, buttons: [{ label: "Đóng", onClick: cancel }] });
   }
 
   function missingText(status) {
@@ -173,7 +173,7 @@
       lines: [backup ? "Lần Backup trước dừng giữa chừng." : "Lần Reset trước dừng giữa chừng.", "Trong lúc này trang không nhận lệnh ghi khác.", "Chạy tiếp để hoàn tất?"],
       bullets: (data.sections || []).map(sectionLabel),
       buttons: [
-        { label: "Chạy tiếp", primary: true, danger: !backup, data: "data-dz-resume", onClick: () => run(backup ? "backup" : "reset", data.sections || [], true) },
+        { label: "Chạy tiếp", primary: true, tone: backup ? "green" : "red", data: "data-dz-resume", onClick: () => run(backup ? "backup" : "reset", data.sections || [], true) },
         { label: "Hủy", onClick: cancel, data: "data-dz-cancel" },
       ],
     });
@@ -206,7 +206,7 @@
       danger: mode === "reset",
       lines: ["Bạn có muốn tiếp tục không?"],
       buttons: [
-        { label: "Yes", primary: true, data: "data-dz-yes", onClick: () => choose(mode) },
+        { label: "Yes", primary: true, tone: mode === "backup" ? "green" : "red", data: "data-dz-yes", onClick: () => choose(mode) },
         { label: "No", onClick: cancel, data: "data-dz-no" },
       ],
     });
@@ -300,6 +300,7 @@
         ? pure.dangerSummaryLines(res.data, { status: res.status, mode })
         : [{ text: res.ok ? "Xong." : "Lỗi.", tone: res.ok ? "ok" : "warn" }];
     const ok = Boolean(res.ok && res.data.done && !res.data.failed);
+    if (!ok && a && a.markBusyStepError) a.markBusyStepError();
     const title = backup ? (ok ? "Backup xong" : "Backup chưa xong") : ok ? "Reset xong" : "Reset chưa xong";
     const reload = Boolean(!backup && ok);
     const done = () => {

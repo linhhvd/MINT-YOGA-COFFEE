@@ -494,3 +494,13 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 09:05, GMT+7)_
 - [x] Admin, Bảo trì, Xuất bản, Danger zone chữ đỏ, desktop và điện thoại.
 - [ ] Chờ Sếp Linh nói PR và merge.
 - [ ] Thứ tự bước Bảo trì và bộ đếm: chỉ kiểm tra, chưa đổi.
+
+## Xong trên preview: một màu đỏ menu admin, busy thống nhất, Danger zone
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 13:02, GMT+7)_
+
+- [x] Login, Logout, Admin và menu con cùng màu đỏ #e11d48 trên mọi nền.
+- [x] Menu con theo thứ tự Xuất bản, Bảo trì, Danger zone.
+- [x] Một kiểu busy: mọi bước hiện cùng lúc, ✓ khi xong, ✕ khi lỗi; kết quả một dòng không bullet.
+- [x] Mắt ẩn/hiện bài viết có busy và chặn bấm trùng.
+- [x] Danger zone: nút đóng trung tính, Yes đỏ cho Reset, xanh cho Backup.
+- [ ] Chờ Sếp Linh xem và nói PR và merge.

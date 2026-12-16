@@ -247,6 +247,7 @@
       }
     } catch (error) {
       /* Lỗi giữa chừng: kết quả trong khung busy, mục lỗi ghi rõ là lỗi. */
+      if (admin && admin.markBusyStepError) admin.markBusyStepError();
       if (current >= 0 && results[current]) results[current].state = "failed";
       const lines = publishDoneLines(results);
       lines.push({ text: "Bấm Xuất bản lần nữa để chép tiếp.", tone: "info" });
@@ -260,6 +261,7 @@
     holdPublishMenuOff();
     await refresh({ keepHold: true });
     if (!ready) {
+      if (admin && admin.markBusyStepError) admin.markBusyStepError();
       finish("Xuất bản chưa xong", [{ text: PUBLISH_TIMEOUT_TEXT, tone: "warn" }]);
       return;
     }

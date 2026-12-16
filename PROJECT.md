@@ -500,3 +500,15 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 09:05, GMT+7)_
 
 - Mục Admin và menu con Bảo trì, Xuất bản, Danger zone dùng chữ đỏ trên desktop và điện thoại. Trên header trắng: Admin đỏ #e11d48. Trên header trong suốt với menu chữ trắng: Admin đỏ sáng #ff6b81 có bóng tối nhẹ. Menu con trên nền xanh đậm: đỏ sáng #ff7a8f. Hover/focus: đỏ đậm hơn hoặc sáng hơn, có viền focus đỏ. Xuất bản khi tắt vẫn mờ 45% như cũ.
 - Chỉ đổi css/styles.css; ?v=admin-red-20261216-0900.
+
+## Một màu đỏ menu admin, busy thống nhất, Danger zone nút đóng trung tính
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 13:02, GMT+7)_
+
+- Màu: Login, Logout, Admin và menu con Xuất bản, Bảo trì, Danger zone dùng cùng một mã đỏ #e11d48, màu đỏ của Admin khi bật, trên mọi nền: header trắng khi cuộn, header trong suốt trên ảnh nền với menu trắng, đen hoặc mint, menu con nền xanh đậm, menu điện thoại. Bỏ các sắc đỏ riêng từng mục và từng nền: đỏ mờ của Login/Logout, #ff6b81, #ff7a8f và các màu hover. Thêm bóng chữ trắng nhẹ để đọc được trên ảnh nền, mã màu không đổi. Hover/focus: vẫn #e11d48 và gạch chân. Xuất bản khi tắt vẫn mờ 45%. Quy tắc mới lặp `:root` để thắng các quy tắc màu menu theo nền.
+- Thứ tự menu con: Xuất bản, Bảo trì, Danger zone.
+- Busy thống nhất: khung busy của admin `[data-admin-busy]` trong js/admin.js là một kiểu duy nhất cho cả trang. Mọi bước hiện cùng lúc từ đầu: ○ chưa tới, … đang chạy, ✓ xong. Bước lỗi hiện ✕ đỏ kèm chữ «lỗi», và khi có kết quả lỗi thì danh sách bước vẫn hiện để thấy bước nào lỗi. Áp dụng cho lỗi Bảo trì, lỗi và hết giờ Xuất bản, lỗi Backup/Reset, lỗi ẩn/hiện bài viết, mất bộ đếm khi lưu. Lỗi Lưu/Xóa trong các cửa sổ quản lý vẫn báo bằng hộp thoại như cũ và đóng busy.
+- Kết quả: nhiều dòng thì gạch đầu dòng; đúng một dòng thì chữ thường, không bullet. Nút Đóng của kết quả chuyển sang kiểu trung tính không màu.
+- Mắt ẩn/hiện bài viết: đã hiện khung busy từ trước. Thêm chặn bấm lần hai khi lần trước chưa xong `eyeToggleRunning`. Các nút Lưu, Xóa trong cửa sổ quản lý đã có busy và bị khóa khi busy.
+- Danger zone: Yes của Reset đỏ #c0392b, Yes của Backup xanh #2e8b57; «Chạy tiếp» cũng theo màu đó. Các nút đóng Đóng, No, Hủy dùng kiểu trung tính không màu; nút Đóng khi lỗi không còn màu chính.
+- Không đổi lời gọi máy chủ. ?v=busy-20261216-1257.
+- Test: workers/site/reset.test.mjs thêm test busy thống nhất, sửa kiểm tra thứ tự menu con.

@@ -420,9 +420,15 @@
     });
   }
 
+  /* Bước bị lỗi: -1 khi không có lỗi. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
+  let busyErrorIndex = -1;
+
+  /* Một kiểu danh sách bước cho mọi khung busy: luôn là <ul>, mỗi bước có ô trạng thái
+     ✓ xong, … đang chạy, ○ chưa tới. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
   function paintBusySteps() {
     const stepsEl = document.querySelector("[data-admin-busy-steps]");
     if (!stepsEl) return;
+    setBusyStepsBullets(true);
     while (stepsEl.children.length > activeBusySteps.length) {
       stepsEl.lastElementChild.remove();
     }
@@ -433,24 +439,35 @@
         stepsEl.append(li);
       }
       li.replaceChildren();
-      li.append(document.createTextNode(label));
-      if (i < busyStepIndex) {
-        /* Bước 1–3 xong: tick xanh thay ... */
+      const mark = document.createElement("span");
+      mark.className = "admin-busy__mark";
+      mark.setAttribute("aria-hidden", "true");
+      const text = document.createElement("span");
+      text.className = "admin-busy__step-text";
+      text.textContent = label;
+      li.append(mark, text);
+      if (i === busyErrorIndex) {
+        li.className = "is-error";
+        mark.classList.add("admin-busy__error");
+        mark.textContent = "✕";
+        text.append(document.createTextNode(" — lỗi"));
+      } else if (i < busyStepIndex) {
         li.className = "is-done";
-        const tick = document.createElement("span");
-        tick.className = "admin-busy__tick";
-        tick.setAttribute("aria-hidden", "true");
-        tick.textContent = "✓";
-        li.append(document.createTextNode(" "), tick);
+        mark.classList.add("admin-busy__tick");
+        mark.textContent = "✓";
       } else if (i === busyStepIndex) {
         li.className = "is-active";
+        mark.classList.add("admin-busy__dots");
+        mark.textContent = "…";
         if (activeBusySteps[i] === "Hoàn thành" && busyDoneSec > 0) {
-          li.append(document.createTextNode(` (${busyDoneSec}s)`));
+          text.append(document.createTextNode(` (${busyDoneSec}s)`));
         } else {
-          li.append(document.createTextNode(".".repeat(busyDotCount)));
+          text.append(document.createTextNode(".".repeat(busyDotCount)));
         }
       } else {
-        li.className = "";
+        li.className = "is-pending";
+        mark.classList.add("admin-busy__pending");
+        mark.textContent = "○";
       }
     });
   }
@@ -498,6 +515,7 @@
     stopBusyDots();
     stopBusyDoneCount();
     busyStepIndex = -1;
+    busyErrorIndex = -1;
     busyDotCount = 1;
     busyDoneSec = 0;
     busyDoneStartedAt = 0;
@@ -623,6 +641,7 @@
     activeBusySteps = list.slice();
     setBusy(true);
     busyStepIndex = -1;
+    busyErrorIndex = -1;
     setBusyProgress(0);
     await new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
@@ -671,6 +690,7 @@
     setBusyStepsBullets(Boolean(opts && opts.bullets));
     setBusy(true);
     busyStepIndex = -1;
+    busyErrorIndex = -1;
     setBusyProgress(0);
     await new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
@@ -679,6 +699,14 @@
 
   function setBusyStep(index) {
     setBusyProgress(index);
+  }
+
+  /** Đánh dấu bước đang chạy là lỗi ✕. Danh sách bước vẫn hiện khi có kết quả lỗi. */
+  function markBusyStepError() {
+    if (busyStepIndex < 0) return;
+    busyErrorIndex = busyStepIndex;
+    stopBusyDots();
+    paintBusySteps();
   }
 
   /** Origin site trên Pages (project site). */
@@ -1168,6 +1196,7 @@
   function showCounterProblem(error) {
     const code = error && error.code;
     if (code !== "counter_missing" && code !== "counter_corrupt") return false;
+    markBusyStepError();
     showBusySummary("Chưa lưu", [{ text: COUNTER_MISSING_TEXT, tone: "warn" }]);
     return true;
   }
@@ -1189,32 +1218,41 @@
     }
   }
 
+  /* Chặn bấm mắt lần hai khi lần trước chưa xong. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
+  let eyeToggleRunning = false;
+
   async function toggleEssayHidden(id, hide) {
     const session = readSession();
-    if (!session || !session.accessToken || !session.canWrite || busy) return;
-    const step = hide ? "Ẩn bài viết" : "Hiện bài viết";
-    await beginBusySteps([step], step, { bullets: true });
-    setBusyStep(0);
-    let result;
+    if (!session || !session.accessToken || !session.canWrite || busy || eyeToggleRunning) return;
+    eyeToggleRunning = true;
     try {
-      result = await adminApi("/essays/hidden", {
-        token: session.accessToken,
-        method: "POST",
-        body: { id: String(id), hidden: Boolean(hide) },
+      const step = hide ? "Ẩn bài viết" : "Hiện bài viết";
+      await beginBusySteps([step], step, { bullets: true });
+      setBusyStep(0);
+      let result;
+      try {
+        result = await adminApi("/essays/hidden", {
+          token: session.accessToken,
+          method: "POST",
+          body: { id: String(id), hidden: Boolean(hide) },
+        });
+      } catch (error) {
+        const msg = String((error && error.message) || "");
+        result = { error: /not_published/.test(msg) ? "not_published" : "failed" };
+      }
+      const pure = window.MintAdminPure;
+      if (!result || !result.ok) markBusyStepError();
+      const lines = pure ? pure.essayHideResultLines(hide, result) : [{ text: step, tone: "info" }];
+      showBusySummary(step, lines, {
+        onClose: () => {
+          window.dispatchEvent(new CustomEvent("mint-essay-hidden-change", { detail: { id: String(id), hidden: Boolean(hide) } }));
+        },
       });
-    } catch (error) {
-      const msg = String((error && error.message) || "");
-      result = { error: /not_published/.test(msg) ? "not_published" : "failed" };
+      /* Cập nhật thẻ ngay sau lưng khung kết quả. */
+      if (window.MintBandReload && window.MintBandReload.articles) window.MintBandReload.articles().catch(() => {});
+    } finally {
+      eyeToggleRunning = false;
     }
-    const pure = window.MintAdminPure;
-    const lines = pure ? pure.essayHideResultLines(hide, result) : [{ text: step, tone: "info" }];
-    showBusySummary(step, lines, {
-      onClose: () => {
-        window.dispatchEvent(new CustomEvent("mint-essay-hidden-change", { detail: { id: String(id), hidden: Boolean(hide) } }));
-      },
-    });
-    /* Cập nhật thẻ ngay sau lưng khung kết quả. */
-    if (window.MintBandReload && window.MintBandReload.articles) window.MintBandReload.articles().catch(() => {});
   }
 
   async function reserveCounter(kind, count) {
@@ -5373,6 +5411,7 @@
       el.type = "button";
       el.className = "admin__btn " + (btn.primary ? "admin__btn--primary" : "admin__btn--cancel");
       if (btn.danger) el.classList.add("admin-busy__danger");
+      if (btn.tone) el.classList.add("admin-busy__tone-" + String(btn.tone));
       if (btn.data) el.setAttribute(btn.data, "1");
       el.textContent = btn.label;
       if (typeof bindActivate === "function") bindActivate(el, btn.onClick);
@@ -5407,28 +5446,40 @@
     const titleEl = document.querySelector("[data-admin-busy-title]");
     const steps = document.querySelector("[data-admin-busy-steps]");
     modal.classList.remove("admin-busy--encode");
-    if (steps) steps.hidden = true;
+    /* Có bước lỗi: giữ danh sách bước để thấy bước nào lỗi. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
+    if (steps) steps.hidden = busyErrorIndex < 0;
     if (titleEl) titleEl.textContent = title || "Hoàn thành";
     const card = modal.querySelector(".admin-busy__card");
     removeBusySummary();
     const box = document.createElement("div");
     box.className = "admin-busy__summary";
     box.setAttribute("data-admin-busy-summary", "1");
-    /* opts.ordered: danh sách đánh số 1. 2. 3. (tóm tắt sau Xuất bản). (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
-    const ul = document.createElement(opts && opts.ordered ? "ol" : "ul");
-    ul.className = "admin-busy__summary-list" + (opts && opts.ordered ? " admin-busy__summary-list--ordered" : "");
-    for (const line of Array.isArray(lines) ? lines : []) {
-      const li = document.createElement("li");
-      li.textContent = String((line && line.text) || line || "");
-      if (line && line.tone) li.className = "is-" + line.tone;
-      ul.append(li);
+    /* Kết quả: nhiều dòng thì gạch đầu dòng; chỉ một dòng thì chữ thường, không bullet.
+       (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
+    const rows = Array.isArray(lines) ? lines : [];
+    if (rows.length <= 1) {
+      const line = rows[0];
+      const p = document.createElement("p");
+      p.className = "admin-busy__summary-text" + (line && line.tone ? " is-" + line.tone : "");
+      p.textContent = String((line && line.text) || line || "");
+      p.setAttribute("data-admin-busy-summary-single", "1");
+      box.append(p);
+    } else {
+      const ul = document.createElement(opts && opts.ordered ? "ol" : "ul");
+      ul.className = "admin-busy__summary-list" + (opts && opts.ordered ? " admin-busy__summary-list--ordered" : "");
+      for (const line of rows) {
+        const li = document.createElement("li");
+        li.textContent = String((line && line.text) || line || "");
+        if (line && line.tone) li.className = "is-" + line.tone;
+        ul.append(li);
+      }
+      box.append(ul);
     }
-    box.append(ul);
     const foot = document.createElement("div");
     foot.className = "admin-busy__summary-foot";
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
-    closeBtn.className = "admin__btn admin__btn--primary";
+    closeBtn.className = "admin__btn admin__btn--cancel admin-busy__close";
     closeBtn.setAttribute("data-admin-busy-summary-close", "1");
     closeBtn.textContent = "Đóng";
     foot.append(closeBtn);
@@ -5612,6 +5663,7 @@
     markBusyDone,
     beginBusySteps,
     setBusyStep,
+    markBusyStepError,
     showBusySummary,
     showBusyPrompt,
     closeBusy,
