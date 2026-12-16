@@ -271,3 +271,135 @@ test("bỏ nháp có ảnh/bài mới up chưa xuất bản: không còn file nh
   assert.equal(res.json.restored, false);
   assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001"]);
 });
+
+/* Bảo trì theo bước (16/12/2026). */
+const phase = (env, p, opts) => call(env, "POST", "/api/maintenance/run", JSON.stringify({ phase: p }), { type: "application/json", ...(opts || {}) });
+
+async function seedOrphans(env) {
+  await env.MINT_MEDIA.put("essays/004/004-van-ban.txt", "Bốn\n");
+  await env.MINT_MEDIA.put("essays/004/_meta.json", JSON.stringify({ title: "Bốn", date: "04/04/2026", parts: ["004-van-ban.txt"] }));
+  await env.MINT_MEDIA.put("activity/2023/photo_0000001.webp", "old1");
+  await env.MINT_MEDIA.put("activity/2023/_list.txt", "photo_0000001.webp\n");
+}
+
+function snapshot(env) {
+  const skip = (k) => k === "maintenance/last" || k === "maintenance/phases";
+  const r2 = [...env.MINT_MEDIA.data.keys()].filter((k) => !skip(k)).sort();
+  const kv = [...env.MINT_DATA.data.entries()].filter(([k]) => !skip(k)).sort();
+  return JSON.stringify({ r2, kv });
+}
+
+test("bước bảo trì: mỗi bước trả đúng phase; chạy ba bước cho kết quả như chạy gộp; chạy lại không đổi gì", async () => {
+  const a = makeEnv();
+  const b = makeEnv();
+  await seedSite(a);
+  await seedSite(b);
+  await seedOrphans(a);
+  await seedOrphans(b);
+  const combined = await run(a);
+  assert.equal(combined.status, 200);
+  assert.equal(combined.json.phase, undefined);
+  const p = await phase(b, "photos");
+  assert.equal(p.status, 200);
+  assert.equal(p.json.phase, "photos");
+  assert.equal(p.json.phases, true);
+  assert.deepEqual(p.json.photos, combined.json.photos);
+  const e = await phase(b, "essays");
+  assert.equal(e.status, 200);
+  assert.equal(e.json.phase, "essays");
+  assert.deepEqual(e.json.essays, combined.json.essays);
+  const c = await phase(b, "counters");
+  assert.equal(c.status, 200);
+  assert.equal(c.json.phase, "counters");
+  assert.deepEqual(c.json.counters, combined.json.counters);
+  assert.deepEqual(draftKeys(b).sort(), draftKeys(a).sort());
+  for (const kind of ["photo", "essay", "essay-image", "essay-text"]) {
+    const ta = await a.MINT_MEDIA.get("counters/" + kind + ".json");
+    const tb = await b.MINT_MEDIA.get("counters/" + kind + ".json");
+    assert.equal(tb ? await tb.text() : null, ta ? await ta.text() : null, kind);
+  }
+  assert.equal(b.MINT_DATA.data.has("maintenance/phases"), false);
+  /* Xuất bản phần phục hồi rồi chạy lại ba bước: không ghi thêm gì ngoài dấu thời gian. */
+  await publishAll(b);
+  assert.deepEqual(draftKeys(b), []);
+  const before = snapshot(b);
+  for (const id of ["photos", "essays", "counters"]) assert.equal((await phase(b, id)).status, 200);
+  assert.equal(snapshot(b), before);
+});
+
+test("bước bảo trì: cần đăng nhập, từ chối khi còn nháp hoặc đang Backup/Reset; phase lạ trả 400", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  assert.equal((await phase(env, "photos", { guest: true })).status, 401);
+  assert.equal((await phase(env, "counters", { guest: true })).status, 401);
+  const bad = await phase(env, "all");
+  assert.equal(bad.status, 400);
+  assert.equal(bad.json.error, "unknown_phase");
+  await env.MINT_DATA.put("reset/state", JSON.stringify({ mode: "reset" }));
+  for (const id of ["photos", "essays", "counters"]) {
+    const locked = await phase(env, id);
+    assert.equal(locked.status, 409);
+    assert.equal(locked.json.error, "reset_running");
+  }
+  await env.MINT_DATA.delete("reset/state");
+  await call(env, "PUT", "/api/news", '{"items":[{"t":"mới"}]}', { type: "application/json" });
+  for (const id of ["photos", "essays", "counters"]) {
+    const blocked = await phase(env, id);
+    assert.equal(blocked.status, 409, id);
+    assert.equal(blocked.json.error, "draft_exists", id);
+  }
+});
+
+test("bước bảo trì: bước ảnh phục hồi vào Nháp thì bước bài và bộ đếm vẫn chạy; nháp khác không có dấu thì chặn", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  await seedOrphans(env);
+  assert.equal((await phase(env, "photos")).status, 200);
+  assert.ok(draftKeys(env).length > 0);
+  assert.equal((await phase(env, "essays")).status, 200);
+  assert.equal((await phase(env, "counters")).status, 200);
+  /* Không có dấu: nháp còn lại chặn như bản gộp. */
+  const blocked = await phase(env, "essays");
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.json.error, "draft_exists");
+});
+
+test("bước bộ đếm đọc mới: danh sách Nháp do bước bài phục hồi được tính", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  await seedOrphans(env);
+  assert.equal((await phase(env, "photos")).status, 200);
+  assert.equal(JSON.parse(await (await env.MINT_MEDIA.get("counters/essay.json")).text()).next, 2);
+  const e = await phase(env, "essays");
+  assert.deepEqual(e.json.essays.restored.map((r) => r.id), ["004"]);
+  const c = await phase(env, "counters");
+  assert.deepEqual(c.json.counters.filter((r) => r.kind === "essay"), [{ kind: "essay", from: 2, to: 5, created: false }]);
+  assert.equal(JSON.parse(await (await env.MINT_MEDIA.get("counters/essay.json")).text()).next, 5);
+  /* Bộ đếm chỉ tăng: đặt cao hơn thì không hạ. */
+  await env.MINT_MEDIA.put("counters/essay.json", '{"next":40}');
+  await phase(env, "photos");
+  await phase(env, "essays");
+  await phase(env, "counters");
+  assert.equal(JSON.parse(await (await env.MINT_MEDIA.get("counters/essay.json")).text()).next, 40);
+});
+
+test("không phase: chạy gộp như cũ, kết quả không có phase", async () => {
+  const env = makeEnv();
+  await seedSite(env);
+  const res = await run(env);
+  assert.equal(res.status, 200);
+  assert.equal(res.json.ok, true);
+  assert.equal("phase" in res.json, false);
+  assert.equal("phases" in res.json, false);
+  assert.equal(env.MINT_DATA.data.has("maintenance/phases"), false);
+});
+
+test("giao diện Bảo trì: gửi phase, thiếu phase trả về thì coi là Worker cũ đã chạy gộp", async () => {
+  const { readFileSync } = await import("node:fs");
+  const ui = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /api\("\/maintenance\/run", "POST", \{ phase: phase\.id \}\)/);
+  assert.match(ui, /if \(res\.data\.phase !== phase\.id\)/);
+  assert.match(ui, /"Bảo trì ảnh hoạt động"/);
+  assert.match(ui, /label: "Bảo trì bài viết"/);
+  assert.match(ui, /label: "Kiểm tra bộ đếm"/);
+});

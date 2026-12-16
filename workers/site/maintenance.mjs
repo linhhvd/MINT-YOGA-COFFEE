@@ -187,6 +187,47 @@ async function counterStateFromLists(env, photoState0, essayState0, photoPlan, e
   return { counters, needs: counterNeeds({ photoLists, essayMetas, essayIndexes, essayIds }) };
 }
 
+/**
+ * Đầu vào bộ đếm cho bước «Kiểm tra bộ đếm» chạy riêng: ĐỌC MỚI lúc gọi, không dùng ảnh chụp của bước trước.
+ *  - Khách: list ảnh từng năm (R2 + KV), meta bài (R2 + KV), index (R2 + KV, gồm nextId), id bài ẩn, id thư mục có meta.
+ *  - Nháp: list ảnh, meta bài, index đang nằm dưới draft/ (ví dụ do bước ảnh hoặc bước bài vừa phục hồi, hoặc bản nháp khác).
+ * Không quét file media. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Bảo trì theo bước)
+ */
+async function freshCounterState(env) {
+  const photos = await photoState(env);
+  const essays = await essayState(env, null);
+  const hidden = await readHidden(env);
+  const photoLists = [];
+  for (const row of Object.values(photos.lists || {})) photoLists.push(row.r2, row.kv);
+  const essayMetas = [...Object.values(essays.metaR2 || {}), ...Object.values(essays.metaKv || {})];
+  const essayIndexes = [essays.indexR2, essays.indexKv];
+  const essayIds = [...(hidden.ids || []), ...Object.keys(essays.metaR2 || {}), ...Object.keys(essays.metaKv || {})];
+  for (const key of await listRaw(env.MINT_MEDIA, DRAFT_PREFIX)) {
+    const logical = key.slice(DRAFT_PREFIX.length);
+    if (/^activity\/\d{4}\/_list\.txt$/.test(logical)) photoLists.push(await r2Text(env, key));
+    else if (/^essays\/\d+\/_meta\.json$/.test(logical)) {
+      essayMetas.push(await r2Text(env, key));
+      essayIds.push(logical.split("/")[1]);
+    }
+    else if (logical === "essays/_index.json") essayIndexes.push(await r2Text(env, key));
+  }
+  for (const key of await listRaw(env.MINT_DATA, DRAFT_PREFIX)) {
+    const logical = key.slice(DRAFT_PREFIX.length);
+    if (/^activity\/\d{4}\/list$/.test(logical)) photoLists.push(await kvText(env, key));
+    else if (/^essays\/\d+\/meta$/.test(logical)) {
+      essayMetas.push(await kvText(env, key));
+      essayIds.push(logical.split("/")[1]);
+    }
+    else if (logical === "essays/index") essayIndexes.push(await kvText(env, key));
+  }
+  const counters = {};
+  for (const kind of COUNTER_KINDS) {
+    const obj = await env.MINT_MEDIA.get(counterKey(kind));
+    counters[kind] = obj ? await obj.text() : null;
+  }
+  return { counters, needs: counterNeeds({ photoLists, essayMetas, essayIndexes, essayIds }) };
+}
+
 /** Ngày hôm nay giờ VN, DD/MM/YYYY (như todayDmY phía client). */
 export function todayDmYVn(now) {
   const date = new Date(Number(now) + 7 * 60 * 60 * 1000);
@@ -237,4 +278,80 @@ export async function runMaintenance(env, opts = {}) {
     essays: { ...essayPlan.findings, skipped: Boolean(essayPlan.skipped), hiddenPruned },
     counters: counterPlan.findings.counters,
   };
+}
+
+/**
+ * Bảo trì theo bước: POST /api/maintenance/run { phase: "photos" | "essays" | "counters" }.
+ * Không có phase → chạy gộp như cũ (runMaintenance), giữ nguyên cho tương thích.
+ * Mỗi bước tự kiểm tra bản nháp như bản gộp. Bước ảnh khi bắt đầu mà không còn nháp thì ghi dấu
+ * maintenance/phases; bước bài và bước bộ đếm thấy dấu này thì vẫn chạy dù bước trước vừa phục hồi vào Nháp.
+ * Không có dấu mà còn nháp → draft_exists. Bước bộ đếm xong thì xoá dấu.
+ * Mỗi bước trả `phase` đúng tên bước đã chạy và `phases: true`; Worker cũ bỏ qua body và chạy gộp,
+ * trả kết quả không có `phase`, nên giao diện nhận ra và coi là đã chạy đủ.
+ * Mỗi bước đọc lại trạng thái mới nên chạy lại an toàn.
+ * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Bảo trì theo bước)
+ */
+export const MAINTENANCE_PHASES = ["photos", "essays", "counters"];
+export const MAINTENANCE_PHASES_KEY = "maintenance/phases";
+
+async function draftRefusal(env) {
+  const status = await maintenanceStatus(env);
+  if (status.sections.length) return { error: "draft_exists", drafts: status.drafts, sections: status.sections };
+  return null;
+}
+
+export async function runMaintenancePhase(env, phase, opts = {}) {
+  const now = opts.now != null ? Number(opts.now) : Date.now();
+  if (!MAINTENANCE_PHASES.includes(phase)) return { error: "unknown_phase", phases: true };
+  if (phase === "photos") {
+    const refused = await draftRefusal(env);
+    if (refused) return refused;
+    await env.MINT_DATA.put(MAINTENANCE_PHASES_KEY, new Date(now).toISOString());
+    const photoPlan = planPhotoMaintenance(await photoState(env));
+    const liveChanges = await applyPlan(env, photoPlan);
+    return {
+      ok: true,
+      phase,
+      phases: true,
+      restored: photoPlan.draft.length > 0,
+      draftWrites: photoPlan.draft.length,
+      liveChanges,
+      photos: photoPlan.findings,
+    };
+  }
+  const marker = await kvText(env, MAINTENANCE_PHASES_KEY);
+  if (!marker) {
+    const refused = await draftRefusal(env);
+    if (refused) return refused;
+  }
+  if (phase === "essays") {
+    const essayState0 = await essayState(env, todayDmYVn(now));
+    const essayPlan = planEssayMaintenance(essayState0);
+    let liveChanges = 0;
+    if (!essayPlan.skipped) liveChanges += await applyPlan(env, essayPlan);
+    /* Bài ẩn: bỏ id không còn trong index bản Khách, đọc lại index sau khi áp dụng kế hoạch bài. */
+    let hiddenPruned = [];
+    if (!essayPlan.skipped) {
+      /* Như bản gộp: theo index Khách đọc lúc lập kế hoạch bài, trước khi áp dụng. */
+      const liveIndex = essayState0.indexR2 != null ? essayState0.indexR2 : essayState0.indexKv;
+      const keep = liveIndex == null ? new Set() : keptEssayIds(liveIndex);
+      if (keep) hiddenPruned = (await pruneHidden(env, keep, { now })).removed;
+      liveChanges += hiddenPruned.length ? 1 : 0;
+    }
+    return {
+      ok: true,
+      phase,
+      phases: true,
+      restored: !essayPlan.skipped && essayPlan.draft.length > 0,
+      draftWrites: essayPlan.skipped ? 0 : essayPlan.draft.length,
+      liveChanges,
+      essays: { ...essayPlan.findings, skipped: Boolean(essayPlan.skipped), hiddenPruned },
+    };
+  }
+  const counterPlan = planCounterMaintenance(await freshCounterState(env));
+  const liveChanges = await applyPlan(env, counterPlan);
+  const at = new Date(now).toISOString();
+  await env.MINT_DATA.put(MAINTENANCE_LAST_KEY, at);
+  await env.MINT_DATA.delete(MAINTENANCE_PHASES_KEY);
+  return { ok: true, phase, phases: true, at, restored: false, liveChanges, counters: counterPlan.findings.counters };
 }

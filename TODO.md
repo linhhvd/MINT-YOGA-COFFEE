@@ -519,3 +519,12 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:54, GMT+7)_
 - [x] Một bước kiểm tra hoặc một bước bất kỳ: chữ đen thường, không dấu, vẫn có dấu chấm chạy.
 - [x] Một bước lỗi: chữ đỏ, không dấu. Nhiều bước giữ nguyên.
 - [ ] Chờ Sếp Linh xem và nói PR và merge.
+
+## Xong trên preview: Bảo trì theo bước
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:10, GMT+7)_
+
+- [x] Ba bước ảnh, bài viết, bộ đếm, mỗi bước một request, hiện cùng lúc và tick từng bước.
+- [x] Worker nhận phase; không có phase vẫn chạy gộp như cũ.
+- [x] Bước bộ đếm đọc mới; bước sau vẫn chạy khi bước trước phục hồi vào Nháp.
+- [x] Tương thích Worker cũ: không có phase trả về thì coi là đã chạy gộp.
+- [ ] Chờ Sếp Linh xem và nói PR và merge. Worker mới chỉ có trên production sau merge.

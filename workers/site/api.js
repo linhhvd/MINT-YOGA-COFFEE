@@ -4,7 +4,7 @@
 
 import { KV, R2, EssayR2, contentTypeForName } from "./keys.js";
 import { essayDeleteKeys, essayIdFromStorageKey, normalizeEssayId } from "./essay-cleanup.mjs";
-import { discardDrafts, lastMaintenance, maintenanceStatus, runMaintenance } from "./maintenance.mjs";
+import { discardDrafts, lastMaintenance, maintenanceStatus, runMaintenance, runMaintenancePhase } from "./maintenance.mjs";
 import { counterKnown, reserveNumbers } from "./counters.mjs";
 import {
   DEFAULT_GEMINI_MODEL,
@@ -360,8 +360,12 @@ export async function handleApiRequest(request, env, cors, path) {
       return json(await discardDrafts(env), 200, cors);
     }
     if (path === "/api/maintenance/run" && method === "POST") {
-      const result = await runMaintenance(env);
-      return json(result, result.error ? 409 : 200, cors);
+      /* Có phase → chạy một bước; không có phase → chạy gộp như cũ. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Bảo trì theo bước) */
+      const body = await readJsonBody(request);
+      const phase = body && typeof body === "object" && body.phase != null ? String(body.phase) : "";
+      const result = phase ? await runMaintenancePhase(env, phase) : await runMaintenance(env);
+      const status = result.error === "unknown_phase" ? 400 : result.error ? 409 : 200;
+      return json(result, status, cors);
     }
     return json({ error: "method_not_allowed" }, 405, cors);
   }

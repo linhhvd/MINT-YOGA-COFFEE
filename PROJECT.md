@@ -534,3 +534,14 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:54, GMT+7)_
 - Danh sách nhiều bước giữ nguyên.
 - Không đổi lời gọi máy chủ. ?v=busy4-20261216-1452.
 - Test: thêm 1 test trong workers/site/reset.test.mjs. Tổng 130/130 đạt.
+
+## Bảo trì theo bước: ảnh hoạt động, bài viết, kiểm tra bộ đếm
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:10, GMT+7)_
+
+- Giao diện Bảo trì sau «Kiểm tra bản nháp» và «Bỏ bản nháp» nếu có, hiện cùng lúc ba bước: «Bảo trì ảnh hoạt động», «Bảo trì bài viết» gồm cả dọn bài ẩn, «Kiểm tra bộ đếm». Mỗi bước một POST /api/maintenance/run với { phase }. Bước lỗi hiện ✕ đỏ, các bước sau vẫn chờ, dừng tại đó.
+- Worker: workers/site/maintenance.mjs thêm runMaintenancePhase. Không có phase thì chạy gộp như cũ, kết quả không đổi. Phase lạ trả 400 unknown_phase, không chạy gì. Mỗi bước tự kiểm tra đăng nhập qua api.js và khoá Backup/Reset 409 reset_running như mọi lệnh ghi.
+- Bản nháp: bước ảnh từ chối draft_exists như bản gộp; khi bắt đầu thì ghi dấu KV maintenance/phases. Bước bài và bước bộ đếm nếu thấy dấu này thì vẫn chạy dù bước trước vừa phục hồi vào Nháp; không có dấu mà còn nháp thì draft_exists. Bước bộ đếm xong thì xoá dấu và ghi maintenance/last.
+- Bước bộ đếm đọc mới lúc gọi: list ảnh, meta bài, index gồm nextId của Khách và của Nháp dưới draft/, danh sách bài ẩn. Không dùng ảnh chụp của bước trước. Bộ đếm chỉ tăng.
+- Bước bài không dùng kết quả trong bộ nhớ của bước ảnh; dọn bài ẩn theo index Khách đọc lúc lập kế hoạch, như bản gộp.
+- Tương thích Worker cũ: Worker cũ ở main 836cc82 bỏ qua body và chạy gộp, trả kết quả không có phase. Worker mới trả phase đúng tên bước và phases true. Giao diện gửi { phase: "photos" } trước; nếu phản hồi không có phase đúng như đã gửi thì coi là Worker cũ đã chạy gộp đủ: tick cả ba bước, dùng kết quả lần chạy gộp, không gọi thêm.
+- ?v=bt5-20261216-1509. Test: workers/site/maintenance.test.mjs thêm 6 test. Tổng 136/136 đạt.

@@ -49,7 +49,7 @@
     item.hidden = !(s && s.canWrite && s.accessToken);
   }
 
-  async function api(path, method) {
+  async function api(path, method, body) {
     const s = session();
     if (!s) return { ok: false, status: 401, data: {} };
     const res = await fetch(apiBase() + path + (method === "GET" ? "?t=" + Date.now() : ""), {
@@ -58,7 +58,7 @@
         Authorization: "Bearer " + s.accessToken,
         "Content-Type": "application/json",
       },
-      body: method === "GET" ? undefined : "{}",
+      body: method === "GET" ? undefined : JSON.stringify(body || {}),
       cache: "no-store",
     });
     const data = await res.json().catch(() => ({}));
@@ -146,11 +146,29 @@
     await runMaintenance(false);
   }
 
+  /* Bảo trì theo bước: ảnh hoạt động → bài viết → bộ đếm, mỗi bước một POST { phase }.
+   Worker cũ bỏ qua body và chạy gộp, trả kết quả không có `phase`: khi đó coi là đã chạy đủ,
+   ba bước cùng tick, kết quả lấy từ lần chạy gộp đó, không gọi thêm.
+   (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Bảo trì theo bước) */
+  const PHASES = [
+    { id: "photos", label: "Bảo trì ảnh hoạt động" },
+    { id: "essays", label: "Bảo trì bài viết" },
+    { id: "counters", label: "Kiểm tra bộ đếm" },
+  ];
+
+  function summaryOf(pure, report, discarded) {
+    return pure && pure.maintenanceSummaryLines
+      ? pure.maintenanceSummaryLines(report, { discarded })
+      : [{ text: "Bảo trì xong.", tone: "ok" }];
+  }
+
   async function runMaintenance(discard) {
     const a = admin();
     const pure = window.MintAdminPure;
-    const steps = discard ? [CHECK_STEP, DISCARD_STEP, RUN_STEP] : [CHECK_STEP, RUN_STEP];
-    await setSteps(steps, discard ? 1 : 1);
+    const head = discard ? [CHECK_STEP, DISCARD_STEP] : [CHECK_STEP];
+    const steps = head.concat(PHASES.map((p) => p.label));
+    const firstPhase = head.length;
+    await setSteps(steps, 1);
     let discarded = false;
     try {
       if (discard) {
@@ -165,23 +183,37 @@
         if (!done) throw new Error("discard_incomplete");
         if (a && a.setBusyStep) a.setBusyStep(2);
       }
-      const res = await api("/maintenance/run", "POST");
-      if (res.status === 404 || res.status === 405) throw new Error("worker_missing");
-      if (res.status === 409) throw new Error("draft_exists");
-      if (!res.ok) throw new Error(res.data.error || "maintenance_failed");
-      const lines =
-        pure && pure.maintenanceSummaryLines
-          ? pure.maintenanceSummaryLines(res.data, { discarded })
-          : [{ text: "Bảo trì xong.", tone: "ok" }];
-      const reload = discarded || Boolean(res.data.restored);
-      finish("Bảo trì xong", lines, reload);
+      const merged = { photos: {}, essays: {}, counters: [] };
+      let restored = false;
+      for (let i = 0; i < PHASES.length; i += 1) {
+        const phase = PHASES[i];
+        if (a && a.setBusyStep) a.setBusyStep(firstPhase + i);
+        const res = await api("/maintenance/run", "POST", { phase: phase.id });
+        if (res.status === 404 || res.status === 405) throw new Error("worker_missing");
+        if (res.status === 409) throw new Error(res.data.error === "reset_running" ? "reset_running" : "draft_exists");
+        if (!res.ok) throw new Error(res.data.error || "maintenance_failed");
+        if (res.data.phase !== phase.id) {
+          /* Không có `phase` trả về: Worker cũ đã chạy gộp cả ba phần trong lần gọi này. */
+          const lines = summaryOf(pure, res.data, discarded);
+          if (a && a.setBusyStep) a.setBusyStep(steps.length);
+          finish("Bảo trì xong", lines, discarded || Boolean(res.data.restored));
+          return;
+        }
+        if (phase.id === "photos") merged.photos = res.data.photos || {};
+        if (phase.id === "essays") merged.essays = res.data.essays || {};
+        if (phase.id === "counters") merged.counters = Array.isArray(res.data.counters) ? res.data.counters : [];
+        restored = restored || Boolean(res.data.restored);
+      }
+      if (a && a.setBusyStep) a.setBusyStep(steps.length);
+      finish("Bảo trì xong", summaryOf(pure, merged, discarded), discarded || restored);
     } catch (error) {
-      /* Bước đang chạy hiện ✕ lỗi. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
+      /* Bước đang chạy hiện ✕ lỗi; các bước sau vẫn chờ. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
       if (a && a.markBusyStepError) a.markBusyStepError();
       const code = String((error && error.message) || "");
       const lines = [];
       if (code === "worker_missing") lines.push({ text: "Worker chưa có chức năng Bảo trì mới, cần merge vào main.", tone: "warn" });
       else if (code === "draft_exists") lines.push({ text: "Vẫn còn bản nháp nên chưa bảo trì. Thử lại.", tone: "warn" });
+      else if (code === "reset_running") lines.push({ text: "Đang có lần Backup hoặc Reset chưa xong. Thử lại sau.", tone: "warn" });
       else lines.push({ text: "Bảo trì lỗi: " + (code || "mạng") + ". Thử lại sau.", tone: "warn" });
       if (discarded) lines.push({ text: "Bản nháp đã bị bỏ, một phần hoặc toàn bộ.", tone: "info" });
       finish("Bảo trì chưa xong", lines, discarded);
