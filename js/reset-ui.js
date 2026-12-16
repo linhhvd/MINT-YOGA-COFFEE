@@ -183,7 +183,7 @@
   function zone() {
     promptBusy({
       title: "Danger zone",
-      lines: ["Backup lưu một bản cho mỗi mục. Reset xóa sạch mục được chọn, cả Nháp lẫn Khách.", "Restore chưa làm."],
+      lines: ["Backup chỉ lưu bản Khách của mỗi mục. Reset xóa sạch mục được chọn, cả Nháp lẫn Khách.", "Restore chưa làm."],
       buttons: [
         { label: "Backup", data: "data-dz-backup", onClick: () => ask("backup") },
         { label: "Restore", data: "data-dz-restore", onClick: () => {} },
@@ -257,7 +257,8 @@
         err.hidden = false;
         return;
       }
-      run(mode, ids, false);
+      if (mode === "backup") checkDraftsBeforeBackup(ids);
+      else run(mode, ids, false);
     };
     promptBusy({
       title: backup ? "Backup" : "Reset",
@@ -273,6 +274,40 @@
         { label: "Hủy", onClick: cancel, data: "data-dz-cancel" },
       ],
     });
+  }
+
+  /*
+   * Backup chỉ chạy khi không còn bản nháp nào trên trang, bất kỳ mục nào, giống Bảo trì.
+   * Bước đầu: Kiểm tra bản nháp, một bước nên chữ thường, không dấu đầu dòng, không đậm.
+   * Kiểm tra bằng GET /maintenance, cùng nguồn đếm nháp với Bảo trì, nên Worker cũ cũng trả lời được.
+   * Còn nháp: báo Xuất bản trước, không chạy Backup. Worker trả 409 drafts_exist thì cũng báo như vậy.
+   * Không kiểm tra được thì vẫn gọi Backup để Worker tự quyết.
+   * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Backup chặn khi còn nháp)
+   */
+  const DRAFTS_TEXT = "Còn bản nháp chưa xuất bản. Hãy Xuất bản trước rồi Backup lại.";
+
+  function draftsBlocked() {
+    promptBusy({
+      title: "Backup chưa chạy",
+      text: DRAFTS_TEXT,
+      buttons: [{ label: "Đóng", onClick: cancel, data: "data-dz-close" }],
+    });
+  }
+
+  async function checkDraftsBeforeBackup(ids) {
+    const a = admin();
+    if (a && a.beginBusySteps) await a.beginBusySteps(["Kiểm tra bản nháp"], "Đang Backup", { bullets: true });
+    let status;
+    try {
+      status = await api("/maintenance", "GET");
+    } catch (error) {
+      status = { ok: false, status: 0, data: {} };
+    }
+    if (status.ok && Number(status.data.drafts) > 0) {
+      draftsBlocked();
+      return;
+    }
+    await run("backup", ids, false);
   }
 
   async function run(mode, ids, resume) {
@@ -299,6 +334,10 @@
       pure && pure.dangerSummaryLines
         ? pure.dangerSummaryLines(res.data, { status: res.status, mode })
         : [{ text: res.ok ? "Xong." : "Lỗi.", tone: res.ok ? "ok" : "warn" }];
+    if (backup && res.status === 409 && res.data && res.data.error === "drafts_exist") {
+      draftsBlocked();
+      return;
+    }
     const ok = Boolean(res.ok && res.data.done && !res.data.failed);
     if (!ok && a && a.markBusyStepError) a.markBusyStepError();
     const title = backup ? (ok ? "Backup xong" : "Backup chưa xong") : ok ? "Reset xong" : "Reset chưa xong";

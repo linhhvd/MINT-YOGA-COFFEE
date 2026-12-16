@@ -554,3 +554,13 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 16:19, GMT+7)_
 - [x] Xuất bản xanh lá, Bảo trì cam, Danger zone đỏ.
 - [x] Nền menu con trắng để đọc rõ, máy tính và điện thoại.
 - [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.
+
+
+## Backup chặn khi còn nháp
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:25, GMT+7)_
+
+- [x] Server chặn Backup 409 drafts_exist khi còn khoá draft/ bất kỳ.
+- [x] Backup chỉ lưu bản Khách.
+- [x] Giao diện kiểm tra nháp trước Backup, báo Xuất bản trước, tương thích Worker cũ.
+- [ ] Restore chưa làm: phải chặn nếu còn bất kỳ bản nháp nào ở bất kỳ đâu, xóa bản Khách của mục được chọn, ghi đè bằng bản sao lưu, đặt bộ đếm về giá trị đã sao lưu.
+- [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.

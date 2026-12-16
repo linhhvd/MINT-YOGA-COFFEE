@@ -14,6 +14,7 @@
  */
 
 import { DRAFT_PREFIX } from "./draft-store.mjs";
+import { listDrafts } from "./maintenance.mjs";
 import { counterKey } from "./counters.mjs";
 
 export const RESET_STATE_KEY = "reset/state";
@@ -55,8 +56,10 @@ export function backupTasks(sections) {
     const spec = RESET_SECTIONS[id];
     tasks.push({ kind: "clear", prefix: TMP_PREFIX + id + "/", section: id, phase: "backup" });
     tasks.push({ kind: "clear", prefix: OLD_PREFIX + id + "/", section: id, phase: "backup" });
-    for (const p of spec.r2) for (const prefix of [DRAFT_PREFIX + p, p]) tasks.push({ kind: "copy", from: prefix, to: TMP_PREFIX + id + "/r2/" + prefix, store: "r2", section: id, phase: "backup" });
-    for (const p of spec.kv) for (const prefix of [DRAFT_PREFIX + p, p]) tasks.push({ kind: "copyKv", from: prefix, to: TMP_PREFIX + id + "/kv/" + prefix, section: id, phase: "backup" });
+    /* Backup chỉ lưu bản Khách: bị chặn khi còn bất kỳ nháp nào nên không còn Nháp để lưu.
+       (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Backup chỉ lưu Khách) */
+    for (const p of spec.r2) tasks.push({ kind: "copy", from: p, to: TMP_PREFIX + id + "/r2/" + p, store: "r2", section: id, phase: "backup" });
+    for (const p of spec.kv) tasks.push({ kind: "copyKv", from: p, to: TMP_PREFIX + id + "/kv/" + p, section: id, phase: "backup" });
     tasks.push({ kind: "manifest", section: id, phase: "backup" });
     tasks.push({ kind: "copy", from: BACKUP_PREFIX + id + "/", to: OLD_PREFIX + id + "/", store: "r2", section: id, phase: "swap" });
     tasks.push({ kind: "clear", prefix: BACKUP_PREFIX + id + "/", section: id, phase: "swap" });
@@ -134,10 +137,24 @@ export async function resetStatus(env) {
 }
 
 /** Bắt đầu Backup hoặc Reset. Đang có việc dở → 409 reset_running. */
+/**
+ * Backup bị chặn khi còn bất kỳ khoá draft/ nào, ở R2 hoặc KV, bất kỳ mục nào, kể cả mục không chọn.
+ * Liệt kê thẳng mọi khoá draft/ nên không bỏ sót khoá ngoài các mục xuất bản. Cùng quy tắc với Bảo trì.
+ * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Backup chặn khi còn nháp)
+ */
+export async function anyDrafts(env) {
+  const drafts = await listDrafts(env);
+  return { r2: drafts.r2.length, kv: drafts.kv.length, total: drafts.r2.length + drafts.kv.length };
+}
+
 export async function startJob(env, mode, opts = {}) {
   const sections = normalizeSections(opts.sections);
   if (!sections.length) return { error: "no_sections" };
   if (await readState(env)) return { error: "reset_running" };
+  if (mode === "backup") {
+    const drafts = await anyDrafts(env);
+    if (drafts.total > 0) return { error: "drafts_exist", drafts: drafts.total, draftKeys: drafts };
+  }
   const now = opts.now != null ? Number(opts.now) : Date.now();
   const state = {
     mode,

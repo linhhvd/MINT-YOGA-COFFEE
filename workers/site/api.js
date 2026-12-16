@@ -266,7 +266,7 @@ export async function handleApiRequest(request, env, cors, path) {
     if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
     if (!isBotAdminLogin(env, auth.login)) return json({ error: "not_full_admin", login: auth.login }, 403, cors);
     if (path === "/api/admin/reset" && method === "GET") return json(await resetStatus(env), 200, cors);
-    const startStatus = (result) => (result.error === "no_sections" ? 400 : result.error === "reset_running" ? 409 : result.error ? 500 : 200);
+    const startStatus = (result) => (result.error === "no_sections" ? 400 : result.error === "reset_running" || result.error === "drafts_exist" ? 409 : result.error ? 500 : 200);
     if (path === "/api/admin/reset" && method === "POST") {
       const body = await readJsonBody(request);
       if (!body || body.confirm !== "RESET") return json({ error: "confirm_required" }, 400, cors);
