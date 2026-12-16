@@ -611,3 +611,20 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:52, GMT+7)_
 - Restore chạy theo lô như Backup và Reset, dùng chung khoá reset/state và /api/admin/reset/step. Lỗi giữa chừng: khoá còn nguyên, mục đang làm có thể đã bị xoá một phần hoặc chép lại một phần, mọi lệnh ghi khác trả 409; mở lại Danger zone để Chạy tiếp, việc dở làm lại từ bước đang làm. backup/ không bị đụng tới.
 - Giao diện Restore trong Danger zone: Yes đỏ; danh sách mục một cột, mỗi mục có Khách và Backup là giờ Xuất bản GMT+7, không có giờ thì không rõ, chưa có bản sao lưu thì chưa có và ô chọn tắt. Một bước busy Ghi đè bản Khách bằng bản sao lưu. Worker cũ chưa có restore thì nút Restore tắt và dòng Restore chưa có trên máy chủ.
 - ?v=rs-20261216-1752. Test 148/148 đạt.
+
+
+## Mục Khách đang trống thì không Backup, không Reset
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 20:44, GMT+7)_
+
+- Sếp Linh, 16/12/2026: nếu mục mà Khách đang trống thì không reset được, checkbox mục đó khi reset phải disable, chỉ reset mục đang có dữ liệu. Áp dụng cả cho Backup để bản sao lưu trống không đè bản tốt. Restore không đổi.
+- Định nghĩa trống, chỉ xét bản Khách, không tính Nháp, bộ đếm, publish/last:
+  - Home: không có file nào dưới site/ và site/appearance.json thiếu hoặc chỉ là mặc định logo, nav, slogan trắng.
+  - Lời giới thiệu: intro/about, intro/message, intro/active thiếu hoặc trắng, và không có file nào dưới intro/.
+  - Ảnh hoạt động: không có năm trong _years.txt hoặc activity/years, không có list năm nào có tên ảnh, không có file ảnh photo_.
+  - Lịch học: không có khoá KV schedule/ nào có nội dung, hoặc schedule/csv chỉ có dòng tiêu đề.
+  - Thông báo: không có khoá KV news/ nào có nội dung, hoặc news/json không có tin nào.
+  - Bài viết: index không có bài, và không có file nội dung hay meta dưới essays/. essays/_hidden.json không tính.
+  - Mint bot: bot/prompt thiếu hoặc trắng. Model không tính.
+- Worker: GET /api/admin/reset trả thêm liveEmpty theo mục. POST backup và reset bỏ qua mục trống được gửi lên; không còn mục nào thì 409 section_empty, không ghi reset/state.
+- Giao diện: ở màn chọn Backup và Reset, mục trống bị tắt ô chọn, kiểu mờ giống Restore; có dòng Mục đang trống thì không chọn được. Worker cũ không có liveEmpty thì ô chọn như trước. Gặp 409 section_empty thì kết quả ghi Backup hoặc Reset không chạy vì mục đã chọn đang trống.
+- ?v=es-20261216-2044. Test 151/151 đạt.

@@ -576,3 +576,12 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:52, GMT+7)_
 - [x] Giao diện Restore so giờ Xuất bản, Worker cũ thì tắt.
 - [ ] Bản sao lưu đã có trên production chưa có giờ Xuất bản, hiện không rõ. Sau merge nên Backup lại khi không còn nháp.
 - [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.
+
+
+## Mục trống không Backup, Reset
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 20:44, GMT+7)_
+
+- [x] Định nghĩa mục Khách trống theo từng mục.
+- [x] Worker báo liveEmpty, bỏ qua mục trống, 409 section_empty khi không còn mục nào.
+- [x] Giao diện tắt ô chọn mục trống, tương thích Worker cũ.
+- [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.

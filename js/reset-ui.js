@@ -23,6 +23,9 @@
      Worker cũ chưa có thì nút Restore tắt. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Restore) */
   let restoreReady = false;
   let liveTimes = {};
+  /* Mục Khách đang trống: Worker mới trả liveEmpty. Worker cũ không có thì giữ ô chọn như trước.
+     (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, mục trống không Backup, Reset) */
+  let liveEmpty = null;
 
   function storageKey() {
     return cfg().storageKey || "mint.admin.github";
@@ -167,6 +170,7 @@
     backups = status.data.backups || {};
     restoreReady = status.data.restore === true;
     liveTimes = status.data.live || {};
+    liveEmpty = status.data.liveEmpty && typeof status.data.liveEmpty === "object" ? status.data.liveEmpty : null;
     if (status.data.running) return resumePrompt(status.data);
     zone();
   }
@@ -259,6 +263,7 @@
   function choose(mode) {
     const backup = mode === "backup";
     const restore = mode === "restore";
+    const checkEmpty = !restore && Boolean(liveEmpty);
     const box = document.createElement("div");
     box.className = "reset-pick" + (backup ? " reset-pick--backup" : "") + (restore ? " reset-pick--restore" : "");
     box.setAttribute("data-dz-pick", mode);
@@ -297,6 +302,12 @@
           label.classList.add("is-disabled");
         }
       }
+      if (checkEmpty && liveEmpty[sec.id] === true) {
+        input.disabled = true;
+        input.checked = false;
+        label.classList.add("is-disabled");
+        label.setAttribute("data-dz-empty", sec.id);
+      }
       box.append(label);
     }
     const err = document.createElement("p");
@@ -305,21 +316,23 @@
     err.textContent = "Chọn ít nhất một mục.";
     box.append(err);
     const go = () => {
-      const ids = [...box.querySelectorAll("input[data-reset-section]")].filter((el) => el.checked).map((el) => el.value);
+      const ids = [...box.querySelectorAll("input[data-reset-section]")].filter((el) => el.checked && !el.disabled).map((el) => el.value);
       if (!ids.length) {
         err.hidden = false;
         return;
       }
       run(mode, ids, false);
     };
+    const pickLines = backup
+      ? ["Chọn mục cần sao lưu. Mỗi mục chỉ giữ một bản, bản mới thay bản cũ.", "Giờ cạnh mỗi mục là lần sao lưu gần nhất."]
+      : restore
+        ? ["Chọn mục cần Restore. Bản Khách của mục được chọn bị xóa rồi ghi lại đúng như bản sao lưu.", "So giờ Xuất bản của bản Khách và bản sao lưu. Mục chưa có bản sao lưu thì không chọn được."]
+        : ["Chọn mục cần Reset. Reset xóa sạch cả Nháp lẫn Khách, bộ đếm về số đầu. Không hoàn tác."];
+    if (checkEmpty && SECTIONS.some((sec) => liveEmpty[sec.id] === true)) pickLines.push("Mục đang trống thì không chọn được.");
     promptBusy({
       title: modeName(mode),
       danger: !backup,
-      lines: backup
-        ? ["Chọn mục cần sao lưu. Mỗi mục chỉ giữ một bản, bản mới thay bản cũ.", "Giờ cạnh mỗi mục là lần sao lưu gần nhất."]
-        : restore
-          ? ["Chọn mục cần Restore. Bản Khách của mục được chọn bị xóa rồi ghi lại đúng như bản sao lưu.", "So giờ Xuất bản của bản Khách và bản sao lưu. Mục chưa có bản sao lưu thì không chọn được."]
-          : ["Chọn mục cần Reset. Reset xóa sạch cả Nháp lẫn Khách, bộ đếm về số đầu. Không hoàn tác."],
+      lines: pickLines,
       content: box,
       buttons: [
         backup

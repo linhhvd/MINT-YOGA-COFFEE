@@ -697,3 +697,102 @@ test("giao diện Restore: so giờ Xuất bản, mục chưa có bản sao lưu
   assert.match(ui, /data-dz-run-restore/);
   for (const m of ui.matchAll(/(?:text|label|title): "([^"]*)"/g)) assert.doesNotMatch(m[1], /[()]/);
 });
+
+/* Mục Khách đang trống thì không Backup, không Reset. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, mục trống không Backup, Reset) */
+const { sectionLiveEmpty } = await import("./reset.mjs");
+
+async function clearLive(env) {
+  for (const k of [...env.MINT_MEDIA.data.keys()]) if (!k.startsWith("draft/") && !k.startsWith("backup/")) env.MINT_MEDIA.data.delete(k);
+  for (const k of [...env.MINT_DATA.data.keys()]) if (!k.startsWith("draft/")) env.MINT_DATA.data.delete(k);
+}
+
+test("mục trống: định nghĩa theo nội dung thật của bản Khách cho từng mục", async () => {
+  const env = makeEnv();
+  const all = ["home", "intro", "photos", "schedule", "news", "essays", "bot"];
+  for (const id of all) assert.equal(await sectionLiveEmpty(env, id), true, id + " kho trống");
+  /* Chỉ bộ đếm, publish/last và Nháp: vẫn trống. */
+  await env.MINT_MEDIA.put("counters/photo.json", '{"next":9}');
+  await env.MINT_DATA.put("publish/last/photos", "2026-12-16T00:00:00.000Z");
+  await env.MINT_MEDIA.put("draft/activity/2025/photo_0000001.webp", "d");
+  await env.MINT_DATA.put("draft/news/json", '{"items":[{"a":1}]}');
+  for (const id of all) assert.equal(await sectionLiveEmpty(env, id), true, id + " chỉ cấu trúc");
+  /* Home: giao diện mặc định vẫn trống; có ảnh hoặc giao diện khác mặc định thì không. */
+  await env.MINT_DATA.put("site/appearance.json", '{"logo":"white","nav":"white","slogan":"white"}');
+  assert.equal(await sectionLiveEmpty(env, "home"), true);
+  await env.MINT_DATA.put("site/appearance.json", '{"logo":"red","nav":"white","slogan":"white"}');
+  assert.equal(await sectionLiveEmpty(env, "home"), false);
+  await env.MINT_DATA.delete("site/appearance.json");
+  await env.MINT_MEDIA.put("site/hero-landscape.webp", "h");
+  assert.equal(await sectionLiveEmpty(env, "home"), false);
+  /* Intro: chữ trắng trống; có chữ hoặc ảnh thì không. */
+  await env.MINT_DATA.put("intro/about", "  \n");
+  assert.equal(await sectionLiveEmpty(env, "intro"), true);
+  await env.MINT_MEDIA.put("intro/portrait.webp", "p");
+  assert.equal(await sectionLiveEmpty(env, "intro"), false);
+  /* Photos: năm trống và list rỗng vẫn trống; có năm thì không. */
+  await env.MINT_MEDIA.put("activity/_years.txt", "\n");
+  await env.MINT_MEDIA.put("activity/2025/_list.txt", "");
+  assert.equal(await sectionLiveEmpty(env, "photos"), true);
+  await env.MINT_MEDIA.put("activity/_years.txt", "2025\n");
+  assert.equal(await sectionLiveEmpty(env, "photos"), false);
+  /* Schedule: chỉ tiêu đề thì trống. */
+  await env.MINT_DATA.put("schedule/csv", ",Thứ 2,Thứ 3\n,\n");
+  assert.equal(await sectionLiveEmpty(env, "schedule"), true);
+  await env.MINT_DATA.put("schedule/csv", ",Thứ 2\nSáng,Yoga\n");
+  assert.equal(await sectionLiveEmpty(env, "schedule"), false);
+  /* News: items rỗng thì trống. */
+  await env.MINT_DATA.put("news/json", '{"items":[]}');
+  assert.equal(await sectionLiveEmpty(env, "news"), true);
+  await env.MINT_DATA.put("news/json", '{"items":[{"title":"Tin"}]}');
+  assert.equal(await sectionLiveEmpty(env, "news"), false);
+  /* Essays: index không bài và chỉ _hidden.json thì trống. */
+  await env.MINT_MEDIA.put("essays/_index.json", '{"nextId":5,"ids":[]}');
+  await env.MINT_MEDIA.put("essays/_hidden.json", '{"ids":[]}');
+  assert.equal(await sectionLiveEmpty(env, "essays"), true);
+  await env.MINT_MEDIA.put("essays/001/text_0000001.txt", "Một");
+  assert.equal(await sectionLiveEmpty(env, "essays"), false);
+  /* Bot: prompt trắng trống, model không tính. */
+  await env.MINT_DATA.put("bot/prompt", " ");
+  await env.MINT_DATA.put("bot/model", "gemini-x");
+  assert.equal(await sectionLiveEmpty(env, "bot"), true);
+  await env.MINT_DATA.put("bot/prompt", "Xin chào");
+  assert.equal(await sectionLiveEmpty(env, "bot"), false);
+  const st = await call(env, "GET", "/api/admin/reset");
+  assert.equal(typeof st.json.liveEmpty, "object");
+  assert.equal(st.json.liveEmpty.photos, false);
+});
+
+test("backup và reset: bỏ qua mục trống, không còn mục nào thì 409 section_empty; bản sao lưu cũ giữ nguyên", async () => {
+  const env = makeEnv();
+  await seedAll(env);
+  await dropDrafts(env);
+  assert.equal((await backupAll(env, ["news"])).json.done, true);
+  const newsBackup = backupKeys(env).filter((k) => k.startsWith("backup/news/"));
+  await env.MINT_DATA.put("news/json", '{"items":[]}');
+  await env.MINT_DATA.delete("news/items");
+  const st = await call(env, "GET", "/api/admin/reset");
+  assert.equal(st.json.liveEmpty.news, true);
+  const b = await call(env, "POST", "/api/admin/backup", JSON.stringify({ sections: ["news"], confirm: "BACKUP" }));
+  assert.equal(b.status, 409);
+  assert.equal(b.json.error, "section_empty");
+  assert.deepEqual(backupKeys(env).filter((k) => k.startsWith("backup/news/")), newsBackup);
+  const r = await call(env, "POST", "/api/admin/reset", JSON.stringify({ sections: ["news"], confirm: "RESET" }));
+  assert.equal(r.status, 409);
+  assert.equal(r.json.error, "section_empty");
+  assert.equal(hasKv(env, RESET_STATE_KEY), false);
+  assert.equal(pure.dangerSummaryLines(r.json, { status: 409, mode: "reset" })[0].text, "Reset không chạy vì mục đã chọn đang trống.");
+  /* Trộn: mục trống bị bỏ qua, mục có dữ liệu vẫn chạy. */
+  const mixed = await backupAll(env, ["news", "home"]);
+  assert.equal(mixed.json.done, true);
+  assert.deepEqual(mixed.json.last.sections, ["home"]);
+  assert.deepEqual(backupKeys(env).filter((k) => k.startsWith("backup/news/")), newsBackup);
+});
+
+test("giao diện: mục trống tắt ô chọn ở Backup và Reset, Worker cũ thiếu liveEmpty thì giữ như trước", () => {
+  const ui = readFileSync(new URL("../../js/reset-ui.js", import.meta.url), "utf8");
+  assert.match(ui, /liveEmpty = status\.data\.liveEmpty && typeof status\.data\.liveEmpty === "object" \? status\.data\.liveEmpty : null/);
+  assert.match(ui, /const checkEmpty = !restore && Boolean\(liveEmpty\)/);
+  assert.match(ui, /liveEmpty\[sec\.id\] === true/);
+  assert.match(ui, /"Mục đang trống thì không chọn được\."/);
+  assert.match(ui, /el\.checked && !el\.disabled/);
+});
