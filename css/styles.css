@@ -6879,3 +6879,75 @@ ul.admin-busy__step-notes li {
 .admin-busy__steps li.is-single > .admin-busy__step-notes {
   margin-left: 0;
 }
+
+/* Menu con Admin: Xuất bản xanh lá #15803d, Bảo trì cam #c2410c, Danger zone đỏ #e11d48.
+   Nền cũ xanh xám đậm rgba(20, 56, 51, 0.7) làm xanh lá và đỏ khó đọc, nên nền menu con đổi sang trắng
+   có viền và bóng nhẹ, cả máy tính lẫn điện thoại. Trên điện thoại menu con là một khối trắng thụt vào.
+   Cam nút Restore #e67e22 chỉ đạt 2.85:1 trên nền trắng nên dùng cam đậm hơn cùng tông.
+   Hover/focus: giữ nguyên màu và gạch chân. Xuất bản khi tắt vẫn mờ 45%.
+   (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, màu menu con) */
+html:root:root:root:root .site-nav .site-nav__submenu {
+  background: #ffffff;
+  border: 1px solid rgba(28, 44, 41, 0.14);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+  border-radius: 10px;
+}
+
+@media (max-width: 900px) {
+  html:root:root:root:root .site-nav.is-open .site-nav__submenu {
+    padding: 0.35rem 0.5rem;
+    margin-left: 0.2rem;
+    border-left: 1px solid rgba(28, 44, 41, 0.14);
+  }
+
+  html:root:root:root:root .site-header .site-nav.is-open .site-nav__submenu a {
+    padding: 0.35rem 0.4rem;
+  }
+}
+
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-publish-open] {
+  color: #15803d;
+  text-shadow: none;
+}
+
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-maint-open] {
+  color: #c2410c;
+  text-shadow: none;
+}
+
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-danger-open] {
+  color: #e11d48;
+  text-shadow: none;
+}
+
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-publish-open]:hover,
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-publish-open]:focus-visible {
+  color: #15803d;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-maint-open]:hover,
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-maint-open]:focus-visible {
+  color: #c2410c;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-danger-open]:hover,
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-danger-open]:focus-visible {
+  color: #e11d48;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html:root:root:root:root .site-nav .site-nav__submenu a[data-publish-open]:focus-visible {
+  outline-color: #15803d;
+}
+
+html:root:root:root:root .site-nav .site-nav__submenu a[data-maint-open]:focus-visible {
+  outline-color: #c2410c;
+}

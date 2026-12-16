@@ -546,3 +546,11 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:50, GMT+7)_
 - [x] Bước có vấn đề dữ liệu đỏ, dòng ngắn vấn đề và cách xử lý.
 - [x] Bỏ tiêu đề cũ, ghi chú thêm, nút Xuất bản.
 - [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.
+
+
+## Màu menu con Admin
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 16:19, GMT+7)_
+
+- [x] Xuất bản xanh lá, Bảo trì cam, Danger zone đỏ.
+- [x] Nền menu con trắng để đọc rõ, máy tính và điện thoại.
+- [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.

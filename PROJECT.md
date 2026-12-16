@@ -571,3 +571,15 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:50, GMT+7)_
 - Worker cũ chạy gộp: chia photos, essays, counters của kết quả gộp về ba bước.
 - js/admin.js thêm showBusyStepsResult. Server giữ nguyên draftCounts và findings.
 - ?v=bt7-20261216-1550. Test 138/138 đạt.
+
+
+## Màu menu con Admin
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 16:19, GMT+7)_
+
+- Sếp Linh: menu phụ Xuất bản màu xanh lá, Bảo trì cam, Danger zone đỏ.
+- Xuất bản #15803d, xanh tick bước, đạt 5.02:1 trên nền trắng. Xanh nút Backup #2e8b57 chỉ đạt 4.25:1 nên không dùng.
+- Bảo trì #c2410c. Cam nút Restore #e67e22 chỉ đạt 2.85:1 trên nền trắng nên dùng cam đậm hơn cùng tông, đạt 5.18:1.
+- Danger zone #e11d48 như cũ, 4.70:1. Login, Logout, Admin vẫn đỏ #e11d48.
+- Nền menu con cũ rgba(20, 56, 51, 0.7) làm xanh lá và đỏ khó đọc, khoảng 1:1 đến 3:1 tùy ảnh phía sau. Đổi nền sang trắng #ffffff, viền rgba(28, 44, 41, 0.14), bóng nhẹ, cả máy tính lẫn điện thoại. Trên điện thoại menu con là khối trắng bo góc thụt vào dưới Admin.
+- Hover/focus: giữ nguyên màu của mục và gạch chân, bỏ nền sáng khi hover. Viền focus theo màu mục. Xuất bản khi tắt vẫn mờ 45%.
+- ?v=sub-20261216-1618.
