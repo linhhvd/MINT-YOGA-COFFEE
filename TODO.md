@@ -546,3 +546,33 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:50, GMT+7)_
 - [x] Bước có vấn đề dữ liệu đỏ, dòng ngắn vấn đề và cách xử lý.
 - [x] Bỏ tiêu đề cũ, ghi chú thêm, nút Xuất bản.
 - [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.
+
+
+## Màu menu con Admin
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 16:19, GMT+7)_
+
+- [x] Xuất bản xanh lá, Bảo trì cam, Danger zone đỏ.
+- [x] Nền menu con trắng để đọc rõ, máy tính và điện thoại.
+- [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.
+
+
+## Backup chặn khi còn nháp
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:25, GMT+7)_
+
+- [x] Server chặn Backup 409 drafts_exist khi còn khoá draft/ bất kỳ.
+- [x] Backup chỉ lưu bản Khách.
+- [x] Giao diện kiểm tra nháp trước Backup, báo Xuất bản trước, tương thích Worker cũ.
+- [ ] Restore chưa làm: phải chặn nếu còn bất kỳ bản nháp nào ở bất kỳ đâu, xóa bản Khách của mục được chọn, ghi đè bằng bản sao lưu, đặt bộ đếm về giá trị đã sao lưu.
+- [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.
+
+
+## Restore và giờ Xuất bản
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:52, GMT+7)_
+
+- [x] Bỏ kiểm tra nháp ở giao diện Backup, chỉ Worker kiểm tra.
+- [x] Xuất bản ghi publish/last/{mục}; Reset mục thì xoá.
+- [x] Backup giữ giờ Xuất bản, bộ đếm và publish/last thành file.
+- [x] Restore ghi đè thuần, chặn khi còn nháp, mục chọn mới làm, mục không có bản sao lưu bị từ chối.
+- [x] Giao diện Restore so giờ Xuất bản, Worker cũ thì tắt.
+- [ ] Bản sao lưu đã có trên production chưa có giờ Xuất bản, hiện không rõ. Sau merge nên Backup lại khi không còn nháp.
+- [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.

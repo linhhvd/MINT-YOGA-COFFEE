@@ -571,3 +571,43 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:50, GMT+7)_
 - Worker cũ chạy gộp: chia photos, essays, counters của kết quả gộp về ba bước.
 - js/admin.js thêm showBusyStepsResult. Server giữ nguyên draftCounts và findings.
 - ?v=bt7-20261216-1550. Test 138/138 đạt.
+
+
+## Màu menu con Admin
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 16:19, GMT+7)_
+
+- Sếp Linh: menu phụ Xuất bản màu xanh lá, Bảo trì cam, Danger zone đỏ.
+- Xuất bản #15803d, xanh tick bước, đạt 5.02:1 trên nền trắng. Xanh nút Backup #2e8b57 chỉ đạt 4.25:1 nên không dùng.
+- Bảo trì #c2410c. Cam nút Restore #e67e22 chỉ đạt 2.85:1 trên nền trắng nên dùng cam đậm hơn cùng tông, đạt 5.18:1.
+- Danger zone #e11d48 như cũ, 4.70:1. Login, Logout, Admin vẫn đỏ #e11d48.
+- Nền menu con cũ rgba(20, 56, 51, 0.7) làm xanh lá và đỏ khó đọc, khoảng 1:1 đến 3:1 tùy ảnh phía sau. Đổi nền sang trắng #ffffff, viền rgba(28, 44, 41, 0.14), bóng nhẹ, cả máy tính lẫn điện thoại. Trên điện thoại menu con là khối trắng bo góc thụt vào dưới Admin.
+- Hover/focus: giữ nguyên màu của mục và gạch chân, bỏ nền sáng khi hover. Viền focus theo màu mục. Xuất bản khi tắt vẫn mờ 45%.
+- ?v=sub-20261216-1618.
+
+
+## Backup chặn khi còn nháp, chỉ lưu bản Khách
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:25, GMT+7)_
+
+- Sếp Linh, 16/12/2026: Backup bị chặn khi còn bất kỳ bản nháp nào trên trang, ở bất kỳ mục nào, kể cả mục không chọn sao lưu. Cùng quy tắc với Bảo trì.
+- Server: startBackup liệt kê mọi khoá draft/ ở R2 MINT_MEDIA và KV MINT_DATA bằng listDrafts của maintenance.mjs. Còn khoá thì trả 409 drafts_exist kèm drafts và draftKeys r2, kv, total; không ghi reset/state, không tạo bản sao lưu. Kiểm tra cả khoá draft/ ngoài các mục xuất bản.
+- backupTasks bỏ các bản chép tiền tố draft/. Backup chỉ chép bản Khách. manifest.json vẫn ghi bộ đếm như cũ. essays/_hidden.json vẫn được chép vì nằm dưới essays/.
+- Reset không đổi: vẫn chạy khi còn nháp và xóa cả Nháp lẫn Khách.
+- Giao diện js/reset-ui.js: sau khi chọn mục và bấm Backup, bước đầu là Kiểm tra bản nháp trong khung busy, một bước nên chữ thường, không dấu đầu dòng, không đậm. Kiểm tra bằng GET /maintenance, cùng nguồn đếm nháp với Bảo trì, Worker production hiện tại đã có. Còn nháp thì hiện Backup chưa chạy với câu Còn bản nháp chưa xuất bản. Hãy Xuất bản trước rồi Backup lại. và nút Đóng, không chạy Backup. Nếu Worker trả 409 drafts_exist thì báo như vậy. Không kiểm tra được thì vẫn gọi Backup để Worker tự quyết.
+- Tương thích: trang preview gọi Worker production. Trước khi merge, Worker cũ không tự chặn, nhưng giao diện mới đã kiểm tra qua GET /maintenance nên vẫn chặn được. Worker cũ cũng không trả drafts_exist.
+- Dòng thông tin Danger zone: Backup chỉ lưu bản Khách của mỗi mục.
+- Restore chưa làm. Khi làm, Restore phải theo cùng quy tắc: chặn nếu còn bất kỳ bản nháp nào ở bất kỳ đâu; xóa bản Khách của các mục được chọn; ghi đè bằng bản sao lưu; đặt bộ đếm về giá trị đã sao lưu.
+- ?v=bk-20261216-1725. Test 141/141 đạt.
+
+
+## Một lớp kiểm tra nháp, giờ Xuất bản theo mục, Backup giữ giờ Xuất bản, Restore
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:52, GMT+7)_
+
+- Sếp Linh, 16/12/2026: chỉ một lớp kiểm tra nháp ở Worker. Backup chỉ một bản mỗi mục, bản mới đè hết bản cũ. Xuất bản ghi dấu thời gian; Backup giữ thời gian này chứ không phải giờ sao lưu. Backup và Restore chỉ áp dụng cho mục được chọn. Restore so giờ bản Khách với bản sao lưu; mục chưa có bản sao lưu thì không chọn được. Restore là ghi đè thuần: không tạo hay sinh lại gì mới.
+- Bỏ bước Kiểm tra bản nháp qua GET /maintenance ở giao diện Backup. Worker trả 409 drafts_exist thì giao diện hiện Backup chưa chạy hoặc Restore chưa chạy.
+- Giờ Xuất bản: publishStep xong một mục thì ghi KV publish/last/{mục} = giờ ISO. Khoá nằm ở bản Khách, không thuộc draft/ và không nằm trong tiền tố dữ liệu của mục nào, nên Bỏ bản nháp, Bảo trì và Xuất bản mục khác không xoá. Reset mục thì xoá khoá của mục đó. Mã mục Xuất bản trùng mã mục Danger zone: home, intro, photos, schedule, news, essays, bot.
+- Backup: manifest.json thêm publishedAt là chuỗi nguyên văn của publish/last/{mục}, null nếu chưa có; createdAt vẫn giữ làm thông tin phụ. Backup chép thêm file bộ đếm của mục vào backup/{mục}/r2/counters/… và publish/last/{mục} vào backup/{mục}/kv/publish/last/{mục}. GET /api/admin/reset trả thêm backups.{mục}.publishedAt, complete, live là giờ Xuất bản Khách từng mục, restore true.
+- Restore mới: POST /api/admin/restore { sections, confirm: "RESTORE" }, chỉ linhhvd như Backup và Reset, không token 401. Còn khoá draft/ bất kỳ thì 409 drafts_exist. Đang có việc dở thì 409 reset_running. Mục không có manifest complete, hoặc còn backup/_tmp hay backup/_old của mục, thì bị từ chối no_backup; không còn mục nào thì 409 no_backup.
+- Restore mỗi mục: xoá các tiền tố Khách R2 và KV của mục; chép backup/{mục}/r2/{tiền tố} về R2 và backup/{mục}/kv/{tiền tố} về KV, nguyên văn; bản Nháp trong bản sao lưu cũ bị bỏ qua, không bao giờ ghi vào draft/. Bộ đếm của mục và publish/last/{mục}: chép nguyên văn file đã lưu; bản sao lưu cũ chưa có file thì dùng nguyên văn chuỗi trong manifest; không có ở cả hai thì xoá khoá Khách cho khớp bản sao lưu. Không dựng lại index, không đặt lại bộ đếm, không ghi giờ hiện tại. Tiến độ và khoá nằm ở reset/state; xong thì ghi restore/last.
+- Restore chạy theo lô như Backup và Reset, dùng chung khoá reset/state và /api/admin/reset/step. Lỗi giữa chừng: khoá còn nguyên, mục đang làm có thể đã bị xoá một phần hoặc chép lại một phần, mọi lệnh ghi khác trả 409; mở lại Danger zone để Chạy tiếp, việc dở làm lại từ bước đang làm. backup/ không bị đụng tới.
+- Giao diện Restore trong Danger zone: Yes đỏ; danh sách mục một cột, mỗi mục có Khách và Backup là giờ Xuất bản GMT+7, không có giờ thì không rõ, chưa có bản sao lưu thì chưa có và ô chọn tắt. Một bước busy Ghi đè bản Khách bằng bản sao lưu. Worker cũ chưa có restore thì nút Restore tắt và dòng Restore chưa có trên máy chủ.
+- ?v=rs-20261216-1752. Test 148/148 đạt.

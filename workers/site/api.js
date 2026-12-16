@@ -15,7 +15,7 @@ import {
 import { requireAdmin, isBotAdminLogin } from "./auth.js";
 import { createDraftEnv } from "./draft-store.mjs";
 import { filterIndexText, liveEssayIds, readHidden, setEssayHidden } from "./essay-hidden.mjs";
-import { resetRunning, resetStatus, startBackup, startReset, stepReset } from "./reset.mjs";
+import { resetRunning, resetStatus, startBackup, startReset, startRestore, stepReset } from "./reset.mjs";
 import { publishReady, publishStatus, publishStep, sectionKnown } from "./publish.mjs";
 
 function json(data, status, extraHeaders) {
@@ -253,20 +253,20 @@ export async function handleApiRequest(request, env, cors, path) {
   /* Reset đang chạy (khoá reset/state): mọi lệnh ghi khác trả 409 để không ghi xen vào lúc đang xóa.
      (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset) */
   const isWriteMethod = method === "PUT" || method === "POST" || method === "DELETE";
-  if (isWriteMethod && !path.startsWith("/api/admin/reset") && path !== "/api/admin/backup" && path !== "/api/draft-ticket" && (await resetRunning(env))) {
+  if (isWriteMethod && !path.startsWith("/api/admin/reset") && path !== "/api/admin/backup" && path !== "/api/admin/restore" && path !== "/api/draft-ticket" && (await resetRunning(env))) {
     return json({ error: "reset_running" }, 409, cors);
   }
 
   /* Reset từng mục: chỉ admin full quyền (ADMIN_BOT_LOGIN). Env gốc, không bọc nháp.
      GET → trạng thái + lần reset gần nhất. POST { sections, backup, confirm: "RESET" } → bắt đầu.
      POST /step → làm tiếp tới khi done. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset) */
-  if (path === "/api/admin/reset" || path === "/api/admin/reset/step" || path === "/api/admin/backup") {
+  if (path === "/api/admin/reset" || path === "/api/admin/reset/step" || path === "/api/admin/backup" || path === "/api/admin/restore") {
     if (!env.MINT_DATA || !env.MINT_MEDIA) return notConfigured(cors);
     const auth = await requireAdmin(request, env);
     if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
     if (!isBotAdminLogin(env, auth.login)) return json({ error: "not_full_admin", login: auth.login }, 403, cors);
     if (path === "/api/admin/reset" && method === "GET") return json(await resetStatus(env), 200, cors);
-    const startStatus = (result) => (result.error === "no_sections" ? 400 : result.error === "reset_running" ? 409 : result.error ? 500 : 200);
+    const startStatus = (result) => (result.error === "no_sections" ? 400 : result.error === "reset_running" || result.error === "drafts_exist" || result.error === "no_backup" ? 409 : result.error ? 500 : 200);
     if (path === "/api/admin/reset" && method === "POST") {
       const body = await readJsonBody(request);
       if (!body || body.confirm !== "RESET") return json({ error: "confirm_required" }, 400, cors);
@@ -278,6 +278,13 @@ export async function handleApiRequest(request, env, cors, path) {
       const body = await readJsonBody(request);
       if (!body || body.confirm !== "BACKUP") return json({ error: "confirm_required" }, 400, cors);
       const result = await startBackup(env, { sections: body.sections, login: auth.login });
+      return json(result, startStatus(result), cors);
+    }
+    /* Restore: ghi đè bản Khách của mục được chọn bằng bản sao lưu. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Restore) */
+    if (path === "/api/admin/restore" && method === "POST") {
+      const body = await readJsonBody(request);
+      if (!body || body.confirm !== "RESTORE") return json({ error: "confirm_required" }, 400, cors);
+      const result = await startRestore(env, { sections: body.sections, login: auth.login });
       return json(result, startStatus(result), cors);
     }
     if (path === "/api/admin/reset/step" && method === "POST") {
