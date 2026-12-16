@@ -504,3 +504,11 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 13:02, GMT+7)_
 - [x] Mắt ẩn/hiện bài viết có busy và chặn bấm trùng.
 - [x] Danger zone: nút đóng trung tính, Yes đỏ cho Reset, xanh cho Backup.
 - [ ] Chờ Sếp Linh xem và nói PR và merge.
+
+## Xong trên preview: busy ba trạng thái bước
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:42, GMT+7)_
+
+- [x] Đầu mỗi bước chỉ • đen, ✓ xanh hoặc ✕ đỏ; bỏ ○ và ….
+- [x] Chưa làm chữ đen thường, đang làm chữ đen đậm kèm dấu chấm chạy, xong chữ xanh, lỗi chữ đỏ.
+- [x] Dấu chấm chạy không làm xê dịch khung; giảm chuyển động thì «...» đứng yên.
+- [ ] Chờ Sếp Linh xem và nói PR và merge.

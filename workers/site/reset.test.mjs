@@ -452,3 +452,18 @@ test("busy thống nhất: bước có ô trạng thái, một dòng kết quả
   const colors = new Set((block.slice(0, block.indexOf("/* Busy thống nhất")).match(/#[0-9a-f]{6}/g) || []));
   assert.deepEqual([...colors], ["#e11d48"]);
 });
+
+test("busy ba trạng thái: bullet đen, tick xanh, x đỏ, dấu chấm chạy rộng cố định, giảm chuyển động", () => {
+  const dir = new URL("../../", import.meta.url);
+  const admin = readFileSync(new URL("js/admin.js", dir), "utf8");
+  const paint = admin.slice(admin.indexOf("function paintBusySteps"), admin.indexOf("function setBusyProgress"));
+  assert.match(paint, /mark\.textContent = "•"/);
+  assert.doesNotMatch(paint, /mark\.textContent = "[○…]"|— lỗi/);
+  assert.match(paint, /admin-busy__run-dots/);
+  const css = readFileSync(new URL("css/styles.css", dir), "utf8");
+  const block = css.slice(css.indexOf("Ba trạng thái bước trong khung busy"));
+  assert.match(block, /\.admin-busy__run-dots \{[^}]*width: 1\.2em/);
+  assert.match(block, /prefers-reduced-motion: reduce\) \{\s*\.admin-busy__run-dots \.is-off \{\s*visibility: visible/);
+  assert.match(block, /li\.is-done,[\s\S]*?color: #15803d/);
+  assert.match(block, /li\.is-error,[\s\S]*?color: #c62828/);
+});

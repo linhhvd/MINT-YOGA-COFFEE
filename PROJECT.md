@@ -512,3 +512,15 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 13:02, GMT+7)_
 - Danger zone: Yes của Reset đỏ #c0392b, Yes của Backup xanh #2e8b57; «Chạy tiếp» cũng theo màu đó. Các nút đóng Đóng, No, Hủy dùng kiểu trung tính không màu; nút Đóng khi lỗi không còn màu chính.
 - Không đổi lời gọi máy chủ. ?v=busy-20261216-1257.
 - Test: workers/site/reset.test.mjs thêm test busy thống nhất, sửa kiểm tra thứ tự menu con.
+
+## Busy: ba trạng thái bước với bullet đen, tick xanh, x đỏ
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:42, GMT+7)_
+
+- Toàn trang dùng một kiểu busy, khung busy của admin. Đầu mỗi bước chỉ có một trong ba dấu: • đen, ✓ xanh, ✕ đỏ. Bỏ dấu ○ chưa tới và dấu … đang chạy.
+- Chưa làm: • đen + chữ đen thường. Đang làm: • đen + chữ đen đậm, sau chữ là dấu chấm chạy . .. ... lặp lại. Đã xong: ✓ xanh + chữ cùng màu xanh. Lỗi: ✕ đỏ + chữ cùng màu đỏ.
+- Màu: đen #1c2c29, xanh #15803d, đỏ #c62828.
+- Bỏ chữ «— lỗi» sau bước lỗi. Chi tiết lỗi vẫn nằm ở phần kết quả bên dưới danh sách bước như cũ.
+- Dấu chấm chạy nằm trong ô rộng cố định 1.2em, chấm chưa hiện chỉ bị ẩn nên chữ và khung không xê dịch. Khi máy bật giảm chuyển động, prefers-reduced-motion, bước đang làm hiện «...» đứng yên.
+- Bước «Hoàn thành» của Lưu/Xóa vẫn hiện số giây như cũ thay cho dấu chấm chạy.
+- Không đổi lời gọi máy chủ. ?v=busy3-20261216-1440.
+- Test: thêm 1 test trong workers/site/reset.test.mjs. Tổng 129/129 đạt.

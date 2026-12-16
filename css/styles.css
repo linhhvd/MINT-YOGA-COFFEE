@@ -6782,3 +6782,55 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[aria-disabl
 .admin-busy__error {
   color: var(--rose);
 }
+
+/* Ba trạng thái bước trong khung busy: • đen chưa làm, • đen + chữ đậm + dấu chấm chạy khi đang làm,
+   ✓ xanh khi xong, ✕ đỏ khi lỗi; chữ cùng màu với dấu. Đen #1c2c29, xanh #15803d, đỏ #c62828.
+   Dấu chấm chạy nằm trong ô rộng cố định nên chữ không xê dịch. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, ba trạng thái bước) */
+.admin-busy__steps li.is-pending,
+.admin-busy__steps li.is-active {
+  color: #1c2c29;
+  opacity: 1;
+  font-weight: 400;
+}
+
+.admin-busy__steps li.is-active {
+  font-weight: 700;
+}
+
+.admin-busy__bullet {
+  color: #1c2c29;
+  font-weight: 700;
+}
+
+.admin-busy__steps li.is-done,
+.admin-busy__tick {
+  color: #15803d;
+}
+
+.admin-busy__steps li.is-error,
+.admin-busy__error {
+  color: #c62828;
+  font-weight: 400;
+}
+
+.admin-busy__error {
+  font-weight: 700;
+}
+
+.admin-busy__run-dots {
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-busy__run-dots .is-off {
+  visibility: hidden;
+}
+
+/* Giảm chuyển động: bước đang làm hiện "..." đứng yên. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, ba trạng thái bước) */
+@media (prefers-reduced-motion: reduce) {
+  .admin-busy__run-dots .is-off {
+    visibility: visible;
+  }
+}
