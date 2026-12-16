@@ -189,8 +189,30 @@
     const r = result || {};
     const o = opts || {};
     const backup = o.mode === "backup" || r.mode === "backup";
+    const restore = o.mode === "restore" || r.mode === "restore";
     const out = [];
     const label = (id) => RESET_LABELS[id] || String(id);
+    /* Restore: mỗi mục một dòng. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Restore) */
+    if (r.done && r.last && restore) {
+      const results = r.last.results || {};
+      for (const id of r.last.sections || []) {
+        const row = results[id] || {};
+        if (row.ok) {
+          const c = row.counts || {};
+          out.push({
+            text: label(id) + ": đã ghi đè bằng bản Xuất bản lúc " + ((row.publishedAt && vnTimeText(row.publishedAt)) || "không rõ") + ", " + (Number(c.r2) || 0) + " file R2, " + (Number(c.kv) || 0) + " giá trị KV",
+            tone: "ok",
+          });
+        } else {
+          out.push({ text: label(id) + ": chưa có bản sao lưu đầy đủ, không Restore", tone: "warn" });
+        }
+      }
+      return out;
+    }
+    if (restore && String(r.error || "") === "no_backup") {
+      out.push({ text: "Mục đã chọn chưa có bản sao lưu đầy đủ, không Restore.", tone: "warn" });
+      return out;
+    }
     if (r.done && r.last && backup) {
       const results = r.last.results || {};
       for (const id of r.last.sections || []) {
@@ -218,11 +240,11 @@
       }
       return out;
     }
-    const name = backup ? "Backup" : "Reset";
+    const name = backup ? "Backup" : restore ? "Restore" : "Reset";
     const code = String(r.error || "");
     if (o.status === 403) out.push({ text: "Chỉ admin full quyền được dùng Danger zone.", tone: "warn" });
     else if (o.status === 404 || o.status === 405) out.push({ text: "Worker chưa có Danger zone, cần merge vào main.", tone: "warn" });
-    else if (code === "reset_running") out.push({ text: "Đang có lần Backup hoặc Reset khác chưa xong. Mở lại Danger zone để chạy tiếp.", tone: "warn" });
+    else if (code === "reset_running") out.push({ text: "Đang có lần Backup, Restore hoặc Reset khác chưa xong. Mở lại Danger zone để chạy tiếp.", tone: "warn" });
     else {
       out.push({ text: name + " dừng giữa chừng, lỗi " + (code || o.status || "mạng") + ".", tone: "warn" });
       out.push({ text: "Mở lại Danger zone để chạy tiếp. Trong lúc đó trang không nhận lệnh ghi khác.", tone: "info" });

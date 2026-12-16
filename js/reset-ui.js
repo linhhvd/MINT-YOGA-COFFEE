@@ -19,6 +19,10 @@
   ];
   let running = false;
   let backups = {};
+  /* Restore: Worker mới trả restore true và live = thời điểm Xuất bản của bản Khách từng mục.
+     Worker cũ chưa có thì nút Restore tắt. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Restore) */
+  let restoreReady = false;
+  let liveTimes = {};
 
   function storageKey() {
     return cfg().storageKey || "mint.admin.github";
@@ -161,19 +165,23 @@
     }
     if (!status.ok) return fail(missingText(status.status));
     backups = status.data.backups || {};
+    restoreReady = status.data.restore === true;
+    liveTimes = status.data.live || {};
     if (status.data.running) return resumePrompt(status.data);
     zone();
   }
 
   function resumePrompt(data) {
     const backup = data.mode === "backup";
+    const name = backup ? "Backup" : data.mode === "restore" ? "Restore" : "Reset";
+    const mode = backup ? "backup" : data.mode === "restore" ? "restore" : "reset";
     promptBusy({
-      title: backup ? "Backup chưa xong" : "Reset chưa xong",
+      title: name + " chưa xong",
       danger: !backup,
-      lines: [backup ? "Lần Backup trước dừng giữa chừng." : "Lần Reset trước dừng giữa chừng.", "Trong lúc này trang không nhận lệnh ghi khác.", "Chạy tiếp để hoàn tất?"],
+      lines: ["Lần " + name + " trước dừng giữa chừng.", "Trong lúc này trang không nhận lệnh ghi khác.", "Chạy tiếp để hoàn tất?"],
       bullets: (data.sections || []).map(sectionLabel),
       buttons: [
-        { label: "Chạy tiếp", primary: true, tone: backup ? "green" : "red", data: "data-dz-resume", onClick: () => run(backup ? "backup" : "reset", data.sections || [], true) },
+        { label: "Chạy tiếp", primary: true, tone: backup ? "green" : "red", data: "data-dz-resume", onClick: () => run(mode, data.sections || [], true) },
         { label: "Hủy", onClick: cancel, data: "data-dz-cancel" },
       ],
     });
@@ -183,27 +191,34 @@
   function zone() {
     promptBusy({
       title: "Danger zone",
-      lines: ["Backup chỉ lưu bản Khách của mỗi mục. Reset xóa sạch mục được chọn, cả Nháp lẫn Khách.", "Restore chưa làm."],
+      lines: [
+        "Backup chỉ lưu bản Khách của mỗi mục. Reset xóa sạch mục được chọn, cả Nháp lẫn Khách.",
+        restoreReady ? "Restore ghi đè bản Khách của mục được chọn bằng bản sao lưu." : "Restore chưa có trên máy chủ.",
+      ],
       buttons: [
         { label: "Backup", data: "data-dz-backup", onClick: () => ask("backup") },
-        { label: "Restore", data: "data-dz-restore", onClick: () => {} },
+        { label: "Restore", data: "data-dz-restore", onClick: () => { if (restoreReady) ask("restore"); } },
         { label: "Reset", data: "data-dz-reset", onClick: () => ask("reset") },
         { label: "Đóng", onClick: cancel, data: "data-dz-close" },
       ],
     });
     const restore = document.querySelector("[data-dz-restore]");
-    if (restore) {
+    if (restore && !restoreReady) {
       restore.disabled = true;
       restore.setAttribute("aria-disabled", "true");
-      restore.title = "Restore chưa làm";
+      restore.title = "Restore chưa có trên máy chủ";
     }
+  }
+
+  function modeName(mode) {
+    return mode === "backup" ? "Backup" : mode === "restore" ? "Restore" : "Reset";
   }
 
   /** Xác nhận trước khi chọn mục. */
   function ask(mode) {
     promptBusy({
-      title: mode === "backup" ? "Backup" : "Reset",
-      danger: mode === "reset",
+      title: modeName(mode),
+      danger: mode !== "backup",
       lines: ["Bạn có muốn tiếp tục không?"],
       buttons: [
         { label: "Yes", primary: true, tone: mode === "backup" ? "green" : "red", data: "data-dz-yes", onClick: () => choose(mode) },
@@ -212,19 +227,40 @@
     });
   }
 
+  /** Giờ GMT+7 dd/mm/yyyy hh:mm; không đọc được thì chuỗi rỗng. */
+  function vnTime(iso) {
+    const t = new Date(iso).getTime();
+    if (!iso || !Number.isFinite(t)) return "";
+    const d = new Date(t + 7 * 60 * 60 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return p(d.getUTCDate()) + "/" + p(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear() + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+  }
+
   function backupTimeText(id) {
     const b = backups && backups[id];
     if (!b || !b.at) return "chưa có";
-    const d = new Date(new Date(b.at).getTime() + 7 * 60 * 60 * 1000);
-    const p = (n) => String(n).padStart(2, "0");
-    return p(d.getUTCDate()) + "/" + p(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear() + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+    return vnTime(b.at) || "chưa có";
+  }
+
+  /** Restore: mục có bản sao lưu đầy đủ mới chọn được. */
+  function hasBackup(id) {
+    const b = backups && backups[id];
+    return Boolean(b && b.complete !== false && b.at);
+  }
+
+  /** Restore: hai giờ Xuất bản để so, bản Khách và bản sao lưu. Bản cũ không có giờ Xuất bản thì không rõ. */
+  function restoreTimes(id) {
+    const live = vnTime(liveTimes && liveTimes[id]) || "không rõ";
+    const back = hasBackup(id) ? vnTime(backups[id].publishedAt) || "không rõ" : "chưa có";
+    return { live, back };
   }
 
   /** Chọn mục. Nút hành động chạy ngay, Hủy đóng về trang. */
   function choose(mode) {
     const backup = mode === "backup";
+    const restore = mode === "restore";
     const box = document.createElement("div");
-    box.className = "reset-pick" + (backup ? " reset-pick--backup" : "");
+    box.className = "reset-pick" + (backup ? " reset-pick--backup" : "") + (restore ? " reset-pick--restore" : "");
     box.setAttribute("data-dz-pick", mode);
     box.style.setProperty("--reset-rows", String(Math.ceil(SECTIONS.length / 2)));
     for (const sec of SECTIONS) {
@@ -244,6 +280,23 @@
         t.textContent = backupTimeText(sec.id);
         label.append(t);
       }
+      if (restore) {
+        const times = restoreTimes(sec.id);
+        const t = document.createElement("small");
+        t.className = "reset-pick__times";
+        const liveLine = document.createElement("span");
+        liveLine.textContent = "Khách: " + times.live;
+        liveLine.setAttribute("data-restore-live", sec.id);
+        const backLine = document.createElement("span");
+        backLine.textContent = "Backup: " + times.back;
+        backLine.setAttribute("data-restore-backup", sec.id);
+        t.append(liveLine, backLine);
+        label.append(t);
+        if (!hasBackup(sec.id)) {
+          input.disabled = true;
+          label.classList.add("is-disabled");
+        }
+      }
       box.append(label);
     }
     const err = document.createElement("p");
@@ -257,71 +310,56 @@
         err.hidden = false;
         return;
       }
-      if (mode === "backup") checkDraftsBeforeBackup(ids);
-      else run(mode, ids, false);
+      run(mode, ids, false);
     };
     promptBusy({
-      title: backup ? "Backup" : "Reset",
+      title: modeName(mode),
       danger: !backup,
       lines: backup
         ? ["Chọn mục cần sao lưu. Mỗi mục chỉ giữ một bản, bản mới thay bản cũ.", "Giờ cạnh mỗi mục là lần sao lưu gần nhất."]
-        : ["Chọn mục cần Reset. Reset xóa sạch cả Nháp lẫn Khách, bộ đếm về số đầu. Không hoàn tác."],
+        : restore
+          ? ["Chọn mục cần Restore. Bản Khách của mục được chọn bị xóa rồi ghi lại đúng như bản sao lưu.", "So giờ Xuất bản của bản Khách và bản sao lưu. Mục chưa có bản sao lưu thì không chọn được."]
+          : ["Chọn mục cần Reset. Reset xóa sạch cả Nháp lẫn Khách, bộ đếm về số đầu. Không hoàn tác."],
       content: box,
       buttons: [
         backup
           ? { label: "Backup", primary: true, data: "data-dz-run-backup", onClick: go }
-          : { label: "Reset", primary: true, danger: true, data: "data-dz-run-reset", onClick: go },
+          : restore
+            ? { label: "Restore", primary: true, danger: true, data: "data-dz-run-restore", onClick: go }
+            : { label: "Reset", primary: true, danger: true, data: "data-dz-run-reset", onClick: go },
         { label: "Hủy", onClick: cancel, data: "data-dz-cancel" },
       ],
     });
   }
 
   /*
-   * Backup chỉ chạy khi không còn bản nháp nào trên trang, bất kỳ mục nào, giống Bảo trì.
-   * Bước đầu: Kiểm tra bản nháp, một bước nên chữ thường, không dấu đầu dòng, không đậm.
-   * Kiểm tra bằng GET /maintenance, cùng nguồn đếm nháp với Bảo trì, nên Worker cũ cũng trả lời được.
-   * Còn nháp: báo Xuất bản trước, không chạy Backup. Worker trả 409 drafts_exist thì cũng báo như vậy.
-   * Không kiểm tra được thì vẫn gọi Backup để Worker tự quyết.
-   * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Backup chặn khi còn nháp)
+   * Backup và Restore chỉ chạy khi không còn bản nháp nào trên trang. Chỉ Worker kiểm tra, một lớp:
+   * Worker trả 409 drafts_exist thì báo Xuất bản trước, không chạy. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, một lớp kiểm tra)
    */
-  const DRAFTS_TEXT = "Còn bản nháp chưa xuất bản. Hãy Xuất bản trước rồi Backup lại.";
-
-  function draftsBlocked() {
+  function draftsBlocked(mode) {
+    const name = modeName(mode);
     promptBusy({
-      title: "Backup chưa chạy",
-      text: DRAFTS_TEXT,
+      title: name + " chưa chạy",
+      text: "Còn bản nháp chưa xuất bản. Hãy Xuất bản trước rồi " + name + " lại.",
       buttons: [{ label: "Đóng", onClick: cancel, data: "data-dz-close" }],
     });
-  }
-
-  async function checkDraftsBeforeBackup(ids) {
-    const a = admin();
-    if (a && a.beginBusySteps) await a.beginBusySteps(["Kiểm tra bản nháp"], "Đang Backup", { bullets: true });
-    let status;
-    try {
-      status = await api("/maintenance", "GET");
-    } catch (error) {
-      status = { ok: false, status: 0, data: {} };
-    }
-    if (status.ok && Number(status.data.drafts) > 0) {
-      draftsBlocked();
-      return;
-    }
-    await run("backup", ids, false);
   }
 
   async function run(mode, ids, resume) {
     const a = admin();
     const backup = mode === "backup";
-    const steps = [backup ? "Sao lưu các mục đã chọn" : "Xóa sạch Nháp và Khách, đặt lại bộ đếm"];
-    if (a && a.beginBusySteps) await a.beginBusySteps(steps, backup ? "Đang Backup" : "Đang Reset", { bullets: true });
+    const restore = mode === "restore";
+    const steps = [backup ? "Sao lưu các mục đã chọn" : restore ? "Ghi đè bản Khách bằng bản sao lưu" : "Xóa sạch Nháp và Khách, đặt lại bộ đếm"];
+    if (a && a.beginBusySteps) await a.beginBusySteps(steps, "Đang " + modeName(mode), { bullets: true });
     let res;
     try {
       res = resume
         ? await api("/admin/reset/step", "POST", {})
         : backup
           ? await api("/admin/backup", "POST", { sections: ids, confirm: "BACKUP" })
-          : await api("/admin/reset", "POST", { sections: ids, confirm: "RESET" });
+          : restore
+            ? await api("/admin/restore", "POST", { sections: ids, confirm: "RESTORE" })
+            : await api("/admin/reset", "POST", { sections: ids, confirm: "RESET" });
       for (let guard = 0; res.ok && !res.data.done && guard < 5000; guard += 1) {
         res = await api("/admin/reset/step", "POST", {});
       }
@@ -334,14 +372,16 @@
       pure && pure.dangerSummaryLines
         ? pure.dangerSummaryLines(res.data, { status: res.status, mode })
         : [{ text: res.ok ? "Xong." : "Lỗi.", tone: res.ok ? "ok" : "warn" }];
-    if (backup && res.status === 409 && res.data && res.data.error === "drafts_exist") {
-      draftsBlocked();
+    if ((backup || restore) && res.status === 409 && res.data && res.data.error === "drafts_exist") {
+      draftsBlocked(mode);
       return;
     }
     const ok = Boolean(res.ok && res.data.done && !res.data.failed);
-    if (!ok && a && a.markBusyStepError) a.markBusyStepError();
-    const title = backup ? (ok ? "Backup xong" : "Backup chưa xong") : ok ? "Reset xong" : "Reset chưa xong";
-    const reload = Boolean(!backup && ok);
+    if (!ok && !restoreDone && a && a.markBusyStepError) a.markBusyStepError();
+    /* Restore xong mà có mục bị từ chối vì thiếu bản sao lưu: vẫn là Restore xong, dòng kết quả ghi rõ mục đó. */
+    const restoreDone = Boolean(restore && res.ok && res.data.done);
+    const title = restore ? (restoreDone ? "Restore xong" : "Restore chưa xong") : modeName(mode) + (ok ? " xong" : " chưa xong");
+    const reload = Boolean((!backup && ok) || restoreDone);
     const done = () => {
       running = false;
       if (reload) {

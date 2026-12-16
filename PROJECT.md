@@ -597,3 +597,17 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:25, GMT+7)_
 - Dòng thông tin Danger zone: Backup chỉ lưu bản Khách của mỗi mục.
 - Restore chưa làm. Khi làm, Restore phải theo cùng quy tắc: chặn nếu còn bất kỳ bản nháp nào ở bất kỳ đâu; xóa bản Khách của các mục được chọn; ghi đè bằng bản sao lưu; đặt bộ đếm về giá trị đã sao lưu.
 - ?v=bk-20261216-1725. Test 141/141 đạt.
+
+
+## Một lớp kiểm tra nháp, giờ Xuất bản theo mục, Backup giữ giờ Xuất bản, Restore
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:52, GMT+7)_
+
+- Sếp Linh, 16/12/2026: chỉ một lớp kiểm tra nháp ở Worker. Backup chỉ một bản mỗi mục, bản mới đè hết bản cũ. Xuất bản ghi dấu thời gian; Backup giữ thời gian này chứ không phải giờ sao lưu. Backup và Restore chỉ áp dụng cho mục được chọn. Restore so giờ bản Khách với bản sao lưu; mục chưa có bản sao lưu thì không chọn được. Restore là ghi đè thuần: không tạo hay sinh lại gì mới.
+- Bỏ bước Kiểm tra bản nháp qua GET /maintenance ở giao diện Backup. Worker trả 409 drafts_exist thì giao diện hiện Backup chưa chạy hoặc Restore chưa chạy.
+- Giờ Xuất bản: publishStep xong một mục thì ghi KV publish/last/{mục} = giờ ISO. Khoá nằm ở bản Khách, không thuộc draft/ và không nằm trong tiền tố dữ liệu của mục nào, nên Bỏ bản nháp, Bảo trì và Xuất bản mục khác không xoá. Reset mục thì xoá khoá của mục đó. Mã mục Xuất bản trùng mã mục Danger zone: home, intro, photos, schedule, news, essays, bot.
+- Backup: manifest.json thêm publishedAt là chuỗi nguyên văn của publish/last/{mục}, null nếu chưa có; createdAt vẫn giữ làm thông tin phụ. Backup chép thêm file bộ đếm của mục vào backup/{mục}/r2/counters/… và publish/last/{mục} vào backup/{mục}/kv/publish/last/{mục}. GET /api/admin/reset trả thêm backups.{mục}.publishedAt, complete, live là giờ Xuất bản Khách từng mục, restore true.
+- Restore mới: POST /api/admin/restore { sections, confirm: "RESTORE" }, chỉ linhhvd như Backup và Reset, không token 401. Còn khoá draft/ bất kỳ thì 409 drafts_exist. Đang có việc dở thì 409 reset_running. Mục không có manifest complete, hoặc còn backup/_tmp hay backup/_old của mục, thì bị từ chối no_backup; không còn mục nào thì 409 no_backup.
+- Restore mỗi mục: xoá các tiền tố Khách R2 và KV của mục; chép backup/{mục}/r2/{tiền tố} về R2 và backup/{mục}/kv/{tiền tố} về KV, nguyên văn; bản Nháp trong bản sao lưu cũ bị bỏ qua, không bao giờ ghi vào draft/. Bộ đếm của mục và publish/last/{mục}: chép nguyên văn file đã lưu; bản sao lưu cũ chưa có file thì dùng nguyên văn chuỗi trong manifest; không có ở cả hai thì xoá khoá Khách cho khớp bản sao lưu. Không dựng lại index, không đặt lại bộ đếm, không ghi giờ hiện tại. Tiến độ và khoá nằm ở reset/state; xong thì ghi restore/last.
+- Restore chạy theo lô như Backup và Reset, dùng chung khoá reset/state và /api/admin/reset/step. Lỗi giữa chừng: khoá còn nguyên, mục đang làm có thể đã bị xoá một phần hoặc chép lại một phần, mọi lệnh ghi khác trả 409; mở lại Danger zone để Chạy tiếp, việc dở làm lại từ bước đang làm. backup/ không bị đụng tới.
+- Giao diện Restore trong Danger zone: Yes đỏ; danh sách mục một cột, mỗi mục có Khách và Backup là giờ Xuất bản GMT+7, không có giờ thì không rõ, chưa có bản sao lưu thì chưa có và ô chọn tắt. Một bước busy Ghi đè bản Khách bằng bản sao lưu. Worker cũ chưa có restore thì nút Restore tắt và dòng Restore chưa có trên máy chủ.
+- ?v=rs-20261216-1752. Test 148/148 đạt.

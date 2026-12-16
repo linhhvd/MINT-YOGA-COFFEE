@@ -16,6 +16,12 @@ export const PUBLISH_SECTIONS = [
 
 const COPY_BATCH = 12;
 
+/* Thời điểm Xuất bản xong gần nhất của từng mục, lưu ở bản Khách: KV publish/last/{mục}, chuỗi ISO.
+   Không nằm dưới draft/ và không thuộc tiền tố dữ liệu của mục nào. Reset mục thì xoá; Backup giữ nguyên chuỗi này.
+   (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, dấu thời gian Xuất bản) */
+export const PUBLISH_LAST_PREFIX = "publish/last/";
+export const publishLastKey = (sectionId) => PUBLISH_LAST_PREFIX + sectionId;
+
 const SECTION_PREFIX = {
   home: { r2: "site/", kv: "site/" },
   intro: { r2: "intro/", kv: "intro/" },
@@ -383,6 +389,7 @@ export async function publishStep(env, sectionId) {
     return { section: sectionId, done: false };
   }
   const written = await commitSection(env, sectionId);
+  await env.MINT_DATA.put(publishLastKey(sectionId), new Date().toISOString());
   const expectHash = await fingerprint(env, sectionId, "live", written);
   return { section: sectionId, done: true, fingerprint: expectHash };
 }

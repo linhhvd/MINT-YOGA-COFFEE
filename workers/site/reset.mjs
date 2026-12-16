@@ -15,11 +15,13 @@
 
 import { DRAFT_PREFIX } from "./draft-store.mjs";
 import { listDrafts } from "./maintenance.mjs";
+import { publishLastKey } from "./publish.mjs";
 import { counterKey } from "./counters.mjs";
 
 export const RESET_STATE_KEY = "reset/state";
 export const RESET_LAST_KEY = "reset/last";
 export const BACKUP_LAST_KEY = "backup/last";
+export const RESTORE_LAST_KEY = "restore/last";
 export const BACKUP_PREFIX = "backup/";
 const TMP_PREFIX = "backup/_tmp/";
 const OLD_PREFIX = "backup/_old/";
@@ -60,6 +62,10 @@ export function backupTasks(sections) {
        (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Backup chỉ lưu Khách) */
     for (const p of spec.r2) tasks.push({ kind: "copy", from: p, to: TMP_PREFIX + id + "/r2/" + p, store: "r2", section: id, phase: "backup" });
     for (const p of spec.kv) tasks.push({ kind: "copyKv", from: p, to: TMP_PREFIX + id + "/kv/" + p, section: id, phase: "backup" });
+    /* Bộ đếm của mục và dấu thời gian Xuất bản cũng lưu thành file, để Restore chỉ việc chép lại nguyên văn.
+       (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Restore) */
+    for (const kind of spec.counters) tasks.push({ kind: "copyExact", from: counterKey(kind), to: TMP_PREFIX + id + "/r2/" + counterKey(kind), section: id, phase: "backup" });
+    tasks.push({ kind: "copyKvExact", from: publishLastKey(id), to: TMP_PREFIX + id + "/kv/" + publishLastKey(id), section: id, phase: "backup" });
     tasks.push({ kind: "manifest", section: id, phase: "backup" });
     tasks.push({ kind: "copy", from: BACKUP_PREFIX + id + "/", to: OLD_PREFIX + id + "/", store: "r2", section: id, phase: "swap" });
     tasks.push({ kind: "clear", prefix: BACKUP_PREFIX + id + "/", section: id, phase: "swap" });
@@ -84,6 +90,29 @@ export function resetTasks(sections) {
     for (const p of spec.kv) tasks.push({ kind: "delete", store: "kv", prefix: p, section: id });
   }
   tasks.push({ kind: "finalize" });
+  return tasks;
+}
+
+/**
+ * Restore một mục: ghi đè bản Khách đúng bằng những gì trong bản sao lưu, không tạo hay sinh lại gì mới.
+ *  1. Xoá khoá Khách của mục: các tiền tố R2 và KV của mục.
+ *  2. Chép lại phần Khách của bản sao lưu: backup/{mục}/r2/{tiền tố} → R2, backup/{mục}/kv/{tiền tố} → KV.
+ *     Bản sao lưu cũ có thêm backup/{mục}/r2/draft/… và kv/draft/…: bỏ qua, không bao giờ chép vào draft/.
+ *  3. Bộ đếm của mục và KV publish/last/{mục}: chép lại nguyên văn file đã lưu; bản sao lưu cũ chưa có file
+ *     thì dùng nguyên văn chuỗi trong manifest.json; không có ở cả hai thì xoá khoá Khách cho khớp bản sao lưu.
+ * Không dựng lại index, không đặt lại bộ đếm, không ghi giờ hiện tại. Khoá và tiến độ nằm ở reset/state.
+ * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Restore)
+ */
+export function restoreTasks(sections) {
+  const tasks = [];
+  for (const id of sections) {
+    const spec = RESET_SECTIONS[id];
+    for (const p of spec.r2) tasks.push({ kind: "delete", store: "r2", prefix: p, section: id, phase: "restore" });
+    for (const p of spec.kv) tasks.push({ kind: "delete", store: "kv", prefix: p, section: id, phase: "restore" });
+    for (const p of spec.r2) tasks.push({ kind: "copy", from: BACKUP_PREFIX + id + "/r2/" + p, to: p, store: "r2", section: id, phase: "restore" });
+    for (const p of spec.kv) tasks.push({ kind: "restoreKv", from: BACKUP_PREFIX + id + "/kv/" + p, to: p, section: id, phase: "restore" });
+    tasks.push({ kind: "restoreExtras", section: id, phase: "restore" });
+  }
   return tasks;
 }
 
@@ -122,8 +151,12 @@ export async function resetStatus(env) {
   const backups = {};
   for (const id of RESET_ORDER) {
     const m = await readManifest(env, id);
-    backups[id] = m ? { at: m.createdAt || null, stamp: m.stamp || null, counts: m.counts || null } : null;
+    backups[id] = m
+      ? { at: m.createdAt || null, stamp: m.stamp || null, counts: m.counts || null, publishedAt: m.publishedAt || null, complete: m.complete === true }
+      : null;
   }
+  const live = {};
+  for (const id of RESET_ORDER) live[id] = await kvRaw(env, publishLastKey(id));
   return {
     running: Boolean(state),
     mode: state ? state.mode : null,
@@ -133,6 +166,9 @@ export async function resetStatus(env) {
     backups,
     last: await readJson(env, RESET_LAST_KEY),
     lastBackup: await readJson(env, BACKUP_LAST_KEY),
+    lastRestore: await readJson(env, RESTORE_LAST_KEY),
+    live,
+    restore: true,
   };
 }
 
@@ -151,9 +187,19 @@ export async function startJob(env, mode, opts = {}) {
   const sections = normalizeSections(opts.sections);
   if (!sections.length) return { error: "no_sections" };
   if (await readState(env)) return { error: "reset_running" };
-  if (mode === "backup") {
+  if (mode === "backup" || mode === "restore") {
     const drafts = await anyDrafts(env);
     if (drafts.total > 0) return { error: "drafts_exist", drafts: drafts.total, draftKeys: drafts };
+  }
+  const refused = {};
+  let runSections = sections;
+  if (mode === "restore") {
+    runSections = [];
+    for (const id of sections) {
+      if (await backupUsable(env, id)) runSections.push(id);
+      else refused[id] = { ok: false, error: "no_backup" };
+    }
+    if (!runSections.length) return { error: "no_backup", sections, results: refused };
   }
   const now = opts.now != null ? Number(opts.now) : Date.now();
   const state = {
@@ -162,12 +208,12 @@ export async function startJob(env, mode, opts = {}) {
     login: String(opts.login || ""),
     startedAt: new Date(now).toISOString(),
     stamp: backupStamp(now),
-    tasks: mode === "backup" ? backupTasks(sections) : resetTasks(sections),
+    tasks: mode === "backup" ? backupTasks(sections) : mode === "restore" ? restoreTasks(runSections) : resetTasks(sections),
     t: 0,
     cursor: null,
     after: "",
-    counts: { deleted: {}, backup: {}, swapStarted: {} },
-    results: {},
+    counts: { deleted: {}, backup: {}, swapStarted: {}, restore: {} },
+    results: { ...refused },
   };
   await env.MINT_DATA.put(RESET_STATE_KEY, JSON.stringify(state));
   return stepJob(env, { ...opts, now });
@@ -175,6 +221,18 @@ export async function startJob(env, mode, opts = {}) {
 
 export const startReset = (env, opts) => startJob(env, "reset", opts);
 export const startBackup = (env, opts) => startJob(env, "backup", opts);
+export const startRestore = (env, opts) => startJob(env, "restore", opts);
+
+/** Bản sao lưu dùng được: manifest complete, không có bản tạm hay bản giữ dở dang của mục đó. */
+async function backupUsable(env, id) {
+  const m = await readManifest(env, id);
+  if (!m || m.complete !== true) return false;
+  for (const prefix of [TMP_PREFIX + id + "/", OLD_PREFIX + id + "/"]) {
+    const page = await listPage(env, "r2", prefix, { limit: 1 });
+    if (page.keys.length) return false;
+  }
+  return true;
+}
 
 async function listPage(env, store, prefix, opts) {
   if (store === "r2") {
@@ -207,8 +265,10 @@ async function copyR2Some(env, state, task, budget) {
       const obj = await env.MINT_MEDIA.get(key);
       if (obj) {
         await putChecked(env, task.to + key.slice(task.from.length), await obj.arrayBuffer(), obj.httpMetadata);
-        const c = (state.counts.backup[task.section] ||= { r2: 0, kv: 0 });
-        if (task.phase === "backup") c.r2 += 1;
+        if (task.phase === "backup" || task.phase === "restore") {
+          const bucket = task.phase === "restore" ? (state.counts.restore ||= {}) : state.counts.backup;
+          (bucket[task.section] ||= { r2: 0, kv: 0 }).r2 += 1;
+        }
       }
       used += 2;
       state.after = key;
@@ -243,6 +303,64 @@ async function copyKvSome(env, state, task, budget) {
   }
 }
 
+/** Restore: chép object R2 backup/{mục}/kv/{khoá} về KV {khoá}, nguyên văn. */
+async function restoreKvSome(env, state, task, budget) {
+  let used = 0;
+  for (;;) {
+    const page = await listPage(env, "r2", task.from, { startAfter: state.after });
+    used += 1;
+    for (const key of page.keys) {
+      if (used + 2 > budget) return { used, done: false };
+      const obj = await env.MINT_MEDIA.get(key);
+      if (obj) {
+        await env.MINT_DATA.put(task.to + key.slice(task.from.length), await obj.text());
+        ((state.counts.restore ||= {})[task.section] ||= { r2: 0, kv: 0 }).kv += 1;
+      }
+      used += 2;
+      state.after = key;
+    }
+    if (!page.cursor) return { used, done: true };
+    if (used >= budget) return { used, done: false };
+  }
+}
+
+/** Backup: chép đúng một object R2, nếu có. */
+async function copyExactR2(env, from, to) {
+  const obj = await env.MINT_MEDIA.get(from);
+  if (obj) await putChecked(env, to, await obj.arrayBuffer(), obj.httpMetadata);
+}
+
+/** Backup: chép đúng một giá trị KV thành object R2, nếu có. */
+async function copyExactKv(env, from, to) {
+  const value = await env.MINT_DATA.get(from);
+  if (value != null) await putChecked(env, to, String(value), { contentType: "text/plain; charset=utf-8" });
+}
+
+/** Restore: bộ đếm của mục và publish/last/{mục}, chép nguyên văn từ bản sao lưu. */
+async function restoreExtras(env, state, id) {
+  const m = (await readManifest(env, id)) || {};
+  const manifestCounters = m.counters || {};
+  for (const kind of RESET_SECTIONS[id].counters) {
+    const key = counterKey(kind);
+    const file = await env.MINT_MEDIA.get(BACKUP_PREFIX + id + "/r2/" + key);
+    if (file) await putChecked(env, key, await file.arrayBuffer(), file.httpMetadata);
+    else if (manifestCounters[kind] != null) await putChecked(env, key, String(manifestCounters[kind]), { contentType: JSON_TYPE });
+    else await env.MINT_MEDIA.delete(key);
+  }
+  const pubKey = publishLastKey(id);
+  const pubFile = await env.MINT_MEDIA.get(BACKUP_PREFIX + id + "/kv/" + pubKey);
+  const pub = pubFile ? await pubFile.text() : m.publishedAt != null ? String(m.publishedAt) : null;
+  if (pub != null) await env.MINT_DATA.put(pubKey, pub);
+  else await env.MINT_DATA.delete(pubKey);
+  const c = (state.counts.restore || {})[id] || { r2: 0, kv: 0 };
+  state.results[id] = { ok: true, publishedAt: pub, backupAt: m.createdAt || null, counts: { r2: c.r2, kv: c.kv } };
+}
+
+async function kvRaw(env, key) {
+  const value = await env.MINT_DATA.get(key);
+  return value == null ? null : String(value);
+}
+
 async function counterValues(env, id) {
   const out = {};
   for (const kind of RESET_SECTIONS[id].counters) {
@@ -262,6 +380,8 @@ async function writeManifest(env, state, id, now) {
     login: state.login,
     counts: { r2: c.r2, kv: c.kv },
     counters: await counterValues(env, id),
+    /* Thời điểm Xuất bản của bản Khách được lưu: chuỗi nguyên văn của publish/last/{mục}, null nếu chưa có. */
+    publishedAt: await kvRaw(env, publishLastKey(id)),
     complete: true,
   };
   await putChecked(env, TMP_PREFIX + id + "/manifest.json", JSON.stringify(manifest, null, 2), { contentType: JSON_TYPE });
@@ -364,6 +484,7 @@ async function finalizeReset(env, state, now) {
       await env.MINT_DATA.put("essays/index", empty);
     }
     await env.MINT_DATA.delete("publish/progress/" + id);
+    await env.MINT_DATA.delete(publishLastKey(id));
   }
   const last = { at, login: state.login, sections: state.sections, backup: null, counts: state.counts };
   await env.MINT_DATA.put(RESET_LAST_KEY, JSON.stringify(last));
@@ -376,6 +497,14 @@ async function finishBackup(env, state, now) {
   await env.MINT_DATA.put(BACKUP_LAST_KEY, JSON.stringify(last));
   await env.MINT_DATA.delete(RESET_STATE_KEY);
   return { done: true, mode: "backup", failed: false, last };
+}
+
+async function finishRestore(env, state, now) {
+  const last = { at: new Date(now).toISOString(), login: state.login, sections: state.sections, results: state.results };
+  await env.MINT_DATA.put(RESTORE_LAST_KEY, JSON.stringify(last));
+  await env.MINT_DATA.delete(RESET_STATE_KEY);
+  const failed = state.sections.some((id) => !(state.results[id] && state.results[id].ok));
+  return { done: true, mode: "restore", failed, last };
 }
 
 /** Làm tiếp một phần. */
@@ -397,6 +526,19 @@ export async function stepJob(env, opts = {}) {
         const res = await copyKvSome(env, state, task, budget - used);
         used += res.used;
         advance = res.done;
+      } else if (task.kind === "restoreKv") {
+        const res = await restoreKvSome(env, state, task, budget - used);
+        used += res.used;
+        advance = res.done;
+      } else if (task.kind === "copyExact") {
+        await copyExactR2(env, task.from, task.to);
+        used += 2;
+      } else if (task.kind === "copyKvExact") {
+        await copyExactKv(env, task.from, task.to);
+        used += 2;
+      } else if (task.kind === "restoreExtras") {
+        await restoreExtras(env, state, task.section);
+        used += 6;
       } else if (task.kind === "manifest") {
         await writeManifest(env, state, task.section, now);
         used += 2;
@@ -433,6 +575,7 @@ export async function stepJob(env, opts = {}) {
     if (!advance || used >= budget) break;
   }
   if (state.t >= state.tasks.length && state.mode === "backup") return finishBackup(env, state, now);
+  if (state.t >= state.tasks.length && state.mode === "restore") return finishRestore(env, state, now);
   await env.MINT_DATA.put(RESET_STATE_KEY, JSON.stringify(state));
   const next = state.tasks[state.t];
   return {
