@@ -185,6 +185,11 @@
     return p(d.getUTCDate()) + "/" + p(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear() + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
   }
 
+  function mode3Name(o, r) {
+    const m = (o && o.mode) || (r && r.mode);
+    return m === "backup" ? "Backup" : m === "restore" ? "Restore" : "Reset";
+  }
+
   function dangerSummaryLines(result, opts) {
     const r = result || {};
     const o = opts || {};
@@ -207,6 +212,11 @@
           out.push({ text: label(id) + ": chưa có bản sao lưu đầy đủ, không Restore", tone: "warn" });
         }
       }
+      return out;
+    }
+    /* Mục Khách đang trống: Worker bỏ qua, không còn mục nào thì 409 section_empty. */
+    if (String(r.error || "") === "section_empty") {
+      out.push({ text: mode3Name(o, r) + " không chạy vì mục đã chọn đang trống.", tone: "warn" });
       return out;
     }
     if (restore && String(r.error || "") === "no_backup") {

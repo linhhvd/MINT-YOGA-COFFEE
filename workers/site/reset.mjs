@@ -47,6 +47,147 @@ export function backupStamp(now) {
   return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + "-" + p(d.getUTCHours()) + p(d.getUTCMinutes()) + p(d.getUTCSeconds());
 }
 
+/**
+ * Mục Khách đang trống: xét nội dung thật của bản Khách, không tính Nháp, bộ đếm, publish/last.
+ *  - home: không có ảnh hero nào site/hero*.webp và site/appearance.json thiếu hoặc chỉ là mặc định logo/nav/slogan trắng.
+ *  - intro: intro/about, intro/message, intro/active đều thiếu hoặc trắng, và không có file nào dưới intro/.
+ *  - photos: không có năm nào trong _years.txt hoặc activity/years, không có list năm nào có tên ảnh, không có file ảnh photo_ nào.
+ *  - schedule: schedule/csv thiếu, hoặc chỉ có dòng tiêu đề, không có dòng dữ liệu nào có ô.
+ *  - news: news/json thiếu, hoặc không có tin nào, mảng rỗng hoặc items rỗng.
+ *  - essays: index không có bài nào, và không có file nội dung hay meta nào dưới essays/. essays/_hidden.json không tính.
+ *  - bot: bot/prompt thiếu hoặc trắng. Model mặc định không tính.
+ * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, mục trống không Backup, Reset)
+ */
+async function listAllKeys(env, store, prefix) {
+  const out = [];
+  let cursor = null;
+  let after = "";
+  for (let guard = 0; guard < 1000; guard += 1) {
+    const page = await listPage(env, store, prefix, { cursor, startAfter: after });
+    out.push(...page.keys);
+    if (!page.cursor) break;
+    if (store === "r2") after = page.keys.length ? page.keys[page.keys.length - 1] : after;
+    cursor = page.cursor;
+  }
+  return out;
+}
+
+const blank = (text) => text == null || String(text).trim() === "";
+const textLines = (text) => String(text || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  const src = String(text || "");
+  for (let i = 0; i < src.length; i += 1) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { cell += '"'; i += 1; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i += 1;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+async function r2LiveText(env, key) {
+  const obj = await env.MINT_MEDIA.get(key);
+  return obj ? await obj.text() : null;
+}
+
+export async function sectionLiveEmpty(env, id) {
+  const kv = (key) => kvRaw(env, key);
+  if (id === "home") {
+    if ((await listAllKeys(env, "r2", "site/")).length) return false;
+    const app = await kv("site/appearance.json");
+    if (blank(app)) return true;
+    try {
+      const obj = JSON.parse(app);
+      const isDefault = obj && typeof obj === "object" && Object.entries(obj).every(([k, v]) => ["logo", "nav", "slogan"].includes(k) && String(v) === "white");
+      return Boolean(isDefault);
+    } catch (error) {
+      return false;
+    }
+  }
+  if (id === "intro") {
+    for (const key of ["intro/about", "intro/message", "intro/active"]) if (!blank(await kv(key))) return false;
+    return (await listAllKeys(env, "r2", "intro/")).length === 0;
+  }
+  if (id === "photos") {
+    const years = (await r2LiveText(env, "activity/_years.txt")) ?? (await kv("activity/years"));
+    if (textLines(years).some((y) => /^\d{4}$/.test(y))) return false;
+    const keys = await listAllKeys(env, "r2", "activity/");
+    if (keys.some((k) => /^activity\/\d{4}\/photo_/i.test(k))) return false;
+    for (const key of keys.filter((k) => /^activity\/\d{4}\/_list\.txt$/.test(k))) {
+      if (textLines(await r2LiveText(env, key)).length) return false;
+    }
+    for (const key of (await listAllKeys(env, "kv", "activity/")).filter((k) => /^activity\/\d{4}\/list$/.test(k))) {
+      if (textLines(await kv(key)).length) return false;
+    }
+    return true;
+  }
+  if (id === "schedule") {
+    const keys = await listAllKeys(env, "kv", "schedule/");
+    if (!keys.length) return true;
+    for (const key of keys) {
+      const csv = await kv(key);
+      if (blank(csv)) continue;
+      if (key !== "schedule/csv") return false;
+      const rows = parseCsvRows(csv);
+      if (rows.slice(1).some((row) => row.some((c) => String(c).trim() !== ""))) return false;
+    }
+    return true;
+  }
+  if (id === "news") {
+    const keys = await listAllKeys(env, "kv", "news/");
+    if (!keys.length) return true;
+    for (const key of keys) {
+      const raw = await kv(key);
+      if (blank(raw)) continue;
+      if (key !== "news/json") return false;
+      try {
+        const data = JSON.parse(raw);
+        const items = Array.isArray(data) ? data : data && Array.isArray(data.items) ? data.items : null;
+        if (items == null || items.length > 0) return false;
+      } catch (error) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (id === "essays") {
+    const index = (await r2LiveText(env, "essays/_index.json")) ?? (await kv("essays/index"));
+    if (index != null) {
+      try {
+        const data = JSON.parse(index);
+        if (data && Array.isArray(data.ids) && data.ids.length > 0) return false;
+      } catch (error) {
+        return false;
+      }
+    }
+    const content = (k) => /^essays\/[^/]+\//.test(k) && k !== "essays/_hidden.json";
+    if ((await listAllKeys(env, "r2", "essays/")).some(content)) return false;
+    if ((await listAllKeys(env, "kv", "essays/")).some(content)) return false;
+    return true;
+  }
+  if (id === "bot") return blank(await kv("bot/prompt"));
+  return false;
+}
+
+export async function liveEmptyMap(env) {
+  const out = {};
+  for (const id of RESET_ORDER) out[id] = await sectionLiveEmpty(env, id);
+  return out;
+}
+
 export function normalizeSections(list) {
   const want = new Set((Array.isArray(list) ? list : []).map(String));
   return RESET_ORDER.filter((id) => want.has(id));
@@ -168,6 +309,7 @@ export async function resetStatus(env) {
     lastBackup: await readJson(env, BACKUP_LAST_KEY),
     lastRestore: await readJson(env, RESTORE_LAST_KEY),
     live,
+    liveEmpty: await liveEmptyMap(env),
     restore: true,
   };
 }
@@ -184,9 +326,21 @@ export async function anyDrafts(env) {
 }
 
 export async function startJob(env, mode, opts = {}) {
-  const sections = normalizeSections(opts.sections);
-  if (!sections.length) return { error: "no_sections" };
+  const requested = normalizeSections(opts.sections);
+  if (!requested.length) return { error: "no_sections" };
   if (await readState(env)) return { error: "reset_running" };
+  /* Backup và Reset: mục Khách đang trống thì bỏ qua; không còn mục nào thì 409 section_empty.
+     (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, mục trống không Backup, Reset) */
+  let sections = requested;
+  const skippedEmpty = [];
+  if (mode === "backup" || mode === "reset") {
+    sections = [];
+    for (const id of requested) {
+      if (await sectionLiveEmpty(env, id)) skippedEmpty.push(id);
+      else sections.push(id);
+    }
+    if (!sections.length) return { error: "section_empty", sections: [], skippedEmpty };
+  }
   if (mode === "backup" || mode === "restore") {
     const drafts = await anyDrafts(env);
     if (drafts.total > 0) return { error: "drafts_exist", drafts: drafts.total, draftKeys: drafts };
