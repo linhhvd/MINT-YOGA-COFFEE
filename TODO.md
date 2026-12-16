@@ -468,3 +468,29 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 21:33, GMT+7)_
 - [x] Bộ đếm số bài `counters/essay.json`, thiếu bộ đếm thì từ chối.
 - [x] Bảo trì tạo lại hoặc nâng bộ đếm theo danh sách, dọn danh sách bài ẩn.
 - [ ] Chờ Sếp Linh nói PR và merge. Sau merge: chạy Bảo trì một lần để tạo `counters/essay.json`.
+
+## Xong trên preview: Reset từng mục, Sao lưu rồi Reset, sửa thứ tự xóa
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 05:13, GMT+7)_
+
+- [x] Ẩn/hiện bài viết đã merge ở PR #603.
+- [x] Menu Reset chỉ linhhvd, Worker 403 với người khác, khoá `reset/state` chặn ghi 409, chạy tiếp được.
+- [x] Sao lưu rồi Reset vào R2 `backup/<giờ>/`, lỗi thì không xóa.
+- [x] Xóa bài ghi index trước, xóa ảnh sau list, Xuất bản chép media trước list, Bảo trì xóa ảnh ngoài list.
+- [ ] Chờ Sếp Linh nói PR và merge. Preview gọi Worker production nên chỉ thử Reset được sau merge.
+- [ ] Chưa có nút khôi phục từ `backup/`.
+
+## Xong trên preview: menu Admin, Danger zone với Backup riêng và Reset riêng
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 07:42, GMT+7)_
+
+- [x] Menu Admin sau Logout, menu con Bảo trì, Xuất bản, Danger zone; dropdown desktop, bung trong menu điện thoại.
+- [x] Danger zone 3 nút, Yes / No, chọn mục theo cột; Restore mờ, chưa làm.
+- [x] Backup mỗi mục một bản, ghi tạm rồi thay, lỗi giữ bản cũ. Reset chỉ reset.
+- [ ] Chờ Sếp Linh nói PR và merge. Preview gọi Worker production nên chỉ thử được sau merge.
+- [ ] Restore chưa làm.
+
+## Xong trên preview: menu Admin và menu con chữ đỏ
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 09:05, GMT+7)_
+
+- [x] Admin, Bảo trì, Xuất bản, Danger zone chữ đỏ, desktop và điện thoại.
+- [ ] Chờ Sếp Linh nói PR và merge.
+- [ ] Thứ tự bước Bảo trì và bộ đếm: chỉ kiểm tra, chưa đổi.

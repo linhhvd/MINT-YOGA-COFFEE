@@ -163,6 +163,73 @@
    * Trả về [{ text, tone }] — tone: "ok" | "info" | "fix" | "warn".
    * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026, tóm tắt bảo trì theo loại)
    */
+  /**
+   * Dòng kết quả Danger zone: Backup hoặc Reset, mỗi mục một dòng. Không dùng dấu ngoặc.
+   * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Danger zone)
+   */
+  const RESET_LABELS = {
+    home: "Home",
+    intro: "Lời giới thiệu",
+    photos: "Ảnh hoạt động",
+    news: "Thông báo",
+    schedule: "Lịch học",
+    essays: "Bài viết",
+    bot: "Mint bot",
+  };
+
+  function vnTimeText(iso) {
+    const t = new Date(iso).getTime();
+    if (!Number.isFinite(t)) return "";
+    const d = new Date(t + 7 * 60 * 60 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return p(d.getUTCDate()) + "/" + p(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear() + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+  }
+
+  function dangerSummaryLines(result, opts) {
+    const r = result || {};
+    const o = opts || {};
+    const backup = o.mode === "backup" || r.mode === "backup";
+    const out = [];
+    const label = (id) => RESET_LABELS[id] || String(id);
+    if (r.done && r.last && backup) {
+      const results = r.last.results || {};
+      for (const id of r.last.sections || []) {
+        const row = results[id] || {};
+        if (row.ok) {
+          const c = row.counts || {};
+          out.push({ text: label(id) + ": đã sao lưu lúc " + vnTimeText(row.at) + ", " + (Number(c.r2) || 0) + " file R2, " + (Number(c.kv) || 0) + " giá trị KV", tone: "ok" });
+        } else if (row.skipped) {
+          out.push({ text: label(id) + ": chưa sao lưu vì mục trước lỗi, bản cũ giữ nguyên", tone: "info" });
+        } else {
+          out.push({ text: label(id) + ": sao lưu lỗi, bản cũ giữ nguyên", tone: "warn" });
+        }
+      }
+      return out;
+    }
+    if (r.done && r.last) {
+      const last = r.last;
+      const counts = (last.counts && last.counts.deleted) || {};
+      for (const id of last.sections || []) {
+        const n = Number(counts[id]) || 0;
+        let text = label(id) + ": đã xóa sạch Nháp và Khách, " + n + " khóa";
+        if (id === "photos") text += ", bộ đếm ảnh về 1";
+        if (id === "essays") text += ", danh sách bài trống, bộ đếm về 1";
+        out.push({ text, tone: "ok" });
+      }
+      return out;
+    }
+    const name = backup ? "Backup" : "Reset";
+    const code = String(r.error || "");
+    if (o.status === 403) out.push({ text: "Chỉ admin full quyền được dùng Danger zone.", tone: "warn" });
+    else if (o.status === 404 || o.status === 405) out.push({ text: "Worker chưa có Danger zone, cần merge vào main.", tone: "warn" });
+    else if (code === "reset_running") out.push({ text: "Đang có lần Backup hoặc Reset khác chưa xong. Mở lại Danger zone để chạy tiếp.", tone: "warn" });
+    else {
+      out.push({ text: name + " dừng giữa chừng, lỗi " + (code || o.status || "mạng") + ".", tone: "warn" });
+      out.push({ text: "Mở lại Danger zone để chạy tiếp. Trong lúc đó trang không nhận lệnh ghi khác.", tone: "info" });
+    }
+    return out;
+  }
+
   function maintenanceSummaryLines(report, opts) {
     const out = [];
     const r = report || {};
@@ -176,8 +243,15 @@
       findings += 1;
       out.push({ text: text, tone: tone || "fix" });
     };
-    /* Đã xoá thẳng trên bản Khách. Ảnh hoạt động không có trường hợp xoá thừa trong code. */
+    /* Đã xoá thẳng trên bản Khách. */
     add(list(essays.leftoverMeta).length > 0, "Đã xóa file bài viết thừa");
+    /* Ảnh photo_NNNNNNN trên Khách không có trong list năm: xóa, không đưa lại vào Nháp. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
+    const delRows = list(photos.deleted).filter((row) => row && list(row.names).length);
+    const delCount = delRows.reduce((n, row) => n + list(row.names).length, 0);
+    add(
+      delCount > 0,
+      "Đã xóa " + delCount + " ảnh hoạt động không có trong danh sách năm " + delRows.map((row) => row.year).join(", ") + ", khách vốn không thấy các ảnh này"
+    );
     /* Phục hồi vào Nháp. */
     add(list(photos.restored).length > 0, "Đã phục hồi ảnh hoạt động vào Nháp");
     add(list(essays.restored).length > 0, "Đã phục hồi bài viết vào Nháp");
@@ -194,6 +268,9 @@
       (row) => !list(photos.restored).some((fix) => fix.year === row.year && list(fix.dropped).length)
     );
     add(photoNotFound.length > 0, "Có ảnh hoạt động bị mất", "warn");
+    const noListYears = list(photos.keptNoList).filter((row) => row && list(row.names).length).map((row) => row.year);
+    add(noListYears.length > 0, "Năm " + noListYears.join(", ") + " có ảnh nhưng mất danh sách, chưa xóa ảnh nào", "warn");
+    add(list(photos.keptDraft).length > 0, "Có ảnh ngoài danh sách Khách nhưng Nháp còn dùng, chưa xóa", "warn");
     /* File lạ trong thư mục bài: mỗi thư mục một dòng rose. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
     const oddRows = list(essays.invalidFiles)
       .filter((row) => row && row.id != null && list(row.names).length)
@@ -393,6 +470,8 @@
     vietnamYearOf,
     formatVnDate,
     maintenanceSummaryLines,
+    resetSummaryLines: dangerSummaryLines,
+    dangerSummaryLines,
     publishSummaryLines,
     viewportBadgeText,
   };

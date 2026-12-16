@@ -115,7 +115,13 @@ async function photoState(env) {
       kv: await kvGet("activity/" + year + "/list"),
     };
   }
-  return { yearsR2, yearsKv, r2Keys, kvKeys, lists };
+  /* List Nháp (nếu có): Bảo trì không xóa ảnh mà Nháp còn nhắc tới. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
+  const draftLists = {};
+  for (const key of await listRaw(env.MINT_MEDIA, DRAFT_PREFIX + "activity/")) {
+    const match = key.match(/^draft\/activity\/(\d{4})\/_list\.txt$/);
+    if (match) draftLists[match[1]] = await r2Text(env, key);
+  }
+  return { yearsR2, yearsKv, r2Keys, kvKeys, lists, draftLists };
 }
 
 async function essayState(env, today) {

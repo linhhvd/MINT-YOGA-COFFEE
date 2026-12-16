@@ -195,7 +195,7 @@ test("đồng bộ R2/KV trên Khách không làm lệch dấu vân tay (lỗi 3
   assert.equal(again.json.liveChanges, 0);
 });
 
-test("lạc mẹ: phục hồi vào Nháp, Xuất bản sáng; xuất bản xong bảo trì lại không còn lỗi", async () => {
+test("lạc mẹ: phục hồi vào Nháp, Xuất bản sáng; ảnh photo_ ngoài list bị xóa; xuất bản xong bảo trì lại không còn lỗi", async () => {
   const env = makeEnv();
   await seedSite(env);
   /* Bài 004 còn file + meta nhưng mất khỏi index; bài 006 chỉ còn file. */
@@ -203,9 +203,10 @@ test("lạc mẹ: phục hồi vào Nháp, Xuất bản sáng; xuất bản xong
   await env.MINT_MEDIA.put("essays/004/004-anh.webp", "img4");
   await env.MINT_MEDIA.put("essays/004/_meta.json", JSON.stringify({ title: "Bốn", date: "04/04/2026", parts: ["004-anh.webp", "004-van-ban.txt"] }));
   await env.MINT_MEDIA.put("essays/006/006-van-ban.txt", "Sáu\n");
-  /* Ảnh lạc năm 2025 và cả năm 2023 không có trong _years.txt. */
+  /* Ảnh lạc năm 2025 (bị xóa, 16/12/2026); năm 2023 có list nhưng không có trong _years.txt (thêm năm vào Nháp). */
   await env.MINT_MEDIA.put("activity/2025/photo_0000007.webp", "img7");
   await env.MINT_MEDIA.put("activity/2023/photo_0000001.webp", "old1");
+  await env.MINT_MEDIA.put("activity/2023/_list.txt", "photo_0000001.webp\n");
   const guestBefore = (await call(env, "GET", "/api/essays/index", undefined, { guest: true })).text;
 
   const res = await run(env);
@@ -215,10 +216,9 @@ test("lạc mẹ: phục hồi vào Nháp, Xuất bản sáng; xuất bản xong
     ["004", "orphan", "Bốn", 2],
     ["006", "orphan", "Chưa có tiêu đề", 1],
   ]);
-  assert.deepEqual(res.json.photos.restored.map((r) => [r.year, r.added, r.yearAdded]), [
-    ["2025", 1, false],
-    ["2023", 1, true],
-  ]);
+  assert.deepEqual(res.json.photos.restored.map((r) => [r.year, r.added, r.yearAdded]), [["2023", 0, true]]);
+  assert.deepEqual(res.json.photos.deleted, [{ year: "2025", names: ["photo_0000007.webp"] }]);
+  assert.equal(env.MINT_MEDIA.data.has("activity/2025/photo_0000007.webp"), false);
   /* Khách chưa thấy gì; admin (nháp) thấy bài phục hồi. */
   assert.equal((await call(env, "GET", "/api/essays/index", undefined, { guest: true })).text, guestBefore);
   assert.deepEqual(JSON.parse((await call(env, "GET", "/api/essays/index")).text).ids, ["001", "004", "006"]);
@@ -238,16 +238,11 @@ test("lạc mẹ: phục hồi vào Nháp, Xuất bản sáng; xuất bản xong
     for (const part of JSON.parse(r2).parts) assert.ok(env.MINT_MEDIA.data.has("essays/" + id + "/" + part), part);
   }
   assert.equal((await call(env, "GET", "/api/photo/years", undefined, { guest: true })).text, "2025\n2023\n");
-  assert.equal((await call(env, "GET", "/api/photo/2025/list", undefined, { guest: true })).text, "photo_0000001.webp\nphoto_0000002.webp\nphoto_0000007.webp\n");
-  assert.ok(env.MINT_MEDIA.data.has("activity/2025/photo_0000007.webp"));
+  assert.equal((await call(env, "GET", "/api/photo/2025/list", undefined, { guest: true })).text, "photo_0000001.webp\nphoto_0000002.webp\n");
   assert.ok(env.MINT_MEDIA.data.has("activity/2023/photo_0000001.webp"));
-  /* Bộ đếm ảnh (3) thấp hơn photo_0000007 trong list Nháp vừa phục hồi → sửa thẳng Khách thành 8, cùng lần chạy.
-     Số bài (2) thấp hơn index Nháp vừa phục hồi (004, 006, nextId 7) → 7. */
-  assert.deepEqual(res.json.counters, [
-    { kind: "essay", from: 2, to: 7, created: false },
-    { kind: "photo", from: 3, to: 8, created: false },
-  ]);
-  assert.equal(JSON.parse(await (await env.MINT_MEDIA.get("counters/photo.json")).text()).next, 8);
+  /* Số bài (2) thấp hơn index Nháp vừa phục hồi (004, 006, nextId 7) → 7. Bộ đếm ảnh 3 vẫn đủ. */
+  assert.deepEqual(res.json.counters, [{ kind: "essay", from: 2, to: 7, created: false }]);
+  assert.equal(JSON.parse(await (await env.MINT_MEDIA.get("counters/photo.json")).text()).next, 3);
 
   const again = await run(env);
   assert.equal(again.json.restored, false);

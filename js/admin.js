@@ -1360,7 +1360,13 @@
 
   function cfWriteKind(file) {
     const p = String((file && file.path) || "");
-    if (file && file.delete) return 0;
+    /* Xóa file chạy CUỐI, sau khi list/_years/index đã ghi: lỗi giữa chừng chỉ để file mồ côi,
+       không để list trỏ tới file đã mất. Xóa list cả năm xếp cùng hạng list. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
+    if (file && file.delete) {
+      const r = photoRel(p);
+      if (r && r.split("/").length === 2 && r.split("/")[1] === "_list.txt") return 2;
+      return 6;
+    }
     if (p === "essays/_index.json") return 4;
     const essay = essayCfRel(p);
     if (essay) {
@@ -5350,6 +5356,10 @@
       }
       box.append(ul);
     }
+    /* opts.content: nút DOM tùy ý, ví dụ danh sách checkbox của Reset. opts.danger: khung cảnh báo đỏ.
+       (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset) */
+    if (o.content && typeof o.content === "object" && o.content.nodeType) box.append(o.content);
+    modal.classList.toggle("admin-busy--danger", Boolean(o.danger));
     if (o.note) {
       const n = document.createElement("p");
       n.className = "admin-busy__prompt-note";
@@ -5379,6 +5389,8 @@
 
   function removeBusyPrompt() {
     document.querySelectorAll("[data-admin-busy-prompt]").forEach((el) => el.remove());
+    const dm = document.querySelector("[data-admin-busy]");
+    if (dm) dm.classList.remove("admin-busy--danger");
   }
 
   /** Đóng khung busy từ bên ngoài, ví dụ Hủy trong câu hỏi Bảo trì. */
@@ -5585,6 +5597,7 @@
     commitFiles,
     finishBusyAndReload,
     persistEssayFiles,
+    canManageBot,
     reserveCounter,
     showCounterProblem,
     essayHiddenInfo,

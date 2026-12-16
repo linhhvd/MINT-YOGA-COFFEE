@@ -328,6 +328,24 @@ async function deleteEssayOrphans(env) {
   }
 }
 
+/**
+ * Thứ tự chép khi Xuất bản: media/phần bài trước, rồi _list.txt/_meta.json, cuối cùng _years.txt/_index.json.
+ * Đứt giữa chừng thì Khách chỉ có file mới chưa ai trỏ tới, không có list/index trỏ tới file chưa chép.
+ * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026)
+ */
+export function copyKeyRank(key) {
+  const k = String(key || "");
+  if (/(^|\/)_years\.txt$/.test(k) || /(^|\/)_index\.json$/.test(k)) return 3;
+  if (/(^|\/)_list\.txt$/.test(k) || /(^|\/)_meta\.json$/.test(k)) return 2;
+  return 1;
+}
+
+export function compareCopyKeys(a, b) {
+  const d = copyKeyRank(a) - copyKeyRank(b);
+  if (d) return d;
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export async function publishStep(env, sectionId) {
   const known = PUBLISH_SECTIONS.some((section) => section.id === sectionId);
   if (!known) return { error: "unknown_section" };
@@ -341,6 +359,7 @@ export async function publishStep(env, sectionId) {
     } catch (error) {
       progress = null;
     }
+    if (!progress || !Array.isArray(progress.keys)) progress = null;
   }
   if (!progress) {
     const keys = spec.r2 ? await listRaw(env, "r2", DRAFT_PREFIX + spec.r2) : [];
@@ -350,7 +369,7 @@ export async function publishStep(env, sectionId) {
         .filter((key) => key.startsWith(DRAFT_PREFIX))
         .map((key) => key.slice(DRAFT_PREFIX.length))
         .filter((key) => key !== HIDDEN_KEY)
-        .sort(),
+        .sort(compareCopyKeys),
       index: 0,
     };
   }

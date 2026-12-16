@@ -460,3 +460,43 @@ _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 21:33, GMT+7)_
 
 **Khởi động sau khi merge**: Sếp Linh chạy Bảo trì một lần. Bảo trì tạo `counters/essay.json` và mọi bộ đếm còn thiếu. Trước đó, Lưu bài mới sẽ báo «Mất bộ đếm, hãy chạy Bảo trì.».
 - Test: workers/site/hide-essay.test.mjs; cập nhật counters.test.mjs, empty-state.test.mjs, maintenance.test.mjs, maintenance-plan.test.mjs.
+
+## Reset từng mục + sửa thứ tự xóa
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 05:13, GMT+7)_
+
+**Reset** — menu `Reset` sau Bảo trì, chỉ admin full quyền `ADMIN_BOT_LOGIN` = linhhvd thấy; Worker chặn 403 `not_full_admin` với lsthuytien và người khác.
+- Khung busy viền đỏ, 7 checkbox Home, Lời giới thiệu, Ảnh hoạt động, Thông báo, Lịch học, Bài viết, Mint bot; mặc định không chọn. Nút «Reset», «Sao lưu rồi Reset», «Hủy». Xác nhận lần 2 «Xóa sạch N mục? Không hoàn tác.» rồi mới chạy. Kết quả mỗi mục một dòng, Đóng thì tải lại trang.
+- Endpoint, env gốc không bọc nháp: `GET /api/admin/reset` trạng thái + lần gần nhất; `POST /api/admin/reset` `{ sections, backup, confirm: "RESET" }`; `POST /api/admin/reset/step` làm tiếp. Mỗi lần gọi tối đa khoảng 40 thao tác, client gọi tới khi `done`. Code: workers/site/reset.mjs.
+- Tiền tố từng mục, cả Khách lẫn `draft/`: home R2+KV `site/`; intro `intro/`; photos `activity/`; news KV `news/`; schedule KV `schedule/`; essays R2+KV `essays/` gồm cả `_hidden.json`; bot KV `bot/`.
+- Thứ tự: sao lưu nếu chọn → xóa `draft/` → xóa Khách → index bài `{nextId:1, ids:[]}` ở R2 và KV, bộ đếm của mục về `{next:1}`, xóa `publish/progress/{mục}` → ghi `reset/last` `{at, login, sections, backup, counts}`.
+- Khoá KV `reset/state`: còn khoá thì mọi PUT/POST/DELETE khác của /api trả 409 `reset_running`, trừ `/api/draft-ticket`; đọc vẫn được. Dừng giữa chừng thì mở lại Reset, khung hỏi «Chạy tiếp».
+- Sao lưu rồi Reset: trước khi xóa, chép mọi object R2 và giá trị KV của mục chọn, Khách + Nháp, vào R2 `backup/YYYYMMDD-HHMMSS/r2/{khoá}` và `backup/…/kv/{khoá}`, giờ GMT+7, cuối cùng `manifest.json` có sections, số file, giá trị bộ đếm. Lỗi bất kỳ bước sao lưu → bỏ khoá, trả `backup_failed`, không xóa gì. Chưa có nút khôi phục.
+- `backup/` không nằm trong tiền tố nào nên Reset, Bỏ bản nháp, Bảo trì, Xuất bản không đụng tới.
+- Preview gọi Worker production nên Reset chỉ chạy được sau khi merge.
+
+**Sửa thứ tự xóa**
+- Xóa bài: `POST /api/essays/delete` `{ ids }` trên Nháp, ghi index không còn các id TRƯỚC rồi mới xóa thư mục bài; js/admin-essays.js dùng một lệnh này thay cho DELETE từng bài.
+- Xóa ảnh: js/admin.js cfWriteKind cho file xóa chạy cuối, sau list năm và `_years.txt`; xóa list cả năm xếp cùng hạng list.
+- Xuất bản: publish.mjs compareCopyKeys chép media trước, `_list.txt`/`_meta.json` sau, `_years.txt`/`_index.json` cuối. Tiến độ hỏng thì làm lại từ đầu.
+- Bảo trì: ảnh `photo_NNNNNNN` trên Khách mà list năm không có thì XÓA, không đưa lại vào Nháp; dòng kết quả «Đã xóa N ảnh hoạt động không có trong danh sách năm …». An toàn: Bảo trì chỉ chạy khi không còn Nháp, và tên nào list Nháp còn nhắc thì giữ. Năm có ảnh mà mất hẳn list thì giữ file, chỉ cảnh báo. Năm có list nhắc ảnh nhưng thiếu trong `_years.txt` vẫn thêm năm vào Nháp như cũ.
+- Test: workers/site/reset.test.mjs; cập nhật maintenance-plan.test.mjs, maintenance.test.mjs, hide-essay.test.mjs.
+
+## Menu Admin + Danger zone: Backup riêng, Reset riêng
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 07:42, GMT+7)_
+
+- Menu: sau khi đăng nhập, mục `Admin` nằm ngay sau Logout, hiện với mọi admin canWrite. Bấm mở menu con theo thứ tự Bảo trì, Xuất bản, Danger zone. Desktop: dropdown dưới chữ Admin; menu điện thoại ≤900px: bung ngay trong menu, thụt vào. Bấm ra ngoài, Esc hoặc chọn một mục thì đóng menu con. Bỏ mục Reset cấp trên cùng.
+- Bảo trì và Xuất bản giữ nguyên điều kiện hiện và cách chạy. Danger zone chỉ hiện với linhhvd; Worker vẫn chặn 403 `not_full_admin`.
+- Các nút Admin của từng mục trang, thanh admin và nút Admin của bot dùng thuộc tính riêng `data-*-admin-manage`, không trùng với `data-admin-menu-toggle`.
+- Danger zone: khung busy 3 nút Backup xanh, Restore cam mờ và khoá vì chưa làm, Reset đỏ, thêm Đóng.
+- Backup hoặc Reset: hỏi «Bạn có muốn tiếp tục không?» Yes / No. No đóng khung. Yes mở chọn mục: 7 checkbox theo thứ tự trang Home, Lời giới thiệu, Ảnh hoạt động, Lịch học, Thông báo, Bài viết, Mint bot, điền theo cột, cột trái từ trên xuống rồi cột phải; điện thoại hẹp ≤420px một cột. Nút hành động chạy ngay, không hỏi lại. Hủy đóng về trang. Không chọn mục nào thì báo «Chọn ít nhất một mục.».
+- Backup: `POST /api/admin/backup` `{ sections, confirm: "BACKUP" }`. Mỗi mục giữ tối đa một bản ở `backup/{mục}/`: `r2/{khoá}`, `kv/{khoá}` gồm cả `draft/`, và `manifest.json` có giờ, số lượng, giá trị bộ đếm. Bản mới ghi đủ vào `backup/_tmp/{mục}/` rồi mới thay: chép bản cũ sang `backup/_old/{mục}/`, xóa bản cũ, chép bản tạm sang `backup/{mục}/`, dọn tạm và bản giữ. Lỗi trước khi thay: xóa bản tạm, bản cũ còn nguyên. Lỗi khi thay: trả bản cũ về. Kết quả mỗi mục kèm giờ sao lưu; màn chọn Backup hiện giờ sao lưu gần nhất cạnh mỗi mục.
+- Reset: `POST /api/admin/reset` chỉ reset, không còn tùy chọn sao lưu; bỏ nút «Sao lưu rồi Reset». Giữ khoá `reset/state`, «Chạy tiếp», thứ tự Nháp → Khách → hoàn tất, bộ đếm `{next:1}`, index bài trống, bỏ danh sách ẩn. Reset không chạm `backup/`.
+- Backup và Reset không bao giờ gọi nhau. Hai việc dùng chung khoá `reset/state` nên không chạy chồng; `POST /api/admin/reset/step` chạy tiếp việc đang dở, trạng thái có `mode`.
+- Lưu ý: bản sao lưu kiểu cũ theo giờ `backup/YYYYMMDD-HHMMSS/` nếu có vẫn nằm trong R2, không bị đụng tới.
+- Test: workers/site/reset.test.mjs cập nhật cho Backup riêng, thay bản duy nhất, lỗi giữ bản cũ.
+
+## Menu Admin và menu con: chữ đỏ
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 09:05, GMT+7)_
+
+- Mục Admin và menu con Bảo trì, Xuất bản, Danger zone dùng chữ đỏ trên desktop và điện thoại. Trên header trắng: Admin đỏ #e11d48. Trên header trong suốt với menu chữ trắng: Admin đỏ sáng #ff6b81 có bóng tối nhẹ. Menu con trên nền xanh đậm: đỏ sáng #ff7a8f. Hover/focus: đỏ đậm hơn hoặc sáng hơn, có viền focus đỏ. Xuất bản khi tắt vẫn mờ 45% như cũ.
+- Chỉ đổi css/styles.css; ?v=admin-red-20261216-0900.
