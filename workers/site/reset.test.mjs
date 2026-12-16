@@ -467,3 +467,15 @@ test("busy ba trạng thái: bullet đen, tick xanh, x đỏ, dấu chấm chạ
   assert.match(block, /li\.is-done,[\s\S]*?color: #15803d/);
   assert.match(block, /li\.is-error,[\s\S]*?color: #c62828/);
 });
+
+test("busy một bước: không dấu đầu dòng, không đậm, vẫn có dấu chấm chạy; nhiều bước giữ nguyên", () => {
+  const dir = new URL("../../", import.meta.url);
+  const admin = readFileSync(new URL("js/admin.js", dir), "utf8");
+  const paint = admin.slice(admin.indexOf("function paintBusySteps"), admin.indexOf("function setBusyProgress"));
+  assert.match(paint, /const single = activeBusySteps\.length === 1/);
+  assert.match(paint, /if \(single\) li\.append\(text\);\s*else li\.append\(mark, text\)/);
+  assert.match(paint, /if \(!single\) \{\s*mark\.classList\.add\("admin-busy__bullet"\)/);
+  assert.match(paint, /admin-busy__run-dots/);
+  const css = readFileSync(new URL("css/styles.css", dir), "utf8");
+  assert.match(css, /\.admin-busy__steps li\.is-single\.is-active \{\s*font-weight: 400/);
+});

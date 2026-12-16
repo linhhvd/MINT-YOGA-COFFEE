@@ -6834,3 +6834,10 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[aria-disabl
     visibility: visible;
   }
 }
+
+/* Busy chỉ có một bước, ví dụ bước kiểm tra khi Xuất bản, Bảo trì, Danger zone: không dấu đầu dòng,
+   chữ thường màu đen; đang chạy vẫn có dấu chấm chạy. Xong thì chữ xanh, lỗi thì chữ đỏ, vẫn không dấu.
+   (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, một bước không bullet) */
+.admin-busy__steps li.is-single.is-active {
+  font-weight: 400;
+}

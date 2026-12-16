@@ -524,3 +524,13 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:42, GMT+7)_
 - Bước «Hoàn thành» của Lưu/Xóa vẫn hiện số giây như cũ thay cho dấu chấm chạy.
 - Không đổi lời gọi máy chủ. ?v=busy3-20261216-1440.
 - Test: thêm 1 test trong workers/site/reset.test.mjs. Tổng 129/129 đạt.
+
+## Busy chỉ có một bước: không bullet, không đậm
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:54, GMT+7)_
+
+- Khi khung busy chỉ có một bước, ví dụ bước kiểm tra lúc mở Xuất bản, Bảo trì, Danger zone, hoặc ẩn/hiện bài viết, Backup, Reset: bước đó hiện chữ đen thường, không có dấu đầu dòng, không đậm. Đang chạy vẫn có dấu chấm chạy . .. ...
+- Nếu sau đó khung chuyển sang danh sách nhiều bước, áp dụng quy tắc ba trạng thái như cũ: ✓ xanh, • đen, ✕ đỏ.
+- Nếu vẫn chỉ một bước và lỗi, danh sách bước vẫn hiện khi có kết quả lỗi: chữ đỏ #c62828, không dấu. Nếu thành công, kết quả thay danh sách bước bằng phần kết quả như cũ, nên không có lúc bước đơn hiện màu xanh; quy tắc chữ xanh không dấu vẫn có trong code nếu bước đơn ở trạng thái xong.
+- Danh sách nhiều bước giữ nguyên.
+- Không đổi lời gọi máy chủ. ?v=busy4-20261216-1452.
+- Test: thêm 1 test trong workers/site/reset.test.mjs. Tổng 130/130 đạt.

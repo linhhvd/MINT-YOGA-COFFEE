@@ -446,7 +446,11 @@
       const text = document.createElement("span");
       text.className = "admin-busy__step-text";
       text.textContent = label;
-      li.append(mark, text);
+      /* Chỉ một bước: không dấu đầu dòng, chữ thường; đang chạy vẫn có dấu chấm chạy.
+         Xong thì chữ xanh, lỗi thì chữ đỏ, vẫn không dấu. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, một bước không bullet) */
+      const single = activeBusySteps.length === 1;
+      if (single) li.append(text);
+      else li.append(mark, text);
       if (i === busyErrorIndex) {
         li.className = "is-error";
         mark.classList.add("admin-busy__error");
@@ -457,8 +461,10 @@
         mark.textContent = "✓";
       } else if (i === busyStepIndex) {
         li.className = "is-active";
-        mark.classList.add("admin-busy__bullet");
-        mark.textContent = "•";
+        if (!single) {
+          mark.classList.add("admin-busy__bullet");
+          mark.textContent = "•";
+        }
         if (activeBusySteps[i] === "Hoàn thành" && busyDoneSec > 0) {
           text.append(document.createTextNode(` (${busyDoneSec}s)`));
         } else {
@@ -478,6 +484,7 @@
         mark.classList.add("admin-busy__bullet");
         mark.textContent = "•";
       }
+      li.classList.toggle("is-single", single);
     });
   }
 
