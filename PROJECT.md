@@ -480,3 +480,17 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 05:13, GMT+7)_
 - Xuất bản: publish.mjs compareCopyKeys chép media trước, `_list.txt`/`_meta.json` sau, `_years.txt`/`_index.json` cuối. Tiến độ hỏng thì làm lại từ đầu.
 - Bảo trì: ảnh `photo_NNNNNNN` trên Khách mà list năm không có thì XÓA, không đưa lại vào Nháp; dòng kết quả «Đã xóa N ảnh hoạt động không có trong danh sách năm …». An toàn: Bảo trì chỉ chạy khi không còn Nháp, và tên nào list Nháp còn nhắc thì giữ. Năm có ảnh mà mất hẳn list thì giữ file, chỉ cảnh báo. Năm có list nhắc ảnh nhưng thiếu trong `_years.txt` vẫn thêm năm vào Nháp như cũ.
 - Test: workers/site/reset.test.mjs; cập nhật maintenance-plan.test.mjs, maintenance.test.mjs, hide-essay.test.mjs.
+
+## Menu Admin + Danger zone: Backup riêng, Reset riêng
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 07:42, GMT+7)_
+
+- Menu: sau khi đăng nhập, mục `Admin` nằm ngay sau Logout, hiện với mọi admin canWrite. Bấm mở menu con theo thứ tự Bảo trì, Xuất bản, Danger zone. Desktop: dropdown dưới chữ Admin; menu điện thoại ≤900px: bung ngay trong menu, thụt vào. Bấm ra ngoài, Esc hoặc chọn một mục thì đóng menu con. Bỏ mục Reset cấp trên cùng.
+- Bảo trì và Xuất bản giữ nguyên điều kiện hiện và cách chạy. Danger zone chỉ hiện với linhhvd; Worker vẫn chặn 403 `not_full_admin`.
+- Các nút Admin của từng mục trang, thanh admin và nút Admin của bot dùng thuộc tính riêng `data-*-admin-manage`, không trùng với `data-admin-menu-toggle`.
+- Danger zone: khung busy 3 nút Backup xanh, Restore cam mờ và khoá vì chưa làm, Reset đỏ, thêm Đóng.
+- Backup hoặc Reset: hỏi «Bạn có muốn tiếp tục không?» Yes / No. No đóng khung. Yes mở chọn mục: 7 checkbox theo thứ tự trang Home, Lời giới thiệu, Ảnh hoạt động, Lịch học, Thông báo, Bài viết, Mint bot, điền theo cột, cột trái từ trên xuống rồi cột phải; điện thoại hẹp ≤420px một cột. Nút hành động chạy ngay, không hỏi lại. Hủy đóng về trang. Không chọn mục nào thì báo «Chọn ít nhất một mục.».
+- Backup: `POST /api/admin/backup` `{ sections, confirm: "BACKUP" }`. Mỗi mục giữ tối đa một bản ở `backup/{mục}/`: `r2/{khoá}`, `kv/{khoá}` gồm cả `draft/`, và `manifest.json` có giờ, số lượng, giá trị bộ đếm. Bản mới ghi đủ vào `backup/_tmp/{mục}/` rồi mới thay: chép bản cũ sang `backup/_old/{mục}/`, xóa bản cũ, chép bản tạm sang `backup/{mục}/`, dọn tạm và bản giữ. Lỗi trước khi thay: xóa bản tạm, bản cũ còn nguyên. Lỗi khi thay: trả bản cũ về. Kết quả mỗi mục kèm giờ sao lưu; màn chọn Backup hiện giờ sao lưu gần nhất cạnh mỗi mục.
+- Reset: `POST /api/admin/reset` chỉ reset, không còn tùy chọn sao lưu; bỏ nút «Sao lưu rồi Reset». Giữ khoá `reset/state`, «Chạy tiếp», thứ tự Nháp → Khách → hoàn tất, bộ đếm `{next:1}`, index bài trống, bỏ danh sách ẩn. Reset không chạm `backup/`.
+- Backup và Reset không bao giờ gọi nhau. Hai việc dùng chung khoá `reset/state` nên không chạy chồng; `POST /api/admin/reset/step` chạy tiếp việc đang dở, trạng thái có `mode`.
+- Lưu ý: bản sao lưu kiểu cũ theo giờ `backup/YYYYMMDD-HHMMSS/` nếu có vẫn nằm trong R2, không bị đụng tới.
+- Test: workers/site/reset.test.mjs cập nhật cho Backup riêng, thay bản duy nhất, lỗi giữ bản cũ.

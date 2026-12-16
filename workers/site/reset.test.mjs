@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { handleApiRequest } from "./api.js";
 import { publishStatus, publishStep, compareCopyKeys } from "./publish.mjs";
-import { startReset, stepReset, backupStamp, RESET_STATE_KEY } from "./reset.mjs";
+import { startReset, startBackup, stepReset, backupStamp, RESET_STATE_KEY } from "./reset.mjs";
 
 /*
  * Reset từng mục + Sao lưu rồi Reset + sửa thứ tự xóa (bài viết, ảnh, xuất bản).
@@ -203,60 +203,127 @@ test("reset bài viết: index trống nextId 1 ở R2 + KV, bỏ _hidden.json, 
   for (const row of lines) assert.doesNotMatch(row.text, /[()]/);
 });
 
-test("sao lưu rồi reset: backup/<giờ VN>/r2 và /kv đủ Khách + Nháp, manifest có số lượng và bộ đếm; chạy theo lô nhỏ", async () => {
+async function backupAll(env, sections) {
+  let res = await call(env, "POST", "/api/admin/backup", JSON.stringify({ sections, confirm: "BACKUP" }));
+  for (let i = 0; i < 800 && res.status === 200 && !res.json.done; i += 1) res = await call(env, "POST", "/api/admin/reset/step", "{}");
+  return res;
+}
+const backupKeys = (env) => [...env.MINT_MEDIA.data.keys()].filter((k) => k.startsWith("backup/")).sort();
+
+test("backup: chỉ linhhvd; mỗi mục một bản backup/{mục}/ đủ Khách + Nháp, manifest có giờ, số lượng, bộ đếm; chạy theo lô nhỏ", async () => {
   const env = makeEnv();
   await seedAll(env);
+  for (const token of ["u", "x"]) assert.equal((await call(env, "POST", "/api/admin/backup", JSON.stringify({ sections: ["home"], confirm: "BACKUP" }), { token })).status, 403);
+  assert.equal((await call(env, "POST", "/api/admin/backup", JSON.stringify({ sections: ["home"] }))).status, 400);
   for (let i = 1; i <= 30; i += 1) await env.MINT_MEDIA.put("draft/site/extra/" + String(i).padStart(3, "0") + ".webp", "x" + i);
   const now = Date.UTC(2026, 11, 15, 22, 5, 9); /* 16/12/2026 05:05:09 GMT+7 */
   assert.equal(backupStamp(now), "20261216-050509");
-  let r = await startReset(env, { sections: ["home", "essays"], backup: true, login: "linhhvd", now, budget: 5 });
+  let r = await startBackup(env, { sections: ["home", "essays"], login: "linhhvd", now, budget: 5 });
   let rounds = 1;
-  while (!r.done && !r.error && rounds < 500) {
+  while (!r.done && !r.error && rounds < 800) {
     r = await stepReset(env, { now, budget: 5 });
     rounds += 1;
   }
-  assert.ok(r.done, JSON.stringify(r));
+  assert.ok(r.done && !r.failed, JSON.stringify(r));
   assert.ok(rounds > 5, "đã chia nhiều lô");
-  const B = "backup/20261216-050509/";
-  assert.equal(r.last.backup, B);
-  for (const key of ["site/hero/landscape.webp", "draft/site/hero/landscape.webp", "draft/site/extra/030.webp", "essays/001/text_0000001.txt", "draft/essays/_index.json", "essays/_hidden.json"]) {
-    assert.ok(has(env, B + "r2/" + key), key);
-  }
-  assert.equal(await r2Text(env, B + "r2/draft/site/extra/017.webp"), "x17");
-  for (const key of ["site/appearance", "draft/site/appearance", "essays/index", "draft/essays/001/meta"]) assert.ok(has(env, B + "kv/" + key), key);
-  assert.equal(await r2Text(env, B + "kv/essays/001/meta"), JSON.stringify({ title: "Một", parts: ["text_0000001.txt"] }));
-  assert.ok(!has(env, B + "r2/activity/2025/photo_0000001.webp"), "mục không chọn không sao lưu");
-  const manifest = JSON.parse(await r2Text(env, B + "manifest.json"));
-  assert.deepEqual(manifest.sections, ["home", "essays"]);
-  assert.equal(manifest.counts.r2, 2 + 30 + 2 * 3 + 1);
-  assert.equal(manifest.counts.kv, 2 * 1 + 2 * 2);
-  assert.deepEqual(JSON.parse(manifest.counters.essay), { next: 3 });
-  assert.deepEqual(JSON.parse(manifest.counters["essay-text"]), { next: 5 });
-  assert.equal(manifest.counters.photo, undefined);
-  /* Sao lưu xong mới xóa. */
-  assert.equal(has(env, "site/hero/landscape.webp"), false);
-  assert.ok(has(env, "backup/20260101-000000/manifest.json"));
+  for (const key of ["site/hero/landscape.webp", "draft/site/hero/landscape.webp", "draft/site/extra/030.webp"]) assert.ok(has(env, "backup/home/r2/" + key), key);
+  assert.equal(await r2Text(env, "backup/home/r2/draft/site/extra/017.webp"), "x17");
+  assert.ok(has(env, "backup/home/kv/site/appearance") && has(env, "backup/home/kv/draft/site/appearance"));
+  for (const key of ["essays/001/text_0000001.txt", "draft/essays/_index.json", "essays/_hidden.json"]) assert.ok(has(env, "backup/essays/r2/" + key), key);
+  assert.ok(has(env, "backup/essays/kv/draft/essays/001/meta"));
+  assert.ok(!backupKeys(env).some((k) => k.startsWith("backup/_tmp/") || k.startsWith("backup/_old/")), "không còn bản tạm");
+  const mh = JSON.parse(await r2Text(env, "backup/home/manifest.json"));
+  assert.equal(mh.section, "home");
+  assert.equal(mh.createdAt, new Date(now).toISOString());
+  assert.deepEqual(mh.counts, { r2: 2 + 30, kv: 2 });
+  const me = JSON.parse(await r2Text(env, "backup/essays/manifest.json"));
+  assert.deepEqual(me.counts, { r2: 7, kv: 4 });
+  assert.deepEqual(JSON.parse(me.counters.essay), { next: 3 });
+  assert.equal(me.counters.photo, undefined);
+  assert.ok(r.last.results.home.ok && r.last.results.essays.ok);
+  /* Backup không xóa dữ liệu. */
+  assert.ok(has(env, "site/hero/landscape.webp") && has(env, "essays/001/text_0000001.txt"));
+  const st = await call(env, "GET", "/api/admin/reset");
+  assert.equal(st.json.backups.home.at, new Date(now).toISOString());
+  assert.equal(st.json.backups.photos, null);
+  const lines = pure.dangerSummaryLines(r, { mode: "backup" });
+  assert.match(lines[0].text, /^Home: đã sao lưu lúc 16\/12\/2026 05:05, 32 file R2, 2 giá trị KV$/);
+  for (const row of lines) assert.doesNotMatch(row.text, /[()]/);
 });
 
-test("sao lưu lỗi: dừng, không xóa gì, bỏ khoá reset", async () => {
+test("backup lần 2: thay bản cũ, mỗi mục vẫn chỉ một bản; mục không chọn giữ nguyên", async () => {
   const env = makeEnv();
   await seedAll(env);
+  assert.equal((await backupAll(env, ["home", "photos"])).json.done, true);
+  const photosBefore = backupKeys(env).filter((k) => k.startsWith("backup/photos/"));
+  env.MINT_MEDIA.data.delete("site/hero/landscape.webp");
+  await env.MINT_MEDIA.put("site/hero/portrait.webp", "new");
+  const again = await backupAll(env, ["home"]);
+  assert.equal(again.json.done, true);
+  assert.equal(has(env, "backup/home/r2/site/hero/landscape.webp"), false, "bản mới không còn file đã xóa");
+  assert.ok(has(env, "backup/home/r2/site/hero/portrait.webp"));
+  assert.deepEqual(backupKeys(env).filter((k) => k.startsWith("backup/photos/")), photosBefore);
+  const tops = new Set(backupKeys(env).map((k) => k.split("/")[1]));
+  assert.deepEqual([...tops].sort(), ["20260101-000000", "home", "photos"]);
+});
+
+test("backup lỗi khi ghi bản tạm: bản cũ giữ nguyên, bản tạm được dọn, bỏ khoá", async () => {
+  const env = makeEnv();
+  await seedAll(env);
+  await backupAll(env, ["home"]);
+  const before = backupKeys(env);
+  await env.MINT_MEDIA.put("site/hero/portrait.webp", "new");
   let n = 0;
   env.MINT_MEDIA.beforePut = async (key) => {
-    if (key.startsWith("backup/2026121") || key.startsWith("backup/2027")) {
+    if (key.startsWith("backup/_tmp/")) {
       n += 1;
-      if (n === 3) throw new Error("r2 down");
+      if (n === 2) throw new Error("r2 down");
     }
   };
-  const res = await call(env, "POST", "/api/admin/reset", JSON.stringify({ sections: ["home", "photos"], backup: true, confirm: "RESET" }));
-  assert.equal(res.status, 500);
-  assert.equal(res.json.error, "backup_failed");
+  const res = await backupAll(env, ["home"]);
+  assert.equal(res.json.done, true);
+  assert.equal(res.json.failed, true);
+  assert.deepEqual(backupKeys(env), before);
+  assert.ok(has(env, "backup/home/r2/site/hero/landscape.webp"));
   assert.equal(hasKv(env, RESET_STATE_KEY), false);
-  for (const key of ["site/hero/landscape.webp", "draft/site/hero/landscape.webp", "activity/2025/photo_0000001.webp"]) assert.ok(has(env, key), key);
-  assert.ok(hasKv(env, "activity/years"));
-  assert.equal(await counterNext(env, "photo"), 6);
-  assert.equal(pure.resetSummaryLines(res.json, { status: 500 })[0].text, "Sao lưu lỗi nên chưa xóa gì. Thử lại sau.");
-  /* Ghi lại bình thường sau khi hủy. */
+  assert.equal(pure.dangerSummaryLines(res.json, { mode: "backup" })[0].text, "Home: sao lưu lỗi, bản cũ giữ nguyên");
+  assert.equal((await call(env, "PUT", "/api/news", "[]")).status, 200);
+});
+
+test("backup lỗi khi đang thay bản cũ: trả bản cũ về, dọn bản tạm", async () => {
+  const env = makeEnv();
+  await seedAll(env);
+  await backupAll(env, ["home"]);
+  const before = backupKeys(env);
+  await env.MINT_MEDIA.put("site/hero/portrait.webp", "new");
+  let failed = false;
+  env.MINT_MEDIA.beforePut = async (key) => {
+    if (!failed && key.startsWith("backup/home/")) {
+      failed = true;
+      throw new Error("r2 down khi thay");
+    }
+  };
+  const res = await backupAll(env, ["home"]);
+  assert.equal(res.json.failed, true);
+  assert.deepEqual(backupKeys(env), before);
+  assert.equal(has(env, "backup/home/r2/site/hero/portrait.webp"), false);
+  assert.ok(has(env, "backup/home/manifest.json"));
+});
+
+test("đang backup dở: lệnh ghi khác 409; chạy tiếp được", async () => {
+  const env = makeEnv();
+  await seedAll(env);
+  const first = await startBackup(env, { sections: ["essays"], login: "linhhvd", budget: 4 });
+  assert.equal(first.done, false);
+  assert.equal(first.mode, "backup");
+  assert.equal((await call(env, "PUT", "/api/news", "[]")).status, 409);
+  assert.equal((await call(env, "POST", "/api/admin/reset", JSON.stringify({ sections: ["home"], confirm: "RESET" }))).status, 409);
+  const st = await call(env, "GET", "/api/admin/reset");
+  assert.equal(st.json.mode, "backup");
+  let step;
+  do step = await call(env, "POST", "/api/admin/reset/step", "{}");
+  while (step.status === 200 && !step.json.done);
+  assert.equal(step.json.failed, false);
   assert.equal((await call(env, "PUT", "/api/news", "[]")).status, 200);
 });
 
@@ -347,22 +414,27 @@ test("xuất bản: chép media trước, list/meta sau, _years.txt và _index.j
   assert.deepEqual(puts, ["activity/2025/photo_0000001.webp", "activity/2025/_list.txt", "activity/_years.txt"]);
 });
 
-test("client: xóa ảnh chạy sau list/_years; xóa bài dùng /essays/delete; menu Reset sau Bảo trì, chỉ full quyền", () => {
+test("client: xóa ảnh chạy sau list/_years; xóa bài dùng /essays/delete; menu Admin sau Logout, Danger zone chỉ full quyền", () => {
   const dir = new URL("../../", import.meta.url);
   const admin = readFileSync(new URL("js/admin.js", dir), "utf8");
   assert.match(admin, /if \(file && file\.delete\) \{[\s\S]{0,200}return 2;\s*return 6;/);
   assert.match(admin, /canManageBot,\n/);
   const essays = readFileSync(new URL("js/admin-essays.js", dir), "utf8");
   assert.match(essays, /adminApi\("\/essays\/delete", \{\s*method: "POST"/);
-  assert.doesNotMatch(essays, /method: "DELETE",\s*token: s\.accessToken,\s*\}\);\s*\}\s*const idSet/);
   const html = readFileSync(new URL("index.html", dir), "utf8");
-  assert.match(html, /data-maint-item hidden>[^\n]*\n\s*<li data-reset-item hidden><a href="#reset" data-reset-open>Reset<\/a><\/li>/);
-  assert.match(html, /js\/reset-ui\.js\?v=reset-/);
+  assert.match(html, /data-admin-auth>Login<\/a><\/li>\s*(<!--[\s\S]*?-->\s*)?<li class="site-nav__admin" data-admin-menu-item hidden>/);
+  assert.match(html, /data-maint-item hidden>[\s\S]*?data-publish-item hidden>[\s\S]*?data-danger-item hidden><a href="#danger-zone" data-danger-open>Danger zone<\/a>/);
+  assert.doesNotMatch(html, /data-reset-item/);
+  assert.match(html, /js\/reset-ui\.js\?v=dz-/);
   const ui = readFileSync(new URL("js/reset-ui.js", dir), "utf8");
-  assert.match(ui, /item\.hidden = !fullAdmin\(session\(\)\)/);
-  assert.match(ui, /input\.checked = preset\.includes\(sec\.id\)/);
-  assert.match(ui, /"Xóa sạch " \+ ids\.length \+ " mục\? Không hoàn tác\."/);
-  for (const label of ["Reset", "Sao lưu rồi Reset", "Hủy"]) assert.ok(ui.includes('label: "' + label + '"'), label);
+  assert.match(ui, /item\.hidden = !canWriteAdmin\(s\)/);
+  assert.match(ui, /dz\.hidden = !fullAdmin\(s\)/);
+  assert.match(ui, /"Bạn có muốn tiếp tục không\?"/);
+  assert.match(ui, /input\.checked = false/);
+  assert.doesNotMatch(ui, /Sao lưu rồi Reset/);
+  for (const label of ["Backup", "Restore", "Reset", "Yes", "No", "Hủy"]) assert.ok(ui.includes('label: "' + label + '"'), label);
+  const order = ["home", "intro", "photos", "schedule", "news", "essays", "bot"].map((id) => ui.indexOf('{ id: "' + id + '"'));
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
   const strings = ui.match(/"[^"\n]*[À-ỹ][^"\n]*"/g) || [];
   for (const s of strings) assert.doesNotMatch(s, /[()]/, s);
 });

@@ -2858,7 +2858,8 @@ html.notch-lr-safe .event-overlay {
     row-gap: 1.5rem;
   }
 
-  .site-nav.is-open ul:has([data-publish-item]:not([hidden])) {
+  /* Đăng nhập: thêm hàng 4 cho menu Admin ngay dưới Logout. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Danger zone) */
+  .site-nav.is-open ul:has(> [data-admin-menu-item]:not([hidden])) {
     grid-template-rows: repeat(4, auto);
   }
 
@@ -2872,29 +2873,33 @@ html.notch-lr-safe .event-overlay {
     grid-row: 3;
   }
 
-  .site-nav.is-open ul:has([data-publish-item]:not([hidden])) li:has(a[href="#contact"]) {
+  .site-nav.is-open ul:has(> [data-admin-menu-item]:not([hidden])) li:has(a[href="#contact"]) {
     grid-column: 2;
     grid-row: 2;
   }
 
-  .site-nav.is-open ul:has([data-publish-item]:not([hidden])) li:has(a[data-admin-auth]) {
+  .site-nav.is-open ul:has(> [data-admin-menu-item]:not([hidden])) li:has(a[data-admin-auth]) {
     grid-column: 2;
     grid-row: 3;
   }
 
-  .site-nav.is-open li:has(a[data-publish-open]) {
+  .site-nav.is-open > ul > li[data-admin-menu-item] {
     grid-column: 2;
     grid-row: 4;
   }
 
-  /* Bảo trì: ngay dưới Xuất bản (cột phải, hàng 5). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
-  .site-nav.is-open ul:has([data-maint-item]:not([hidden])) {
-    grid-template-rows: repeat(5, auto);
+  /* Menu con Admin: mở bung ngay trong menu, thụt vào dưới chữ Admin. */
+  .site-nav.is-open .site-nav__submenu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin-top: 1rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid rgba(246, 241, 230, 0.35);
   }
 
-  .site-nav.is-open li:has(a[data-maint-open]) {
-    grid-column: 2;
-    grid-row: 5;
+  .site-header .site-nav.is-open .site-nav__submenu a {
+    font-size: 0.98rem;
   }
 
   .site-nav.is-open li {
@@ -4790,12 +4795,28 @@ html.notch-lr-safe .admin-busy {
 .reset-pick {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Điền theo cột: cột trái từ trên xuống, rồi cột phải. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Danger zone) */
+  grid-template-rows: repeat(var(--reset-rows, 4), auto);
+  grid-auto-flow: column;
   gap: 0.35rem 0.9rem;
   margin: 0.2rem 0 0.75rem;
   padding: 0.65rem 0.75rem;
   border: 1px solid rgba(192, 57, 43, 0.35);
   border-radius: 10px;
   background: rgba(192, 57, 43, 0.05);
+}
+
+.admin-busy__card:has(.reset-pick) {
+  width: min(100%, 28rem);
+}
+
+.admin-busy__card:has(.reset-pick--backup) {
+  width: min(100%, 34rem);
+}
+
+
+.reset-pick__row > span {
+  white-space: nowrap;
 }
 
 .reset-pick__row {
@@ -4826,8 +4847,100 @@ html.notch-lr-safe .admin-busy {
 @media (max-width: 420px) {
   .reset-pick {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-auto-flow: row;
   }
 }
+
+.reset-pick__time {
+  margin-left: auto;
+  flex: none;
+  font-size: 0.74rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.reset-pick__error {
+  grid-column: 1 / -1;
+}
+
+/* Danger zone: Backup xanh, Restore cam mờ, Reset đỏ. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Danger zone) */
+.admin-busy__prompt [data-dz-backup],
+.admin-busy__prompt [data-dz-run-backup] {
+  background: #2e8b57;
+  border-color: #2e8b57;
+  color: #fff;
+}
+
+.admin-busy__prompt [data-dz-restore] {
+  background: #e67e22;
+  border-color: #e67e22;
+  color: #fff;
+}
+
+.admin-busy__prompt [data-dz-restore]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-busy__prompt [data-dz-reset],
+.admin-busy__prompt [data-dz-run-reset] {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+}
+
+/* Menu Admin sau Logout + menu con. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Danger zone) */
+.site-nav__admin {
+  position: relative;
+}
+
+.site-nav .site-nav__submenu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.site-nav .site-nav__submenu[hidden] {
+  display: none !important;
+}
+
+@media (min-width: 901px) {
+  .site-nav .site-nav__submenu {
+    position: absolute;
+    top: calc(100% + 0.55rem);
+    right: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 9.5rem;
+    padding: 0.45rem 0.35rem;
+    border-radius: 10px;
+    background: var(--menu-teal-glass);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(246, 241, 230, 0.18);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  }
+
+  .site-header .site-nav .site-nav__submenu a,
+  .site-header.is-scrolled .site-nav .site-nav__submenu a,
+  .site-header.is-compact .site-nav .site-nav__submenu a,
+  .site-header.is-slogan-docked .site-nav .site-nav__submenu a {
+    display: block;
+    padding: 0.4rem 0.6rem;
+    color: #f6f1e6;
+    border-radius: 6px;
+  }
+
+  .site-header .site-nav .site-nav__submenu a:hover,
+  .site-header .site-nav .site-nav__submenu a:focus-visible {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
 
 /* Tóm tắt cuối busy (bảo trì, xuất bản): thay vòng chờ, có nút Đóng. (Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:34, GMT+7) */
 .admin-busy__summary {

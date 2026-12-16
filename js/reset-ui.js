@@ -1,23 +1,24 @@
 /**
- * Menu Reset (sau Bảo trì). Chỉ admin full quyền thấy và dùng được; Worker cũng chặn 403.
- * Khung busy cảnh báo đỏ + checkbox từng mục, mặc định không chọn. Nút Reset, Sao lưu rồi Reset, Hủy.
- * Xác nhận lần 2 trước khi chạy. Worker làm theo từng phần, client gọi tiếp tới khi xong.
- * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset)
+ * Menu Admin sau Logout → menu con: Bảo trì, Xuất bản, Danger zone.
+ * Admin hiện với mọi admin canWrite; Danger zone chỉ admin full quyền, Worker cũng chặn 403.
+ * Danger zone: khung busy 3 nút Backup xanh, Restore cam chưa làm, Reset đỏ.
+ * Backup / Reset: hỏi "Bạn có muốn tiếp tục không?" Yes / No → chọn mục → chạy ngay.
+ * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Danger zone)
  */
 (function () {
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
+  /* Thứ tự trên trang, điền theo cột: cột trái từ trên xuống, rồi cột phải. */
   const SECTIONS = [
     { id: "home", label: "Home" },
     { id: "intro", label: "Lời giới thiệu" },
     { id: "photos", label: "Ảnh hoạt động" },
-    { id: "news", label: "Thông báo" },
     { id: "schedule", label: "Lịch học" },
+    { id: "news", label: "Thông báo" },
     { id: "essays", label: "Bài viết" },
     { id: "bot", label: "Mint bot" },
   ];
-  const BACKUP_STEP = "Sao lưu dữ liệu mục đã chọn";
-  const DELETE_STEP = "Xóa sạch Nháp và Khách, đặt lại bộ đếm";
   let running = false;
+  let backups = {};
 
   function storageKey() {
     return cfg().storageKey || "mint.admin.github";
@@ -43,6 +44,10 @@
     return window.MintAdmin || null;
   }
 
+  function canWriteAdmin(s) {
+    return Boolean(s && s.canWrite && s.accessToken);
+  }
+
   /** Admin full quyền: như canManageBot trong admin.js. */
   function fullAdmin(s) {
     const a = admin();
@@ -57,10 +62,53 @@
     return row ? row.label : id;
   }
 
+  /* —— Menu Admin —— */
+  function submenu() {
+    return document.querySelector("[data-admin-submenu]");
+  }
+
+  function setSubmenu(open) {
+    const sub = submenu();
+    const toggle = document.querySelector("[data-admin-menu-toggle]");
+    if (!sub || !toggle) return;
+    sub.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(Boolean(open)));
+    const li = document.querySelector("[data-admin-menu-item]");
+    if (li) li.classList.toggle("is-open", Boolean(open));
+  }
+
   function applyMenu() {
-    const item = document.querySelector("[data-reset-item]");
-    if (!item) return;
-    item.hidden = !fullAdmin(session());
+    const s = session();
+    const item = document.querySelector("[data-admin-menu-item]");
+    if (item) item.hidden = !canWriteAdmin(s);
+    const dz = document.querySelector("[data-danger-item]");
+    if (dz) dz.hidden = !fullAdmin(s);
+    if (!canWriteAdmin(s)) setSubmenu(false);
+  }
+
+  const menuToggle = document.querySelector("[data-admin-menu-toggle]");
+  if (menuToggle) {
+    const handler = (event) => {
+      if (event && event.preventDefault) event.preventDefault();
+      if (event && event.stopPropagation) event.stopPropagation();
+      const sub = submenu();
+      setSubmenu(Boolean(sub && sub.hidden));
+    };
+    if (typeof bindActivate === "function") bindActivate(menuToggle, handler);
+    else menuToggle.addEventListener("click", handler);
+  }
+  document.addEventListener("click", (event) => {
+    const item = document.querySelector("[data-admin-menu-item]");
+    if (item && !item.contains(event.target)) setSubmenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setSubmenu(false);
+  });
+  const sub = submenu();
+  if (sub) {
+    sub.addEventListener("click", (event) => {
+      if (event.target.closest("a")) setSubmenu(false);
+    });
   }
 
   async function api(path, method, body) {
@@ -89,58 +137,113 @@
   }
 
   function fail(text) {
-    promptBusy({ title: "Reset chưa chạy", danger: true, text, buttons: [{ label: "Đóng", primary: true, onClick: cancel }] });
+    promptBusy({ title: "Danger zone", text, buttons: [{ label: "Đóng", primary: true, onClick: cancel }] });
+  }
+
+  function missingText(status) {
+    if (status === 404 || status === 405) return "Worker chưa có Danger zone, cần merge vào main rồi thử lại.";
+    if (status === 403) return "Chỉ admin full quyền được dùng Danger zone.";
+    return "Không kiểm tra được trạng thái, lỗi " + (status || "mạng") + ". Thử lại sau.";
   }
 
   async function open() {
     const a = admin();
     if (running || (a && a.isBusy && a.isBusy())) return;
-    const s = session();
-    if (!fullAdmin(s)) return;
+    if (!fullAdmin(session())) return;
     if (typeof window.closeSiteNav === "function") window.closeSiteNav();
     running = true;
-    if (a && a.beginBusySteps) await a.beginBusySteps(["Kiểm tra trạng thái Reset"], "Reset dữ liệu", { bullets: true });
+    if (a && a.beginBusySteps) await a.beginBusySteps(["Kiểm tra trạng thái"], "Danger zone", { bullets: true });
     let status;
     try {
       status = await api("/admin/reset", "GET");
     } catch (error) {
       status = { ok: false, status: 0, data: {} };
     }
-    if (status.status === 404 || status.status === 405) return fail("Worker chưa có chức năng Reset, cần merge vào main rồi thử lại.");
-    if (status.status === 403) return fail("Chỉ admin full quyền được Reset.");
-    if (!status.ok) return fail("Không kiểm tra được trạng thái Reset, lỗi " + (status.status || "mạng") + ". Thử lại sau.");
-    if (status.data.running) {
-      promptBusy({
-        title: "Reset chưa xong",
-        danger: true,
-        lines: ["Lần Reset trước dừng giữa chừng.", "Trong lúc này trang không nhận lệnh ghi khác.", "Chạy tiếp để hoàn tất?"],
-        bullets: (status.data.sections || []).map(sectionLabel),
-        buttons: [
-          { label: "Chạy tiếp", primary: true, danger: true, data: "data-reset-resume", onClick: () => run(status.data.sections || [], Boolean(status.data.backup), true) },
-          { label: "Hủy", onClick: cancel, data: "data-reset-cancel" },
-        ],
-      });
-      return;
-    }
-    choose([]);
+    if (!status.ok) return fail(missingText(status.status));
+    backups = status.data.backups || {};
+    if (status.data.running) return resumePrompt(status.data);
+    zone();
   }
 
-  /** Bước 1: chọn mục. */
-  function choose(preset) {
+  function resumePrompt(data) {
+    const backup = data.mode === "backup";
+    promptBusy({
+      title: backup ? "Backup chưa xong" : "Reset chưa xong",
+      danger: !backup,
+      lines: [backup ? "Lần Backup trước dừng giữa chừng." : "Lần Reset trước dừng giữa chừng.", "Trong lúc này trang không nhận lệnh ghi khác.", "Chạy tiếp để hoàn tất?"],
+      bullets: (data.sections || []).map(sectionLabel),
+      buttons: [
+        { label: "Chạy tiếp", primary: true, danger: !backup, data: "data-dz-resume", onClick: () => run(backup ? "backup" : "reset", data.sections || [], true) },
+        { label: "Hủy", onClick: cancel, data: "data-dz-cancel" },
+      ],
+    });
+  }
+
+  /** 3 nút. */
+  function zone() {
+    promptBusy({
+      title: "Danger zone",
+      lines: ["Backup lưu một bản cho mỗi mục. Reset xóa sạch mục được chọn, cả Nháp lẫn Khách.", "Restore chưa làm."],
+      buttons: [
+        { label: "Backup", data: "data-dz-backup", onClick: () => ask("backup") },
+        { label: "Restore", data: "data-dz-restore", onClick: () => {} },
+        { label: "Reset", data: "data-dz-reset", onClick: () => ask("reset") },
+        { label: "Đóng", onClick: cancel, data: "data-dz-close" },
+      ],
+    });
+    const restore = document.querySelector("[data-dz-restore]");
+    if (restore) {
+      restore.disabled = true;
+      restore.setAttribute("aria-disabled", "true");
+      restore.title = "Restore chưa làm";
+    }
+  }
+
+  /** Xác nhận trước khi chọn mục. */
+  function ask(mode) {
+    promptBusy({
+      title: mode === "backup" ? "Backup" : "Reset",
+      danger: mode === "reset",
+      lines: ["Bạn có muốn tiếp tục không?"],
+      buttons: [
+        { label: "Yes", primary: true, data: "data-dz-yes", onClick: () => choose(mode) },
+        { label: "No", onClick: cancel, data: "data-dz-no" },
+      ],
+    });
+  }
+
+  function backupTimeText(id) {
+    const b = backups && backups[id];
+    if (!b || !b.at) return "chưa có";
+    const d = new Date(new Date(b.at).getTime() + 7 * 60 * 60 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return p(d.getUTCDate()) + "/" + p(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear() + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+  }
+
+  /** Chọn mục. Nút hành động chạy ngay, Hủy đóng về trang. */
+  function choose(mode) {
+    const backup = mode === "backup";
     const box = document.createElement("div");
-    box.className = "reset-pick";
-    box.setAttribute("data-reset-pick", "1");
+    box.className = "reset-pick" + (backup ? " reset-pick--backup" : "");
+    box.setAttribute("data-dz-pick", mode);
+    box.style.setProperty("--reset-rows", String(Math.ceil(SECTIONS.length / 2)));
     for (const sec of SECTIONS) {
       const label = document.createElement("label");
       label.className = "reset-pick__row";
       const input = document.createElement("input");
       input.type = "checkbox";
       input.value = sec.id;
-      input.checked = preset.includes(sec.id);
+      input.checked = false;
       input.setAttribute("data-reset-section", sec.id);
       const span = document.createElement("span");
       span.textContent = sec.label;
       label.append(input, span);
+      if (backup) {
+        const t = document.createElement("small");
+        t.className = "reset-pick__time";
+        t.textContent = backupTimeText(sec.id);
+        label.append(t);
+      }
       box.append(label);
     }
     const err = document.createElement("p");
@@ -148,57 +251,43 @@
     err.hidden = true;
     err.textContent = "Chọn ít nhất một mục.";
     box.append(err);
-    const picked = () => [...box.querySelectorAll("input[data-reset-section]")].filter((el) => el.checked).map((el) => el.value);
-    const go = (backup) => {
-      const ids = picked();
+    const go = () => {
+      const ids = [...box.querySelectorAll("input[data-reset-section]")].filter((el) => el.checked).map((el) => el.value);
       if (!ids.length) {
         err.hidden = false;
         return;
       }
-      confirmRun(ids, backup);
+      run(mode, ids, false);
     };
     promptBusy({
-      title: "Reset dữ liệu",
-      danger: true,
-      lines: [
-        "Reset xóa sạch mục được chọn, cả bản Nháp lẫn bản Khách, trong kho R2 và KV.",
-        "Bộ đếm tên file và danh sách bài về số đầu. Không hoàn tác.",
-      ],
+      title: backup ? "Backup" : "Reset",
+      danger: !backup,
+      lines: backup
+        ? ["Chọn mục cần sao lưu. Mỗi mục chỉ giữ một bản, bản mới thay bản cũ.", "Giờ cạnh mỗi mục là lần sao lưu gần nhất."]
+        : ["Chọn mục cần Reset. Reset xóa sạch cả Nháp lẫn Khách, bộ đếm về số đầu. Không hoàn tác."],
       content: box,
-      note: "Sao lưu rồi Reset: chép toàn bộ dữ liệu mục được chọn vào thư mục backup trong R2 trước khi xóa.",
       buttons: [
-        { label: "Reset", primary: true, danger: true, data: "data-reset-go", onClick: () => go(false) },
-        { label: "Sao lưu rồi Reset", primary: true, data: "data-reset-backup", onClick: () => go(true) },
-        { label: "Hủy", onClick: cancel, data: "data-reset-cancel" },
+        backup
+          ? { label: "Backup", primary: true, data: "data-dz-run-backup", onClick: go }
+          : { label: "Reset", primary: true, danger: true, data: "data-dz-run-reset", onClick: go },
+        { label: "Hủy", onClick: cancel, data: "data-dz-cancel" },
       ],
     });
   }
 
-  /** Bước 2: xác nhận lần 2. */
-  function confirmRun(ids, backup) {
-    promptBusy({
-      title: "Xác nhận Reset",
-      danger: true,
-      lines: ["Xóa sạch " + ids.length + " mục? Không hoàn tác."],
-      bullets: ids.map(sectionLabel),
-      note: backup ? "Sẽ sao lưu trước, sao lưu lỗi thì không xóa gì." : "Không sao lưu.",
-      buttons: [
-        { label: "Xóa sạch", primary: true, danger: true, data: "data-reset-confirm", onClick: () => run(ids, backup, false) },
-        { label: "Quay lại", onClick: () => choose(ids), data: "data-reset-back" },
-        { label: "Hủy", onClick: cancel, data: "data-reset-cancel" },
-      ],
-    });
-  }
-
-  async function run(ids, backup, resume) {
+  async function run(mode, ids, resume) {
     const a = admin();
-    const steps = backup ? [BACKUP_STEP, DELETE_STEP] : [DELETE_STEP];
-    if (a && a.beginBusySteps) await a.beginBusySteps(steps, "Đang Reset", { bullets: true });
+    const backup = mode === "backup";
+    const steps = [backup ? "Sao lưu các mục đã chọn" : "Xóa sạch Nháp và Khách, đặt lại bộ đếm"];
+    if (a && a.beginBusySteps) await a.beginBusySteps(steps, backup ? "Đang Backup" : "Đang Reset", { bullets: true });
     let res;
     try {
-      res = resume ? await api("/admin/reset/step", "POST", {}) : await api("/admin/reset", "POST", { sections: ids, backup, confirm: "RESET" });
+      res = resume
+        ? await api("/admin/reset/step", "POST", {})
+        : backup
+          ? await api("/admin/backup", "POST", { sections: ids, confirm: "BACKUP" })
+          : await api("/admin/reset", "POST", { sections: ids, confirm: "RESET" });
       for (let guard = 0; res.ok && !res.data.done && guard < 5000; guard += 1) {
-        if (backup && res.data.phase === "delete" && a && a.setBusyStep) a.setBusyStep(1);
         res = await api("/admin/reset/step", "POST", {});
       }
     } catch (error) {
@@ -206,9 +295,13 @@
     }
     if (res.ok && res.data.done && a && a.setBusyStep) a.setBusyStep(steps.length);
     const pure = window.MintAdminPure;
-    const lines = pure && pure.resetSummaryLines ? pure.resetSummaryLines(res.data, { status: res.status, sections: ids }) : [{ text: res.ok ? "Reset xong." : "Reset lỗi.", tone: res.ok ? "ok" : "warn" }];
-    const title = res.ok && res.data.done ? "Reset xong" : "Reset chưa xong";
-    const reload = Boolean(res.ok && res.data.done);
+    const lines =
+      pure && pure.dangerSummaryLines
+        ? pure.dangerSummaryLines(res.data, { status: res.status, mode })
+        : [{ text: res.ok ? "Xong." : "Lỗi.", tone: res.ok ? "ok" : "warn" }];
+    const ok = Boolean(res.ok && res.data.done && !res.data.failed);
+    const title = backup ? (ok ? "Backup xong" : "Backup chưa xong") : ok ? "Reset xong" : "Reset chưa xong";
+    const reload = Boolean(!backup && ok);
     const done = () => {
       running = false;
       if (reload) {
@@ -224,7 +317,7 @@
     else done();
   }
 
-  const link = document.querySelector("[data-reset-open]");
+  const link = document.querySelector("[data-danger-open]");
   if (link) {
     const handler = (event) => {
       if (event && event.preventDefault) event.preventDefault();
@@ -234,6 +327,6 @@
     else link.addEventListener("click", handler);
   }
   window.addEventListener("mint-admin-change", applyMenu);
-  window.MintReset = { open, applyMenu };
+  window.MintReset = { open, applyMenu, setSubmenu };
   applyMenu();
 })();

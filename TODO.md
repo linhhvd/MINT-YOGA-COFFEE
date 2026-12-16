@@ -478,3 +478,12 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 05:13, GMT+7)_
 - [x] Xóa bài ghi index trước, xóa ảnh sau list, Xuất bản chép media trước list, Bảo trì xóa ảnh ngoài list.
 - [ ] Chờ Sếp Linh nói PR và merge. Preview gọi Worker production nên chỉ thử Reset được sau merge.
 - [ ] Chưa có nút khôi phục từ `backup/`.
+
+## Xong trên preview: menu Admin, Danger zone với Backup riêng và Reset riêng
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 07:42, GMT+7)_
+
+- [x] Menu Admin sau Logout, menu con Bảo trì, Xuất bản, Danger zone; dropdown desktop, bung trong menu điện thoại.
+- [x] Danger zone 3 nút, Yes / No, chọn mục theo cột; Restore mờ, chưa làm.
+- [x] Backup mỗi mục một bản, ghi tạm rồi thay, lỗi giữ bản cũ. Reset chỉ reset.
+- [ ] Chờ Sếp Linh nói PR và merge. Preview gọi Worker production nên chỉ thử được sau merge.
+- [ ] Restore chưa làm.

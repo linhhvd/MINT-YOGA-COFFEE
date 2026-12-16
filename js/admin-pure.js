@@ -164,8 +164,8 @@
    * (Chỉnh bởi Grok Bot (Coder) — 15/12/2026, tóm tắt bảo trì theo loại)
    */
   /**
-   * Dòng kết quả Reset trong khung busy, mỗi mục một dòng. Không dùng dấu ngoặc.
-   * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset)
+   * Dòng kết quả Danger zone: Backup hoặc Reset, mỗi mục một dòng. Không dùng dấu ngoặc.
+   * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Danger zone)
    */
   const RESET_LABELS = {
     home: "Home",
@@ -177,11 +177,35 @@
     bot: "Mint bot",
   };
 
-  function resetSummaryLines(result, opts) {
+  function vnTimeText(iso) {
+    const t = new Date(iso).getTime();
+    if (!Number.isFinite(t)) return "";
+    const d = new Date(t + 7 * 60 * 60 * 1000);
+    const p = (n) => String(n).padStart(2, "0");
+    return p(d.getUTCDate()) + "/" + p(d.getUTCMonth() + 1) + "/" + d.getUTCFullYear() + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes());
+  }
+
+  function dangerSummaryLines(result, opts) {
     const r = result || {};
     const o = opts || {};
+    const backup = o.mode === "backup" || r.mode === "backup";
     const out = [];
     const label = (id) => RESET_LABELS[id] || String(id);
+    if (r.done && r.last && backup) {
+      const results = r.last.results || {};
+      for (const id of r.last.sections || []) {
+        const row = results[id] || {};
+        if (row.ok) {
+          const c = row.counts || {};
+          out.push({ text: label(id) + ": đã sao lưu lúc " + vnTimeText(row.at) + ", " + (Number(c.r2) || 0) + " file R2, " + (Number(c.kv) || 0) + " giá trị KV", tone: "ok" });
+        } else if (row.skipped) {
+          out.push({ text: label(id) + ": chưa sao lưu vì mục trước lỗi, bản cũ giữ nguyên", tone: "info" });
+        } else {
+          out.push({ text: label(id) + ": sao lưu lỗi, bản cũ giữ nguyên", tone: "warn" });
+        }
+      }
+      return out;
+    }
     if (r.done && r.last) {
       const last = r.last;
       const counts = (last.counts && last.counts.deleted) || {};
@@ -192,20 +216,16 @@
         if (id === "essays") text += ", danh sách bài trống, bộ đếm về 1";
         out.push({ text, tone: "ok" });
       }
-      if (last.backup) {
-        const c = last.counts || {};
-        out.push({ text: "Đã sao lưu " + (Number(c.backupR2) || 0) + " file R2 và " + (Number(c.backupKv) || 0) + " giá trị KV vào " + last.backup, tone: "info" });
-      }
       return out;
     }
+    const name = backup ? "Backup" : "Reset";
     const code = String(r.error || "");
-    if (o.status === 403) out.push({ text: "Chỉ admin full quyền được Reset.", tone: "warn" });
-    else if (o.status === 404 || o.status === 405) out.push({ text: "Worker chưa có chức năng Reset, cần merge vào main.", tone: "warn" });
-    else if (code === "backup_failed") out.push({ text: "Sao lưu lỗi nên chưa xóa gì. Thử lại sau.", tone: "warn" });
-    else if (code === "reset_running") out.push({ text: "Đang có lần Reset khác chưa xong. Mở lại Reset để chạy tiếp.", tone: "warn" });
+    if (o.status === 403) out.push({ text: "Chỉ admin full quyền được dùng Danger zone.", tone: "warn" });
+    else if (o.status === 404 || o.status === 405) out.push({ text: "Worker chưa có Danger zone, cần merge vào main.", tone: "warn" });
+    else if (code === "reset_running") out.push({ text: "Đang có lần Backup hoặc Reset khác chưa xong. Mở lại Danger zone để chạy tiếp.", tone: "warn" });
     else {
-      out.push({ text: "Reset dừng giữa chừng, lỗi " + (code || o.status || "mạng") + ".", tone: "warn" });
-      out.push({ text: "Mở lại Reset để chạy tiếp. Trong lúc đó trang không nhận lệnh ghi khác.", tone: "info" });
+      out.push({ text: name + " dừng giữa chừng, lỗi " + (code || o.status || "mạng") + ".", tone: "warn" });
+      out.push({ text: "Mở lại Danger zone để chạy tiếp. Trong lúc đó trang không nhận lệnh ghi khác.", tone: "info" });
     }
     return out;
   }
@@ -450,7 +470,8 @@
     vietnamYearOf,
     formatVnDate,
     maintenanceSummaryLines,
-    resetSummaryLines,
+    resetSummaryLines: dangerSummaryLines,
+    dangerSummaryLines,
     publishSummaryLines,
     viewportBadgeText,
   };
