@@ -423,8 +423,9 @@
   /* Bước bị lỗi: -1 khi không có lỗi. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
   let busyErrorIndex = -1;
 
-  /* Một kiểu danh sách bước cho mọi khung busy: luôn là <ul>, mỗi bước có ô trạng thái
-     ✓ xong, … đang chạy, ○ chưa tới. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
+  /* Một kiểu danh sách bước cho mọi khung busy: luôn là <ul>, đầu mỗi bước chỉ một trong ba dấu:
+     • đen chưa làm hoặc đang làm, ✓ xanh đã xong, ✕ đỏ lỗi. Bước đang làm: chữ đen đậm,
+     sau chữ là dấu chấm chạy . .. ... trong ô rộng cố định. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, ba trạng thái bước) */
   function paintBusySteps() {
     const stepsEl = document.querySelector("[data-admin-busy-steps]");
     if (!stepsEl) return;
@@ -445,30 +446,45 @@
       const text = document.createElement("span");
       text.className = "admin-busy__step-text";
       text.textContent = label;
-      li.append(mark, text);
+      /* Chỉ một bước: không dấu đầu dòng, chữ thường; đang chạy vẫn có dấu chấm chạy.
+         Xong thì chữ xanh, lỗi thì chữ đỏ, vẫn không dấu. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, một bước không bullet) */
+      const single = activeBusySteps.length === 1;
+      if (single) li.append(text);
+      else li.append(mark, text);
       if (i === busyErrorIndex) {
         li.className = "is-error";
         mark.classList.add("admin-busy__error");
         mark.textContent = "✕";
-        text.append(document.createTextNode(" — lỗi"));
       } else if (i < busyStepIndex) {
         li.className = "is-done";
         mark.classList.add("admin-busy__tick");
         mark.textContent = "✓";
       } else if (i === busyStepIndex) {
         li.className = "is-active";
-        mark.classList.add("admin-busy__dots");
-        mark.textContent = "…";
+        if (!single) {
+          mark.classList.add("admin-busy__bullet");
+          mark.textContent = "•";
+        }
         if (activeBusySteps[i] === "Hoàn thành" && busyDoneSec > 0) {
           text.append(document.createTextNode(` (${busyDoneSec}s)`));
         } else {
-          text.append(document.createTextNode(".".repeat(busyDotCount)));
+          const dots = document.createElement("span");
+          dots.className = "admin-busy__run-dots";
+          dots.setAttribute("aria-hidden", "true");
+          for (let d = 1; d <= 3; d += 1) {
+            const dot = document.createElement("span");
+            dot.textContent = ".";
+            if (d > busyDotCount) dot.className = "is-off";
+            dots.append(dot);
+          }
+          text.append(dots);
         }
       } else {
         li.className = "is-pending";
-        mark.classList.add("admin-busy__pending");
-        mark.textContent = "○";
+        mark.classList.add("admin-busy__bullet");
+        mark.textContent = "•";
       }
+      li.classList.toggle("is-single", single);
     });
   }
 
@@ -508,7 +524,10 @@
     removeBusySummary();
     removeBusyPrompt();
     if (steps) steps.hidden = false;
-    if (title) title.textContent = busyTitleText;
+    if (title) {
+      title.textContent = busyTitleText;
+      title.classList.remove("is-error", "is-attention");
+    }
   }
 
   function hideBusyModal() {
@@ -5448,7 +5467,12 @@
     modal.classList.remove("admin-busy--encode");
     /* Có bước lỗi: giữ danh sách bước để thấy bước nào lỗi. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026) */
     if (steps) steps.hidden = busyErrorIndex < 0;
-    if (titleEl) titleEl.textContent = title || "Hoàn thành";
+    if (titleEl) {
+      titleEl.textContent = title || "Hoàn thành";
+      /* opts.titleTone: "error" đỏ, "attention" màu chú ý. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, kết quả Bảo trì) */
+      titleEl.classList.toggle("is-error", Boolean(opts && opts.titleTone === "error"));
+      titleEl.classList.toggle("is-attention", Boolean(opts && opts.titleTone === "attention"));
+    }
     const card = modal.querySelector(".admin-busy__card");
     removeBusySummary();
     const box = document.createElement("div");
@@ -5483,6 +5507,17 @@
     closeBtn.setAttribute("data-admin-busy-summary-close", "1");
     closeBtn.textContent = "Đóng";
     foot.append(closeBtn);
+    /* opts.buttons: nút thêm cạnh Đóng, ví dụ Xuất bản. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, kết quả Bảo trì) */
+    const extraButtons = [];
+    for (const btn of opts && Array.isArray(opts.buttons) ? opts.buttons : []) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "admin__btn " + (btn.primary ? "admin__btn--primary" : "admin__btn--cancel");
+      if (btn.data) el.setAttribute(btn.data, "1");
+      el.textContent = btn.label;
+      foot.append(el);
+      extraButtons.push([el, btn]);
+    }
     box.append(foot);
     if (card) card.append(box);
     modal.hidden = false;
@@ -5492,6 +5527,13 @@
       setBusy(false);
       if (opts && typeof opts.onClose === "function") opts.onClose();
     });
+    for (const [el, btn] of extraButtons) {
+      bindActivate(el, () => {
+        removeBusySummary();
+        setBusy(false);
+        if (typeof btn.onClick === "function") btn.onClick();
+      });
+    }
     closeBtn.focus({ preventScroll: true });
   }
 

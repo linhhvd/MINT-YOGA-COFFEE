@@ -504,3 +504,36 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 13:02, GMT+7)_
 - [x] Mắt ẩn/hiện bài viết có busy và chặn bấm trùng.
 - [x] Danger zone: nút đóng trung tính, Yes đỏ cho Reset, xanh cho Backup.
 - [ ] Chờ Sếp Linh xem và nói PR và merge.
+
+## Xong trên preview: busy ba trạng thái bước
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:42, GMT+7)_
+
+- [x] Đầu mỗi bước chỉ • đen, ✓ xanh hoặc ✕ đỏ; bỏ ○ và ….
+- [x] Chưa làm chữ đen thường, đang làm chữ đen đậm kèm dấu chấm chạy, xong chữ xanh, lỗi chữ đỏ.
+- [x] Dấu chấm chạy không làm xê dịch khung; giảm chuyển động thì «...» đứng yên.
+- [ ] Chờ Sếp Linh xem và nói PR và merge.
+
+## Xong trên preview: busy một bước không bullet, không đậm
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:54, GMT+7)_
+
+- [x] Một bước kiểm tra hoặc một bước bất kỳ: chữ đen thường, không dấu, vẫn có dấu chấm chạy.
+- [x] Một bước lỗi: chữ đỏ, không dấu. Nhiều bước giữ nguyên.
+- [ ] Chờ Sếp Linh xem và nói PR và merge.
+
+## Xong trên preview: Bảo trì theo bước
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:10, GMT+7)_
+
+- [x] Ba bước ảnh, bài viết, bộ đếm, mỗi bước một request, hiện cùng lúc và tick từng bước.
+- [x] Worker nhận phase; không có phase vẫn chạy gộp như cũ.
+- [x] Bước bộ đếm đọc mới; bước sau vẫn chạy khi bước trước phục hồi vào Nháp.
+- [x] Tương thích Worker cũ: không có phase trả về thì coi là đã chạy gộp.
+- [ ] Đã xong; gộp vào lần PR và merge theo lời Sếp Linh.
+
+## Kết quả Bảo trì
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:27, GMT+7)_
+
+- [x] Lỗi: tiêu đề đỏ, bước lỗi, bước đã xong, mục đã vào Nháp, việc cần làm.
+- [x] Có mục mới trong Nháp: tiêu đề màu chú ý, số mục theo mục, nhắc kiểm tra và Xuất bản, nút Xuất bản.
+- [x] Sạch: Bảo trì xong, không cần làm gì thêm.
+- [x] draftCounts trên Worker; Worker cũ thì suy từ findings hoặc nhắc kiểm tra Nháp.
+- [ ] Sếp Linh đã nói PR và merge: chạy quy trình merge preview vào main.

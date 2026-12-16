@@ -4667,6 +4667,15 @@ html.notch-lr-safe .admin-busy {
   text-align: center;
 }
 
+/* Tiêu đề kết quả Bảo trì: lỗi màu đỏ, có mục mới trong Nháp màu chú ý. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, kết quả Bảo trì) */
+.admin-busy__title.is-error {
+  color: #c62828;
+}
+
+.admin-busy__title.is-attention {
+  color: #b45309;
+}
+
 .admin-busy--encode .admin-busy__steps {
   display: none;
 }
@@ -4966,6 +4975,7 @@ html.notch-lr-safe .admin-busy {
   display: flex;
   justify-content: flex-end;
   margin-top: 0.9rem;
+  gap: 0.6rem;
 }
 
 /* Rail: xếp dọc; hẹp+TB trần 5+⅓ hàng thumb (JS); rộng flex dưới video. */
@@ -6781,4 +6791,63 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[aria-disabl
 
 .admin-busy__error {
   color: var(--rose);
+}
+
+/* Ba trạng thái bước trong khung busy: • đen chưa làm, • đen + chữ đậm + dấu chấm chạy khi đang làm,
+   ✓ xanh khi xong, ✕ đỏ khi lỗi; chữ cùng màu với dấu. Đen #1c2c29, xanh #15803d, đỏ #c62828.
+   Dấu chấm chạy nằm trong ô rộng cố định nên chữ không xê dịch. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, ba trạng thái bước) */
+.admin-busy__steps li.is-pending,
+.admin-busy__steps li.is-active {
+  color: #1c2c29;
+  opacity: 1;
+  font-weight: 400;
+}
+
+.admin-busy__steps li.is-active {
+  font-weight: 700;
+}
+
+.admin-busy__bullet {
+  color: #1c2c29;
+  font-weight: 700;
+}
+
+.admin-busy__steps li.is-done,
+.admin-busy__tick {
+  color: #15803d;
+}
+
+.admin-busy__steps li.is-error,
+.admin-busy__error {
+  color: #c62828;
+  font-weight: 400;
+}
+
+.admin-busy__error {
+  font-weight: 700;
+}
+
+.admin-busy__run-dots {
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-busy__run-dots .is-off {
+  visibility: hidden;
+}
+
+/* Giảm chuyển động: bước đang làm hiện "..." đứng yên. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, ba trạng thái bước) */
+@media (prefers-reduced-motion: reduce) {
+  .admin-busy__run-dots .is-off {
+    visibility: visible;
+  }
+}
+
+/* Busy chỉ có một bước, ví dụ bước kiểm tra khi Xuất bản, Bảo trì, Danger zone: không dấu đầu dòng,
+   chữ thường màu đen; đang chạy vẫn có dấu chấm chạy. Xong thì chữ xanh, lỗi thì chữ đỏ, vẫn không dấu.
+   (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, một bước không bullet) */
+.admin-busy__steps li.is-single.is-active {
+  font-weight: 400;
 }

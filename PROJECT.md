@@ -512,3 +512,49 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 13:02, GMT+7)_
 - Danger zone: Yes của Reset đỏ #c0392b, Yes của Backup xanh #2e8b57; «Chạy tiếp» cũng theo màu đó. Các nút đóng Đóng, No, Hủy dùng kiểu trung tính không màu; nút Đóng khi lỗi không còn màu chính.
 - Không đổi lời gọi máy chủ. ?v=busy-20261216-1257.
 - Test: workers/site/reset.test.mjs thêm test busy thống nhất, sửa kiểm tra thứ tự menu con.
+
+## Busy: ba trạng thái bước với bullet đen, tick xanh, x đỏ
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:42, GMT+7)_
+
+- Toàn trang dùng một kiểu busy, khung busy của admin. Đầu mỗi bước chỉ có một trong ba dấu: • đen, ✓ xanh, ✕ đỏ. Bỏ dấu ○ chưa tới và dấu … đang chạy.
+- Chưa làm: • đen + chữ đen thường. Đang làm: • đen + chữ đen đậm, sau chữ là dấu chấm chạy . .. ... lặp lại. Đã xong: ✓ xanh + chữ cùng màu xanh. Lỗi: ✕ đỏ + chữ cùng màu đỏ.
+- Màu: đen #1c2c29, xanh #15803d, đỏ #c62828.
+- Bỏ chữ «— lỗi» sau bước lỗi. Chi tiết lỗi vẫn nằm ở phần kết quả bên dưới danh sách bước như cũ.
+- Dấu chấm chạy nằm trong ô rộng cố định 1.2em, chấm chưa hiện chỉ bị ẩn nên chữ và khung không xê dịch. Khi máy bật giảm chuyển động, prefers-reduced-motion, bước đang làm hiện «...» đứng yên.
+- Bước «Hoàn thành» của Lưu/Xóa vẫn hiện số giây như cũ thay cho dấu chấm chạy.
+- Không đổi lời gọi máy chủ. ?v=busy3-20261216-1440.
+- Test: thêm 1 test trong workers/site/reset.test.mjs. Tổng 129/129 đạt.
+
+## Busy chỉ có một bước: không bullet, không đậm
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 14:54, GMT+7)_
+
+- Khi khung busy chỉ có một bước, ví dụ bước kiểm tra lúc mở Xuất bản, Bảo trì, Danger zone, hoặc ẩn/hiện bài viết, Backup, Reset: bước đó hiện chữ đen thường, không có dấu đầu dòng, không đậm. Đang chạy vẫn có dấu chấm chạy . .. ...
+- Nếu sau đó khung chuyển sang danh sách nhiều bước, áp dụng quy tắc ba trạng thái như cũ: ✓ xanh, • đen, ✕ đỏ.
+- Nếu vẫn chỉ một bước và lỗi, danh sách bước vẫn hiện khi có kết quả lỗi: chữ đỏ #c62828, không dấu. Nếu thành công, kết quả thay danh sách bước bằng phần kết quả như cũ, nên không có lúc bước đơn hiện màu xanh; quy tắc chữ xanh không dấu vẫn có trong code nếu bước đơn ở trạng thái xong.
+- Danh sách nhiều bước giữ nguyên.
+- Không đổi lời gọi máy chủ. ?v=busy4-20261216-1452.
+- Test: thêm 1 test trong workers/site/reset.test.mjs. Tổng 130/130 đạt.
+
+## Bảo trì theo bước: ảnh hoạt động, bài viết, kiểm tra bộ đếm
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:10, GMT+7)_
+
+- Giao diện Bảo trì sau «Kiểm tra bản nháp» và «Bỏ bản nháp» nếu có, hiện cùng lúc ba bước: «Bảo trì ảnh hoạt động», «Bảo trì bài viết» gồm cả dọn bài ẩn, «Kiểm tra bộ đếm». Mỗi bước một POST /api/maintenance/run với { phase }. Bước lỗi hiện ✕ đỏ, các bước sau vẫn chờ, dừng tại đó.
+- Worker: workers/site/maintenance.mjs thêm runMaintenancePhase. Không có phase thì chạy gộp như cũ, kết quả không đổi. Phase lạ trả 400 unknown_phase, không chạy gì. Mỗi bước tự kiểm tra đăng nhập qua api.js và khoá Backup/Reset 409 reset_running như mọi lệnh ghi.
+- Bản nháp: bước ảnh từ chối draft_exists như bản gộp; khi bắt đầu thì ghi dấu KV maintenance/phases. Bước bài và bước bộ đếm nếu thấy dấu này thì vẫn chạy dù bước trước vừa phục hồi vào Nháp; không có dấu mà còn nháp thì draft_exists. Bước bộ đếm xong thì xoá dấu và ghi maintenance/last.
+- Bước bộ đếm đọc mới lúc gọi: list ảnh, meta bài, index gồm nextId của Khách và của Nháp dưới draft/, danh sách bài ẩn. Không dùng ảnh chụp của bước trước. Bộ đếm chỉ tăng.
+- Bước bài không dùng kết quả trong bộ nhớ của bước ảnh; dọn bài ẩn theo index Khách đọc lúc lập kế hoạch, như bản gộp.
+- Tương thích Worker cũ: Worker cũ ở main 836cc82 bỏ qua body và chạy gộp, trả kết quả không có phase. Worker mới trả phase đúng tên bước và phases true. Giao diện gửi { phase: "photos" } trước; nếu phản hồi không có phase đúng như đã gửi thì coi là Worker cũ đã chạy gộp đủ: tick cả ba bước, dùng kết quả lần chạy gộp, không gọi thêm.
+- ?v=bt5-20261216-1509. Test: workers/site/maintenance.test.mjs thêm 6 test. Tổng 136/136 đạt.
+
+## Kết quả Bảo trì: lỗi, có mục mới trong Nháp, sạch
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:27, GMT+7)_
+
+- Yêu cầu của Sếp Linh: chạy Bảo trì mà có lỗi hay tạo nháp thì người dùng phải biết để kiểm tra ngay; chỉ khi không lỗi mới không cần làm gì.
+- Lỗi, ở bất kỳ bước nào hoặc ở lần chạy gộp của Worker cũ: tiêu đề đỏ "Bảo trì chưa xong"; các dòng: bước lỗi, lỗi bằng lời tiếng Việt, các bước đã xong trước đó, phần trước đã đưa gì vào Nháp nếu có, việc cần làm. Danh sách bước vẫn hiện, bước lỗi có ✕ đỏ. Nếu bước trước đã đưa mục vào Nháp thì có thêm nút Xuất bản cạnh Đóng.
+- Xong nhưng có mục mới trong Nháp: tiêu đề màu chú ý #b45309 "Bảo trì xong, có mục mới trong Nháp"; số mục theo mục: số năm ảnh được thêm vào danh sách năm trong Nháp, số bài được phục hồi vào Nháp; dòng nhắc kiểm tra rồi Xuất bản. Nút Xuất bản cạnh nút Đóng trung tính: tải lại trang rồi mở khung Xuất bản sẵn có MintPublish.open.
+- Xong sạch: tiêu đề "Bảo trì xong, không cần làm gì thêm", các dòng kết quả như cũ, chỉ có Đóng.
+- Worker: mỗi bước và lần chạy gộp trả thêm draftCounts { photos, essays }. photos là số dòng photos.restored, tức số năm được thêm vào _years.txt Nháp; essays là số dòng essays.restored. Trường mới không ảnh hưởng client cũ.
+- Worker cũ ở main chưa có draftCounts: giao diện suy số mục từ photos.restored và essays.restored, đúng các dòng "Đã phục hồi … vào Nháp". Nếu phản hồi không có cả hai mảng này mà restored là true, hoặc không có mảng nào, giao diện hiện nhắc trung tính "Hãy kiểm tra mục Nháp để xem Bảo trì có đưa gì vào đó không" và vẫn hiện nút Xuất bản.
+- Giữ quy tắc bullet: nhiều dòng thì có bullet, đúng một dòng thì không bullet. Chữ giao diện không có dấu ngoặc.
+- js/admin.js: showBusySummary nhận opts.titleTone và opts.buttons; restoreBusyChrome xoá màu tiêu đề cũ.
+- ?v=bt6-20261216-1522. Ảnh chụp: /workspace/bt6-error.png, bt6-drafts.png, bt6-clean.png, bt6-drafts-mobile.png. Test: maintenance.test.mjs thêm 2 test. Tổng 138/138 đạt.
