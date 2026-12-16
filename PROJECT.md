@@ -494,3 +494,9 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 07:42, GMT+7)_
 - Backup và Reset không bao giờ gọi nhau. Hai việc dùng chung khoá `reset/state` nên không chạy chồng; `POST /api/admin/reset/step` chạy tiếp việc đang dở, trạng thái có `mode`.
 - Lưu ý: bản sao lưu kiểu cũ theo giờ `backup/YYYYMMDD-HHMMSS/` nếu có vẫn nằm trong R2, không bị đụng tới.
 - Test: workers/site/reset.test.mjs cập nhật cho Backup riêng, thay bản duy nhất, lỗi giữ bản cũ.
+
+## Menu Admin và menu con: chữ đỏ
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 09:05, GMT+7)_
+
+- Mục Admin và menu con Bảo trì, Xuất bản, Danger zone dùng chữ đỏ trên desktop và điện thoại. Trên header trắng: Admin đỏ #e11d48. Trên header trong suốt với menu chữ trắng: Admin đỏ sáng #ff6b81 có bóng tối nhẹ. Menu con trên nền xanh đậm: đỏ sáng #ff7a8f. Hover/focus: đỏ đậm hơn hoặc sáng hơn, có viền focus đỏ. Xuất bản khi tắt vẫn mờ 45% như cũ.
+- Chỉ đổi css/styles.css; ?v=admin-red-20261216-0900.

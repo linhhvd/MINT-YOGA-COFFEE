@@ -6699,3 +6699,77 @@ html.notch-lr-safe .mint-d0-scrim {
   white-space: nowrap;
   border: 0;
 }
+
+/* Menu Admin và menu con Bảo trì, Xuất bản, Danger zone: chữ đỏ. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, màu đỏ menu Admin) */
+.site-header .site-nav a[data-admin-menu-toggle],
+.site-header.is-scrolled .site-nav a[data-admin-menu-toggle],
+.site-header.is-compact .site-nav a[data-admin-menu-toggle],
+.site-header.is-slogan-docked .site-nav a[data-admin-menu-toggle],
+html[data-site-nav] .site-header .site-nav a[data-admin-menu-toggle] {
+  color: #e11d48;
+}
+
+.site-header .site-nav a[data-admin-menu-toggle]:hover,
+.site-header .site-nav a[data-admin-menu-toggle]:focus-visible,
+.site-header.is-scrolled .site-nav a[data-admin-menu-toggle]:hover,
+.site-header.is-scrolled .site-nav a[data-admin-menu-toggle]:focus-visible,
+.site-header.is-compact .site-nav a[data-admin-menu-toggle]:hover,
+.site-header.is-compact .site-nav a[data-admin-menu-toggle]:focus-visible,
+.site-header.is-slogan-docked .site-nav a[data-admin-menu-toggle]:hover,
+.site-header.is-slogan-docked .site-nav a[data-admin-menu-toggle]:focus-visible,
+html[data-site-nav] .site-header .site-nav a[data-admin-menu-toggle]:hover,
+html[data-site-nav] .site-header .site-nav a[data-admin-menu-toggle]:focus-visible {
+  color: #be123c;
+}
+
+/* Header trong suốt trên ảnh nền, menu chữ trắng: đỏ sáng hơn cho dễ đọc. */
+@media (min-width: 901px) {
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle],
+  html[data-site-nav="white"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle] {
+    color: #ff6b81;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  }
+
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle]:hover,
+  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle]:focus-visible,
+  html[data-site-nav="white"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle]:hover,
+  html[data-site-nav="white"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle]:focus-visible {
+    color: #ff8fa1;
+  }
+}
+
+/* Menu con: nền xanh đậm trên desktop, nền menu điện thoại cũng xanh đậm → đỏ sáng. */
+html .site-header .site-nav .site-nav__submenu a[href],
+html .site-header.is-scrolled .site-nav .site-nav__submenu a[href],
+html .site-header.is-compact .site-nav .site-nav__submenu a[href],
+html .site-header.is-slogan-docked .site-nav .site-nav__submenu a[href],
+html .site-header .site-nav.is-open .site-nav__submenu a[href],
+html[data-site-nav][data-site-nav] .site-header .site-nav .site-nav__submenu a[href] {
+  color: #ff7a8f;
+}
+
+html .site-header .site-nav .site-nav__submenu a[href]:hover,
+html .site-header .site-nav .site-nav__submenu a[href]:focus-visible,
+html .site-header.is-scrolled .site-nav .site-nav__submenu a[href]:hover,
+html .site-header.is-scrolled .site-nav .site-nav__submenu a[href]:focus-visible,
+html .site-header.is-compact .site-nav .site-nav__submenu a[href]:hover,
+html .site-header.is-compact .site-nav .site-nav__submenu a[href]:focus-visible,
+html .site-header.is-slogan-docked .site-nav .site-nav__submenu a[href]:hover,
+html .site-header.is-slogan-docked .site-nav .site-nav__submenu a[href]:focus-visible,
+html .site-header .site-nav.is-open .site-nav__submenu a[href]:hover,
+html .site-header .site-nav.is-open .site-nav__submenu a[href]:focus-visible,
+html[data-site-nav][data-site-nav] .site-header .site-nav .site-nav__submenu a[href]:hover,
+html[data-site-nav][data-site-nav] .site-header .site-nav .site-nav__submenu a[href]:focus-visible {
+  color: #ffa3b3;
+}
+
+.site-nav .site-nav__submenu a:focus-visible,
+.site-nav a[data-admin-menu-toggle]:focus-visible {
+  outline: 2px solid #ff7a8f;
+  outline-offset: 2px;
+}
+
+.site-header .site-nav .site-nav__submenu a[aria-disabled="true"],
+.site-header.is-scrolled .site-nav .site-nav__submenu a[aria-disabled="true"] {
+  opacity: 0.45;
+}

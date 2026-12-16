@@ -487,3 +487,10 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 07:42, GMT+7)_
 - [x] Backup mỗi mục một bản, ghi tạm rồi thay, lỗi giữ bản cũ. Reset chỉ reset.
 - [ ] Chờ Sếp Linh nói PR và merge. Preview gọi Worker production nên chỉ thử được sau merge.
 - [ ] Restore chưa làm.
+
+## Xong trên preview: menu Admin và menu con chữ đỏ
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 09:05, GMT+7)_
+
+- [x] Admin, Bảo trì, Xuất bản, Danger zone chữ đỏ, desktop và điện thoại.
+- [ ] Chờ Sếp Linh nói PR và merge.
+- [ ] Thứ tự bước Bảo trì và bộ đếm: chỉ kiểm tra, chưa đổi.
