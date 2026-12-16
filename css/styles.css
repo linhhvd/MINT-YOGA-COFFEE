@@ -704,31 +704,6 @@ html[data-site-slogan="mint"]
   color: var(--ink);
 }
 
-/* Login / Logout: đỏ mờ (mọi trạng thái header). */
-.site-nav a[data-admin-auth],
-.site-header .site-nav a[data-admin-auth],
-.site-header.is-scrolled .site-nav a[data-admin-auth],
-.site-header.is-compact .site-nav a[data-admin-auth],
-.site-header.is-slogan-docked .site-nav a[data-admin-auth],
-.site-nav.is-open a[data-admin-auth] {
-  color: var(--rose-muted);
-}
-
-.site-nav a[data-admin-auth]:hover,
-.site-nav a[data-admin-auth]:focus-visible,
-.site-header .site-nav a[data-admin-auth]:hover,
-.site-header .site-nav a[data-admin-auth]:focus-visible,
-.site-header.is-scrolled .site-nav a[data-admin-auth]:hover,
-.site-header.is-scrolled .site-nav a[data-admin-auth]:focus-visible,
-.site-header.is-compact .site-nav a[data-admin-auth]:hover,
-.site-header.is-compact .site-nav a[data-admin-auth]:focus-visible,
-.site-header.is-slogan-docked .site-nav a[data-admin-auth]:hover,
-.site-header.is-slogan-docked .site-nav a[data-admin-auth]:focus-visible,
-.site-nav.is-open a[data-admin-auth]:hover,
-.site-nav.is-open a[data-admin-auth]:focus-visible {
-  color: var(--rose);
-}
-
 /* Rộng: hàng chữ một dòng — không scrim, không wrap; dài thì cắt …. */
 @media (min-width: 901px) {
   .site-nav-scrim {
@@ -6700,76 +6675,110 @@ html.notch-lr-safe .mint-d0-scrim {
   border: 0;
 }
 
-/* Menu Admin và menu con Bảo trì, Xuất bản, Danger zone: chữ đỏ. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, màu đỏ menu Admin) */
-.site-header .site-nav a[data-admin-menu-toggle],
-.site-header.is-scrolled .site-nav a[data-admin-menu-toggle],
-.site-header.is-compact .site-nav a[data-admin-menu-toggle],
-.site-header.is-slogan-docked .site-nav a[data-admin-menu-toggle],
-html[data-site-nav] .site-header .site-nav a[data-admin-menu-toggle] {
+/* Login, Logout, Admin và menu con Xuất bản, Bảo trì, Danger zone: cùng một mã đỏ #e11d48 ở mọi nền.
+   Lặp :root để thắng các quy tắc màu menu theo nền ảnh, nền trắng, menu điện thoại.
+   Bóng chữ nhẹ một tông giúp đọc trên ảnh nền và nền xanh đậm. Hover/focus: gạch chân, không đổi màu.
+   Xuất bản khi tắt vẫn mờ 45%. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, một màu đỏ) */
+html:root:root:root:root .site-header .site-nav a[data-admin-auth],
+html:root:root:root:root .site-header .site-nav a[data-admin-menu-toggle],
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[href] {
   color: #e11d48;
+  text-shadow: 0 0 1px rgba(255, 255, 255, 0.85), 0 1px 2px rgba(255, 255, 255, 0.55);
 }
 
-.site-header .site-nav a[data-admin-menu-toggle]:hover,
-.site-header .site-nav a[data-admin-menu-toggle]:focus-visible,
-.site-header.is-scrolled .site-nav a[data-admin-menu-toggle]:hover,
-.site-header.is-scrolled .site-nav a[data-admin-menu-toggle]:focus-visible,
-.site-header.is-compact .site-nav a[data-admin-menu-toggle]:hover,
-.site-header.is-compact .site-nav a[data-admin-menu-toggle]:focus-visible,
-.site-header.is-slogan-docked .site-nav a[data-admin-menu-toggle]:hover,
-.site-header.is-slogan-docked .site-nav a[data-admin-menu-toggle]:focus-visible,
-html[data-site-nav] .site-header .site-nav a[data-admin-menu-toggle]:hover,
-html[data-site-nav] .site-header .site-nav a[data-admin-menu-toggle]:focus-visible {
-  color: #be123c;
+html:root:root:root:root .site-header .site-nav a[data-admin-auth]:hover,
+html:root:root:root:root .site-header .site-nav a[data-admin-auth]:focus-visible,
+html:root:root:root:root .site-header .site-nav a[data-admin-menu-toggle]:hover,
+html:root:root:root:root .site-header .site-nav a[data-admin-menu-toggle]:focus-visible,
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[href]:hover,
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[href]:focus-visible {
+  color: #e11d48;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-/* Header trong suốt trên ảnh nền, menu chữ trắng: đỏ sáng hơn cho dễ đọc. */
-@media (min-width: 901px) {
-  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle],
-  html[data-site-nav="white"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle] {
-    color: #ff6b81;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  }
-
-  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle]:hover,
-  .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle]:focus-visible,
-  html[data-site-nav="white"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle]:hover,
-  html[data-site-nav="white"] .site-header:not(.is-scrolled):not(.is-compact):not(.is-slogan-docked) .site-nav a[data-admin-menu-toggle]:focus-visible {
-    color: #ff8fa1;
-  }
-}
-
-/* Menu con: nền xanh đậm trên desktop, nền menu điện thoại cũng xanh đậm → đỏ sáng. */
-html .site-header .site-nav .site-nav__submenu a[href],
-html .site-header.is-scrolled .site-nav .site-nav__submenu a[href],
-html .site-header.is-compact .site-nav .site-nav__submenu a[href],
-html .site-header.is-slogan-docked .site-nav .site-nav__submenu a[href],
-html .site-header .site-nav.is-open .site-nav__submenu a[href],
-html[data-site-nav][data-site-nav] .site-header .site-nav .site-nav__submenu a[href] {
-  color: #ff7a8f;
-}
-
-html .site-header .site-nav .site-nav__submenu a[href]:hover,
-html .site-header .site-nav .site-nav__submenu a[href]:focus-visible,
-html .site-header.is-scrolled .site-nav .site-nav__submenu a[href]:hover,
-html .site-header.is-scrolled .site-nav .site-nav__submenu a[href]:focus-visible,
-html .site-header.is-compact .site-nav .site-nav__submenu a[href]:hover,
-html .site-header.is-compact .site-nav .site-nav__submenu a[href]:focus-visible,
-html .site-header.is-slogan-docked .site-nav .site-nav__submenu a[href]:hover,
-html .site-header.is-slogan-docked .site-nav .site-nav__submenu a[href]:focus-visible,
-html .site-header .site-nav.is-open .site-nav__submenu a[href]:hover,
-html .site-header .site-nav.is-open .site-nav__submenu a[href]:focus-visible,
-html[data-site-nav][data-site-nav] .site-header .site-nav .site-nav__submenu a[href]:hover,
-html[data-site-nav][data-site-nav] .site-header .site-nav .site-nav__submenu a[href]:focus-visible {
-  color: #ffa3b3;
-}
-
-.site-nav .site-nav__submenu a:focus-visible,
-.site-nav a[data-admin-menu-toggle]:focus-visible {
-  outline: 2px solid #ff7a8f;
+html:root:root:root:root .site-nav a[data-admin-menu-toggle]:focus-visible,
+html:root:root:root:root .site-nav .site-nav__submenu a:focus-visible,
+html:root:root:root:root .site-nav a[data-admin-auth]:focus-visible {
+  outline: 2px solid #e11d48;
   outline-offset: 2px;
 }
 
-.site-header .site-nav .site-nav__submenu a[aria-disabled="true"],
-.site-header.is-scrolled .site-nav .site-nav__submenu a[aria-disabled="true"] {
+html:root:root:root:root .site-header .site-nav .site-nav__submenu a[aria-disabled="true"] {
   opacity: 0.45;
+}
+
+/* Busy thống nhất: danh sách bước có ô trạng thái, kết quả một dòng không bullet, nút đóng trung tính.
+   (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
+.admin-busy__steps {
+  list-style: none;
+  padding-left: 0;
+}
+
+.admin-busy__steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.admin-busy__mark {
+  flex: none;
+  width: 1.1em;
+  text-align: center;
+  font-weight: 700;
+}
+
+.admin-busy__steps li.is-pending {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+.admin-busy__pending {
+  font-weight: 400;
+}
+
+.admin-busy__dots {
+  color: var(--ink);
+}
+
+.admin-busy__summary-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.admin-busy__summary-text.is-warn {
+  color: var(--rose);
+}
+
+.admin-busy .admin__btn.admin-busy__close,
+.admin-busy .admin__btn.admin-busy__close:hover,
+.admin-busy .admin__btn.admin-busy__close:focus-visible {
+  background: transparent;
+  border: 1px solid rgba(20, 56, 51, 0.22);
+  color: var(--ink);
+}
+
+/* Danger zone: Yes đỏ cho Reset, xanh cho Backup. */
+.admin-busy__prompt .admin__btn.admin-busy__tone-red {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+}
+
+.admin-busy__prompt .admin__btn.admin-busy__tone-green {
+  background: #2e8b57;
+  border-color: #2e8b57;
+  color: #fff;
+}
+
+/* Bước lỗi trong khung busy: ✕ đỏ và chữ "lỗi". (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
+.admin-busy__steps li.is-error {
+  color: var(--rose);
+  font-weight: 600;
+}
+
+.admin-busy__error {
+  color: var(--rose);
 }

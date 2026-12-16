@@ -176,6 +176,8 @@
       const reload = discarded || Boolean(res.data.restored);
       finish("Bảo trì xong", lines, reload);
     } catch (error) {
+      /* Bước đang chạy hiện ✕ lỗi. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
+      if (a && a.markBusyStepError) a.markBusyStepError();
       const code = String((error && error.message) || "");
       const lines = [];
       if (code === "worker_missing") lines.push({ text: "Worker chưa có chức năng Bảo trì mới, cần merge vào main.", tone: "warn" });
