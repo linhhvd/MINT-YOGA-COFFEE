@@ -6851,3 +6851,31 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[aria-disabl
 .admin-busy__steps li.is-single.is-active {
   font-weight: 400;
 }
+
+/* Kết quả Bảo trì ngay trong khung busy: bước có vấn đề dữ liệu hoặc không chạy xong hiện ✕ đỏ, chữ đỏ;
+   dòng ngắn đỏ ngay dưới bước. Nhiều dòng có bullet, một dòng không bullet. Chỉ có nút Đóng.
+   (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, kết quả Bảo trì ngay trong busy) */
+.admin-busy__steps li:has(> [data-admin-busy-step-notes]) {
+  flex-wrap: wrap;
+  row-gap: 0.1rem;
+}
+
+.admin-busy__step-notes {
+  flex-basis: 100%;
+  margin: 0.05rem 0 0.2rem 1.45rem;
+  padding: 0;
+  list-style: none;
+  color: #c62828;
+  font-weight: 400;
+}
+
+ul.admin-busy__step-notes li {
+  display: list-item;
+  list-style: disc;
+  margin-left: 1.1rem;
+  color: #c62828;
+}
+
+.admin-busy__steps li.is-single > .admin-busy__step-notes {
+  margin-left: 0;
+}

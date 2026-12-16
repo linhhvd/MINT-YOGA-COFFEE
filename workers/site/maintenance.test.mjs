@@ -431,23 +431,26 @@ test("draftCounts: chạy sạch trả 0, có phục hồi trả số mục theo
   assert.ok(c.json.draftCounts.photos + c.json.draftCounts.essays > 0);
 });
 
-test("giao diện Bảo trì: ba kết quả lỗi, có mục mới trong Nháp, sạch", async () => {
+test("giao diện Bảo trì: kết quả ngay trong khung busy, bước có vấn đề đỏ kèm dòng ngắn", async () => {
   const { readFileSync } = await import("node:fs");
   const ui = readFileSync(new URL("../../js/maintenance-ui.js", import.meta.url), "utf8");
-  assert.match(ui, /finish\("Bảo trì chưa xong"/);
-  assert.match(ui, /titleTone: "error"/);
-  assert.match(ui, /"Bước lỗi: " \+ failedLabel/);
-  assert.match(ui, /"Đã xong trước đó: "/);
-  assert.match(ui, /"Bảo trì xong, có mục mới trong Nháp"/);
-  assert.match(ui, /titleTone: "attention"/);
-  assert.match(ui, /"Hãy kiểm tra các mục này trong Nháp rồi Xuất bản"/);
-  assert.match(ui, /label: "Xuất bản"/);
-  assert.match(ui, /"Bảo trì xong, không cần làm gì thêm"/);
-  /* Worker cũ: suy từ photos.restored và essays.restored; không suy được thì nhắc kiểm tra Nháp. */
-  assert.match(ui, /list\(d\.photos\.restored\)/);
-  assert.match(ui, /Hãy kiểm tra mục Nháp để xem Bảo trì có đưa gì vào đó không/);
+  const admin = readFileSync(new URL("../../js/admin.js", import.meta.url), "utf8");
+  assert.match(ui, /showStepsResult\("Bảo trì xong"/);
+  assert.match(ui, /showStepsResult\("Bảo trì dừng"/);
+  assert.match(admin, /function showBusyStepsResult/);
+  /* Không còn khung kết quả riêng, tiêu đề cũ, ghi chú thêm hay nút Xuất bản. */
+  for (const gone of [/Bảo trì chưa xong/, /có mục mới trong Nháp/, /không cần làm gì thêm/, /Bước lỗi:/, /Đã xong trước đó:/, /Việc cần làm:/, /label: "Xuất bản"/, /showBusySummary/]) {
+    assert.doesNotMatch(ui, gone);
+  }
+  /* Dòng theo đúng việc code làm. */
+  assert.match(ui, /"file ảnh thừa"\) \+ ", đã xóa"/);
+  assert.match(ui, /"bài viết mất trong danh sách"\) \+ ", đã đưa vào nháp"/);
+  assert.match(ui, /"bộ đếm sai"\) \+ ", đã phục hồi"/);
+  assert.match(ui, /"bộ đếm bị mất"\) \+ ", đã phục hồi"/);
+  assert.match(ui, /return "Mất mạng, chưa chạy"/);
+  assert.match(ui, /return "Máy chủ lỗi, chưa chạy"/);
   /* Không có dấu ngoặc trong chữ hiện trên giao diện. */
-  for (const m of ui.matchAll(/(?:text|label): "([^"]*)"|finish\("([^"]*)"/g)) {
+  for (const m of ui.matchAll(/(?:text|label|title): "([^"]*)"|showStepsResult\("([^"]*)"/g)) {
     assert.doesNotMatch(m[1] || m[2] || "", /[()]/);
   }
 });

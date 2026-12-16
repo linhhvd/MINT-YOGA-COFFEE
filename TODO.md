@@ -537,3 +537,12 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:27, GMT+7)_
 - [x] Sạch: Bảo trì xong, không cần làm gì thêm.
 - [x] draftCounts trên Worker; Worker cũ thì suy từ findings hoặc nhắc kiểm tra Nháp.
 - [ ] Sếp Linh đã nói PR và merge: chạy quy trình merge preview vào main.
+
+
+## Kết quả Bảo trì ngay trong khung busy
+_(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 15:50, GMT+7)_
+
+- [x] Một khung busy, kết quả ngay trên danh sách bước, chỉ nút Đóng.
+- [x] Bước có vấn đề dữ liệu đỏ, dòng ngắn vấn đề và cách xử lý.
+- [x] Bỏ tiêu đề cũ, ghi chú thêm, nút Xuất bản.
+- [ ] Chờ Sếp Linh xem trên preview. Không merge khi chưa được bảo.

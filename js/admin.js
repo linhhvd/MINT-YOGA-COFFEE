@@ -5537,6 +5537,96 @@
     closeBtn.focus({ preventScroll: true });
   }
 
+  /*
+   * Kết quả Bảo trì nằm ngay trong khung busy: giữ danh sách bước, đổi tiêu đề, thêm nút Đóng.
+   * opts.issues: { [chỉ số bước]: [dòng ngắn] }. Bước có dòng: ✕ đỏ, chữ đỏ, dòng đỏ ngay dưới bước.
+   * opts.failed: { index, line } khi một bước không chạy xong vì lỗi mạng hoặc máy chủ: bước đó đỏ,
+   * các bước sau vẫn chờ. Nhiều dòng dưới một bước thì có bullet, đúng một dòng thì không bullet.
+   * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, kết quả Bảo trì ngay trong busy)
+   */
+  function showBusyStepsResult(title, opts) {
+    const modal = document.querySelector("[data-admin-busy]");
+    if (!modal) return;
+    const o = opts || {};
+    stopBusyDots();
+    stopBusyDoneCount();
+    if (!busy) setBusy(true);
+    removeBusySummary();
+    removeBusyPrompt();
+    const titleEl = document.querySelector("[data-admin-busy-title]");
+    if (titleEl) {
+      titleEl.textContent = title || "Bảo trì xong";
+      titleEl.classList.remove("is-error", "is-attention");
+    }
+    const steps = document.querySelector("[data-admin-busy-steps]");
+    if (steps) {
+      steps.hidden = false;
+      const issues = o.issues || {};
+      const failed = o.failed && Number.isInteger(o.failed.index) ? o.failed : null;
+      [...steps.children].forEach((li, i) => {
+        const lines = failed && failed.index === i ? [failed.line] : Array.isArray(issues[i]) ? issues[i] : [];
+        const red = lines.length > 0 || Boolean(failed && failed.index === i);
+        li.querySelectorAll("[data-admin-busy-step-notes]").forEach((el) => el.remove());
+        if (red) {
+          li.className = "is-error";
+          let mark = li.querySelector(".admin-busy__mark");
+          if (!mark && !li.classList.contains("is-single")) {
+            mark = document.createElement("span");
+            li.prepend(mark);
+          }
+          if (mark) {
+            mark.className = "admin-busy__mark admin-busy__error";
+            mark.textContent = "✕";
+          }
+        } else if (!(failed && i > failed.index)) {
+          li.className = "is-done" + (li.classList.contains("is-single") ? " is-single" : "");
+          const mark = li.querySelector(".admin-busy__mark");
+          if (mark) {
+            mark.className = "admin-busy__mark admin-busy__tick";
+            mark.textContent = "✓";
+          }
+        }
+        li.querySelectorAll(".admin-busy__run-dots").forEach((el) => el.remove());
+        if (!lines.length) return;
+        let box;
+        if (lines.length === 1) {
+          box = document.createElement("p");
+          box.className = "admin-busy__step-notes admin-busy__step-notes--single";
+          box.textContent = String(lines[0]);
+        } else {
+          box = document.createElement("ul");
+          box.className = "admin-busy__step-notes";
+          for (const line of lines) {
+            const note = document.createElement("li");
+            note.textContent = String(line);
+            box.append(note);
+          }
+        }
+        box.setAttribute("data-admin-busy-step-notes", "1");
+        li.append(box);
+      });
+    }
+    const card = modal.querySelector(".admin-busy__card");
+    const foot = document.createElement("div");
+    foot.className = "admin-busy__summary-foot";
+    foot.setAttribute("data-admin-busy-summary", "1");
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "admin__btn admin__btn--cancel admin-busy__close";
+    closeBtn.setAttribute("data-admin-busy-summary-close", "1");
+    closeBtn.textContent = "Đóng";
+    foot.append(closeBtn);
+    if (card) card.append(foot);
+    modal.hidden = false;
+    placeAdminShell();
+    bindActivate(closeBtn, () => {
+      removeBusySummary();
+      setBusy(false);
+      if (typeof o.onClose === "function") o.onClose();
+    });
+    closeBtn.focus({ preventScroll: true });
+  }
+
   function removeBusySummary() {
     document.querySelectorAll("[data-admin-busy-summary]").forEach((el) => el.remove());
   }
@@ -5707,6 +5797,7 @@
     setBusyStep,
     markBusyStepError,
     showBusySummary,
+    showBusyStepsResult,
     showBusyPrompt,
     closeBusy,
     isBusy: () => busy,
