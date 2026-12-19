@@ -2058,7 +2058,7 @@ html[data-site-slogan="mint"]
   display: none !important;
 }
 
-/* TB + rộng (≥500): có ảnh → 2 cột; mỗi cột 1ch sát mép overlay trái/phải. */
+/* TB + rộng (≥500): có ảnh → 2 cột; mỗi cột 1ch sát mép overlay trái/phải; khe giữa cột = --window-pad (1ch). */
 @media (min-width: 500px) {
   .article-overlay--has-images .article-overlay__panel {
     width: 100%;
@@ -2067,7 +2067,7 @@ html[data-site-slogan="mint"]
   .article-overlay--has-images .article-overlay__layout {
     flex-direction: row;
     overflow: hidden;
-    gap: 0;
+    gap: var(--window-pad);
     padding: var(--window-pad) 0;
   }
 
