@@ -1171,6 +1171,15 @@ html[data-site-slogan="mint"]
   min-width: 0;
 }
 
+/* Title card tin: cố định rem (không co theo viewport / ô). */
+.notices .card__name {
+  font-family: var(--sans);
+  font-size: 1.2rem;
+  font-weight: 560;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
 /* Card thông báo thu nhỏ: title 1 dòng + … ; ngày vẫn 1 dòng dưới. */
 .card:not(.is-open) .card__name {
   overflow: hidden;
@@ -1337,6 +1346,7 @@ html[data-site-slogan="mint"]
   overflow-y: auto;
   overflow-wrap: anywhere;
   word-break: break-word;
+  font-size: 1rem;
 }
 
 /* File thiếu: thông báo / bài viết / ảnh. */
@@ -1980,17 +1990,11 @@ html[data-site-slogan="mint"]
   min-height: calc(2 * 1.3em);
   /* Cùng họ chữ + cỡ với title popup thông báo (.event-overlay__title). */
   font-family: var(--serif);
-  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-size: 1.6rem;
   font-weight: 560;
   line-height: 1.3;
   overflow-wrap: anywhere;
   word-break: break-word;
-}
-
-@media (min-width: 500px) {
-  .article-overlay__title {
-    font-size: clamp(2.24rem, 5.6vw, 3.08rem);
-  }
 }
 
 .article-overlay__date {
@@ -2372,7 +2376,7 @@ html.notch-lr-safe .event-overlay {
 .event-overlay__title {
   margin: 0 2rem 0.35rem 0;
   font-family: var(--serif);
-  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-size: 1.6rem;
   font-weight: 560;
   letter-spacing: -0.02em;
   color: var(--event-ink);
@@ -2407,25 +2411,6 @@ html.notch-lr-safe .event-overlay {
 .event-overlay__body blockquote {
   border-left-color: color-mix(in srgb, var(--event-accent, #f0c27a) 55%, transparent);
   color: var(--event-muted);
-}
-
-/* Trung bình + rộng (≥500): chữ popup ≈ 1.4× hẹp (70% mức gấp đôi trước). */
-@media (min-width: 500px) {
-  .event-overlay__kicker {
-    font-size: 1.092rem;
-  }
-
-  .event-overlay__title {
-    font-size: clamp(2.24rem, 5.6vw, 3.08rem);
-  }
-
-  .event-overlay__date {
-    font-size: 1.008rem;
-  }
-
-  .event-overlay__body {
-    font-size: 1.4rem;
-  }
 }
 
 @property --bot-shift {
