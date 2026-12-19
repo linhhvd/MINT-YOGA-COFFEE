@@ -589,7 +589,7 @@ Mọi lệch cỡ / màu / scrim / không Escape… ghi trong `PROJECT.md` site 
 
 **Mint Yoga & Coffee — đã chốt ngoại lệ:**
 - **Popup thông báo / sự kiện** lúc vào trang: **giữ cỡ + màu như hiện tại** (không áp Quy tắc 6 inset / không ép `--paper` nếu panel đã có màu sự kiện).
-- **Guest xem ảnh / xem bài viết:** scrim + `--paper` + pad chrome theo **Quy tắc 6** (khi migrate cỡ); **code hiện tại** vẫn full my-safe / 90% rộng — xem bảng «chưa migrate» trong Quy tắc 6. **Giữ:** không hàng nút footer; xem ảnh — nút duyệt ←→ và **không pad trong ảnh** (stage). Xem bài: header cố định (title + ngày + A−/A+ cỡ chữ + X); 2 cột text|ảnh **không** đường ngăn; TB+rộng khe giữa cột = `--window-pad` (`1ch`).
+- **Guest xem ảnh / xem bài viết:** scrim + `--paper` + pad chrome theo **Quy tắc 6** (khi migrate cỡ); **code hiện tại** vẫn full my-safe / 90% rộng — xem bảng «chưa migrate» trong Quy tắc 6. **Giữ:** không hàng nút footer; xem ảnh — nút duyệt ←→ và **không pad trong ảnh** (stage). Xem bài: header cố định, lưới 2 cột — trái title luôn cao 2 dòng; phải hàng nút A và X, dưới là ngày đăng canh phải. 2 cột text|ảnh **không** đường ngăn; TB+rộng khe giữa cột = `--window-pad` (`1ch`).
 - **Admin overlay:** pad trong đã khớp Quy tắc 6; **inset cỡ panel** chưa — migrate sau.
 
 ## D3. Checklist cửa sổ

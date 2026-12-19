@@ -2533,16 +2533,16 @@ function ensureEssayOverlay() {
   overlay.innerHTML = `
     <div class="article-overlay__panel">
       <header class="article-overlay__chrome">
-        <div class="article-overlay__titles">
-          <h2 class="article-overlay__title" id="article-overlay-title"></h2>
+        <h2 class="article-overlay__title" id="article-overlay-title"></h2>
+        <div class="article-overlay__side">
+          <div class="article-overlay__actions">
+            <button type="button" class="article-overlay__font-btn" data-essay-font-cycle aria-label="Cỡ chữ 1/5">
+              <span class="article-overlay__font-btn-mark" aria-hidden="true"><span class="article-overlay__font-btn-a">A</span><span class="article-overlay__font-btn-pm"><span>+</span><span>−</span></span></span>
+            </button>
+            <button class="photo-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
+          </div>
           <p class="article-overlay__date"></p>
         </div>
-        <div class="article-overlay__actions">
-          <button type="button" class="article-overlay__font-btn" data-essay-font-cycle aria-label="Cỡ chữ 1/5">
-            <span class="article-overlay__font-btn-mark" aria-hidden="true"><span class="article-overlay__font-btn-a">A</span><span class="article-overlay__font-btn-pm"><span>+</span><span>−</span></span></span>
-          </button>
-        </div>
-        <button class="photo-overlay__close" type="button" aria-label="Đóng bài viết" data-essay-close="1"></button>
       </header>
       <div class="article-overlay__layout">
         <div class="article-overlay__text">

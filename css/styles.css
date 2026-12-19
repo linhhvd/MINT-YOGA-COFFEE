@@ -1882,7 +1882,7 @@ html[data-site-slogan="mint"]
   overflow: hidden;
 }
 
-/* Header cố định: title + ngày + A (cycle cỡ) + X — không cuộn theo nội dung. */
+/* Header cố định: cột trái title (luôn cao 2 dòng); cột phải nút A+X rồi ngày. */
 .article-overlay__chrome {
   --essay-header-btn: var(--btn-round);
   /* Nút A vuông, cạnh bằng đường kính nút X = --btn-round, mọi chế độ. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
@@ -1891,35 +1891,39 @@ html[data-site-slogan="mint"]
   --essay-header-btn-gap: 0.5rem;
   position: relative;
   flex-shrink: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  /* Chừa A + gap + X (+ mép phải) — title không lấn nút. */
-  padding: var(--window-pad)
-    calc(0.65rem + var(--essay-header-btn) + var(--essay-header-a) + var(--essay-header-btn-gap) + 0.75rem)
-    var(--window-pad) var(--window-pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  column-gap: 0.75rem;
+  padding: var(--window-pad);
   border-bottom: 1px solid rgba(20, 56, 51, 0.12);
   background: var(--paper);
   box-sizing: border-box;
 }
 
 .article-overlay__chrome .photo-overlay__close {
-  position: absolute;
-  top: 0.65rem;
-  right: 0.65rem;
-  z-index: 5;
+  /* relative: dấu X (::before/::after absolute) bám nút, không bám header. */
+  position: relative;
+  top: auto;
+  right: auto;
+  flex: 0 0 auto;
+}
+
+.article-overlay__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
 }
 
 .article-overlay__actions {
-  position: absolute;
-  /* Tâm A trùng tâm X (X cao hơn, cùng mép trên 0.65rem). */
-  top: calc(0.65rem + (var(--essay-header-btn) - var(--essay-header-a)) / 2);
-  right: calc(0.65rem + var(--essay-header-btn) + var(--essay-header-btn-gap));
-  z-index: 5;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
+  justify-content: flex-end;
+  gap: var(--essay-header-btn-gap);
 }
 
 /* Header: nút A vuông, cạnh = --essay-header-a = đường kính nút X. */
@@ -1969,17 +1973,11 @@ html[data-site-slogan="mint"]
   font-size: calc(1rem * var(--essay-font-scale, 1));
 }
 
-.article-overlay__titles {
-  min-width: 0;
-  flex: 1 1 auto;
-  /* Không đè lên hàng nút tuyệt đối. */
-  position: relative;
-  z-index: 1;
-  max-width: 100%;
-}
-
 .article-overlay__title {
   margin: 0;
+  min-width: 0;
+  /* Luôn chừa 2 dòng, title 1 dòng vẫn cao bằng title 2 dòng. */
+  min-height: calc(2 * 1.3em);
   font-family: var(--sans);
   font-size: 1.35rem;
   font-weight: 700;
@@ -1989,7 +1987,7 @@ html[data-site-slogan="mint"]
 }
 
 .article-overlay__date {
-  margin: 0.35rem 0 0;
+  margin: 0;
   font-size: 0.78rem;
   font-style: italic;
   text-align: right;
