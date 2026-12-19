@@ -5288,6 +5288,15 @@ html.notch-lr-safe .admin-busy {
   color: var(--muted);
 }
 
+/* Chữ Nghỉ: nền xám nhạt ôm chữ, không tô cả ô ngày. */
+.schedule__table .off__label {
+  display: inline-block;
+  padding: 0.06rem 0.4rem;
+  border-radius: 0.3rem;
+  background: #e4e2dc;
+  color: var(--muted);
+}
+
 .schedule__table .is-today {
   background: #e7f6f2;
 }
