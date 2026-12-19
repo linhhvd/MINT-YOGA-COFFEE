@@ -1171,6 +1171,15 @@ html[data-site-slogan="mint"]
   min-width: 0;
 }
 
+/* Title card tin: cố định rem (không co theo viewport / ô). */
+.notices .card__name {
+  font-family: var(--sans);
+  font-size: 1.2rem;
+  font-weight: 560;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
 /* Card thông báo thu nhỏ: title 1 dòng + … ; ngày vẫn 1 dòng dưới. */
 .card:not(.is-open) .card__name {
   overflow: hidden;
@@ -1182,7 +1191,7 @@ html[data-site-slogan="mint"]
   grid-column: 1;
   margin: 0;
   font-family: var(--sans);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 400;
   font-style: italic;
   letter-spacing: 0;
@@ -1337,6 +1346,7 @@ html[data-site-slogan="mint"]
   overflow-y: auto;
   overflow-wrap: anywhere;
   word-break: break-word;
+  font-size: 1rem;
 }
 
 /* File thiếu: thông báo / bài viết / ảnh. */
@@ -1614,7 +1624,7 @@ html[data-site-slogan="mint"]
 .article-card__date {
   margin: 0;
   font-family: var(--sans);
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-weight: 400;
   font-style: italic;
   text-align: right;
@@ -1663,7 +1673,7 @@ html[data-site-slogan="mint"]
 .article-card__excerpt {
   margin: 0;
   font-family: var(--sans);
-  font-size: 0.98rem;
+  font-size: 1rem;
   line-height: 1.45;
   font-weight: 400;
   color: var(--muted);
@@ -1885,7 +1895,7 @@ html[data-site-slogan="mint"]
 /* Header cố định: cột trái title (luôn cao 2 dòng); cột phải nút A+X rồi ngày. */
 .article-overlay__chrome {
   --essay-header-btn: var(--btn-round);
-  /* Nút A vuông, cạnh bằng đường kính nút X = --btn-round, mọi chế độ. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
+  /* Nút A tròn, đường kính bằng nút X = --btn-round, mọi chế độ. */
   --essay-header-a: var(--essay-header-btn);
   /* Khoảng A ↔ X. */
   --essay-header-btn-gap: 0.5rem;
@@ -1926,7 +1936,7 @@ html[data-site-slogan="mint"]
   gap: var(--essay-header-btn-gap);
 }
 
-/* Header: nút A vuông, cạnh = --essay-header-a = đường kính nút X. */
+/* Header: nút A tròn, đường kính = --essay-header-a = nút X. */
 .article-overlay__font-btn {
   box-sizing: border-box;
   display: inline-flex;
@@ -1936,10 +1946,10 @@ html[data-site-slogan="mint"]
   height: var(--essay-header-a, var(--btn-round));
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(92, 107, 102, 0.22);
-  border-radius: 0.35rem;
-  background: rgba(92, 107, 102, 0.1);
-  color: var(--ink);
+  border: 1px solid rgba(92, 107, 102, 0.55);
+  border-radius: 999px;
+  background: rgba(92, 107, 102, 0.12);
+  color: rgba(92, 107, 102, 0.85);
   font-family: inherit;
   line-height: 1;
   cursor: pointer;
@@ -1978,9 +1988,10 @@ html[data-site-slogan="mint"]
   min-width: 0;
   /* Luôn chừa 2 dòng, title 1 dòng vẫn cao bằng title 2 dòng. */
   min-height: calc(2 * 1.3em);
-  font-family: var(--sans);
-  font-size: 1.35rem;
-  font-weight: 700;
+  /* Cùng họ chữ + cỡ với title popup thông báo (.event-overlay__title). */
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 560;
   line-height: 1.3;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -1988,7 +1999,7 @@ html[data-site-slogan="mint"]
 
 .article-overlay__date {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-style: italic;
   text-align: right;
   color: rgba(92, 107, 102, 0.72);
@@ -2365,7 +2376,7 @@ html.notch-lr-safe .event-overlay {
 .event-overlay__title {
   margin: 0 2rem 0.35rem 0;
   font-family: var(--serif);
-  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-size: 1.4rem;
   font-weight: 560;
   letter-spacing: -0.02em;
   color: var(--event-ink);
@@ -2375,7 +2386,7 @@ html.notch-lr-safe .event-overlay {
 .event-overlay__date {
   margin: 0 0 0.9rem;
   font-family: var(--sans);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 400;
   font-style: italic;
   text-align: right;
@@ -2400,25 +2411,6 @@ html.notch-lr-safe .event-overlay {
 .event-overlay__body blockquote {
   border-left-color: color-mix(in srgb, var(--event-accent, #f0c27a) 55%, transparent);
   color: var(--event-muted);
-}
-
-/* Trung bình + rộng (≥500): chữ popup ≈ 1.4× hẹp (70% mức gấp đôi trước). */
-@media (min-width: 500px) {
-  .event-overlay__kicker {
-    font-size: 1.092rem;
-  }
-
-  .event-overlay__title {
-    font-size: clamp(2.24rem, 5.6vw, 3.08rem);
-  }
-
-  .event-overlay__date {
-    font-size: 1.008rem;
-  }
-
-  .event-overlay__body {
-    font-size: 1.4rem;
-  }
 }
 
 @property --bot-shift {
