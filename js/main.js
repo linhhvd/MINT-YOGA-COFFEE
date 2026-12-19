@@ -1398,8 +1398,15 @@ function renderSchedule(rows) {
       const td = document.createElement("td");
       td.dataset.day = headers[index];
       const shown = showCell(value);
-      td.textContent = shown;
-      if (shown === "Nghỉ") td.className = "off";
+      if (shown === "Nghỉ") {
+        td.className = "off";
+        const label = document.createElement("span");
+        label.className = "off__label";
+        label.textContent = shown;
+        td.append(label);
+      } else {
+        td.textContent = shown;
+      }
       applyToday(td, daysForHeader(headers[index]));
       tr.append(td);
     });
