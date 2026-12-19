@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Ngày đăng / Mới nhất canh phải: card tin, card bài, overlay tin, overlay bài. _(19/12/2026)_
 - [x] Overlay bài TB+rộng: khe `1ch` giữa cột chữ và cột ảnh. _(19/12/2026)_
 - [x] Lịch: chữ «Nghỉ» nền xám nhạt `#e4e2dc`, mọi cỡ, guest và admin. _(19/12/2026)_
 - [x] Tóm tắt Bảo trì: «Có file bài viết bị mất», «Có ảnh hoạt động bị mất». _(Chỉnh bởi Grok Bot (Coder) — 15/12/2026 14:43, GMT+7)_
