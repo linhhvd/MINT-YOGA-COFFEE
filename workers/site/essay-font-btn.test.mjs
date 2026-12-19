@@ -21,8 +21,8 @@ test("title overlay bài: cùng họ chữ và cỡ title popup thông báo, c�
   const notice = css.slice(css.indexOf("\n.event-overlay__title {"));
   assert.match(essay.slice(0, 500), /font-family: var\(--serif\);/);
   assert.match(notice.slice(0, 400), /font-family: var\(--serif\);/);
-  assert.match(essay.slice(0, 500), /font-size: 1\.6rem;/);
-  assert.match(notice.slice(0, 400), /font-size: 1\.6rem;/);
+  assert.match(essay.slice(0, 500), /font-size: 1\.4rem;/);
+  assert.match(notice.slice(0, 400), /font-size: 1\.4rem;/);
   assert.doesNotMatch(essay.slice(0, 600), /clamp\(/);
   assert.doesNotMatch(notice.slice(0, 500), /clamp\(/);
   assert.doesNotMatch(css, /@media \(min-width: 500px\) \{\s*\.article-overlay__title \{/);

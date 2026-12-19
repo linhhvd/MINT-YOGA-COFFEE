@@ -2,6 +2,7 @@
 
 ## Đang làm
 
+- [x] Tin + bài: overlay title 1.4rem; card bài nội dung 1rem; ngày đăng 0.7rem mọi card/overlay. _(19/12/2026)_
 - [x] Tin + bài: title/nội dung card và overlay cố định rem; chỉ overlay bài zoom bằng nút A. _(19/12/2026)_
 - [x] Overlay bài: title cùng họ chữ + cỡ popup thông báo; nút A tròn cùng đường kính X. _(19/12/2026)_
 - [x] Overlay bài: header 2 cột — title trái cao 2 dòng; phải nút A/X rồi ngày đăng. _(19/12/2026)_
