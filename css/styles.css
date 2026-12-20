@@ -6958,7 +6958,7 @@ ul.admin-busy__step-notes li {
   margin-left: 0;
 }
 
-/* Menu con Admin: Xuất bản xanh lá #15803d, Bảo trì cam #c2410c, Danger zone đỏ #e11d48.
+/* Menu con Admin: Xuất bản xanh lá #15803d, Bảo trì cam #ea8c00, Danger zone đỏ #e11d48.
    Nền cũ xanh xám đậm rgba(20, 56, 51, 0.7) làm xanh lá và đỏ khó đọc, nên nền menu con đổi sang trắng
    có viền và bóng nhẹ, cả máy tính lẫn điện thoại. Trên điện thoại menu con là một khối trắng thụt vào.
    Cam nút Restore #e67e22 chỉ đạt 2.85:1 trên nền trắng nên dùng cam đậm hơn cùng tông.
@@ -6989,7 +6989,7 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-publis
 }
 
 html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-maint-open] {
-  color: #c2410c;
+  color: #9a6400;
   text-shadow: none;
 }
 
@@ -7008,7 +7008,7 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-publis
 
 html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-maint-open]:hover,
 html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-maint-open]:focus-visible {
-  color: #c2410c;
+  color: #ea8c00;
   background: transparent;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -7027,7 +7027,7 @@ html:root:root:root:root .site-nav .site-nav__submenu a[data-publish-open]:focus
 }
 
 html:root:root:root:root .site-nav .site-nav__submenu a[data-maint-open]:focus-visible {
-  outline-color: #c2410c;
+  outline-color: #ea8c00;
 }
 
 
