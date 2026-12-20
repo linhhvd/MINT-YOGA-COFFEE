@@ -453,7 +453,9 @@ test("busy thống nhất: bước có ô trạng thái, một dòng kết quả
   assert.match(admin, /data-admin-busy-summary-single/);
   assert.match(admin, /\|\| busy \|\| eyeToggleRunning\) return/);
   const ui = readFileSync(new URL("js/reset-ui.js", dir), "utf8");
-  assert.match(ui, /tone: mode === "backup" \? "green" : "red", data: "data-dz-yes"/);
+  assert.match(ui, /function dzYesTone\(mode\)/);
+  assert.match(ui, /dzTone: dzTone\(mode\)/);
+  assert.match(ui, /tone: dzYesTone\(mode\),[\s\S]*data: "data-dz-yes"/);
   assert.doesNotMatch(ui, /label: "Đóng", primary: true/);
   const css = readFileSync(new URL("css/styles.css", dir), "utf8");
   const block = css.slice(css.indexOf("một màu đỏ) */"));

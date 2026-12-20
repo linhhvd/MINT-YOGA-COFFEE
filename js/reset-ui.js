@@ -1,7 +1,7 @@
 /**
  * Menu Admin sau Logout → menu con: Bảo trì, Xuất bản, Danger zone.
  * Admin hiện với mọi admin canWrite; Danger zone chỉ admin full quyền, Worker cũng chặn 403.
- * Danger zone: khung busy 3 nút Backup xanh, Restore cam chưa làm, Reset đỏ.
+ * Danger zone: khung busy 3 nút Backup xanh, Restore cam, Reset đỏ; overlay xác nhận + chọn mục cùng tone.
  * Backup / Reset: hỏi "Bạn có muốn tiếp tục không?" Yes / No → chọn mục → chạy ngay.
  * (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Danger zone)
  */
@@ -183,16 +183,21 @@
   }
 
   function resumePrompt(data) {
-    const backup = data.mode === "backup";
-    const name = backup ? "Backup" : data.mode === "restore" ? "Restore" : "Reset";
-    const mode = backup ? "backup" : data.mode === "restore" ? "restore" : "reset";
+    const mode = data.mode === "backup" ? "backup" : data.mode === "restore" ? "restore" : "reset";
+    const name = modeName(mode);
     promptBusy({
       title: name + " chưa xong",
-      danger: !backup,
+      dzTone: dzTone(mode),
       lines: ["Lần " + name + " trước dừng giữa chừng.", "Trong lúc này trang không nhận lệnh ghi khác.", "Chạy tiếp để hoàn tất?"],
       bullets: (data.sections || []).map(sectionLabel),
       buttons: [
-        { label: "Chạy tiếp", primary: true, tone: backup ? "green" : "red", data: "data-dz-resume", onClick: () => run(mode, data.sections || [], true) },
+        {
+          label: "Chạy tiếp",
+          primary: true,
+          tone: dzYesTone(mode),
+          data: "data-dz-resume",
+          onClick: () => run(mode, data.sections || [], true),
+        },
         { label: "Hủy", onClick: cancel, data: "data-dz-cancel" },
       ],
     });
@@ -225,14 +230,29 @@
     return mode === "backup" ? "Backup" : mode === "restore" ? "Restore" : "Reset";
   }
 
+  function dzTone(mode) {
+    return mode === "backup" ? "backup" : mode === "restore" ? "restore" : "reset";
+  }
+
+  function dzYesTone(mode) {
+    const tone = dzTone(mode);
+    return tone === "backup" ? "green" : tone === "restore" ? "orange" : "red";
+  }
+
   /** Xác nhận trước khi chọn mục. */
   function ask(mode) {
     promptBusy({
       title: modeName(mode),
-      danger: mode !== "backup",
+      dzTone: dzTone(mode),
       lines: ["Bạn có muốn tiếp tục không?"],
       buttons: [
-        { label: "Yes", primary: true, tone: mode === "backup" ? "green" : "red", data: "data-dz-yes", onClick: () => choose(mode) },
+        {
+          label: "Yes",
+          primary: true,
+          tone: dzYesTone(mode),
+          data: "data-dz-yes",
+          onClick: () => choose(mode),
+        },
         { label: "No", onClick: cancel, data: "data-dz-no" },
       ],
     });
@@ -338,15 +358,15 @@
     if (checkEmpty && SECTIONS.some((sec) => liveEmpty[sec.id] === true)) pickLines.push("Mục đang trống thì không chọn được.");
     promptBusy({
       title: modeName(mode),
-      danger: !backup,
+      dzTone: dzTone(mode),
       lines: pickLines,
       content: box,
       buttons: [
         backup
           ? { label: "Backup", primary: true, data: "data-dz-run-backup", onClick: go }
           : restore
-            ? { label: "Restore", primary: true, danger: true, data: "data-dz-run-restore", onClick: go }
-            : { label: "Reset", primary: true, danger: true, data: "data-dz-run-reset", onClick: go },
+            ? { label: "Restore", primary: true, data: "data-dz-run-restore", onClick: go }
+            : { label: "Reset", primary: true, data: "data-dz-run-reset", onClick: go },
         { label: "Hủy", onClick: cancel, data: "data-dz-cancel" },
       ],
     });
