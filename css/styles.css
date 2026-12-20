@@ -4786,13 +4786,13 @@ html.notch-lr-safe .admin-busy {
 }
 
 .admin-busy--dz-restore .admin-busy__card {
-  border: 2px solid #c2410c;
-  box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.14), 0 18px 40px rgba(0, 0, 0, 0.18);
+  border: 2px solid #ea8c00;
+  box-shadow: 0 0 0 4px rgba(234, 140, 0, 0.16), 0 18px 40px rgba(0, 0, 0, 0.18);
 }
 
 .admin-busy--dz-restore [data-admin-busy-title],
 .admin-busy--dz-restore .admin-busy__prompt-text {
-  color: #9a3412;
+  color: #9a6400;
 }
 
 .admin-busy--dz-restore .admin-busy__prompt-text {
@@ -4849,16 +4849,16 @@ html.notch-lr-safe .admin-busy {
 }
 
 .reset-pick.reset-pick--restore {
-  border-color: rgba(194, 65, 12, 0.38);
-  background: rgba(194, 65, 12, 0.06);
+  border-color: rgba(234, 140, 0, 0.42);
+  background: rgba(234, 140, 0, 0.07);
 }
 
 .reset-pick.reset-pick--restore .reset-pick__row input {
-  accent-color: #c2410c;
+  accent-color: #ea8c00;
 }
 
 .reset-pick.reset-pick--restore .reset-pick__error {
-  color: #9a3412;
+  color: #9a6400;
 }
 
 .reset-pick__row > span {
@@ -4920,8 +4920,8 @@ html.notch-lr-safe .admin-busy {
 
 .admin-busy__prompt [data-dz-restore],
 .admin-busy__prompt [data-dz-run-restore] {
-  background: #c2410c;
-  border-color: #c2410c;
+  background: #ea8c00;
+  border-color: #ea8c00;
   color: #fff;
 }
 
@@ -6856,8 +6856,8 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[aria-disabl
 }
 
 .admin-busy__prompt .admin__btn.admin-busy__tone-orange {
-  background: #c2410c;
-  border-color: #c2410c;
+  background: #ea8c00;
+  border-color: #ea8c00;
   color: #fff;
 }
 
