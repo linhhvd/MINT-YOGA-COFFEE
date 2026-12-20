@@ -5433,8 +5433,7 @@
       if (btn.tone) el.classList.add("admin-busy__tone-" + String(btn.tone));
       if (btn.data) el.setAttribute(btn.data, "1");
       el.textContent = btn.label;
-      if (typeof bindActivate === "function") bindActivate(el, btn.onClick);
-      else el.addEventListener("click", btn.onClick);
+      bindActivate(el, btn.onClick, { suppressClickThrough: true });
       foot.append(el);
     }
     if (foot.children.length) box.append(foot);
@@ -5522,17 +5521,25 @@
     if (card) card.append(box);
     modal.hidden = false;
     placeAdminShell();
-    bindActivate(closeBtn, () => {
-      removeBusySummary();
-      setBusy(false);
-      if (opts && typeof opts.onClose === "function") opts.onClose();
-    });
-    for (const [el, btn] of extraButtons) {
-      bindActivate(el, () => {
+    bindActivate(
+      closeBtn,
+      () => {
         removeBusySummary();
         setBusy(false);
-        if (typeof btn.onClick === "function") btn.onClick();
-      });
+        if (opts && typeof opts.onClose === "function") opts.onClose();
+      },
+      { suppressClickThrough: true }
+    );
+    for (const [el, btn] of extraButtons) {
+      bindActivate(
+        el,
+        () => {
+          removeBusySummary();
+          setBusy(false);
+          if (typeof btn.onClick === "function") btn.onClick();
+        },
+        { suppressClickThrough: true }
+      );
     }
     closeBtn.focus({ preventScroll: true });
   }
@@ -5619,11 +5626,15 @@
     if (card) card.append(foot);
     modal.hidden = false;
     placeAdminShell();
-    bindActivate(closeBtn, () => {
-      removeBusySummary();
-      setBusy(false);
-      if (typeof o.onClose === "function") o.onClose();
-    });
+    bindActivate(
+      closeBtn,
+      () => {
+        removeBusySummary();
+        setBusy(false);
+        if (typeof o.onClose === "function") o.onClose();
+      },
+      { suppressClickThrough: true }
+    );
     closeBtn.focus({ preventScroll: true });
   }
 

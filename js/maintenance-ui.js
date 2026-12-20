@@ -323,8 +323,7 @@
       if (event && event.preventDefault) event.preventDefault();
       open();
     };
-    if (typeof bindActivate === "function") bindActivate(link, handler);
-    else link.addEventListener("click", handler);
+    bindActivate(link, handler, { preventDefault: true });
   }
   window.addEventListener("mint-admin-change", applyMenu);
   window.MintMaintenance = { open };

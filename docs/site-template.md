@@ -465,6 +465,7 @@ function bindActivate(el, handler, options) {
 |--------|----------|
 | `shouldHandle(event)` | Ủy quyền / lọc — **không** arm nếu false |
 | `preventDefault: true` | Link tự xử lý (`#`, OAuth, scheme…) |
+| `suppressClickThrough: true` | Sau **đóng overlay** từ pointer — chặn `click` tổng hợp rơi xuống trang (`suppressSyntheticClickThrough`, 500ms capture) |
 
 | Cử chỉ | Kết quả |
 |--------|---------|

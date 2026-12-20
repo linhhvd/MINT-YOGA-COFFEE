@@ -101,20 +101,27 @@
       const sub = submenu();
       setSubmenu(Boolean(sub && sub.hidden));
     };
-    if (typeof bindActivate === "function") bindActivate(menuToggle, handler);
-    else menuToggle.addEventListener("click", handler);
+    bindActivate(menuToggle, handler, { preventDefault: true });
   }
-  document.addEventListener("click", (event) => {
-    const item = document.querySelector("[data-admin-menu-item]");
-    if (item && !item.contains(event.target)) setSubmenu(false);
-  });
+  bindActivate(
+    document,
+    () => setSubmenu(false),
+    {
+      shouldHandle: (event) => {
+        const item = document.querySelector("[data-admin-menu-item]");
+        const subEl = submenu();
+        if (!item || item.hidden || !subEl || subEl.hidden) return false;
+        return !item.contains(event.target);
+      },
+    }
+  );
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") setSubmenu(false);
   });
   const sub = submenu();
   if (sub) {
-    sub.addEventListener("click", (event) => {
-      if (event.target.closest("a")) setSubmenu(false);
+    bindActivate(sub, () => setSubmenu(false), {
+      shouldHandle: (event) => Boolean(event.target.closest("a")),
     });
   }
 
@@ -416,8 +423,7 @@
       if (event && event.preventDefault) event.preventDefault();
       open();
     };
-    if (typeof bindActivate === "function") bindActivate(link, handler);
-    else link.addEventListener("click", handler);
+    bindActivate(link, handler, { preventDefault: true });
   }
   window.addEventListener("mint-admin-change", applyMenu);
   window.MintReset = { open, applyMenu, setSubmenu };
