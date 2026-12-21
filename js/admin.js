@@ -2329,7 +2329,7 @@
    * @returns {boolean} false = giữ overlay hiện tại
    */
   function softCloseOthersFor(exceptId) {
-    const dirtyMsg = "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+    const dirtyMsg = "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?";
     const slots = [
       {
         id: "admin-photos",
@@ -2980,7 +2980,7 @@
     if (!items.length) return;
     if (
       !window.confirm(
-        `Gỡ ${items.length} ảnh đã chọn? Số thứ tự file sẽ không dùng lại.`
+        `Gỡ ${items.length} ảnh đã chọn?`
       )
     ) {
       return;
@@ -3662,7 +3662,7 @@
       isDirty: newsIsDirty,
       confirmMessage: window.MintAdminEditInOverlay
         ? window.MintAdminEditInOverlay.DEFAULT_DISCARD_MSG
-        : "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+        : "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
       onClose: () => onNewsOverlayClose(),
     });
   }
@@ -4049,7 +4049,7 @@
       "[data-schedule-admin-close]",
       {
         isDirty: scheduleIsDirty,
-        confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+        confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
         onClose: () => closeScheduleManageToMain(),
       }
     );
@@ -4888,7 +4888,7 @@
     }
     pushAdminWindow("admin-home", "[data-hero-admin-overlay]", "[data-hero-admin-close]", {
       isDirty: homeManageIsDirty,
-      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
       onClose: () => closeHomeManageToMain(),
     });
   }
@@ -4940,7 +4940,7 @@
     }
     pushAdminWindow("admin-letter", "[data-intro-admin-overlay]", "[data-intro-admin-close]", {
       isDirty: letterIsDirty,
-      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
       onClose: () => closeLetterManageToMain(),
     });
   }
@@ -5170,7 +5170,7 @@
     }
     pushAdminWindow("admin-bot", "[data-bot-admin-overlay]", "[data-bot-admin-close]", {
       isDirty: botPromptIsDirty,
-      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
       onClose: () => closeBotPromptManageToMain(),
     });
   }

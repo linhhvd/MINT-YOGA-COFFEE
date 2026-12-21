@@ -596,7 +596,7 @@ _(Chỉnh bởi Grok Bot (Coder) — 16/12/2026 17:25, GMT+7)_
 - Reset không đổi: vẫn chạy khi còn nháp và xóa cả Nháp lẫn Khách.
 - Giao diện js/reset-ui.js: sau khi chọn mục và bấm Backup, bước đầu là Kiểm tra bản nháp trong khung busy, một bước nên chữ thường, không dấu đầu dòng, không đậm. Kiểm tra bằng GET /maintenance, cùng nguồn đếm nháp với Bảo trì, Worker production hiện tại đã có. Còn nháp thì hiện Backup chưa chạy với câu Còn bản nháp chưa xuất bản. Hãy Xuất bản trước rồi Backup lại. và nút Đóng, không chạy Backup. Nếu Worker trả 409 drafts_exist thì báo như vậy. Không kiểm tra được thì vẫn gọi Backup để Worker tự quyết.
 - Tương thích: trang preview gọi Worker production. Trước khi merge, Worker cũ không tự chặn, nhưng giao diện mới đã kiểm tra qua GET /maintenance nên vẫn chặn được. Worker cũ cũng không trả drafts_exist.
-- Dòng thông tin Danger zone: Backup chỉ lưu bản Khách của mỗi mục.
+- Dòng thông tin Danger zone (menu): `Backup chỉ lưu các mục được chọn.` · `Restore chỉ phục hồi các mục được chọn.` · `Reset chỉ xóa sạch mục được chọn.` Busy chạy: `Đang backup|restore|reset … các mục được chọn …` (xem `js/reset-ui.js`). _(Chỉnh copy 21/12/2026)_
 - Restore chưa làm. Khi làm, Restore phải theo cùng quy tắc: chặn nếu còn bất kỳ bản nháp nào ở bất kỳ đâu; xóa bản Khách của các mục được chọn; ghi đè bằng bản sao lưu; đặt bộ đếm về giá trị đã sao lưu.
 - ?v=bk-20261216-1725. Test 141/141 đạt.
 

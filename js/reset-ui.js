@@ -208,8 +208,9 @@
     promptBusy({
       title: "Danger zone",
       lines: [
-        "Backup chỉ lưu bản Khách của mỗi mục. Reset xóa sạch mục được chọn, cả Nháp lẫn Khách.",
-        restoreReady ? "Restore ghi đè bản Khách của mục được chọn bằng bản sao lưu." : "Restore chưa có trên máy chủ.",
+        "Backup chỉ lưu các mục được chọn.",
+        "Restore chỉ phục hồi các mục được chọn.",
+        "Reset chỉ xóa sạch mục được chọn.",
       ],
       buttons: [
         { label: "Backup", data: "data-dz-backup", onClick: () => ask("backup") },
@@ -222,7 +223,7 @@
     if (restore && !restoreReady) {
       restore.disabled = true;
       restore.setAttribute("aria-disabled", "true");
-      restore.title = "Restore chưa có trên máy chủ";
+      restore.title = "Restore chưa có trên máy chủ.";
     }
   }
 
@@ -389,8 +390,13 @@
     const a = admin();
     const backup = mode === "backup";
     const restore = mode === "restore";
-    const steps = [backup ? "Sao lưu các mục đã chọn" : restore ? "Ghi đè bản Khách bằng bản sao lưu" : "Xóa sạch Nháp và Khách, đặt lại bộ đếm"];
-    if (a && a.beginBusySteps) await a.beginBusySteps(steps, "Đang " + modeName(mode), { bullets: true });
+    const runLine = backup
+      ? "Đang backup các mục được chọn ..."
+      : restore
+        ? "Đang restore các mục được chọn bằng bản backup ..."
+        : "Đang reset (xóa) các mục được chọn ...";
+    const steps = [runLine];
+    if (a && a.beginBusySteps) await a.beginBusySteps(steps, runLine, { bullets: true });
     let res;
     try {
       res = resume
