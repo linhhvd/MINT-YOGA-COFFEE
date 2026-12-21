@@ -223,7 +223,7 @@
     if (restore && !restoreReady) {
       restore.disabled = true;
       restore.setAttribute("aria-disabled", "true");
-      restore.title = "Restore chưa có trên máy chủ.";
+      restore.title = "Restore chưa có trên máy chủ";
     }
   }
 
@@ -396,7 +396,7 @@
         ? "Đang restore các mục được chọn bằng bản backup ..."
         : "Đang reset (xóa) các mục được chọn ...";
     const steps = [runLine];
-    if (a && a.beginBusySteps) await a.beginBusySteps(steps, runLine, { bullets: true });
+    if (a && a.beginBusySteps) await a.beginBusySteps(steps, modeName(mode), { bullets: true });
     let res;
     try {
       res = resume

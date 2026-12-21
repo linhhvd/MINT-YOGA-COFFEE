@@ -455,7 +455,7 @@
     const key = pad(id);
     const published = info && Array.isArray(info.published) ? info.published.map(pad) : null;
     if (!published || !published.includes(key)) {
-      return { state: "locked", hidden: false, label: "Bài chưa xuất bản, luôn hiện", listLabel: "Chưa xuất bản" };
+      return { state: "locked", hidden: false, label: "Bài chưa xuất bản", listLabel: "Chưa xuất bản" };
     }
     const hidden = Array.isArray(info.ids) && info.ids.map(pad).includes(key);
     return hidden

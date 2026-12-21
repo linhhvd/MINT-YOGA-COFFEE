@@ -696,7 +696,7 @@ test("restore: khách 401, admin thường 403, thiếu confirm 400; đang có v
 test("giao diện Restore: so giờ Xuất bản, mục chưa có bản sao lưu thì tắt, Worker cũ thì nút Restore tắt", () => {
   const ui = readFileSync(new URL("../../js/reset-ui.js", import.meta.url), "utf8");
   assert.match(ui, /restoreReady = status\.data\.restore === true/);
-  assert.match(ui, /"Restore chưa có trên máy chủ\."/);
+  assert.match(ui, /"Restore chưa có trên máy chủ"/);
   assert.match(ui, /"Khách: " \+ times\.live/);
   assert.match(ui, /"Backup: " \+ times\.back/);
   assert.match(ui, /\|\| "không rõ"/);

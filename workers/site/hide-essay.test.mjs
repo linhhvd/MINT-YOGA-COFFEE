@@ -278,6 +278,7 @@ test("hàm thuần: mắt khoá cho bài chưa xuất bản, mắt gạch cho b�
   assert.deepEqual(pure.essayHideResultLines(true, { ok: true }).map((r) => r.text), ["Đã ẩn bài viết"]);
   assert.deepEqual(pure.essayHideResultLines(false, { ok: true }).map((r) => r.text), ["Đã hiện bài viết"]);
   assert.equal(locked.listLabel, "Chưa xuất bản");
+  assert.equal(locked.label, "Bài chưa xuất bản");
   assert.equal(pure.essayHideResultLines(true, { error: "failed" })[0].tone, "warn");
   for (const label of [locked.label, pure.essayEyeState("001", info).label, pure.essayEyeState("002", info).label]) {
     assert.doesNotMatch(label, /[()]/);
