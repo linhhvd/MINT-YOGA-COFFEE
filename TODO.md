@@ -2,6 +2,9 @@
 
 ## Đang làm
 
+- [x] Bot đọc thông báo (full + còn/hết hạn) và bài viết (tiêu đề trước; `READ_ESSAY:<id>` mới đọc một bài). Chỉ Worker, bản Khách, không sửa `bot/prompt`, không UI. Test `bot-knowledge.test.mjs`. Chi tiết PROJECT.md mục «Bot đọc thông báo và bài viết». _(22/12/2026)_
+- [ ] Worker production chỉ có knowledge mới sau khi Sếp Linh bảo merge `preview` → `main`. Preview Pages không deploy Worker.
+
 - [x] Tin + bài: overlay title 1.4rem; card bài nội dung 1rem; ngày đăng 0.7rem mọi card/overlay. _(19/12/2026)_
 - [x] Tin + bài: title/nội dung card và overlay cố định rem; chỉ overlay bài zoom bằng nút A. _(19/12/2026)_
 - [x] Overlay bài: title cùng họ chữ + cỡ popup thông báo; nút A tròn cùng đường kính X. _(19/12/2026)_

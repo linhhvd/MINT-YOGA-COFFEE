@@ -1,10 +1,13 @@
 /**
  * Mint Bot — proxy Gemini (key chỉ trên Worker secrets).
  * GET /bot?q=&h=&now=  → { answer }
- * Knowledge: chỉ KV (`schedule/csv`, `bot/prompt`) — không fallback Pages/`data/`.
+ * Knowledge: KV bản Khách (`schedule/csv`, `bot/prompt`, `news/json`) + tiêu đề bài hiện.
+ * Nội dung một bài chỉ đọc khi model trả READ_ESSAY:<id>. Không đọc nháp `draft/`.
  */
 
-import { KV } from "./keys.js";
+import { KV, EssayR2 } from "./keys.js";
+import { filterIndexText, readHidden } from "./essay-hidden.mjs";
+import { normalizeEssayId } from "./essay-cleanup.mjs";
 
 /** Đầu vào tối đa 100.000 token. Context mô hình là 1.048.576. */
 export const INPUT_TOKEN_CAP = 100_000;
@@ -128,20 +131,53 @@ export function geminiCallKind(status, body) {
   return "model";
 }
 
+/** Chỉ dẫn kỹ thuật tối thiểu — không đụng KV `bot/prompt`. */
+export const BOT_KNOWLEDGE_GUIDE = [
+  "CHỈ DẪN KỸ THUẬT (Worker, không phải nội dung quản lý):",
+  "- Thông báo: dùng khối THÔNG BÁO. Mỗi tin ghi CÒN HẠN hoặc HẾT HẠN. Khách hỏi tin hết hạn thì vẫn tìm thấy, nhưng phải nói tin đã hết hạn.",
+  "- Bài viết: lượt này chỉ có tiêu đề (id + ngày nếu có). Khách chỉ hỏi danh sách hoặc tên bài thì trả lời từ danh sách, không đọc nội dung.",
+  "- Khi cần nội dung một bài trong danh sách: trả đúng một dòng READ_ESSAY:<id> (ví dụ READ_ESSAY:001). Không gửi dòng này cho khách.",
+  "- Không bịa nội dung bài hay ảnh. Không đọc bài ngoài danh sách. Bài không có nội dung text thì nói rõ, không bịa chữ từ ảnh.",
+].join("\n");
+
+export const BOT_ESSAY_READ_GUIDE = [
+  "CHỈ DẪN KỸ THUẬT (Worker):",
+  "- Đã có nội dung đúng một bài trong khối NỘI DUNG BÀI ĐANG ĐỌC. Trả lời khách từ khối đó và các khối luôn giữ.",
+  "- Không trả READ_ESSAY. Không bịa nội dung ảnh. Bài không có nội dung text thì nói rõ.",
+  "- Tin hết hạn: vẫn tìm thấy, nhưng phải nói tin đã hết hạn.",
+].join("\n");
+
 /**
- * Ghép prompt. Hướng dẫn và lịch luôn giữ nguyên.
+ * Ghép prompt. Hướng dẫn, lịch, full thông báo, tiêu đề bài, và nội dung bài đang đọc luôn giữ.
  * Chạm 100.000 token thì bỏ khoảng nửa chat cũ; còn vượt thì bỏ nửa cũ của phần còn lại.
  */
-export function buildGeminiPrompt({ instruction, nowLine, schedule, historyLines, question }) {
+export function buildGeminiPrompt({
+  instruction,
+  nowLine,
+  schedule,
+  historyLines,
+  question,
+  news,
+  essayTitles,
+  essayBody,
+  techGuide,
+}) {
   const guide = String(instruction || "").trim();
   let turns = (historyLines || []).map((line) => String(line || "").trim()).filter(Boolean);
   const scheduleText = String(schedule || "").trim();
   const now = String(nowLine || "").trim();
   const ask = String(question || "").trim();
+  const newsText = String(news || "").trim();
+  const titlesText = String(essayTitles || "").trim();
+  const bodyText = String(essayBody || "").trim();
+  const tech = String(techGuide || "").trim();
 
-  const assemble = () =>
-    [
-      guide,
+  const assemble = () => {
+    const lines = [guide];
+    if (tech) {
+      lines.push("", tech);
+    }
+    lines.push(
       "",
       "BÂY GIỜ (bắt buộc dùng khi hiểu hôm nay / ngày mai / thứ mấy / còn lớp nào):",
       now,
@@ -149,18 +185,187 @@ export function buildGeminiPrompt({ instruction, nowLine, schedule, historyLines
       "LỊCH HỌC MỚI NHẤT (file lịch học.csv, ưu tiên hơn bảng lịch trong mục 4 nếu khác nhau):",
       scheduleText || "(chưa tải được)",
       "",
+      "THÔNG BÁO (bản khách, đầy đủ id / title / date / expires / body / color nếu có):",
+      newsText || "(chưa tải được)",
+      "",
+      "DANH SÁCH BÀI VIẾT ĐANG HIỆN (chỉ tiêu đề, chưa có nội dung):",
+      titlesText || "(chưa có bài viết)",
+    );
+    if (bodyText) {
+      lines.push("", "NỘI DUNG BÀI ĐANG ĐỌC:", bodyText);
+    }
+    lines.push(
+      "",
       "LỊCH SỬ PHIÊN NÀY:",
       turns.length ? turns.join("\n") : "(chưa có)",
       "",
       "CÂU HỎI MỚI:",
       ask,
-    ].join("\n");
+    );
+    return lines.join("\n");
+  };
 
   while (turns.length && estimateTokens(assemble()) > INPUT_TOKEN_CAP) {
     const drop = Math.max(1, Math.ceil(turns.length / 2));
     turns = turns.slice(drop);
   }
   return assemble();
+}
+
+/** Ngày lịch d/m/y → YYYYMMDD. Sai → null. */
+export function parseDmYValue(raw) {
+  const m = String(raw || "")
+    .trim()
+    .match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return null;
+  }
+  return year * 10000 + month * 100 + day;
+}
+
+/** Ngày lịch Việt Nam Asia/Ho_Chi_Minh → YYYYMMDD. */
+export function vietnamYmd(date) {
+  const when = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(when);
+  const get = (type) => {
+    const part = parts.find((item) => item.type === type);
+    return part ? Number(part.value) : 0;
+  };
+  return get("year") * 10000 + get("month") * 100 + get("day");
+}
+
+/** Còn hạn nếu hôm nay (VN) ≤ hết ngày hết hạn. Thiếu / sai expires → hết hạn. */
+export function isNewsActive(expires, now) {
+  const exp = parseDmYValue(expires);
+  if (exp == null) return false;
+  return vietnamYmd(now) <= exp;
+}
+
+function newsRows(rawText) {
+  if (rawText == null || !String(rawText).trim()) return [];
+  let raw;
+  try {
+    raw = JSON.parse(String(rawText));
+  } catch (error) {
+    return null;
+  }
+  if (Array.isArray(raw)) return raw;
+  if (raw && typeof raw === "object" && Array.isArray(raw.items)) return raw.items;
+  return [];
+}
+
+/** Full thông báo cho prompt, kèm nhãn CÒN HẠN / HẾT HẠN. JSON hỏng → null. */
+export function formatNewsForBot(rawText, now) {
+  const rows = newsRows(rawText);
+  if (rows == null) return null;
+  const blocks = [];
+  for (const row of rows) {
+    if (!row || typeof row !== "object") continue;
+    const id = String(row.id ?? "").trim();
+    const title = String(row.title || "").trim();
+    const date = String(row.date || row.posted || "").trim();
+    const expires = String(row.expires || "").trim();
+    const body = String(row.body || "")
+      .replace(/^\uFEFF/, "")
+      .trim();
+    const color = String(row.color || "")
+      .trim()
+      .toUpperCase();
+    if (!title && !body) continue;
+    const active = isNewsActive(expires, now);
+    const lines = [
+      `id: ${id || "(không id)"}`,
+      `title: ${title}`,
+      `date: ${date}`,
+      `expires: ${expires}`,
+      `hạn: ${active ? "CÒN HẠN" : "HẾT HẠN"}`,
+    ];
+    if (color === "G" || color === "P" || color === "O") lines.push(`color: ${color}`);
+    lines.push(`body: ${body}`);
+    blocks.push(lines.join("\n"));
+  }
+  return blocks.length ? blocks.join("\n\n") : "(chưa có thông báo)";
+}
+
+export function parseReadEssaySignal(text) {
+  const match = String(text || "").match(/READ_ESSAY\s*:\s*(\d+)/i);
+  return match ? normalizeEssayId(match[1]) : "";
+}
+
+export function stripReadEssaySignal(text) {
+  return String(text || "")
+    .replace(/READ_ESSAY\s*:\s*\d+/gi, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .trim();
+}
+
+function isEssayTextPart(name) {
+  return /\.txt$/i.test(String(name || ""));
+}
+
+function isEssayVideoPart(name) {
+  return /\.(mp4|mov)$/i.test(String(name || ""));
+}
+
+function isEssayImagePart(name) {
+  return /\.(webp|jpe?g|png|gif)$/i.test(String(name || ""));
+}
+
+/** Ngữ cảnh một bài: các part .txt; không text → nói rõ, kèm số ảnh/video nếu biết. */
+export function formatEssayBodyForBot({ id, title, date, parts, texts }) {
+  const names = Array.isArray(parts) ? parts.map((name) => String(name || "")).filter(Boolean) : [];
+  const textParts = names.filter(isEssayTextPart);
+  const chunks = [];
+  for (const name of textParts) {
+    const raw = texts && Object.prototype.hasOwnProperty.call(texts, name) ? texts[name] : "";
+    const body = String(raw || "")
+      .replace(/^\uFEFF/, "")
+      .trim();
+    if (body) chunks.push(body);
+  }
+  const imageCount = names.filter(isEssayImagePart).length;
+  const videoCount = names.filter(isEssayVideoPart).length;
+  const lines = [
+    `id: ${id}`,
+    `title: ${String(title || "").trim()}`,
+    `date: ${String(date || "").trim()}`,
+  ];
+  if (!chunks.length) {
+    const media = [];
+    if (imageCount) media.push(`${imageCount} ảnh`);
+    if (videoCount) media.push(`${videoCount} video`);
+    lines.push(
+      media.length
+        ? `Bài không có nội dung text (${media.join(", ")}). Không bịa nội dung ảnh hay video.`
+        : "Bài không có nội dung text. Không bịa nội dung.",
+    );
+  } else {
+    lines.push("text:", chunks.join("\n\n"));
+  }
+  return lines.join("\n");
+}
+
+export function formatEssayTitlesForBot(essays) {
+  const rows = Array.isArray(essays) ? essays : [];
+  if (!rows.length) return "(chưa có bài viết)";
+  return rows
+    .map((item) => {
+      const id = String((item && item.id) || "").trim();
+      const title = String((item && item.title) || "").trim();
+      const date = String((item && item.date) || "").trim();
+      return date ? `- ${id} | ${title} | ${date}` : `- ${id} | ${title}`;
+    })
+    .join("\n");
 }
 
 function formatScheduleCsv(text) {
@@ -184,16 +389,123 @@ async function readSpareModel(env) {
   }
 }
 
-async function loadRepoKnowledge(env) {
-  const [prompt, scheduleRaw, modelRaw, model2] = await Promise.all([
+async function r2Text(env, key) {
+  if (!env || !env.MINT_MEDIA) return null;
+  try {
+    const obj = await env.MINT_MEDIA.get(key);
+    if (!obj) return null;
+    return String(await obj.text());
+  } catch (error) {
+    return null;
+  }
+}
+
+/** Đọc R2 rồi KV, không chép KV → R2 (GET /bot chỉ đọc). */
+async function liveText(env, r2Key, kvKey) {
+  const r2 = await r2Text(env, r2Key);
+  if (r2 != null) return r2;
+  if (!kvKey) return null;
+  return kvText(env, kvKey);
+}
+
+function essayPostedSortValue(dateText) {
+  return parseDmYValue(dateText) || 0;
+}
+
+/** Tiêu đề bài hiện trên bản Khách: lọc ẩn, không đọc nội dung. */
+export async function loadVisibleEssayTitles(env) {
+  const indexText = await liveText(env, EssayR2.index, KV.essaysIndex);
+  if (indexText == null || !String(indexText).trim()) return { essays: [], ids: [] };
+  const hidden = await readHidden(env);
+  const visibleText = filterIndexText(indexText, hidden.ids);
+  let ids = [];
+  try {
+    const parsed = JSON.parse(String(visibleText));
+    ids = Array.isArray(parsed && parsed.ids)
+      ? parsed.ids.map((id) => normalizeEssayId(id)).filter(Boolean)
+      : [];
+  } catch (error) {
+    return { essays: [], ids: [] };
+  }
+  const essays = [];
+  for (const id of ids) {
+    const metaText = await liveText(env, EssayR2.meta(id), `essays/${id}/meta`);
+    if (metaText == null) continue;
+    let meta;
+    try {
+      meta = JSON.parse(metaText);
+    } catch (error) {
+      continue;
+    }
+    const title = String((meta && meta.title) || "").trim();
+    if (!title) continue;
+    essays.push({
+      id,
+      title,
+      date: String((meta && meta.date) || "").trim(),
+    });
+  }
+  essays.sort((a, b) => {
+    const diff = essayPostedSortValue(b.date) - essayPostedSortValue(a.date);
+    if (diff) return diff;
+    return String(b.id).localeCompare(String(a.id), "en", { numeric: true });
+  });
+  return { essays, ids: essays.map((item) => item.id) };
+}
+
+/**
+ * Đọc đúng một bài hiện. Id lạ / ẩn / không có meta → { missing: true }, không đọc part.
+ */
+export async function loadVisibleEssayBody(env, rawId, visibleIds) {
+  const id = normalizeEssayId(rawId);
+  const allow = new Set((visibleIds || []).map((item) => normalizeEssayId(item)).filter(Boolean));
+  if (!id || !allow.has(id)) return { missing: true, id: id || String(rawId || "") };
+  const hidden = await readHidden(env);
+  if (hidden.ids.includes(id)) return { missing: true, id };
+  const metaText = await liveText(env, EssayR2.meta(id), `essays/${id}/meta`);
+  if (metaText == null) return { missing: true, id };
+  let meta;
+  try {
+    meta = JSON.parse(metaText);
+  } catch (error) {
+    return { missing: true, id };
+  }
+  const parts = Array.isArray(meta && meta.parts) ? meta.parts.filter(Boolean) : [];
+  const texts = {};
+  for (const name of parts) {
+    if (!isEssayTextPart(name)) continue;
+    const body = await r2Text(env, EssayR2.part(id, name));
+    texts[name] = body == null ? "" : body;
+  }
+  return {
+    missing: false,
+    id,
+    text: formatEssayBodyForBot({
+      id,
+      title: String((meta && meta.title) || "").trim(),
+      date: String((meta && meta.date) || "").trim(),
+      parts,
+      texts,
+    }),
+  };
+}
+
+async function loadRepoKnowledge(env, now) {
+  const [prompt, scheduleRaw, newsRaw, modelRaw, model2, essays] = await Promise.all([
     kvText(env, KV.botPrompt),
     kvText(env, KV.schedule),
+    kvText(env, KV.news),
     kvText(env, KV.botModel),
     readSpareModel(env),
+    loadVisibleEssayTitles(env),
   ]);
+  const news = formatNewsForBot(newsRaw, now);
   return {
     prompt: String(prompt || "").trim(),
     schedule: formatScheduleCsv(scheduleRaw),
+    news: news == null ? "(không đọc được thông báo)" : news,
+    essayTitles: formatEssayTitlesForBot(essays.essays),
+    visibleEssayIds: essays.ids,
     model: normalizeGeminiModel(modelRaw) || DEFAULT_GEMINI_MODEL,
     model2,
   };
@@ -298,27 +610,7 @@ async function completeWithKey(key, model, prompt) {
   return { text: "", kind: "model", note };
 }
 
-async function askGemini(env, question, history, clientNow) {
-  const keys = geminiKeysInOrder(env);
-  if (!keys.length) return { text: OUTAGE, note: { status: "no_key" } };
-
-  const knowledge = await loadRepoKnowledge(env);
-  const historyLines = (history || []).map(
-    (turn) => `${turn.role === "user" ? "Khách" : "Mint bot"}: ${turn.text}`
-  );
-  const prompt = buildGeminiPrompt({
-    instruction:
-      knowledge.prompt ||
-      `Bạn là Mint Bot của phòng tập Mint Yoga & Coffee. Chỉ trả lời dựa trên thông tin được cung cấp. Không bịa. Nếu không có thông tin, nói đúng câu: ${FALLBACK}`,
-    nowLine: formatVietnamNow(clientNow),
-    schedule: knowledge.schedule,
-    historyLines,
-    question,
-  });
-
-  const models = [knowledge.model];
-  if (knowledge.model2 && knowledge.model2 !== knowledge.model) models.push(knowledge.model2);
-
+async function completeAcrossModels(keys, models, prompt) {
   let note = { status: "none" };
   for (const model of models) {
     for (let i = 0; i < keys.length; i += 1) {
@@ -330,7 +622,64 @@ async function askGemini(env, question, history, clientNow) {
       break;
     }
   }
-  return { text: OUTAGE, note };
+  return { text: "", note };
+}
+
+function guestAnswer(text) {
+  const cleaned = stripReadEssaySignal(text);
+  return cleaned || FALLBACK;
+}
+
+async function askGemini(env, question, history, clientNow) {
+  const keys = geminiKeysInOrder(env);
+  if (!keys.length) return { text: OUTAGE, note: { status: "no_key" } };
+
+  const when = clientNow || new Date();
+  const knowledge = await loadRepoKnowledge(env, when);
+  const historyLines = (history || []).map(
+    (turn) => `${turn.role === "user" ? "Khách" : "Mint bot"}: ${turn.text}`
+  );
+  const instruction =
+    knowledge.prompt ||
+    `Bạn là Mint Bot của phòng tập Mint Yoga & Coffee. Chỉ trả lời dựa trên thông tin được cung cấp. Không bịa. Nếu không có thông tin, nói đúng câu: ${FALLBACK}`;
+  const prompt = buildGeminiPrompt({
+    instruction,
+    nowLine: formatVietnamNow(clientNow),
+    schedule: knowledge.schedule,
+    news: knowledge.news,
+    essayTitles: knowledge.essayTitles,
+    techGuide: BOT_KNOWLEDGE_GUIDE,
+    historyLines,
+    question,
+  });
+
+  const models = [knowledge.model];
+  if (knowledge.model2 && knowledge.model2 !== knowledge.model) models.push(knowledge.model2);
+
+  const first = await completeAcrossModels(keys, models, prompt);
+  if (!first.text) return { text: OUTAGE, note: first.note };
+
+  const readId = parseReadEssaySignal(first.text);
+  if (!readId) return { text: guestAnswer(first.text), note: first.note };
+
+  const essay = await loadVisibleEssayBody(env, readId, knowledge.visibleEssayIds);
+  const essayBody = essay.missing
+    ? `Bài ${essay.id || readId} không có trên trang.`
+    : essay.text;
+  const secondPrompt = buildGeminiPrompt({
+    instruction,
+    nowLine: formatVietnamNow(clientNow),
+    schedule: knowledge.schedule,
+    news: knowledge.news,
+    essayTitles: knowledge.essayTitles,
+    essayBody,
+    techGuide: BOT_ESSAY_READ_GUIDE,
+    historyLines,
+    question,
+  });
+  const second = await completeAcrossModels(keys, models, secondPrompt);
+  if (!second.text) return { text: OUTAGE, note: second.note };
+  return { text: guestAnswer(second.text), note: second.note };
 }
 
 /** Xử lý GET /bot — trả { answer }. */
