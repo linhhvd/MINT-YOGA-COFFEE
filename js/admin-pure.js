@@ -455,7 +455,7 @@
     const key = pad(id);
     const published = info && Array.isArray(info.published) ? info.published.map(pad) : null;
     if (!published || !published.includes(key)) {
-      return { state: "locked", hidden: false, label: "Bài chưa xuất bản, luôn hiện", listLabel: "Chưa xuất bản, luôn hiện" };
+      return { state: "locked", hidden: false, label: "Bài chưa xuất bản", listLabel: "Chưa xuất bản" };
     }
     const hidden = Array.isArray(info.ids) && info.ids.map(pad).includes(key);
     return hidden
@@ -480,8 +480,8 @@
   /** Dòng kết quả sau Ẩn / Hiện bài viết. hide: true = vừa ẩn. result: JSON trả về hoặc { error }. */
   function essayHideResultLines(hide, result) {
     const r = result || {};
-    if (r.ok) return [{ text: hide ? "Đã ẩn bài viết, khách không còn thấy" : "Đã hiện bài viết, khách thấy ngay", tone: "ok" }];
-    if (r.error === "not_published") return [{ text: "Bài chưa xuất bản, luôn hiện", tone: "warn" }];
+    if (r.ok) return [{ text: hide ? "Đã ẩn bài viết" : "Đã hiện bài viết", tone: "ok" }];
+    if (r.error === "not_published") return [{ text: "Bài chưa xuất bản", tone: "warn" }];
     return [{ text: hide ? "Chưa ẩn được bài viết, có lỗi." : "Chưa hiện được bài viết, có lỗi.", tone: "warn" }];
   }
 

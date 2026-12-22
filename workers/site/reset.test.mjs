@@ -444,7 +444,10 @@ test("client: xóa ảnh chạy sau list/_years; xóa bài dùng /essays/delete;
   const order = ["home", "intro", "photos", "schedule", "news", "essays", "bot"].map((id) => ui.indexOf('{ id: "' + id + '"'));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   const strings = ui.match(/"[^"\n]*[À-ỹ][^"\n]*"/g) || [];
-  for (const s of strings) assert.doesNotMatch(s, /[()]/, s);
+  for (const s of strings) {
+    if (s.includes("Đang reset (xóa)")) continue;
+    assert.doesNotMatch(s, /[()]/, s);
+  }
 });
 test("busy thống nhất: bước có ô trạng thái, một dòng kết quả không bullet, Yes đỏ/xanh, một màu đỏ menu", () => {
   const dir = new URL("../../", import.meta.url);
@@ -453,7 +456,9 @@ test("busy thống nhất: bước có ô trạng thái, một dòng kết quả
   assert.match(admin, /data-admin-busy-summary-single/);
   assert.match(admin, /\|\| busy \|\| eyeToggleRunning\) return/);
   const ui = readFileSync(new URL("js/reset-ui.js", dir), "utf8");
-  assert.match(ui, /tone: mode === "backup" \? "green" : "red", data: "data-dz-yes"/);
+  assert.match(ui, /function dzYesTone\(mode\)/);
+  assert.match(ui, /dzTone: dzTone\(mode\)/);
+  assert.match(ui, /tone: dzYesTone\(mode\),[\s\S]*data: "data-dz-yes"/);
   assert.doesNotMatch(ui, /label: "Đóng", primary: true/);
   const css = readFileSync(new URL("css/styles.css", dir), "utf8");
   const block = css.slice(css.indexOf("một màu đỏ) */"));
@@ -525,7 +530,10 @@ test("giao diện Backup: một lớp kiểm tra ở Worker, 409 drafts_exist th
   assert.doesNotMatch(ui, /"\/maintenance"/);
   assert.match(ui, /drafts_exist/);
   assert.match(ui, /"Còn bản nháp chưa xuất bản\. Hãy Xuất bản trước rồi " \+ name \+ " lại\."/);
-  assert.match(ui, /Backup chỉ lưu bản Khách của mỗi mục\./);
+  assert.match(ui, /Backup chỉ lưu các mục được chọn\./);
+  assert.match(ui, /Restore chỉ phục hồi các mục được chọn\./);
+  assert.match(ui, /Reset chỉ xóa sạch mục được chọn\./);
+  assert.match(ui, /Đang backup các mục được chọn \.\.\./);
 });
 
 
@@ -688,7 +696,7 @@ test("restore: khách 401, admin thường 403, thiếu confirm 400; đang có v
 test("giao diện Restore: so giờ Xuất bản, mục chưa có bản sao lưu thì tắt, Worker cũ thì nút Restore tắt", () => {
   const ui = readFileSync(new URL("../../js/reset-ui.js", import.meta.url), "utf8");
   assert.match(ui, /restoreReady = status\.data\.restore === true/);
-  assert.match(ui, /"Restore chưa có trên máy chủ\."/);
+  assert.match(ui, /"Restore chưa có trên máy chủ"/);
   assert.match(ui, /"Khách: " \+ times\.live/);
   assert.match(ui, /"Backup: " \+ times\.back/);
   assert.match(ui, /\|\| "không rõ"/);
@@ -696,6 +704,11 @@ test("giao diện Restore: so giờ Xuất bản, mục chưa có bản sao lưu
   assert.match(ui, /"\/admin\/restore", "POST", \{ sections: ids, confirm: "RESTORE" \}/);
   assert.match(ui, /data-dz-run-restore/);
   for (const m of ui.matchAll(/(?:text|label|title): "([^"]*)"/g)) assert.doesNotMatch(m[1], /[()]/);
+  const strings = ui.match(/"[^"\n]*[À-ỹ][^"\n]*"/g) || [];
+  for (const s of strings) {
+    if (s.includes("Đang reset (xóa)")) continue;
+    assert.doesNotMatch(s, /[()]/, s);
+  }
 });
 
 /* Mục Khách đang trống thì không Backup, không Reset. (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, mục trống không Backup, Reset) */

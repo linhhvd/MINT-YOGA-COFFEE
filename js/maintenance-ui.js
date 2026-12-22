@@ -120,14 +120,21 @@
       /* Một câu hỏi duy nhất, không liệt kê mục, không xác nhận lần 2. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
       promptBusy({
         title: "Bảo trì trang web",
+        dzTone: "restore",
         lines: [
           "Trang có nội dung nháp chưa xuất bản.",
           "Bảo trì sẽ hủy bỏ các nội dung này.",
           "Bạn có muốn tiếp tục bảo trì?",
         ],
         buttons: [
-          { label: "Tiếp tục", primary: true, data: "data-maint-continue", onClick: () => runMaintenance(true) },
-          { label: "Hủy", danger: true, onClick: cancel, data: "data-maint-cancel" },
+          {
+            label: "Tiếp tục",
+            primary: true,
+            tone: "orange",
+            data: "data-maint-continue",
+            onClick: () => runMaintenance(true),
+          },
+          { label: "Hủy", onClick: cancel, data: "data-maint-cancel" },
         ],
       });
       return;
@@ -323,8 +330,7 @@
       if (event && event.preventDefault) event.preventDefault();
       open();
     };
-    if (typeof bindActivate === "function") bindActivate(link, handler);
-    else link.addEventListener("click", handler);
+    bindActivate(link, handler, { preventDefault: true });
   }
   window.addEventListener("mint-admin-change", applyMenu);
   window.MintMaintenance = { open };

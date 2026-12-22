@@ -92,7 +92,7 @@
     if (typeof entry.isDirty === "function" && entry.isDirty()) {
       const msg =
         entry.confirmMessage ||
-        "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+        "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?";
       if (!window.confirm(msg)) {
         focusClose(entry);
         return false;

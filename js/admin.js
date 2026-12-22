@@ -2329,7 +2329,7 @@
    * @returns {boolean} false = giữ overlay hiện tại
    */
   function softCloseOthersFor(exceptId) {
-    const dirtyMsg = "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+    const dirtyMsg = "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?";
     const slots = [
       {
         id: "admin-photos",
@@ -2980,7 +2980,7 @@
     if (!items.length) return;
     if (
       !window.confirm(
-        `Gỡ ${items.length} ảnh đã chọn? Số thứ tự file sẽ không dùng lại.`
+        `Gỡ ${items.length} ảnh đã chọn?`
       )
     ) {
       return;
@@ -3662,7 +3662,7 @@
       isDirty: newsIsDirty,
       confirmMessage: window.MintAdminEditInOverlay
         ? window.MintAdminEditInOverlay.DEFAULT_DISCARD_MSG
-        : "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+        : "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
       onClose: () => onNewsOverlayClose(),
     });
   }
@@ -4049,7 +4049,7 @@
       "[data-schedule-admin-close]",
       {
         isDirty: scheduleIsDirty,
-        confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+        confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
         onClose: () => closeScheduleManageToMain(),
       }
     );
@@ -4888,7 +4888,7 @@
     }
     pushAdminWindow("admin-home", "[data-hero-admin-overlay]", "[data-hero-admin-close]", {
       isDirty: homeManageIsDirty,
-      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
       onClose: () => closeHomeManageToMain(),
     });
   }
@@ -4940,7 +4940,7 @@
     }
     pushAdminWindow("admin-letter", "[data-intro-admin-overlay]", "[data-intro-admin-close]", {
       isDirty: letterIsDirty,
-      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
       onClose: () => closeLetterManageToMain(),
     });
   }
@@ -5170,7 +5170,7 @@
     }
     pushAdminWindow("admin-bot", "[data-bot-admin-overlay]", "[data-bot-admin-close]", {
       isDirty: botPromptIsDirty,
-      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?",
+      confirmMessage: "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?",
       onClose: () => closeBotPromptManageToMain(),
     });
   }
@@ -5416,7 +5416,17 @@
     /* opts.content: nút DOM tùy ý, ví dụ danh sách checkbox của Reset. opts.danger: khung cảnh báo đỏ.
        (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset) */
     if (o.content && typeof o.content === "object" && o.content.nodeType) box.append(o.content);
-    modal.classList.toggle("admin-busy--danger", Boolean(o.danger));
+    modal.classList.remove(
+      "admin-busy--danger",
+      "admin-busy--dz-backup",
+      "admin-busy--dz-restore",
+      "admin-busy--dz-reset"
+    );
+    const dzTone = o.dzTone || null;
+    if (dzTone === "backup") modal.classList.add("admin-busy--dz-backup");
+    else if (dzTone === "restore") modal.classList.add("admin-busy--dz-restore");
+    else if (dzTone === "reset") modal.classList.add("admin-busy--dz-reset");
+    else if (o.danger) modal.classList.add("admin-busy--danger");
     if (o.note) {
       const n = document.createElement("p");
       n.className = "admin-busy__prompt-note";
@@ -5433,22 +5443,33 @@
       if (btn.tone) el.classList.add("admin-busy__tone-" + String(btn.tone));
       if (btn.data) el.setAttribute(btn.data, "1");
       el.textContent = btn.label;
-      if (typeof bindActivate === "function") bindActivate(el, btn.onClick);
-      else el.addEventListener("click", btn.onClick);
+      bindActivate(el, btn.onClick, { suppressClickThrough: true });
       foot.append(el);
     }
     if (foot.children.length) box.append(foot);
     if (card) card.append(box);
     modal.hidden = false;
     placeAdminShell();
-    const focusBtn = foot.querySelector(".admin__btn--cancel") || foot.querySelector("button");
+    const focusBtn =
+      foot.querySelector("[data-dz-no]") ||
+      foot.querySelector("[data-dz-cancel]") ||
+      foot.querySelector("[data-dz-close]") ||
+      foot.querySelector(".admin__btn--cancel") ||
+      foot.querySelector("button");
     if (focusBtn) focusBtn.focus({ preventScroll: true });
   }
 
   function removeBusyPrompt() {
     document.querySelectorAll("[data-admin-busy-prompt]").forEach((el) => el.remove());
     const dm = document.querySelector("[data-admin-busy]");
-    if (dm) dm.classList.remove("admin-busy--danger");
+    if (dm) {
+      dm.classList.remove(
+        "admin-busy--danger",
+        "admin-busy--dz-backup",
+        "admin-busy--dz-restore",
+        "admin-busy--dz-reset"
+      );
+    }
   }
 
   /** Đóng khung busy từ bên ngoài, ví dụ Hủy trong câu hỏi Bảo trì. */
@@ -5522,17 +5543,25 @@
     if (card) card.append(box);
     modal.hidden = false;
     placeAdminShell();
-    bindActivate(closeBtn, () => {
-      removeBusySummary();
-      setBusy(false);
-      if (opts && typeof opts.onClose === "function") opts.onClose();
-    });
-    for (const [el, btn] of extraButtons) {
-      bindActivate(el, () => {
+    bindActivate(
+      closeBtn,
+      () => {
         removeBusySummary();
         setBusy(false);
-        if (typeof btn.onClick === "function") btn.onClick();
-      });
+        if (opts && typeof opts.onClose === "function") opts.onClose();
+      },
+      { suppressClickThrough: true }
+    );
+    for (const [el, btn] of extraButtons) {
+      bindActivate(
+        el,
+        () => {
+          removeBusySummary();
+          setBusy(false);
+          if (typeof btn.onClick === "function") btn.onClick();
+        },
+        { suppressClickThrough: true }
+      );
     }
     closeBtn.focus({ preventScroll: true });
   }
@@ -5619,11 +5648,15 @@
     if (card) card.append(foot);
     modal.hidden = false;
     placeAdminShell();
-    bindActivate(closeBtn, () => {
-      removeBusySummary();
-      setBusy(false);
-      if (typeof o.onClose === "function") o.onClose();
-    });
+    bindActivate(
+      closeBtn,
+      () => {
+        removeBusySummary();
+        setBusy(false);
+        if (typeof o.onClose === "function") o.onClose();
+      },
+      { suppressClickThrough: true }
+    );
     closeBtn.focus({ preventScroll: true });
   }
 

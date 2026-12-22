@@ -539,6 +539,23 @@ function setupBotToggle() {
     placeChat(true);
     window.scrollTo(0, y);
     if (botLog.children.length <= 1) botLog.scrollTop = 0;
+    ensureChatScrimActivate();
+  };
+
+  /** Scrim D0 tạo khi mở — gắn bindActivate một lần (tap đóng, chặn click ma). */
+  const ensureChatScrimActivate = () => {
+    const scrim = document.querySelector('[data-d0-scrim="mint-chat"]');
+    if (!scrim || scrim.dataset.mintChatScrimBound === "1") return;
+    scrim.dataset.mintChatScrimBound = "1";
+    bindActivate(
+      scrim,
+      () => {
+        if (!open || busy) return;
+        busy = true;
+        closeChat();
+      },
+      { suppressClickThrough: true, preventDefault: true }
+    );
   };
 
   const hideOverlay = () => {
@@ -635,7 +652,8 @@ function setupBotToggle() {
     bindActivate(closeBtn, (event) => {
       event.stopPropagation();
       if (!open || busy) return;
-      toggle.click();
+      busy = true;
+      closeChat();
     }, { suppressClickThrough: true });
   }
   if (label) {
@@ -644,20 +662,13 @@ function setupBotToggle() {
       toggle.click();
     });
   }
-  document.addEventListener("pointerup", (event) => {
-    if (!open || busy) return;
-    const scrim = document.querySelector('[data-d0-scrim="mint-chat"]');
-    if (!scrim || event.target !== scrim) return;
-    event.preventDefault();
-    toggle.click();
-  }, true);
 
   bindActivate(toggle, () => {
     if (busy) return;
     busy = true;
     if (!open) openChat();
     else closeChat();
-  });
+  }, { suppressClickThrough: true });
 
   return followVisual;
 }

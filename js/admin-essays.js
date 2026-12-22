@@ -795,7 +795,7 @@
       return;
     }
     const api = window.MintAdminEditInOverlay;
-    const msg = api ? api.DEFAULT_DISCARD_MSG : "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+    const msg = api ? api.DEFAULT_DISCARD_MSG : "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?";
     if (api) {
       if (editingId !== null) {
         if (
@@ -819,7 +819,7 @@
     const push = window.MintAdmin && window.MintAdmin.pushAdminWindow;
     const msg = window.MintAdminEditInOverlay
       ? window.MintAdminEditInOverlay.DEFAULT_DISCARD_MSG
-      : "Có thay đổi chưa lưu. Đóng và bỏ các thay đổi?";
+      : "Có thay đổi chưa lưu. Đóng và bỏ thay đổi?";
     if (push) {
       push(ESSAY_WINDOW_ID, "[data-articles-admin-overlay]", "[data-articles-admin-close]", {
         isDirty: essayIsDirty,
@@ -986,7 +986,7 @@
     if (!essaySelected.size) return;
     const ids = [...essaySelected].map((id) => String(id).padStart(3, "0"));
     const n = ids.length;
-    if (!window.confirm(`Xóa ${n} bài đã chọn? Không hoàn tác.`)) return;
+    if (!window.confirm(`Xóa ${n} bài đã chọn?`)) return;
     if (!window.MintAdmin || !window.MintAdmin.beginBusyCheck) return;
     await window.MintAdmin.beginBusyCheck(window.MintAdmin.busyCommitSteps);
     window.MintAdmin.markBusySend();

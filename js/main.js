@@ -2717,11 +2717,18 @@ function closeEssayOverlay() {
 
 // Tap header (logo, slogan, menu, nav) cũng đóng overlay.
 if (header) {
-  bindActivate(header, () => {
-    if (!essayOverlayState || essayOverlayState.overlay.hidden) return;
-    if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-essay");
-    else closeEssayOverlay();
-  });
+  bindActivate(
+    header,
+    () => {
+      if (!essayOverlayState || essayOverlayState.overlay.hidden) return;
+      if (window.MintWindowStack) window.MintWindowStack.requestClose("guest-essay");
+      else closeEssayOverlay();
+    },
+    {
+      suppressClickThrough: true,
+      shouldHandle: () => Boolean(essayOverlayState && !essayOverlayState.overlay.hidden),
+    }
+  );
 }
 
 function renderEssaySection(section, items, adminView) {
@@ -3477,10 +3484,6 @@ function paintYearCardThumbs(cardEl, entry, items) {
       },
       { preventDefault: true }
     );
-    cell.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-    });
     grid.append(cell);
   });
 }

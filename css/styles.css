@@ -4770,6 +4770,49 @@ html.notch-lr-safe .admin-busy {
   border-color: #c0392b;
 }
 
+/* Danger zone: viền + chữ theo Backup xanh / Restore cam / Reset đỏ. */
+.admin-busy--dz-backup .admin-busy__card {
+  border: 2px solid #2e8b57;
+  box-shadow: 0 0 0 4px rgba(46, 139, 87, 0.14), 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+.admin-busy--dz-backup [data-admin-busy-title],
+.admin-busy--dz-backup .admin-busy__prompt-text {
+  color: #1f6b42;
+}
+
+.admin-busy--dz-backup .admin-busy__prompt-text {
+  font-weight: 600;
+}
+
+.admin-busy--dz-restore .admin-busy__card {
+  border: 2px solid #ea8c00;
+  box-shadow: 0 0 0 4px rgba(234, 140, 0, 0.16), 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+.admin-busy--dz-restore [data-admin-busy-title],
+.admin-busy--dz-restore .admin-busy__prompt-text {
+  color: #9a6400;
+}
+
+.admin-busy--dz-restore .admin-busy__prompt-text {
+  font-weight: 600;
+}
+
+.admin-busy--dz-reset .admin-busy__card {
+  border: 2px solid #c0392b;
+  box-shadow: 0 0 0 4px rgba(192, 57, 43, 0.14), 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+.admin-busy--dz-reset [data-admin-busy-title],
+.admin-busy--dz-reset .admin-busy__prompt-text {
+  color: #a93226;
+}
+
+.admin-busy--dz-reset .admin-busy__prompt-text {
+  font-weight: 600;
+}
+
 .reset-pick {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4792,6 +4835,31 @@ html.notch-lr-safe .admin-busy {
   width: min(100%, 34rem);
 }
 
+.reset-pick.reset-pick--backup {
+  border-color: rgba(46, 139, 87, 0.4);
+  background: rgba(46, 139, 87, 0.06);
+}
+
+.reset-pick.reset-pick--backup .reset-pick__row input {
+  accent-color: #2e8b57;
+}
+
+.reset-pick.reset-pick--backup .reset-pick__error {
+  color: #1f6b42;
+}
+
+.reset-pick.reset-pick--restore {
+  border-color: rgba(234, 140, 0, 0.42);
+  background: rgba(234, 140, 0, 0.07);
+}
+
+.reset-pick.reset-pick--restore .reset-pick__row input {
+  accent-color: #ea8c00;
+}
+
+.reset-pick.reset-pick--restore .reset-pick__error {
+  color: #9a6400;
+}
 
 .reset-pick__row > span {
   white-space: nowrap;
@@ -4850,9 +4918,10 @@ html.notch-lr-safe .admin-busy {
   color: #fff;
 }
 
-.admin-busy__prompt [data-dz-restore] {
-  background: #e67e22;
-  border-color: #e67e22;
+.admin-busy__prompt [data-dz-restore],
+.admin-busy__prompt [data-dz-run-restore] {
+  background: #ea8c00;
+  border-color: #ea8c00;
   color: #fff;
 }
 
@@ -6786,6 +6855,12 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[aria-disabl
   color: #fff;
 }
 
+.admin-busy__prompt .admin__btn.admin-busy__tone-orange {
+  background: #ea8c00;
+  border-color: #ea8c00;
+  color: #fff;
+}
+
 /* Bước lỗi trong khung busy: ✕ đỏ và chữ "lỗi". (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, busy thống nhất) */
 .admin-busy__steps li.is-error {
   color: var(--rose);
@@ -6883,7 +6958,7 @@ ul.admin-busy__step-notes li {
   margin-left: 0;
 }
 
-/* Menu con Admin: Xuất bản xanh lá #15803d, Bảo trì cam #c2410c, Danger zone đỏ #e11d48.
+/* Menu con Admin: Xuất bản xanh lá #15803d, Bảo trì cam #ea8c00, Danger zone đỏ #e11d48.
    Nền cũ xanh xám đậm rgba(20, 56, 51, 0.7) làm xanh lá và đỏ khó đọc, nên nền menu con đổi sang trắng
    có viền và bóng nhẹ, cả máy tính lẫn điện thoại. Trên điện thoại menu con là một khối trắng thụt vào.
    Cam nút Restore #e67e22 chỉ đạt 2.85:1 trên nền trắng nên dùng cam đậm hơn cùng tông.
@@ -6914,7 +6989,7 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-publis
 }
 
 html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-maint-open] {
-  color: #c2410c;
+  color: #9a6400;
   text-shadow: none;
 }
 
@@ -6933,7 +7008,7 @@ html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-publis
 
 html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-maint-open]:hover,
 html:root:root:root:root .site-header .site-nav .site-nav__submenu a[data-maint-open]:focus-visible {
-  color: #c2410c;
+  color: #ea8c00;
   background: transparent;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -6952,7 +7027,7 @@ html:root:root:root:root .site-nav .site-nav__submenu a[data-publish-open]:focus
 }
 
 html:root:root:root:root .site-nav .site-nav__submenu a[data-maint-open]:focus-visible {
-  outline-color: #c2410c;
+  outline-color: #ea8c00;
 }
 
 
@@ -6985,8 +7060,3 @@ html:root:root:root:root .site-nav .site-nav__submenu a[data-maint-open]:focus-v
   opacity: 0.55;
 }
 
-.admin-busy__prompt [data-dz-run-restore] {
-  background: #c0392b;
-  border-color: #c0392b;
-  color: #fff;
-}
