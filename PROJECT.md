@@ -649,3 +649,4 @@ _(23/12/2026)_
 - Trả lời khách về bài: tên bài + ngày đăng; không hiện mã id nội bộ. Id vẫn nằm trong ngữ cảnh để `READ_ESSAY`.
 - Báo lịch: nói lịch cố định đang áp dụng; luôn đối chiếu nội dung tin CÒN HẠN (đúng thời gian ghi trong tin); không gộp ngày nghỉ tuần với kỳ lễ chưa tới; tin hết hạn không đổi lịch đang áp dụng.
 - `GET /bot?dbg=1` chỉ `{ answer }`. Rate limit ~18/phút/IP: binding `BOT_RATE_LIMITER` trong `wrangler.toml` (có hiệu lực khi deploy `main`); không có binding thì đếm trong isolate. Vượt hạn: câu lịch sự, không gọi Gemini.
+- Trả lời khách về thông báo: lời thường (tiêu đề, nội dung, còn hạn hoặc đã hết hạn). Không in nhãn CÒN HẠN / HẾT HẠN, không đọc trường thô id / expires / color. Ngữ cảnh vẫn gửi full tin + nhãn hạn. Không lọc câu trả lời.

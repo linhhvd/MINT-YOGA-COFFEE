@@ -135,6 +135,7 @@ export function geminiCallKind(status, body) {
 export const BOT_KNOWLEDGE_GUIDE = [
   "CHỈ DẪN KỸ THUẬT (Worker, không phải nội dung quản lý):",
   "- Thông báo: dùng khối THÔNG BÁO đầy đủ (id, title, date, expires, body, color nếu có). Mỗi tin ghi CÒN HẠN hoặc HẾT HẠN. Không bỏ tin hết hạn. Khách hỏi tin hết hạn thì vẫn tìm thấy, nhưng phải nói tin đã hết hạn.",
+  "- Khi trả lời khách về thông báo: nói bằng lời thường (tiêu đề, nội dung, còn hạn hoặc đã hết hạn). Không in nhãn (CÒN HẠN) / CÒN HẠN / HẾT HẠN / hạn: CÒN HẠN, không đọc các trường thô id, expires, color (và dạng id:, expires:, color:).",
   "- Lịch học: khi báo lịch, nói đây là lịch cố định đang áp dụng. Luôn đối chiếu nội dung các thông báo CÒN HẠN xem có tin nào tạm thời ảnh hưởng giờ học không, rồi đưa kèm câu trả lời. Đối chiếu đúng thời gian áp dụng ghi trong nội dung thông báo. Không gộp nhầm ngày nghỉ theo lịch tuần vào kỳ nghỉ lễ chưa tới. Tin hết hạn không dùng để đổi lịch đang áp dụng.",
   "- Bài viết: lượt này chỉ có tiêu đề (id + ngày nếu có). Id chỉ dùng nội bộ. Khách chỉ hỏi danh sách bài thì trả lời tên bài + ngày đăng, không đọc nội dung, không hiện mã id (001, 006…).",
   "- Khi câu hỏi nhắc tên hoặc chủ đề trùng một bài trong DANH SÁCH BÀI VIẾT ĐANG HIỆN: bắt buộc trả đúng một dòng READ_ESSAY:<id>. Không tự trả lời «không có thông tin» trước khi đọc. Không gửi dòng này cho khách.",
@@ -147,6 +148,7 @@ export const BOT_ESSAY_READ_GUIDE = [
   "- Khi nhắc bài: nêu tên bài + ngày đăng. Không hiện mã id nội bộ (001, 006…). Không trả READ_ESSAY.",
   "- Không bịa nội dung ảnh. Bài không có nội dung text thì nói rõ.",
   "- Thông báo: dùng đủ nội dung tin. Tin hết hạn vẫn tìm thấy, nhưng phải nói tin đã hết hạn.",
+  "- Khi trả lời khách về thông báo: nói bằng lời thường (tiêu đề, nội dung, còn hạn hoặc đã hết hạn). Không in nhãn (CÒN HẠN) / CÒN HẠN / HẾT HẠN / hạn: CÒN HẠN, không đọc các trường thô id, expires, color (và dạng id:, expires:, color:).",
   "- Lịch học: khi báo lịch, nói đây là lịch cố định đang áp dụng. Luôn đối chiếu nội dung các thông báo CÒN HẠN xem có tin nào tạm thời ảnh hưởng giờ học không, rồi đưa kèm câu trả lời. Đối chiếu đúng thời gian áp dụng ghi trong nội dung thông báo. Không gộp nhầm ngày nghỉ theo lịch tuần vào kỳ nghỉ lễ chưa tới. Tin hết hạn không dùng để đổi lịch đang áp dụng.",
 ].join("\n");
 

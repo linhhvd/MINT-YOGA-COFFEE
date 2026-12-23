@@ -412,9 +412,15 @@ test("chỉ dẫn: READ_ESSAY bắt buộc, không hiện id, lịch đối chi�
   assert.match(BOT_KNOWLEDGE_GUIDE, /thông báo CÒN HẠN/);
   assert.match(BOT_KNOWLEDGE_GUIDE, /Tin hết hạn không dùng để đổi lịch/);
   assert.match(BOT_KNOWLEDGE_GUIDE, /Không bỏ tin hết hạn/);
+  assert.match(BOT_KNOWLEDGE_GUIDE, /nói bằng lời thường/);
+  assert.match(BOT_KNOWLEDGE_GUIDE, /Không in nhãn/);
+  assert.match(BOT_KNOWLEDGE_GUIDE, /không đọc các trường thô id, expires, color/);
   assert.match(BOT_ESSAY_READ_GUIDE, /tên bài \+ ngày đăng/);
   assert.match(BOT_ESSAY_READ_GUIDE, /Không hiện mã id nội bộ/);
   assert.match(BOT_ESSAY_READ_GUIDE, /lịch cố định đang áp dụng/);
+  assert.match(BOT_ESSAY_READ_GUIDE, /nói bằng lời thường/);
+  assert.match(BOT_ESSAY_READ_GUIDE, /Không in nhãn/);
+  assert.match(BOT_ESSAY_READ_GUIDE, /không đọc các trường thô id, expires, color/);
 });
 
 test("GET /bot?dbg=1 chỉ trả answer, không trả note", async () => {
