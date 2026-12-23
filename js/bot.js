@@ -11,6 +11,129 @@ const BOT_FALLBACK =
 const BOT_GREETING =
   "Em chào anh/chị. Em là bot của Mint. Em giúp được gì cho anh/chị ạ.";
 
+const MINT_BOT_SPRITE_VER = "20261223-botdesk";
+const mintBotPosterCache = new Map();
+let mintBotSpriteEl = null;
+let mintBotSpriteExt = "gif";
+let mintBotPose = "bow";
+let mintBotSpriteReady = null;
+
+function mintBotPrefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+function mintBotAssetPath(pose, ext) {
+  return `img/mint_${pose}_transparent.${ext}?v=${MINT_BOT_SPRITE_VER}`;
+}
+
+/** Phát hiện WebP động (Safari có thể mở WebP tĩnh nhưng không chạy khung động). */
+function probeMintBotAnimatedWebp() {
+  return new Promise((resolve) => {
+    if (mintBotPrefersReducedMotion()) {
+      resolve(false);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const w = Math.min(img.naturalWidth || 32, 32);
+      const h = Math.min(img.naturalHeight || 32, 32);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(false);
+        return;
+      }
+      const sample = () => {
+        ctx.drawImage(img, 0, 0, w, h);
+        return ctx.getImageData(0, 0, 1, 1).data.join(",");
+      };
+      const first = sample();
+      let ticks = 0;
+      const finish = (animated) => {
+        img.onload = null;
+        img.onerror = null;
+        resolve(animated);
+      };
+      const check = () => {
+        if (sample() !== first) {
+          finish(true);
+          return;
+        }
+        ticks += 1;
+        if (ticks >= 24) finish(false);
+        else requestAnimationFrame(check);
+      };
+      requestAnimationFrame(() => requestAnimationFrame(check));
+    };
+    img.onerror = () => resolve(false);
+    img.src = mintBotAssetPath("bow", "webp");
+  });
+}
+
+function mintBotFirstFramePoster(assetUrl) {
+  if (mintBotPosterCache.has(assetUrl)) return Promise.resolve(mintBotPosterCache.get(assetUrl));
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        const dataUrl = canvas.toDataURL("image/png");
+        mintBotPosterCache.set(assetUrl, dataUrl);
+        resolve(dataUrl);
+      } catch (error) {
+        reject(error);
+      }
+    };
+    img.onerror = () => reject(new Error("mint-bot-sprite"));
+    img.src = assetUrl;
+  });
+}
+
+async function mintBotSpriteSrc(pose) {
+  const ext = mintBotSpriteExt;
+  const asset = mintBotAssetPath(pose, ext);
+  if (mintBotPrefersReducedMotion()) return mintBotFirstFramePoster(asset);
+  return asset;
+}
+
+async function applyMintBotPose(pose) {
+  mintBotPose = pose;
+  if (!mintBotSpriteEl) return;
+  const src = await mintBotSpriteSrc(pose);
+  if (mintBotPose !== pose) return;
+  mintBotSpriteEl.src = src;
+}
+
+function setMintBotPose(pose) {
+  const run = () => applyMintBotPose(pose);
+  if (mintBotSpriteReady) mintBotSpriteReady.then(run, run);
+  else run();
+}
+
+function initMintBotSprite() {
+  mintBotSpriteEl = document.querySelector(".contact__bot-sprite");
+  if (!mintBotSpriteEl) return Promise.resolve();
+  mintBotSpriteReady = probeMintBotAnimatedWebp().then((animated) => {
+    mintBotSpriteExt = animated ? "webp" : "gif";
+    return applyMintBotPose("bow");
+  });
+  if (window.matchMedia) {
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onMotion = () => {
+      mintBotPosterCache.clear();
+      setMintBotPose(mintBotPose);
+    };
+    if (typeof motionMq.addEventListener === "function") motionMq.addEventListener("change", onMotion);
+    else if (typeof motionMq.addListener === "function") motionMq.addListener(onMotion);
+  }
+  return mintBotSpriteReady;
+}
+
 const botLog = document.querySelector("#mint-bot-log");
 const botForm = document.querySelector("#mint-bot-form");
 const botInput = document.querySelector("#mint-bot-input");
@@ -674,6 +797,7 @@ function setupBotToggle() {
 }
 
 async function bootBot() {
+  const mintBotSprites = initMintBotSprite();
   const followMintBotViewport = setupBotToggle();
   if (!botLog || !botForm || !botInput) return;
   scheduleRows = await loadScheduleRows();
@@ -710,6 +834,8 @@ async function bootBot() {
     botInput.value = "";
     fitBotInput();
     addMessage(question, "user");
+    await mintBotSprites;
+    setMintBotPose("typing");
     /* Không cuộn trang. … chỉ nhét sau 1s nếu vẫn chờ trả lời. */
     let pending = null;
     const pendingTimer = window.setTimeout(() => {
@@ -720,9 +846,14 @@ async function bootBot() {
       botLog.append(pending);
       scrollBotLogToEnd();
     }, 1000);
-    const answer = await askBot(question);
-    window.clearTimeout(pendingTimer);
-    if (pending) pending.remove();
+    let answer;
+    try {
+      answer = await askBot(question);
+    } finally {
+      window.clearTimeout(pendingTimer);
+      if (pending) pending.remove();
+      setMintBotPose("bow");
+    }
     addMessage(answer, "bot");
     botInput.focus({ preventScroll: true });
     if (typeof followMintBotViewport === "function") followMintBotViewport();

@@ -2,6 +2,9 @@
 
 ## Đang làm
 
+- [x] Icon Mint bot mới (bàn + laptop): 4 file WebP/GIF từ `main`, chắp tay ↔ gõ phím theo trạng thái chat, WebP động hoặc GIF, reduced-motion khung tĩnh, bỏ lớp blink/leaf. `?v=` → `bot-sprite-20261223`. Chi tiết PROJECT.md module map (icon bot). _(23/12/2026)_
+- [ ] Sếp Linh kiểm preview: band chắp tay động; gửi câu → gõ phím; trả lời xong chắp tay; header gọn ẩn icon; đóng chat bay về; hẹp/TB/rộng không lệch layout.
+
 - [x] Bot đọc thông báo (full + còn/hết hạn) và bài viết (tiêu đề trước; `READ_ESSAY:<id>` mới đọc một bài). Chỉ Worker, bản Khách, không sửa `bot/prompt`, không UI. Test `bot-knowledge.test.mjs`. Chi tiết PROJECT.md mục «Bot đọc thông báo và bài viết». _(22/12/2026)_
 - [x] Bot 23/12: siết READ_ESSAY + fallback khớp tiêu đề; trả lời tên bài + ngày, không hiện id; lịch đối chiếu tin còn hạn; đóng `dbg=1`; rate limit `/bot` ~18/phút/IP. Chi tiết PROJECT.md mục «Bot: READ_ESSAY chắc hơn, lịch đối chiếu tin, rate limit». _(23/12/2026)_
 - [x] Bot: trả lời thông báo bằng lời thường; không in nhãn CÒN HẠN / HẾT HẠN hay trường thô id / expires / color. Ngữ cảnh vẫn full. Không lọc câu trả lời. _(23/12/2026)_
