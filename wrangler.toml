@@ -22,6 +22,15 @@ id = "f30415a090b34bba8c61112e0af6171e"
 binding = "MINT_MEDIA"
 bucket_name = "mint-yoga-media"
 
+# /bot: khoảng 18 lượt/phút/IP tại mỗi điểm Cloudflare. Có hiệu lực khi Worker deploy từ main.
+[[ratelimits]]
+name = "BOT_RATE_LIMITER"
+namespace_id = "2201"
+
+  [ratelimits.simple]
+  limit = 18
+  period = 60
+
 # Workers Builds preview (PR): `npx wrangler preview` — block có thể rỗng.
 [previews]
 
