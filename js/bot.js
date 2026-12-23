@@ -26,6 +26,20 @@ function mintBotAssetPath(pose, ext) {
   return `img/mint_${pose}_transparent.${ext}?v=${MINT_BOT_SPRITE_VER}`;
 }
 
+function mintBotFrameFingerprint(ctx, img, w, h) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h).data;
+}
+
+function mintBotFramePixelsDiffer(a, b) {
+  if (!a || !b || a.length !== b.length) return true;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return true;
+  }
+  return false;
+}
+
 /** Phát hiện WebP động (Safari có thể mở WebP tĩnh nhưng không chạy khung động). */
 function probeMintBotAnimatedWebp() {
   return new Promise((resolve) => {
@@ -45,11 +59,7 @@ function probeMintBotAnimatedWebp() {
         resolve(false);
         return;
       }
-      const sample = () => {
-        ctx.drawImage(img, 0, 0, w, h);
-        return ctx.getImageData(0, 0, 1, 1).data.join(",");
-      };
-      const first = sample();
+      const first = mintBotFrameFingerprint(ctx, img, w, h);
       let ticks = 0;
       const finish = (animated) => {
         img.onload = null;
@@ -57,7 +67,8 @@ function probeMintBotAnimatedWebp() {
         resolve(animated);
       };
       const check = () => {
-        if (sample() !== first) {
+        const next = mintBotFrameFingerprint(ctx, img, w, h);
+        if (mintBotFramePixelsDiffer(first, next)) {
           finish(true);
           return;
         }
@@ -118,9 +129,11 @@ function setMintBotPose(pose) {
 function initMintBotSprite() {
   mintBotSpriteEl = document.querySelector(".contact__bot-sprite");
   if (!mintBotSpriteEl) return Promise.resolve();
+  /* GIF ngay để có hình trước khi probe WebP (~2,7 MB) xong; không chặn gửi chat. */
+  mintBotSpriteEl.src = mintBotAssetPath("bow", mintBotSpriteExt);
   mintBotSpriteReady = probeMintBotAnimatedWebp().then((animated) => {
     mintBotSpriteExt = animated ? "webp" : "gif";
-    return applyMintBotPose("bow");
+    return applyMintBotPose(mintBotPose);
   });
   if (window.matchMedia) {
     const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -797,7 +810,7 @@ function setupBotToggle() {
 }
 
 async function bootBot() {
-  const mintBotSprites = initMintBotSprite();
+  initMintBotSprite();
   const followMintBotViewport = setupBotToggle();
   if (!botLog || !botForm || !botInput) return;
   scheduleRows = await loadScheduleRows();
@@ -834,7 +847,6 @@ async function bootBot() {
     botInput.value = "";
     fitBotInput();
     addMessage(question, "user");
-    await mintBotSprites;
     setMintBotPose("typing");
     /* Không cuộn trang. … chỉ nhét sau 1s nếu vẫn chờ trả lời. */
     let pending = null;

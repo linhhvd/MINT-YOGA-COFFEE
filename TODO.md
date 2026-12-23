@@ -2,7 +2,7 @@
 
 ## Đang làm
 
-- [x] Icon Mint bot mới (bàn + laptop): 4 file WebP/GIF từ `main`, chắp tay ↔ gõ phím theo trạng thái chat, WebP động hoặc GIF, reduced-motion khung tĩnh, bỏ lớp blink/leaf. `?v=` → `bot-sprite-20261223`. Chi tiết PROJECT.md module map (icon bot). _(23/12/2026)_
+- [x] Icon Mint bot mới (bàn + laptop): 4 file WebP/GIF từ `main`, chắp tay ↔ gõ phím, probe so full frame 32×32 (không pixel góc), gửi chat không chờ probe, `?v=` → `bot-probe-fullframe-20261223`. _(23/12/2026)_
 - [ ] Sếp Linh kiểm preview: band chắp tay động; gửi câu → gõ phím; trả lời xong chắp tay; header gọn ẩn icon; đóng chat bay về; hẹp/TB/rộng không lệch layout.
 
 - [x] Bot đọc thông báo (full + còn/hết hạn) và bài viết (tiêu đề trước; `READ_ESSAY:<id>` mới đọc một bài). Chỉ Worker, bản Khách, không sửa `bot/prompt`, không UI. Test `bot-knowledge.test.mjs`. Chi tiết PROJECT.md mục «Bot đọc thông báo và bài viết». _(22/12/2026)_
