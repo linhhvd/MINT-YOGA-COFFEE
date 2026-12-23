@@ -2,7 +2,8 @@
 
 ## Đang làm
 
-- [x] Icon Mint bot mới (bàn + laptop): 4 file WebP/GIF từ `main`, probe **`ImageDecoder`** (không canvas), pose đổi `src` ngay, `?v=` → `bot-imagedecoder-20261223`. _(23/12/2026)_
+- [x] Avatar bot rảnh: đổi từ `mint_bow_transparent` → `mint_namaste_transparent` (upload `6550db5`), typing giữ nguyên, `?v=` → `bot-namaste-20261223`. _(23/12/2026)_
+- [x] Icon Mint bot (bàn + laptop): typing + probe **`ImageDecoder`**, pose `src` ngay. _(23/12/2026)_
 - [ ] Sếp Linh kiểm preview: band chắp tay động; gửi câu → gõ phím; trả lời xong chắp tay; header gọn ẩn icon; đóng chat bay về; hẹp/TB/rộng không lệch layout.
 
 - [x] Bot đọc thông báo (full + còn/hết hạn) và bài viết (tiêu đề trước; `READ_ESSAY:<id>` mới đọc một bài). Chỉ Worker, bản Khách, không sửa `bot/prompt`, không UI. Test `bot-knowledge.test.mjs`. Chi tiết PROJECT.md mục «Bot đọc thông báo và bài viết». _(22/12/2026)_

@@ -11,11 +11,13 @@ const BOT_FALLBACK =
 const BOT_GREETING =
   "Em chào anh/chị. Em là bot của Mint. Em giúp được gì cho anh/chị ạ.";
 
-const MINT_BOT_SPRITE_VER = "20261223-decoder";
+const MINT_BOT_SPRITE_VER = "20261223-namaste";
+const MINT_BOT_POSE_IDLE = "namaste";
+const MINT_BOT_POSE_TYPING = "typing";
 const mintBotPosterCache = new Map();
 let mintBotSpriteEl = null;
 let mintBotSpriteExt = "gif";
-let mintBotPose = "bow";
+let mintBotPose = MINT_BOT_POSE_IDLE;
 let mintBotSpriteReady = null;
 
 function mintBotPrefersReducedMotion() {
@@ -32,7 +34,7 @@ async function probeMintBotAnimatedWebp() {
   if (typeof ImageDecoder === "undefined") return false;
   try {
     if (!(await ImageDecoder.isTypeSupported("image/webp"))) return false;
-    const response = await fetch(mintBotAssetPath("bow", "webp"));
+    const response = await fetch(mintBotAssetPath(MINT_BOT_POSE_IDLE, "webp"));
     if (!response.ok) return false;
     const decoder = new ImageDecoder({
       data: await response.arrayBuffer(),
@@ -107,7 +109,7 @@ function initMintBotSprite() {
   mintBotSpriteEl = document.querySelector(".contact__bot-sprite");
   if (!mintBotSpriteEl) return Promise.resolve();
   /* GIF ngay để có hình trước khi probe WebP (~2,7 MB) xong; không chặn gửi chat. */
-  mintBotSpriteEl.src = mintBotAssetPath("bow", mintBotSpriteExt);
+  mintBotSpriteEl.src = mintBotAssetPath(MINT_BOT_POSE_IDLE, mintBotSpriteExt);
   mintBotSpriteReady = probeMintBotAnimatedWebp().then((animated) => {
     mintBotSpriteExt = animated ? "webp" : "gif";
     setMintBotPose(mintBotPose);
@@ -824,7 +826,7 @@ async function bootBot() {
     botInput.value = "";
     fitBotInput();
     addMessage(question, "user");
-    setMintBotPose("typing");
+    setMintBotPose(MINT_BOT_POSE_TYPING);
     /* Không cuộn trang. … chỉ nhét sau 1s nếu vẫn chờ trả lời. */
     let pending = null;
     const pendingTimer = window.setTimeout(() => {
@@ -841,7 +843,7 @@ async function bootBot() {
     } finally {
       window.clearTimeout(pendingTimer);
       if (pending) pending.remove();
-      setMintBotPose("bow");
+      setMintBotPose(MINT_BOT_POSE_IDLE);
     }
     addMessage(answer, "bot");
     botInput.focus({ preventScroll: true });
