@@ -11,6 +11,119 @@ const BOT_FALLBACK =
 const BOT_GREETING =
   "Em chào anh/chị. Em là bot của Mint. Em giúp được gì cho anh/chị ạ.";
 
+const MINT_BOT_SPRITE_VER = "20261223-decoder";
+const mintBotPosterCache = new Map();
+let mintBotSpriteEl = null;
+let mintBotSpriteExt = "gif";
+let mintBotPose = "bow";
+let mintBotSpriteReady = null;
+
+function mintBotPrefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+function mintBotAssetPath(pose, ext) {
+  return `img/mint_${pose}_transparent.${ext}?v=${MINT_BOT_SPRITE_VER}`;
+}
+
+/** WebP động: ImageDecoder (canvas/img không phản ánh khung động trên nhiều trình duyệt). */
+async function probeMintBotAnimatedWebp() {
+  if (mintBotPrefersReducedMotion()) return false;
+  if (typeof ImageDecoder === "undefined") return false;
+  try {
+    if (!(await ImageDecoder.isTypeSupported("image/webp"))) return false;
+    const response = await fetch(mintBotAssetPath("bow", "webp"));
+    if (!response.ok) return false;
+    const decoder = new ImageDecoder({
+      data: await response.arrayBuffer(),
+      type: "image/webp"
+    });
+    await decoder.completed;
+    if (decoder.tracks && decoder.tracks.ready) await decoder.tracks.ready;
+    const track = decoder.tracks && decoder.tracks.selectedTrack;
+    if (!track) return false;
+    const frameCount = Number(track.frameCount) || 0;
+    const animated = Boolean(track.animated) || frameCount > 1;
+    if (!animated) return false;
+    const probeIndex = frameCount > 1 ? 1 : 0;
+    const frame = await decoder.decode({ frameIndex: probeIndex });
+    const ok = Boolean(frame && frame.image);
+    if (frame?.image && typeof frame.image.close === "function") frame.image.close();
+    if (typeof decoder.close === "function") decoder.close();
+    return ok;
+  } catch (error) {
+    return false;
+  }
+}
+
+function mintBotFirstFramePoster(assetUrl) {
+  if (mintBotPosterCache.has(assetUrl)) return Promise.resolve(mintBotPosterCache.get(assetUrl));
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        const dataUrl = canvas.toDataURL("image/png");
+        mintBotPosterCache.set(assetUrl, dataUrl);
+        resolve(dataUrl);
+      } catch (error) {
+        reject(error);
+      }
+    };
+    img.onerror = () => reject(new Error("mint-bot-sprite"));
+    img.src = assetUrl;
+  });
+}
+
+async function mintBotSpriteSrc(pose) {
+  const ext = mintBotSpriteExt;
+  const asset = mintBotAssetPath(pose, ext);
+  if (mintBotPrefersReducedMotion()) return mintBotFirstFramePoster(asset);
+  return asset;
+}
+
+async function applyMintBotPose(pose) {
+  mintBotPose = pose;
+  if (!mintBotSpriteEl) return;
+  const src = await mintBotSpriteSrc(pose);
+  if (mintBotPose !== pose) return;
+  mintBotSpriteEl.src = src;
+}
+
+function setMintBotPose(pose) {
+  mintBotPose = pose;
+  if (!mintBotSpriteEl) return;
+  if (mintBotPrefersReducedMotion()) {
+    void applyMintBotPose(pose);
+    return;
+  }
+  mintBotSpriteEl.src = mintBotAssetPath(pose, mintBotSpriteExt);
+}
+
+function initMintBotSprite() {
+  mintBotSpriteEl = document.querySelector(".contact__bot-sprite");
+  if (!mintBotSpriteEl) return Promise.resolve();
+  /* GIF ngay để có hình trước khi probe WebP (~2,7 MB) xong; không chặn gửi chat. */
+  mintBotSpriteEl.src = mintBotAssetPath("bow", mintBotSpriteExt);
+  mintBotSpriteReady = probeMintBotAnimatedWebp().then((animated) => {
+    mintBotSpriteExt = animated ? "webp" : "gif";
+    setMintBotPose(mintBotPose);
+  });
+  if (window.matchMedia) {
+    const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onMotion = () => {
+      mintBotPosterCache.clear();
+      setMintBotPose(mintBotPose);
+    };
+    if (typeof motionMq.addEventListener === "function") motionMq.addEventListener("change", onMotion);
+    else if (typeof motionMq.addListener === "function") motionMq.addListener(onMotion);
+  }
+  return mintBotSpriteReady;
+}
+
 const botLog = document.querySelector("#mint-bot-log");
 const botForm = document.querySelector("#mint-bot-form");
 const botInput = document.querySelector("#mint-bot-input");
@@ -674,6 +787,7 @@ function setupBotToggle() {
 }
 
 async function bootBot() {
+  initMintBotSprite();
   const followMintBotViewport = setupBotToggle();
   if (!botLog || !botForm || !botInput) return;
   scheduleRows = await loadScheduleRows();
@@ -710,6 +824,7 @@ async function bootBot() {
     botInput.value = "";
     fitBotInput();
     addMessage(question, "user");
+    setMintBotPose("typing");
     /* Không cuộn trang. … chỉ nhét sau 1s nếu vẫn chờ trả lời. */
     let pending = null;
     const pendingTimer = window.setTimeout(() => {
@@ -720,9 +835,14 @@ async function bootBot() {
       botLog.append(pending);
       scrollBotLogToEnd();
     }, 1000);
-    const answer = await askBot(question);
-    window.clearTimeout(pendingTimer);
-    if (pending) pending.remove();
+    let answer;
+    try {
+      answer = await askBot(question);
+    } finally {
+      window.clearTimeout(pendingTimer);
+      if (pending) pending.remove();
+      setMintBotPose("bow");
+    }
     addMessage(answer, "bot");
     botInput.focus({ preventScroll: true });
     if (typeof followMintBotViewport === "function") followMintBotViewport();
