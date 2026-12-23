@@ -1,15 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  BOT_ESSAY_READ_GUIDE,
   BOT_KNOWLEDGE_GUIDE,
+  BOT_RATE_LIMIT,
+  BOT_RATE_LIMIT_ANSWER,
   buildGeminiPrompt,
+  foldEssayText,
   formatEssayBodyForBot,
   formatNewsForBot,
   handleBotRequest,
   isNewsActive,
   loadVisibleEssayBody,
   loadVisibleEssayTitles,
+  matchVisibleEssayTitle,
   parseReadEssaySignal,
+  resetBotRateLimitMemory,
 } from "./bot.js";
 
 function memoryKv() {
@@ -209,6 +215,7 @@ test("bài ẩn không có tiêu đề; không đọc nội dung bài ẩn", asy
 });
 
 test("GET /bot: lượt đầu không body bài; READ_ESSAY đọc đúng một bài; không đụng bot/prompt", async () => {
+  resetBotRateLimitMemory();
   const env = makeEnv();
   await seedKnowledge(env);
   const prompts = [];
@@ -222,7 +229,9 @@ test("GET /bot: lượt đầu không body bài; READ_ESSAY đọc đúng một 
   };
   try {
     const result = await handleBotRequest(
-      new Request(`https://x.dev/bot?q=${encodeURIComponent("Bài hiện viết gì?")}&now=${encodeURIComponent(NOW_VN)}`),
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Bài hiện viết gì?")}&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.10" },
+      }),
       env,
     );
     assert.equal(result.answer, "Bài hiện nói về nội dung bài hiện.");
@@ -252,6 +261,7 @@ test("GET /bot: lượt đầu không body bài; READ_ESSAY đọc đúng một 
 });
 
 test("READ_ESSAY bài ẩn hoặc id lạ: không đọc nội dung, lượt 2 bảo không có bài", async () => {
+  resetBotRateLimitMemory();
   const env = makeEnv();
   await seedKnowledge(env);
   const prompts = [];
@@ -264,7 +274,9 @@ test("READ_ESSAY bài ẩn hoặc id lạ: không đọc nội dung, lượt 2 b
   };
   try {
     const hidden = await handleBotRequest(
-      new Request(`https://x.dev/bot?q=${encodeURIComponent("Bài ẩn viết gì?")}&now=${encodeURIComponent(NOW_VN)}`),
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Bài ẩn viết gì?")}&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.11" },
+      }),
       env,
     );
     assert.equal(hidden.answer, "Không có bài đó.");
@@ -277,6 +289,7 @@ test("READ_ESSAY bài ẩn hoặc id lạ: không đọc nội dung, lượt 2 b
 });
 
 test("READ_ESSAY bài chỉ ảnh: lượt 2 có «không có nội dung text»", async () => {
+  resetBotRateLimitMemory();
   const env = makeEnv();
   await seedKnowledge(env);
   const prompts = [];
@@ -289,7 +302,9 @@ test("READ_ESSAY bài chỉ ảnh: lượt 2 có «không có nội dung text»"
   };
   try {
     const result = await handleBotRequest(
-      new Request(`https://x.dev/bot?q=${encodeURIComponent("Bài chỉ ảnh nói gì?")}&now=${encodeURIComponent(NOW_VN)}`),
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Bài chỉ ảnh nói gì?")}&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.12" },
+      }),
       env,
     );
     assert.equal(result.answer, "Bài này không có nội dung chữ.");
@@ -302,6 +317,7 @@ test("READ_ESSAY bài chỉ ảnh: lượt 2 có «không có nội dung text»"
 });
 
 test("không READ_ESSAY thì chỉ một lượt; tín hiệu không gửi khách", async () => {
+  resetBotRateLimitMemory();
   const env = makeEnv();
   await seedKnowledge(env);
   const originalFetch = globalThis.fetch;
@@ -312,12 +328,185 @@ test("không READ_ESSAY thì chỉ một lượt; tín hiệu không gửi khác
   };
   try {
     const result = await handleBotRequest(
-      new Request(`https://x.dev/bot?q=${encodeURIComponent("Có những bài nào?")}&now=${encodeURIComponent(NOW_VN)}`),
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Có những bài nào?")}&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.13" },
+      }),
       env,
     );
     assert.equal(calls, 1);
     assert.equal(result.answer, "Có bài Bài hiện và Bài chỉ ảnh.");
     assert.equal(parseReadEssaySignal("READ_ESSAY:001"), "001");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("khớp tiêu đề: bỏ dấu, ưu tiên tiêu đề dài, không khớp bài ẩn", () => {
+  assert.equal(foldEssayText("Bài Hiện"), "bai hien");
+  const essays = [
+    { id: "001", title: "Bài hiện" },
+    { id: "004", title: "Bài hiện thêm" },
+    { id: "002", title: "Bài ẩn" },
+  ];
+  assert.equal(matchVisibleEssayTitle("bai hien viet gi", essays.filter((e) => e.id !== "002")), "001");
+  assert.equal(matchVisibleEssayTitle("Bài hiện thêm nói gì?", essays), "004");
+  assert.equal(matchVisibleEssayTitle("Bài ẩn viết gì?", essays.filter((e) => e.id !== "002")), "");
+});
+
+test("fallback: câu hỏi khớp tiêu đề mà lượt 1 không READ_ESSAY thì Worker đọc bài", async () => {
+  resetBotRateLimitMemory();
+  const env = makeEnv();
+  await seedKnowledge(env);
+  const prompts = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    const payload = JSON.parse(init.body);
+    prompts.push(payload.contents[0].parts[0].text);
+    if (prompts.length === 1) return geminiOk("Em chưa có thông tin này.");
+    return geminiOk("Bài hiện đăng 10/12/2026 nói về nội dung bài hiện.");
+  };
+  try {
+    const result = await handleBotRequest(
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Bài hiện viết gì?")}&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.14" },
+      }),
+      env,
+    );
+    assert.equal(result.answer, "Bài hiện đăng 10/12/2026 nói về nội dung bài hiện.");
+    assert.equal(prompts.length, 2);
+    assert.match(prompts[1], /Nội dung bài hiện/);
+    assert.doesNotMatch(result.answer, /READ_ESSAY/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("fallback không đọc bài ẩn khi câu hỏi nhắc tên bài ẩn", async () => {
+  resetBotRateLimitMemory();
+  const env = makeEnv();
+  await seedKnowledge(env);
+  let calls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return geminiOk("Em chưa có thông tin này.");
+  };
+  try {
+    const result = await handleBotRequest(
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Bài ẩn viết gì?")}&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.15" },
+      }),
+      env,
+    );
+    assert.equal(calls, 1);
+    assert.equal(result.answer, "Em chưa có thông tin này.");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("chỉ dẫn: READ_ESSAY bắt buộc, không hiện id, lịch đối chiếu tin còn hạn", () => {
+  assert.match(BOT_KNOWLEDGE_GUIDE, /bắt buộc trả đúng một dòng READ_ESSAY/);
+  assert.match(BOT_KNOWLEDGE_GUIDE, /không hiện mã id/);
+  assert.match(BOT_KNOWLEDGE_GUIDE, /lịch cố định đang áp dụng/);
+  assert.match(BOT_KNOWLEDGE_GUIDE, /thông báo CÒN HẠN/);
+  assert.match(BOT_KNOWLEDGE_GUIDE, /Tin hết hạn không dùng để đổi lịch/);
+  assert.match(BOT_KNOWLEDGE_GUIDE, /Không bỏ tin hết hạn/);
+  assert.match(BOT_ESSAY_READ_GUIDE, /tên bài \+ ngày đăng/);
+  assert.match(BOT_ESSAY_READ_GUIDE, /Không hiện mã id nội bộ/);
+  assert.match(BOT_ESSAY_READ_GUIDE, /lịch cố định đang áp dụng/);
+});
+
+test("GET /bot?dbg=1 chỉ trả answer, không trả note", async () => {
+  resetBotRateLimitMemory();
+  const env = makeEnv();
+  await seedKnowledge(env);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => geminiOk("Xin chào.");
+  try {
+    const result = await handleBotRequest(
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Chào")}&dbg=1&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.16" },
+      }),
+      env,
+    );
+    assert.deepEqual(result, { answer: "Xin chào." });
+    assert.equal("note" in result, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("rate limit /bot: quá hạn thì trả lời lịch sự, không gọi Gemini", async () => {
+  resetBotRateLimitMemory();
+  const env = makeEnv();
+  await seedKnowledge(env);
+  let calls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return geminiOk("Được.");
+  };
+  const ip = { headers: { "CF-Connecting-IP": "203.0.113.99" } };
+  try {
+    for (let i = 0; i < BOT_RATE_LIMIT; i += 1) {
+      const ok = await handleBotRequest(
+        new Request(`https://x.dev/bot?q=${encodeURIComponent("Chào")}&now=${encodeURIComponent(NOW_VN)}`, ip),
+        env,
+      );
+      assert.equal(ok.answer, "Được.");
+    }
+    const blocked = await handleBotRequest(
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Chào")}&now=${encodeURIComponent(NOW_VN)}`, ip),
+      env,
+    );
+    assert.equal(blocked.answer, BOT_RATE_LIMIT_ANSWER);
+    assert.equal(calls, BOT_RATE_LIMIT);
+    const other = await handleBotRequest(
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Chào")}&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.100" },
+      }),
+      env,
+    );
+    assert.equal(other.answer, "Được.");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("rate limit dùng binding Cloudflare khi có", async () => {
+  resetBotRateLimitMemory();
+  const env = makeEnv();
+  await seedKnowledge(env);
+  let limited = 0;
+  env.BOT_RATE_LIMITER = {
+    async limit() {
+      limited += 1;
+      return { success: limited <= 1 };
+    },
+  };
+  let calls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return geminiOk("Được.");
+  };
+  try {
+    const first = await handleBotRequest(
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Chào")}&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.77" },
+      }),
+      env,
+    );
+    const second = await handleBotRequest(
+      new Request(`https://x.dev/bot?q=${encodeURIComponent("Chào")}&now=${encodeURIComponent(NOW_VN)}`, {
+        headers: { "CF-Connecting-IP": "203.0.113.77" },
+      }),
+      env,
+    );
+    assert.equal(first.answer, "Được.");
+    assert.equal(second.answer, BOT_RATE_LIMIT_ANSWER);
+    assert.equal(calls, 1);
   } finally {
     globalThis.fetch = originalFetch;
   }

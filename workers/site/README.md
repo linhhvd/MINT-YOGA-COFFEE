@@ -5,7 +5,7 @@ Một Worker:
 | Route | Việc |
 | --- | --- |
 | `POST /exchange` | Đổi GitHub OAuth `code` → `access_token` (admin) |
-| `GET /bot?q=&h=&now=` | Mint Bot → Gemini. Mô hình 1 KV `bot/model` (mặc định `gemini-3.1-flash-lite`). Mô hình 2 KV `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không dùng). TPM/RPM xoay key; model rớt thì sang model 2. Hết model và key thì câu sập nguồn. Chữ model trả về giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn và lịch luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. |
+| `GET /bot?q=&h=&now=` | Mint Bot → Gemini. Mô hình 1 KV `bot/model` (mặc định `gemini-3.1-flash-lite`). Mô hình 2 KV `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không dùng). TPM/RPM xoay key; model rớt thì sang model 2. Hết model và key thì câu sập nguồn. Chữ model trả về giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn, lịch, full thông báo, tiêu đề bài luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. Knowledge bản Khách: `bot/prompt` + lịch + thông báo + bài hiện. Rate limit khoảng 18 lượt/phút/IP. `dbg=1` không trả note. |
 | `GET/PUT /api/bot/prompt` | Nội dung hướng dẫn bot (KV `bot/prompt`; PUT cần Bearer admin bot) |
 | `GET/PUT /api/bot/model` | Mô hình 1 (KV `bot/model`; thiếu = `gemini-3.1-flash-lite`) |
 | `GET/PUT /api/bot/model2` | Mô hình 2 (KV `bot/model2`; chưa lưu = `gemini-3.5-flash-lite`; PUT rỗng = không dùng) |

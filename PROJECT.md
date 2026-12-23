@@ -70,7 +70,7 @@ Tùy chọn giữ thêm: `KEEP_BRANCHES=ten-nhanh bash scripts/cleanup-remote-br
 - `js/main.js` — menu, lịch/tin/bài/ảnh/thư qua `MintDataApi` (KV/R2)
 - **Bảo trì (chạy tay):** không còn tự chạy sau login. Admin chọn menu **Bảo trì** (ngay sau Xuất bản). Chỉ bảo trì **bản Khách**, và chỉ khi không còn khoá `draft/` nào; còn nháp thì hỏi «Bỏ bản nháp và tiến hành bảo trì» (xác nhận lần 2) hoặc «Hủy, không bảo trì». Client: `js/maintenance-ui.js`. Worker: `workers/site/maintenance.mjs` (status / bỏ nháp / chạy), quy tắc thuần ở `workers/site/maintenance-plan.mjs`. Chi tiết: mục «Bảo trì chạy tay» bên dưới. _(Chỉnh bởi Grok Bot (Coder) — 14/12/2026 15:39, GMT+7)_
 - `js/bot.js` — Mint bot UI. Lời chào code đúng 1 lần («Em là bot của Mint») lúc tải trang. Mọi câu khách → Worker `GET /bot`. Lịch client chỉ khi AI lỗi
-- `workers/site/` — Worker: trang + `/exchange` + `/bot` + `/api/*`. Mô hình KV `bot/model` (mặc định `gemini-3.1-flash-lite`) và `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không model 2). TPM/RPM xoay key; model rớt thì sang model 2. Cả hai đều lỗi thì câu sập nguồn. Chữ model trả về thì giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn, lịch, full thông báo, tiêu đề bài, và nội dung bài đang đọc luôn giữ. Chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. Knowledge: KV `bot/prompt` + `schedule/csv` + `news/json` + tiêu đề bài hiện (không ẩn); nội dung một bài khi model trả `READ_ESSAY:<id>`. Chỉ bản Khách, không nháp. Không sửa KV `bot/prompt`. README deploy + `wrangler secret`.
+- `workers/site/` — Worker: trang + `/exchange` + `/bot` + `/api/*`. Mô hình KV `bot/model` (mặc định `gemini-3.1-flash-lite`) và `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không model 2). TPM/RPM xoay key; model rớt thì sang model 2. Cả hai đều lỗi thì câu sập nguồn. Chữ model trả về thì giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn, lịch, full thông báo, tiêu đề bài, và nội dung bài đang đọc luôn giữ. Chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. Knowledge: KV `bot/prompt` + `schedule/csv` + `news/json` + tiêu đề bài hiện (không ẩn); nội dung một bài khi model trả `READ_ESSAY:<id>` hoặc câu hỏi khớp tiêu đề. Chỉ bản Khách, không nháp. Không sửa KV `bot/prompt`. `/bot` giới hạn khoảng 18 lượt/phút/IP. `dbg=1` không trả note. README deploy + `wrangler secret`.
 - `img/logo-white.png` — logo trắng trên header khi đầu trang. `img/logo-teal.png` — logo `#0D9488` khi header cuộn/thu gọn và ở footer. `img/logo-mint.png` giữ trong repo.
 - `img/mint-bot.png` — robot xanh lá mint, lá có cuống ở trên đầu, lắc sau mỗi lần chớp mắt, nền trong suốt, nút giữa mục liên lạc
 - `img/favicon.png` — icon tab
@@ -640,3 +640,12 @@ _(22/12/2026)_
 - Lượt Gemini 1: prompt + full thông báo + tiêu đề (id + ngày). Khách hỏi nội dung một bài thì model trả `READ_ESSAY:<id>` (không gửi khách). Worker đọc đúng bài hiện, gọi lượt 2 với các part `.txt`. Id lạ / bài ẩn → «không có trên trang», không đọc. Bài không `.txt` hoặc `.txt` trống → «Bài không có nội dung text» (kèm số ảnh/video nếu biết).
 - Trần 100.000 token: hướng dẫn + lịch + full thông báo + tiêu đề + nội dung bài đang đọc luôn giữ; vẫn cắt lịch sử chat cũ.
 - Test: `workers/site/bot-knowledge.test.mjs`. Worker production chỉ đổi khi merge `main`.
+
+## Bot: READ_ESSAY chắc hơn, lịch đối chiếu tin, rate limit
+_(23/12/2026)_
+
+- Thông báo vẫn gửi full + nhãn CÒN HẠN / HẾT HẠN; không lọc tin hết hạn; không rút còn title + body. Không đổi cơ chế `now`. Không sửa KV `bot/prompt`.
+- Khi câu hỏi nhắc tên/chủ đề trùng bài hiện: model bắt buộc `READ_ESSAY:<id>`, không trả «không có thông tin» trước khi đọc. Nếu lượt 1 không trả tín hiệu mà câu hỏi khớp tiêu đề bài hiện (chữ thường, bỏ dấu; nhiều khớp thì tiêu đề dài hơn), Worker tự đọc bài đó cho lượt 2. Không đọc bài ẩn.
+- Trả lời khách về bài: tên bài + ngày đăng; không hiện mã id nội bộ. Id vẫn nằm trong ngữ cảnh để `READ_ESSAY`.
+- Báo lịch: nói lịch cố định đang áp dụng; luôn đối chiếu nội dung tin CÒN HẠN (đúng thời gian ghi trong tin); không gộp ngày nghỉ tuần với kỳ lễ chưa tới; tin hết hạn không đổi lịch đang áp dụng.
+- `GET /bot?dbg=1` chỉ `{ answer }`. Rate limit ~18/phút/IP: binding `BOT_RATE_LIMITER` trong `wrangler.toml` (có hiệu lực khi deploy `main`); không có binding thì đếm trong isolate. Vượt hạn: câu lịch sự, không gọi Gemini.

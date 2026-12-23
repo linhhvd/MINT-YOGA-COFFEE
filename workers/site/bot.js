@@ -134,18 +134,28 @@ export function geminiCallKind(status, body) {
 /** Chỉ dẫn kỹ thuật tối thiểu — không đụng KV `bot/prompt`. */
 export const BOT_KNOWLEDGE_GUIDE = [
   "CHỈ DẪN KỸ THUẬT (Worker, không phải nội dung quản lý):",
-  "- Thông báo: dùng khối THÔNG BÁO. Mỗi tin ghi CÒN HẠN hoặc HẾT HẠN. Khách hỏi tin hết hạn thì vẫn tìm thấy, nhưng phải nói tin đã hết hạn.",
-  "- Bài viết: lượt này chỉ có tiêu đề (id + ngày nếu có). Khách chỉ hỏi danh sách hoặc tên bài thì trả lời từ danh sách, không đọc nội dung.",
-  "- Khi cần nội dung một bài trong danh sách: trả đúng một dòng READ_ESSAY:<id> (ví dụ READ_ESSAY:001). Không gửi dòng này cho khách.",
+  "- Thông báo: dùng khối THÔNG BÁO đầy đủ (id, title, date, expires, body, color nếu có). Mỗi tin ghi CÒN HẠN hoặc HẾT HẠN. Không bỏ tin hết hạn. Khách hỏi tin hết hạn thì vẫn tìm thấy, nhưng phải nói tin đã hết hạn.",
+  "- Lịch học: khi báo lịch, nói đây là lịch cố định đang áp dụng. Luôn đối chiếu nội dung các thông báo CÒN HẠN xem có tin nào tạm thời ảnh hưởng giờ học không, rồi đưa kèm câu trả lời. Đối chiếu đúng thời gian áp dụng ghi trong nội dung thông báo. Không gộp nhầm ngày nghỉ theo lịch tuần vào kỳ nghỉ lễ chưa tới. Tin hết hạn không dùng để đổi lịch đang áp dụng.",
+  "- Bài viết: lượt này chỉ có tiêu đề (id + ngày nếu có). Id chỉ dùng nội bộ. Khách chỉ hỏi danh sách bài thì trả lời tên bài + ngày đăng, không đọc nội dung, không hiện mã id (001, 006…).",
+  "- Khi câu hỏi nhắc tên hoặc chủ đề trùng một bài trong DANH SÁCH BÀI VIẾT ĐANG HIỆN: bắt buộc trả đúng một dòng READ_ESSAY:<id>. Không tự trả lời «không có thông tin» trước khi đọc. Không gửi dòng này cho khách.",
   "- Không bịa nội dung bài hay ảnh. Không đọc bài ngoài danh sách. Bài không có nội dung text thì nói rõ, không bịa chữ từ ảnh.",
 ].join("\n");
 
 export const BOT_ESSAY_READ_GUIDE = [
   "CHỈ DẪN KỸ THUẬT (Worker):",
   "- Đã có nội dung đúng một bài trong khối NỘI DUNG BÀI ĐANG ĐỌC. Trả lời khách từ khối đó và các khối luôn giữ.",
-  "- Không trả READ_ESSAY. Không bịa nội dung ảnh. Bài không có nội dung text thì nói rõ.",
-  "- Tin hết hạn: vẫn tìm thấy, nhưng phải nói tin đã hết hạn.",
+  "- Khi nhắc bài: nêu tên bài + ngày đăng. Không hiện mã id nội bộ (001, 006…). Không trả READ_ESSAY.",
+  "- Không bịa nội dung ảnh. Bài không có nội dung text thì nói rõ.",
+  "- Thông báo: dùng đủ nội dung tin. Tin hết hạn vẫn tìm thấy, nhưng phải nói tin đã hết hạn.",
+  "- Lịch học: khi báo lịch, nói đây là lịch cố định đang áp dụng. Luôn đối chiếu nội dung các thông báo CÒN HẠN xem có tin nào tạm thời ảnh hưởng giờ học không, rồi đưa kèm câu trả lời. Đối chiếu đúng thời gian áp dụng ghi trong nội dung thông báo. Không gộp nhầm ngày nghỉ theo lịch tuần vào kỳ nghỉ lễ chưa tới. Tin hết hạn không dùng để đổi lịch đang áp dụng.",
 ].join("\n");
+
+export const BOT_RATE_LIMIT = 18;
+export const BOT_RATE_WINDOW_MS = 60_000;
+export const BOT_RATE_LIMIT_ANSWER =
+  "Dạ em nhận được nhiều câu hỏi cùng lúc. Anh/chị vui lòng đợi khoảng một phút rồi nhắn lại giúp em ạ.";
+
+const botRateHits = new Map();
 
 /**
  * Ghép prompt. Hướng dẫn, lịch, full thông báo, tiêu đề bài, và nội dung bài đang đọc luôn giữ.
@@ -368,6 +378,78 @@ export function formatEssayTitlesForBot(essays) {
     .join("\n");
 }
 
+/** Chữ thường, bỏ dấu tiếng Việt, gom khoảng trắng. */
+export function foldEssayText(raw) {
+  return String(raw || "")
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "d")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/**
+ * Khớp câu hỏi với tiêu đề bài đang hiện.
+ * Nhiều tiêu đề cùng khớp → chọn tiêu đề dài hơn. Không xét bài ẩn (caller chỉ đưa bài hiện).
+ */
+export function matchVisibleEssayTitle(question, essays) {
+  const q = foldEssayText(question);
+  if (!q) return "";
+  const hits = [];
+  for (const item of essays || []) {
+    const title = foldEssayText(item && item.title);
+    if (title.length < 4) continue;
+    if (q.includes(title)) hits.push({ id: normalizeEssayId(item.id), title });
+  }
+  if (!hits.length) return "";
+  hits.sort((a, b) => b.title.length - a.title.length || b.title.localeCompare(a.title, "en"));
+  return hits[0].id;
+}
+
+export function resetBotRateLimitMemory() {
+  botRateHits.clear();
+}
+
+function memoryAllowBot(ip, now) {
+  const key = String(ip || "unknown");
+  const t = now != null ? now : Date.now();
+  const windowStart = t - BOT_RATE_WINDOW_MS;
+  const prev = (botRateHits.get(key) || []).filter((stamp) => stamp > windowStart);
+  if (prev.length >= BOT_RATE_LIMIT) {
+    botRateHits.set(key, prev);
+    return false;
+  }
+  prev.push(t);
+  botRateHits.set(key, prev);
+  return true;
+}
+
+export function botClientIp(request) {
+  const cf = String((request && request.headers && request.headers.get("CF-Connecting-IP")) || "").trim();
+  if (cf) return cf;
+  const forwarded = String((request && request.headers && request.headers.get("X-Forwarded-For")) || "")
+    .split(",")[0]
+    .trim();
+  return forwarded || "unknown";
+}
+
+/** true = còn hạn mức. Ưu tiên binding Cloudflare; không có thì đếm trong isolate. */
+export async function allowBotRequest(request, env, now) {
+  const ip = botClientIp(request);
+  const limiter = env && env.BOT_RATE_LIMITER;
+  if (limiter && typeof limiter.limit === "function") {
+    try {
+      const result = await limiter.limit({ key: ip });
+      return Boolean(result && result.success);
+    } catch (error) {
+      /* Binding lỗi → đếm trong isolate, vẫn chặn spam. */
+    }
+  }
+  return memoryAllowBot(ip, now);
+}
+
 function formatScheduleCsv(text) {
   return String(text || "")
     .replace(/^\uFEFF/, "")
@@ -505,6 +587,7 @@ async function loadRepoKnowledge(env, now) {
     schedule: formatScheduleCsv(scheduleRaw),
     news: news == null ? "(không đọc được thông báo)" : news,
     essayTitles: formatEssayTitlesForBot(essays.essays),
+    visibleEssays: essays.essays,
     visibleEssayIds: essays.ids,
     model: normalizeGeminiModel(modelRaw) || DEFAULT_GEMINI_MODEL,
     model2,
@@ -659,7 +742,8 @@ async function askGemini(env, question, history, clientNow) {
   const first = await completeAcrossModels(keys, models, prompt);
   if (!first.text) return { text: OUTAGE, note: first.note };
 
-  const readId = parseReadEssaySignal(first.text);
+  let readId = parseReadEssaySignal(first.text);
+  if (!readId) readId = matchVisibleEssayTitle(question, knowledge.visibleEssays);
   if (!readId) return { text: guestAnswer(first.text), note: first.note };
 
   const essay = await loadVisibleEssayBody(env, readId, knowledge.visibleEssayIds);
@@ -682,16 +766,16 @@ async function askGemini(env, question, history, clientNow) {
   return { text: guestAnswer(second.text), note: second.note };
 }
 
-/** Xử lý GET /bot — trả { answer }. */
+/** Xử lý GET /bot — trả { answer }. `dbg=1` không còn trả note. */
 export async function handleBotRequest(request, env) {
   const url = new URL(request.url);
   const question = String(url.searchParams.get("q") || "")
     .trim()
     .slice(0, 500);
-  const debug = url.searchParams.get("dbg") === "1";
   let answer = FALLBACK;
-  let note = null;
   if (question) {
+    const allowed = await allowBotRequest(request, env);
+    if (!allowed) return { answer: BOT_RATE_LIMIT_ANSWER };
     try {
       const result = await askGemini(
         env,
@@ -700,12 +784,9 @@ export async function handleBotRequest(request, env) {
         readClientNow(url.searchParams.get("now"))
       );
       answer = result.text || OUTAGE;
-      note = result.note || null;
     } catch (error) {
       answer = OUTAGE;
-      note = { thrown: String((error && error.message) || error).slice(0, 180) };
     }
   }
-  if (debug) return { answer, note };
   return { answer };
 }
