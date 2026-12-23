@@ -11,7 +11,7 @@ const BOT_FALLBACK =
 const BOT_GREETING =
   "Em chào anh/chị. Em là bot của Mint. Em giúp được gì cho anh/chị ạ.";
 
-const MINT_BOT_SPRITE_VER = "20261223-botdesk";
+const MINT_BOT_SPRITE_VER = "20261223-decoder";
 const mintBotPosterCache = new Map();
 let mintBotSpriteEl = null;
 let mintBotSpriteExt = "gif";
@@ -26,61 +26,34 @@ function mintBotAssetPath(pose, ext) {
   return `img/mint_${pose}_transparent.${ext}?v=${MINT_BOT_SPRITE_VER}`;
 }
 
-function mintBotFrameFingerprint(ctx, img, w, h) {
-  ctx.clearRect(0, 0, w, h);
-  ctx.drawImage(img, 0, 0, w, h);
-  return ctx.getImageData(0, 0, w, h).data;
-}
-
-function mintBotFramePixelsDiffer(a, b) {
-  if (!a || !b || a.length !== b.length) return true;
-  for (let i = 0; i < a.length; i += 1) {
-    if (a[i] !== b[i]) return true;
+/** WebP động: ImageDecoder (canvas/img không phản ánh khung động trên nhiều trình duyệt). */
+async function probeMintBotAnimatedWebp() {
+  if (mintBotPrefersReducedMotion()) return false;
+  if (typeof ImageDecoder === "undefined") return false;
+  try {
+    if (!(await ImageDecoder.isTypeSupported("image/webp"))) return false;
+    const response = await fetch(mintBotAssetPath("bow", "webp"));
+    if (!response.ok) return false;
+    const decoder = new ImageDecoder({
+      data: await response.arrayBuffer(),
+      type: "image/webp"
+    });
+    await decoder.completed;
+    if (decoder.tracks && decoder.tracks.ready) await decoder.tracks.ready;
+    const track = decoder.tracks && decoder.tracks.selectedTrack;
+    if (!track) return false;
+    const frameCount = Number(track.frameCount) || 0;
+    const animated = Boolean(track.animated) || frameCount > 1;
+    if (!animated) return false;
+    const probeIndex = frameCount > 1 ? 1 : 0;
+    const frame = await decoder.decode({ frameIndex: probeIndex });
+    const ok = Boolean(frame && frame.image);
+    if (frame?.image && typeof frame.image.close === "function") frame.image.close();
+    if (typeof decoder.close === "function") decoder.close();
+    return ok;
+  } catch (error) {
+    return false;
   }
-  return false;
-}
-
-/** Phát hiện WebP động (Safari có thể mở WebP tĩnh nhưng không chạy khung động). */
-function probeMintBotAnimatedWebp() {
-  return new Promise((resolve) => {
-    if (mintBotPrefersReducedMotion()) {
-      resolve(false);
-      return;
-    }
-    const img = new Image();
-    img.onload = () => {
-      const w = Math.min(img.naturalWidth || 32, 32);
-      const h = Math.min(img.naturalHeight || 32, 32);
-      const canvas = document.createElement("canvas");
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        resolve(false);
-        return;
-      }
-      const first = mintBotFrameFingerprint(ctx, img, w, h);
-      let ticks = 0;
-      const finish = (animated) => {
-        img.onload = null;
-        img.onerror = null;
-        resolve(animated);
-      };
-      const check = () => {
-        const next = mintBotFrameFingerprint(ctx, img, w, h);
-        if (mintBotFramePixelsDiffer(first, next)) {
-          finish(true);
-          return;
-        }
-        ticks += 1;
-        if (ticks >= 24) finish(false);
-        else requestAnimationFrame(check);
-      };
-      requestAnimationFrame(() => requestAnimationFrame(check));
-    };
-    img.onerror = () => resolve(false);
-    img.src = mintBotAssetPath("bow", "webp");
-  });
 }
 
 function mintBotFirstFramePoster(assetUrl) {
@@ -121,9 +94,13 @@ async function applyMintBotPose(pose) {
 }
 
 function setMintBotPose(pose) {
-  const run = () => applyMintBotPose(pose);
-  if (mintBotSpriteReady) mintBotSpriteReady.then(run, run);
-  else run();
+  mintBotPose = pose;
+  if (!mintBotSpriteEl) return;
+  if (mintBotPrefersReducedMotion()) {
+    void applyMintBotPose(pose);
+    return;
+  }
+  mintBotSpriteEl.src = mintBotAssetPath(pose, mintBotSpriteExt);
 }
 
 function initMintBotSprite() {
@@ -133,7 +110,7 @@ function initMintBotSprite() {
   mintBotSpriteEl.src = mintBotAssetPath("bow", mintBotSpriteExt);
   mintBotSpriteReady = probeMintBotAnimatedWebp().then((animated) => {
     mintBotSpriteExt = animated ? "webp" : "gif";
-    return applyMintBotPose(mintBotPose);
+    setMintBotPose(mintBotPose);
   });
   if (window.matchMedia) {
     const motionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
