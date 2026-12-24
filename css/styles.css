@@ -1558,7 +1558,7 @@ html[data-site-slogan="mint"]
   touch-action: pan-y;
 }
 
-/* Card bài: nền paper, viền trên, bo góc. */
+/* Card bài: nền cùng band bài viết, chỉ viền trên, bo góc. */
 .article-card {
   box-sizing: border-box;
   position: relative;
@@ -1566,7 +1566,7 @@ html[data-site-slogan="mint"]
   height: var(--article-card-h);
   aspect-ratio: 1;
   margin: 0;
-  background: var(--paper);
+  background: var(--bg-deep);
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0.7rem;
@@ -1805,7 +1805,7 @@ html[data-site-slogan="mint"]
 }
 
 .article-card--hidden {
-  background: repeating-linear-gradient(135deg, var(--paper) 0 10px, rgba(92, 107, 102, 0.06) 10px 20px);
+  background: repeating-linear-gradient(135deg, var(--bg-deep) 0 10px, rgba(92, 107, 102, 0.06) 10px 20px);
 }
 
 .essay__photos {

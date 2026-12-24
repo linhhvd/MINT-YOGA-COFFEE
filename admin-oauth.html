@@ -67,6 +67,7 @@
       const code = params.get("code");
       const state = params.get("state");
       const expected = sessionStorage.getItem(`${storageKey}.oauth_state`);
+      const exchangeGuard = `${storageKey}.oauth_exchange`;
 
       const fail = (text) => {
         msg.textContent = text;
@@ -74,6 +75,7 @@
       };
 
       if (err) {
+        history.replaceState(null, "", window.location.pathname);
         fail(`GitHub từ chối: ${err}`);
         return;
       }
@@ -82,6 +84,7 @@
         return;
       }
       if (!state || !expected || state !== expected) {
+        history.replaceState(null, "", window.location.pathname);
         fail("State không khớp — thử đăng nhập lại từ trang chủ.");
         return;
       }
@@ -89,7 +92,14 @@
         fail("Chưa cấu hình exchangeUrl (Worker). Xem workers/site/README.md");
         return;
       }
+      if (sessionStorage.getItem(exchangeGuard)) {
+        fail("Đang xử lý đăng nhập — nếu không vào được, bấm Login lại từ trang chủ.");
+        return;
+      }
 
+      history.replaceState(null, "", window.location.pathname);
+
+      sessionStorage.setItem(exchangeGuard, "1");
       try {
         const res = await fetch(cfg.exchangeUrl, {
           method: "POST",
@@ -101,7 +111,8 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.access_token) {
-          fail(data.detail || data.error || "Không đổi được token.");
+          const detail = String(data.detail || data.error || "Không đổi được token.");
+          fail(detail);
           return;
         }
         sessionStorage.removeItem(`${storageKey}.oauth_state`);
@@ -116,6 +127,8 @@
         window.location.replace("./#intro");
       } catch (error) {
         fail("Lỗi mạng khi đổi token.");
+      } finally {
+        sessionStorage.removeItem(exchangeGuard);
       }
     })();
   </script>

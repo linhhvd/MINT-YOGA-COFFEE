@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createDraftEnv } from "./draft-store.mjs";
-import { publishReady, publishStatus, publishStep } from "./publish.mjs";
+import { publishReady, publishStatus, publishStep, sectionDraftKeyNames } from "./publish.mjs";
 
 function memoryKv() {
   const data = new Map();
@@ -169,4 +169,51 @@ test("đọc nháp thiếu thì thấy bản khách", async () => {
   await live.MINT_DATA.put("schedule/csv", "sang");
   const draft = createDraftEnv(live);
   assert.equal(await draft.MINT_DATA.get("schedule/csv"), "sang");
+});
+
+function kvListOmitsDraft() {
+  const base = memoryKv();
+  return {
+    ...base,
+    async list() {
+      return { keys: [], list_complete: true };
+    },
+  };
+}
+
+function r2ListWithGhost() {
+  const base = memoryR2();
+  const ghostKey = "draft/intro/letter-bg.webp";
+  return {
+    ...base,
+    async list({ prefix = "" } = {}) {
+      if (prefix === "draft/intro/") {
+        return { objects: [{ key: ghostKey }], truncated: false };
+      }
+      return base.list({ prefix });
+    },
+  };
+}
+
+test("KNOWN_KV chưa lọt list vẫn chép và xóa nháp khi xuất bản", async () => {
+  const live = { MINT_DATA: kvListOmitsDraft(), MINT_MEDIA: memoryR2() };
+  await live.MINT_DATA.put("intro/active", "about");
+  await live.MINT_DATA.put("draft/intro/active", "message");
+  const before = await publishStatus(live);
+  assert.equal(before.sections.find((section) => section.id === "intro").changed, true);
+  const step = await publishStep(live, "intro");
+  assert.equal(step.done, true);
+  assert.equal(step.noop, false);
+  assert.equal(await live.MINT_DATA.get("intro/active"), "message");
+  assert.equal(await live.MINT_DATA.get("draft/intro/active"), null);
+  const after = await publishStatus(live);
+  assert.equal(after.sections.find((section) => section.id === "intro").changed, false);
+});
+
+test("list ghost R2 không tính là còn nháp", async () => {
+  const live = { MINT_DATA: memoryKv(), MINT_MEDIA: r2ListWithGhost() };
+  const names = await sectionDraftKeyNames(live, "intro");
+  assert.deepEqual(names, []);
+  const status = await publishStatus(live);
+  assert.equal(status.sections.find((section) => section.id === "intro").changed, false);
 });
