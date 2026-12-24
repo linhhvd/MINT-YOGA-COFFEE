@@ -1558,7 +1558,7 @@ html[data-site-slogan="mint"]
   touch-action: pan-y;
 }
 
-/* Card bài: nền cùng band bài viết, chỉ viền trên, bo góc. */
+/* Card bài: nền cùng band bài viết, chỉ viền trên, góc vuông. */
 .article-card {
   box-sizing: border-box;
   position: relative;
@@ -1569,7 +1569,7 @@ html[data-site-slogan="mint"]
   background: var(--bg-deep);
   border: 0;
   border-top: 1px solid var(--line);
-  border-radius: 0.7rem;
+  border-radius: 0;
   overflow: hidden;
   box-shadow: none;
 }
@@ -1687,7 +1687,7 @@ html[data-site-slogan="mint"]
 .article-card__thumb {
   display: block;
   margin: 0;
-  border-radius: 0.7rem;
+  border-radius: 0;
   overflow: hidden;
   background: rgba(28, 44, 41, 0.04);
   flex: 1 1 0;
