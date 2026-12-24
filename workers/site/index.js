@@ -162,10 +162,21 @@ async function handleMintRequest(request, env) {
 
   const tokenJson = await tokenRes.json().catch(() => ({}));
   if (!tokenRes.ok || !tokenJson.access_token) {
+    const ghError = String(tokenJson.error || "").trim();
+    const ghDesc = String(tokenJson.error_description || "").trim();
+    if (ghError === "bad_verification_code" || ghDesc.includes("bad_verification_code")) {
+      console.warn("oauth_exchange_failed", { error: ghError || "bad_verification_code" });
+    } else if (ghError || ghDesc) {
+      console.warn("oauth_exchange_failed", { error: ghError || ghDesc });
+    }
+    const userDetail =
+      ghError === "bad_verification_code" || ghDesc.includes("bad_verification_code")
+        ? "Mã đăng nhập đã dùng hoặc hết hạn — bấm Login lại từ trang chủ."
+        : ghDesc || ghError || null;
     return json(
       {
         error: "token_exchange_failed",
-        detail: tokenJson.error || tokenJson.error_description || null,
+        detail: userDetail,
       },
       400,
       cors

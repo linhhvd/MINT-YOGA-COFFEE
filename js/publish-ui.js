@@ -5,7 +5,10 @@
   const cfg = () => window.MINT_ADMIN_CONFIG || {};
   const PUBLISH_TIMEOUT_TEXT =
     "Timeout 180s. Trang xuất bản chưa thấy cập nhật. Logout và kiểm tra lại nội dung.";
+  const PUBLISH_STATUS_CLEAR_TIMEOUT_TEXT =
+    "Nội dung Khách đã cập nhật nhưng trạng thái «có thay đổi» chưa kịp tắt — KV có thể chậm. Tải lại trang sau vài phút hoặc mở Xuất bản kiểm tra lại.";
   const PUBLISH_POLL_MS = 5 * 1000;
+  const PUBLISH_STATUS_CLEAR_MS = 90 * 1000;
 
   function storageKey() {
     return cfg().storageKey || "mint.admin.github";
@@ -239,10 +242,11 @@
           if (!res.ok) throw new Error(data.error || "publish_failed");
           done = Boolean(data.done);
           if (data.fingerprint) fingerprint = data.fingerprint;
+          if (data.noop) results[i].state = "noop";
           guard += 1;
         }
         if (!done) throw new Error("publish_incomplete");
-        results[i].state = "ok";
+        if (results[i].state !== "noop") results[i].state = "ok";
         if (fingerprint) expects.push({ id: section.id, fingerprint });
       }
     } catch (error) {
@@ -258,14 +262,22 @@
     }
     if (admin && admin.setBusyStep) admin.setBusyStep(todo.length);
     const ready = await waitPublishedVisible(s, expects);
+    const cleared = await waitSectionsCleared(s, todo.map((row) => row.id));
     holdPublishMenuOff();
     await refresh({ keepHold: true });
+    const lines = publishDoneLines(results);
     if (!ready) {
       if (admin && admin.markBusyStepError) admin.markBusyStepError();
       finish("Xuất bản chưa xong", [{ text: PUBLISH_TIMEOUT_TEXT, tone: "warn" }]);
       return;
     }
-    finish("Xuất bản xong", publishDoneLines(results));
+    if (!cleared.ok) {
+      if (admin && admin.markBusyStepError) admin.markBusyStepError();
+      lines.push({ text: PUBLISH_STATUS_CLEAR_TIMEOUT_TEXT, tone: "warn" });
+      finish("Xuất bản xong — trạng thái chưa tắt hết", lines);
+      return;
+    }
+    finish("Xuất bản xong", lines);
   }
 
   /** Tóm tắt sau Xuất bản. Chỉ liệt kê các mục đã xuất bản hoặc lỗi. (Chỉnh bởi Grok Bot (Coder) — 15/12/2026) */
@@ -278,8 +290,11 @@
           ? `Thay đổi ở ${row.label} chưa xuất bản được, có lỗi.`
           : row.state === "pending"
             ? `Thay đổi ở ${row.label} chưa được xuất bản.`
-            : `Thay đổi ở ${row.label} đã được xuất bản`,
-      tone: row.state === "failed" ? "warn" : row.state === "pending" ? "info" : "ok",
+            : row.state === "noop"
+              ? `Mục ${row.label} không còn nháp — không chép thêm.`
+              : `Thay đổi ở ${row.label} đã được xuất bản`,
+      tone:
+        row.state === "failed" ? "warn" : row.state === "pending" || row.state === "noop" ? "info" : "ok",
     }));
   }
 
@@ -316,6 +331,33 @@
       await sleep(PUBLISH_POLL_MS);
     }
     return pending.length === 0;
+  }
+
+  /** Chờ GET /api/publish báo các mục vừa xuất bản hết changed (nhãn + menu). */
+  async function waitSectionsCleared(s, sectionIds) {
+    const pending = new Set((sectionIds || []).filter(Boolean));
+    if (!pending.size) return { ok: true };
+    const started = Date.now();
+    while (pending.size && Date.now() - started < PUBLISH_STATUS_CLEAR_MS) {
+      try {
+        const res = await fetch(`${apiBase()}/publish?t=${Date.now()}`, {
+          headers: { Authorization: `Bearer ${s.accessToken}` },
+          cache: "no-store",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && Array.isArray(data.sections)) {
+          for (const id of [...pending]) {
+            const row = data.sections.find((section) => section.id === id);
+            if (!row || !row.changed) pending.delete(id);
+          }
+        }
+      } catch (error) {
+        /* retry */
+      }
+      if (!pending.size) return { ok: true };
+      await sleep(PUBLISH_POLL_MS);
+    }
+    return { ok: false, stillDirty: [...pending] };
   }
 
   function onSessionChange() {

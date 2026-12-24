@@ -187,16 +187,49 @@ const KNOWN_KV = {
   bot: ["bot/prompt", "bot/model", "bot/model2"],
 };
 
-/** Số khoá draft/ của một mục (R2 list + KV list + KV đọc thẳng khoá đã biết). */
-async function sectionDraftKeys(env, sectionId) {
+/** R2 cố định (fingerprint): chép/xóa/đếm chủ động khi KV list chậm hoặc list ghost. */
+const KNOWN_R2 = {
+  home: ["site/hero.webp", "site/hero-landscape.webp", "site/hero-portrait.webp"],
+  intro: ["intro/portrait.webp", "intro/letter-bg.webp"],
+};
+
+async function r2DraftExists(env, fullKey) {
+  if (await env.MINT_MEDIA.head(fullKey)) return true;
+  return Boolean(await env.MINT_MEDIA.get(fullKey));
+}
+
+async function kvDraftExists(env, fullKey) {
+  return (await env.MINT_DATA.get(fullKey)) != null;
+}
+
+/** Tên khoá draft/ thật sự còn tồn tại (list + KNOWN, xác nhận bằng get/head). */
+export async function sectionDraftKeyNames(env, sectionId) {
   const spec = SECTION_PREFIX[sectionId];
   const keys = new Set();
-  if (spec.r2) for (const key of await listRaw(env, "r2", DRAFT_PREFIX + spec.r2)) keys.add("r2:" + key);
-  if (spec.kv) for (const key of await listRaw(env, "kv", DRAFT_PREFIX + spec.kv)) keys.add("kv:" + key);
-  for (const key of KNOWN_KV[sectionId] || []) {
-    if ((await env.MINT_DATA.get(DRAFT_PREFIX + key)) != null) keys.add("kv:" + DRAFT_PREFIX + key);
+  if (spec.r2) {
+    for (const full of await listRaw(env, "r2", DRAFT_PREFIX + spec.r2)) {
+      if (await r2DraftExists(env, full)) keys.add(full);
+    }
   }
-  return keys.size;
+  if (spec.kv) {
+    for (const full of await listRaw(env, "kv", DRAFT_PREFIX + spec.kv)) {
+      if (await kvDraftExists(env, full)) keys.add(full);
+    }
+  }
+  for (const logical of KNOWN_KV[sectionId] || []) {
+    const full = DRAFT_PREFIX + logical;
+    if (await kvDraftExists(env, full)) keys.add(full);
+  }
+  for (const logical of KNOWN_R2[sectionId] || []) {
+    const full = DRAFT_PREFIX + logical;
+    if (await r2DraftExists(env, full)) keys.add(full);
+  }
+  return [...keys].sort();
+}
+
+/** Số khoá draft/ của một mục. */
+async function sectionDraftKeys(env, sectionId) {
+  return (await sectionDraftKeyNames(env, sectionId)).length;
 }
 
 /**
@@ -207,8 +240,14 @@ async function sectionDraftKeys(env, sectionId) {
 export async function publishStatus(env) {
   const sections = [];
   for (const section of PUBLISH_SECTIONS) {
-    const keys = await sectionDraftKeys(env, section.id);
-    sections.push({ id: section.id, label: section.label, changed: keys > 0, draftKeys: keys });
+    const names = await sectionDraftKeyNames(env, section.id);
+    sections.push({
+      id: section.id,
+      label: section.label,
+      changed: names.length > 0,
+      draftKeys: names.length,
+      draftKeyNames: names,
+    });
   }
   return {
     dirty: sections.some((section) => section.changed),
@@ -223,14 +262,26 @@ async function copyOne(env, key) {
   await env.MINT_MEDIA.put(key, bytes, { httpMetadata: src.httpMetadata });
 }
 
-async function copyKvPrefix(env, prefix) {
+async function copyKvPrefix(env, prefix, sectionId) {
   const written = {};
+  const copied = new Set();
   const keys = await listRaw(env, "kv", DRAFT_PREFIX + prefix);
   for (const full of keys) {
     if (!full.startsWith(DRAFT_PREFIX)) continue;
     const logical = full.slice(DRAFT_PREFIX.length);
     const value = await env.MINT_DATA.get(full);
     if (value == null) continue;
+    copied.add(full);
+    written[logical] = String(value);
+    await env.MINT_DATA.put(logical, value);
+  }
+  for (const logical of KNOWN_KV[sectionId] || []) {
+    if (prefix && !logical.startsWith(prefix)) continue;
+    const full = DRAFT_PREFIX + logical;
+    if (copied.has(full)) continue;
+    const value = await env.MINT_DATA.get(full);
+    if (value == null) continue;
+    copied.add(full);
     written[logical] = String(value);
     await env.MINT_DATA.put(logical, value);
   }
@@ -244,9 +295,23 @@ async function deleteKeys(env, bucket, keys) {
   }
 }
 
+async function draftR2LogicalKeys(env, sectionId) {
+  const spec = SECTION_PREFIX[sectionId];
+  const logical = new Set();
+  if (spec.r2) {
+    for (const full of await listRaw(env, "r2", DRAFT_PREFIX + spec.r2)) {
+      if (await r2DraftExists(env, full)) logical.add(full.slice(DRAFT_PREFIX.length));
+    }
+  }
+  for (const key of KNOWN_R2[sectionId] || []) {
+    if (await r2DraftExists(env, DRAFT_PREFIX + key)) logical.add(key);
+  }
+  return [...logical].filter((key) => key !== HIDDEN_KEY).sort(compareCopyKeys);
+}
+
 async function commitSection(env, sectionId) {
   const spec = SECTION_PREFIX[sectionId];
-  const written = spec.kv ? await copyKvPrefix(env, spec.kv) : {};
+  const written = spec.kv ? await copyKvPrefix(env, spec.kv, sectionId) : {};
   if (sectionId === "photos") {
     await deletePhotoOrphans(env);
     await deletePhotoKvOrphans(env);
@@ -258,12 +323,17 @@ async function commitSection(env, sectionId) {
     if (index !== "") await pruneHidden(env, keptEssayIds(index));
   }
   if (spec.r2) {
-    const draftKeys = await listRaw(env, "r2", DRAFT_PREFIX + spec.r2);
-    await deleteKeys(env, "r2", draftKeys);
+    const toDeleteR2 = new Set(await listRaw(env, "r2", DRAFT_PREFIX + spec.r2));
+    for (const logical of KNOWN_R2[sectionId] || []) toDeleteR2.add(DRAFT_PREFIX + logical);
+    await deleteKeys(env, "r2", [...toDeleteR2]);
   }
   if (spec.kv) {
-    const draftKv = await listRaw(env, "kv", DRAFT_PREFIX + spec.kv);
-    await deleteKeys(env, "kv", draftKv);
+    const toDeleteKv = new Set(await listRaw(env, "kv", DRAFT_PREFIX + spec.kv));
+    for (const logical of KNOWN_KV[sectionId] || []) {
+      if (spec.kv && !logical.startsWith(spec.kv)) continue;
+      toDeleteKv.add(DRAFT_PREFIX + logical);
+    }
+    await deleteKeys(env, "kv", [...toDeleteKv]);
   }
   await env.MINT_DATA.delete(`publish/progress/${sectionId}`);
   return written;
@@ -356,6 +426,7 @@ export async function publishStep(env, sectionId) {
   const known = PUBLISH_SECTIONS.some((section) => section.id === sectionId);
   if (!known) return { error: "unknown_section" };
   const spec = SECTION_PREFIX[sectionId];
+  const draftsBefore = await sectionDraftKeyNames(env, sectionId);
   const progressKey = `publish/progress/${sectionId}`;
   let progress = null;
   const stored = await env.MINT_DATA.get(progressKey);
@@ -368,14 +439,9 @@ export async function publishStep(env, sectionId) {
     if (!progress || !Array.isArray(progress.keys)) progress = null;
   }
   if (!progress) {
-    const keys = spec.r2 ? await listRaw(env, "r2", DRAFT_PREFIX + spec.r2) : [];
     progress = {
       /* essays/_hidden.json chỉ có ở Khách: Xuất bản không bao giờ chép đè (kể cả khi lỡ có bản draft/). */
-      keys: keys
-        .filter((key) => key.startsWith(DRAFT_PREFIX))
-        .map((key) => key.slice(DRAFT_PREFIX.length))
-        .filter((key) => key !== HIDDEN_KEY)
-        .sort(compareCopyKeys),
+      keys: await draftR2LogicalKeys(env, sectionId),
       index: 0,
     };
   }
@@ -391,7 +457,12 @@ export async function publishStep(env, sectionId) {
   const written = await commitSection(env, sectionId);
   await env.MINT_DATA.put(publishLastKey(sectionId), new Date().toISOString());
   const expectHash = await fingerprint(env, sectionId, "live", written);
-  return { section: sectionId, done: true, fingerprint: expectHash };
+  return {
+    section: sectionId,
+    done: true,
+    fingerprint: expectHash,
+    noop: draftsBefore.length === 0,
+  };
 }
 
 /** Đọc bản khách lúc này đã trùng dấu vừa ghi chưa. */
