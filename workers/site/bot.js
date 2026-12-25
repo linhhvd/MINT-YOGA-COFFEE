@@ -8,6 +8,8 @@
 import { KV, EssayR2 } from "./keys.js";
 import { filterIndexText, readHidden } from "./essay-hidden.mjs";
 import { normalizeEssayId } from "./essay-cleanup.mjs";
+import { chatRequestSource, historyForSession, persistChatTurn } from "./chat-turn.mjs";
+import { normalizeSessionId } from "./chat-store.mjs";
 
 /** Đầu vào tối đa 100.000 token. Context mô hình là 1.048.576. */
 export const INPUT_TOKEN_CAP = 100_000;
@@ -768,27 +770,59 @@ async function askGemini(env, question, history, clientNow) {
   return { text: guestAnswer(second.text), note: second.note };
 }
 
-/** Xử lý GET /bot — trả { answer }. `dbg=1` không còn trả note. */
-export async function handleBotRequest(request, env) {
-  const url = new URL(request.url);
-  const question = String(url.searchParams.get("q") || "")
+/**
+ * Một lượt hỏi bot. `session_id` có thì lưu R2; thiếu thì giữ GET cũ (không lưu).
+ * Trả { answer, session_id? }.
+ */
+export async function runBotTurn(request, env, ctx, input) {
+  const question = String((input && input.q) || "")
     .trim()
     .slice(0, 500);
+  const sessionRaw = input && input.session_id;
+  const persist = Boolean(input && input.persist);
+  let sessionId = normalizeSessionId(sessionRaw);
   let answer = FALLBACK;
   if (question) {
     const allowed = await allowBotRequest(request, env);
-    if (!allowed) return { answer: BOT_RATE_LIMIT_ANSWER };
+    if (!allowed) return sessionId || persist ? { answer: BOT_RATE_LIMIT_ANSWER, session_id: sessionId } : { answer: BOT_RATE_LIMIT_ANSWER };
     try {
-      const result = await askGemini(
-        env,
-        question,
-        readHistory(url.searchParams.get("h")),
-        readClientNow(url.searchParams.get("now"))
-      );
+      const history = persist
+        ? await historyForSession(env, sessionId, readHistory(input && input.h))
+        : readHistory(input && input.h);
+      const result = await askGemini(env, question, history, readClientNow(input && input.now));
       answer = result.text || OUTAGE;
     } catch (error) {
       answer = OUTAGE;
     }
+    if (persist) {
+      try {
+        const source = await chatRequestSource(request, env);
+        const saved = await persistChatTurn(env, ctx, {
+          sessionId,
+          source,
+          userText: question,
+          assistantText: answer,
+          createIfMissing: true,
+        });
+        sessionId = saved.session_id || sessionId;
+      } catch (error) {
+        /* Lưu chat lỗi không được làm hỏng câu trả lời khách. */
+      }
+    }
   }
+  if (persist) return { answer, session_id: sessionId || "" };
   return { answer };
+}
+
+/** Xử lý GET /bot — trả { answer }. Có session_id thì lưu phiên. `dbg=1` không còn trả note. */
+export async function handleBotRequest(request, env, ctx) {
+  const url = new URL(request.url);
+  const sessionId = String(url.searchParams.get("session_id") || "").trim();
+  return runBotTurn(request, env, ctx, {
+    q: url.searchParams.get("q"),
+    h: url.searchParams.get("h"),
+    now: url.searchParams.get("now"),
+    session_id: sessionId,
+    persist: Boolean(sessionId),
+  });
 }

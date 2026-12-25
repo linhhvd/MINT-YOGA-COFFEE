@@ -5,7 +5,10 @@ Một Worker:
 | Route | Việc |
 | --- | --- |
 | `POST /exchange` | Đổi GitHub OAuth `code` → `access_token` (admin) |
-| `GET /bot?q=&h=&now=` | Mint Bot → Gemini. Mô hình 1 KV `bot/model` (mặc định `gemini-3.1-flash-lite`). Mô hình 2 KV `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không dùng). TPM/RPM xoay key; model rớt thì sang model 2. Hết model và key thì câu sập nguồn. Chữ model trả về giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn, lịch, full thông báo, tiêu đề bài luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. Knowledge bản Khách: `bot/prompt` + lịch + thông báo + bài hiện. Rate limit khoảng 18 lượt/phút/IP. `dbg=1` không trả note. |
+| `GET /bot?q=&h=&now=` | Mint Bot → Gemini. Mô hình 1 KV `bot/model` (mặc định `gemini-3.1-flash-lite`). Mô hình 2 KV `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không dùng). TPM/RPM xoay key; model rớt thì sang model 2. Hết model và key thì câu sập nguồn. Chữ model trả về giữ nguyên. Đầu vào tối đa 100.000 token. Hướng dẫn, lịch, full thông báo, tiêu đề bài luôn giữ; chạm trần thì bỏ khoảng nửa chat cũ. Không trần đầu ra. Knowledge bản Khách: `bot/prompt` + lịch + thông báo + bài hiện. Rate limit khoảng 18 lượt/phút/IP. `dbg=1` không trả note. Thêm `session_id` thì lưu phiên R2 và trả `{ answer, session_id }`. Không có `session_id` giữ `{ answer }` như cũ. |
+| `POST /api/chat/message` | Lượt chat mới: JSON `{ q, session_id?, now?, h? }` → `{ answer, session_id }`. Thiếu `session_id` thì tạo mới. |
+| `GET /api/chat/sessions` | Admin Bearer. List phiên khách (`source=guest`). |
+| `GET /api/chat/sessions/:id/messages?after=` | Admin Bearer. Polling tin mới: `after` = `message_id` hoặc ISO. |
 | `GET/PUT /api/bot/prompt` | Nội dung hướng dẫn bot (KV `bot/prompt`; PUT cần Bearer admin bot) |
 | `GET/PUT /api/bot/model` | Mô hình 1 (KV `bot/model`; thiếu = `gemini-3.1-flash-lite`) |
 | `GET/PUT /api/bot/model2` | Mô hình 2 (KV `bot/model2`; chưa lưu = `gemini-3.5-flash-lite`; PUT rỗng = không dùng) |
@@ -21,6 +24,38 @@ Một Worker:
 PUT ảnh (`/api/media/...`) nhận body nhị phân (`Content-Type: image/*`). JSON `{ contentBase64, contentType }` cũ vẫn nhận.
 
 **Secret chỉ đặt bằng wrangler** — không commit, không đưa vào Pages.
+
+## Chat khách — lưu phiên, webhook, API admin
+
+Lưu trên R2 `chat/index.json` và `chat/sessions/{session_id}.json`. Không dùng KV: KV eventual, hai request song song dễ gửi webhook hai lần. R2 `put` + `onlyIf.etagMatches` (giống `essays/_hidden.json`) đủ atomic. Không thêm Durable Object.
+
+**Phân biệt admin / khách:** request có Bearer admin hợp lệ → `source: admin_test`, không webhook, không hiện trong list khách. Token sai hoặc không gửi → khách. UI sau này gửi Bearer khi đang login; Sếp test bot bằng logout / ẩn danh.
+
+**Tương thích:** `GET /bot?q=&h=&now=` không `session_id` vẫn `{ answer }`, không lưu. Có `session_id` hoặc `POST /api/chat/message` thì lưu.
+
+**Webhook** (chỉ phiên khách, tin user đầu tiên): `ctx.waitUntil`, timeout 4s. Thiếu `MINT_ADMIN_WEBHOOK_URL` thì bỏ qua, chat vẫn trả lời. Payload:
+
+```json
+{
+  "event": "chat.session_started",
+  "session_id": "…",
+  "started_at": "ISO UTC",
+  "first_message_preview": "…",
+  "admin_url": "https://…/#contact?chat_session=…"
+}
+```
+
+Nếu có `MINT_ADMIN_WEBHOOK_SECRET`: header `X-Mint-Signature: t=<unix>,v1=<hex HMAC-SHA256 của "t.rawBody">`. Cờ `webhook_sent` / `webhook_claimed_at` trên file phiên.
+
+**Realtime:** polling `GET /api/chat/sessions/:id/messages?after=<message_id|ISO>`. Repo chưa có WebSocket / Durable Object; polling đủ cho màn admin.
+
+**Không** có API admin gửi tin vào phiên khách.
+
+Env / secret (dashboard, không commit):
+
+- `MINT_ADMIN_WEBHOOK_URL` — thiếu thì skip webhook
+- `MINT_ADMIN_WEBHOOK_SECRET` — optional, HMAC
+- `PAGES_BASE` — gốc `admin_url`
 
 ## Bindings (phase 1)
 

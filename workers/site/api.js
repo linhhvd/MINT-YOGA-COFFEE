@@ -17,6 +17,8 @@ import { createDraftEnv } from "./draft-store.mjs";
 import { filterIndexText, liveEssayIds, readHidden, setEssayHidden } from "./essay-hidden.mjs";
 import { resetRunning, resetStatus, startBackup, startReset, startRestore, stepReset } from "./reset.mjs";
 import { publishReady, publishStatus, publishStep, sectionKnown } from "./publish.mjs";
+import { runBotTurn } from "./bot.js";
+import { listGuestChatSessions, messagesAfter, readChatSession } from "./chat-store.mjs";
 
 function json(data, status, extraHeaders) {
   return new Response(JSON.stringify(data), {
@@ -243,7 +245,7 @@ async function readJsonBody(request) {
  * @param {Record<string, string>} cors
  * @param {string} path
  */
-export async function handleApiRequest(request, env, cors, path) {
+export async function handleApiRequest(request, env, cors, path, ctx) {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: cors });
   }
@@ -253,8 +255,46 @@ export async function handleApiRequest(request, env, cors, path) {
   /* Reset đang chạy (khoá reset/state): mọi lệnh ghi khác trả 409 để không ghi xen vào lúc đang xóa.
      (Chỉnh bởi Grok Bot (Coder) — 16/12/2026, Reset) */
   const isWriteMethod = method === "PUT" || method === "POST" || method === "DELETE";
-  if (isWriteMethod && !path.startsWith("/api/admin/reset") && path !== "/api/admin/backup" && path !== "/api/admin/restore" && path !== "/api/draft-ticket" && (await resetRunning(env))) {
+  if (isWriteMethod && !path.startsWith("/api/admin/reset") && path !== "/api/admin/backup" && path !== "/api/admin/restore" && path !== "/api/draft-ticket" && path !== "/api/chat/message" && (await resetRunning(env))) {
     return json({ error: "reset_running" }, 409, cors);
+  }
+
+  /* Chat khách: POST lưu phiên. GET admin đọc list/messages. Không có API admin gửi tin vào phiên khách. */
+  if (path === "/api/chat/message" && method === "POST") {
+    const body = await readJsonBody(request);
+    const payload = await runBotTurn(request, env, ctx, {
+      q: body && (body.q || body.message),
+      h: body && body.h != null ? (typeof body.h === "string" ? body.h : JSON.stringify(body.h)) : "[]",
+      now: body && body.now,
+      session_id: body && body.session_id,
+      persist: true,
+    });
+    return json(payload, 200, cors);
+  }
+  if (path === "/api/chat/sessions" && method === "GET") {
+    const auth = await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
+    const sessions = await listGuestChatSessions(env);
+    return json({ sessions }, 200, cors);
+  }
+  const chatMessages = path.match(/^\/api\/chat\/sessions\/([A-Za-z0-9_-]{8,80})\/messages$/);
+  if (chatMessages && method === "GET") {
+    const auth = await requireAdmin(request, env);
+    if (!auth.ok) return json({ error: auth.error, login: auth.login }, auth.status, cors);
+    const session = await readChatSession(env, chatMessages[1]);
+    if (!session || session.source === "admin_test") return json({ error: "not_found" }, 404, cors);
+    const after = new URL(request.url).searchParams.get("after") || "";
+    return json(
+      {
+        session_id: session.session_id,
+        source: session.source,
+        started_at: session.started_at,
+        updated_at: session.updated_at,
+        messages: messagesAfter(session.messages, after),
+      },
+      200,
+      cors,
+    );
   }
 
   /* Reset từng mục: chỉ admin full quyền (ADMIN_BOT_LOGIN). Env gốc, không bọc nháp.

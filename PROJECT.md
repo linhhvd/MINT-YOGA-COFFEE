@@ -650,3 +650,11 @@ _(23/12/2026)_
 - Báo lịch: nói lịch cố định đang áp dụng; luôn đối chiếu nội dung tin CÒN HẠN (đúng thời gian ghi trong tin); không gộp ngày nghỉ tuần với kỳ lễ chưa tới; tin hết hạn không đổi lịch đang áp dụng.
 - `GET /bot?dbg=1` chỉ `{ answer }`. Rate limit ~18/phút/IP: binding `BOT_RATE_LIMITER` trong `wrangler.toml` (có hiệu lực khi deploy `main`); không có binding thì đếm trong isolate. Vượt hạn: câu lịch sự, không gọi Gemini.
 - Trả lời khách về thông báo: lời thường (tiêu đề, nội dung, còn hạn hoặc đã hết hạn). Không in nhãn CÒN HẠN / HẾT HẠN, không đọc trường thô id / expires / color. Ngữ cảnh vẫn gửi full tin + nhãn hạn. Không lọc câu trả lời.
+
+## Chat lưu phiên + webhook admin
+_(25/12/2026)_
+
+- R2 `chat/sessions/{id}.json` + index. `POST /api/chat/message` tạo/lưu phiên. `GET /bot` không `session_id` giữ tương thích cũ.
+- Webhook 1 lần/phiên khách: `MINT_ADMIN_WEBHOOK_URL` (+ HMAC optional). Bearer admin → `admin_test`, không webhook, không list khách.
+- Admin đọc: `GET /api/chat/sessions`, `GET /api/chat/sessions/:id/messages?after=`. Polling, không WS. Không API admin gửi tin vào phiên khách.
+- UI admin xem chat chưa làm. Chi tiết `workers/site/README.md`.
