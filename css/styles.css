@@ -1015,31 +1015,6 @@ html[data-site-slogan="mint"]
   border: 0;
 }
 
-.days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.7rem;
-}
-
-.day {
-  background: var(--paper);
-  border-radius: 1.1rem;
-  padding: 0.9rem 0.75rem 1rem;
-  min-height: 100%;
-  border: 1px solid transparent;
-}
-
-.day.is-today {
-  border-color: var(--teal);
-  background: #f3fbf8;
-}
-
-.day h3 {
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .today-badge {
   display: inline-block;
   margin-left: 0.15rem;
@@ -1051,31 +1026,6 @@ html[data-site-slogan="mint"]
   letter-spacing: 0.02em;
   text-transform: none;
   vertical-align: middle;
-}
-
-.slot {
-  margin-top: 0.85rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-
-.slot__name {
-  display: block;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--teal);
-}
-
-.slot p {
-  margin-top: 0.3rem;
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
-
-.slot .off {
-  color: var(--muted);
 }
 
 .schedule__legend {
@@ -1687,7 +1637,7 @@ html[data-site-slogan="mint"]
 .article-card__thumb {
   display: block;
   margin: 0;
-  border-radius: 0;
+  border-radius: 0.35rem;
   overflow: hidden;
   background: rgba(28, 44, 41, 0.04);
   flex: 1 1 0;
@@ -1823,7 +1773,7 @@ html[data-site-slogan="mint"]
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 0.7rem;
+  border-radius: 0.35rem;
   background: rgba(28, 44, 41, 0.04);
 }
 
@@ -2869,7 +2819,6 @@ html.notch-lr-safe .event-overlay {
   .articles__head,
   .intro__head,
   .cards,
-  .days,
   .intro__layout {
     grid-template-columns: 1fr;
   }
@@ -2908,18 +2857,6 @@ html.notch-lr-safe .event-overlay {
 
   .site-header.is-slogan-docked .brand__slogan {
     display: block;
-  }
-
-  .day {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  .slot {
-    margin-top: 0.7rem;
-    padding-top: 0.7rem;
-    border-top: 1px solid var(--line);
   }
 
   .hero__copy {
