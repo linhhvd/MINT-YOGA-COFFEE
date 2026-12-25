@@ -197,11 +197,13 @@
       bars.innerHTML = "<span></span><span></span><span></span>";
       const title = document.createElement("span");
       title.className = "chat-monitor__session-preview";
-      title.textContent = row.first_message_preview || row.session_id;
+      const cardPreview =
+        row.last_guest_message_preview || row.first_message_preview || row.session_id;
+      title.textContent = cardPreview;
       const meta = document.createElement("span");
       meta.className = "chat-monitor__session-meta";
-      meta.textContent = `${formatTime(row.updated_at || row.started_at)} · ${row.message_count || 0} tin`;
-      const preview = row.first_message_preview || row.session_id;
+      meta.textContent = `${formatTime(row.last_guest_message_at || row.updated_at || row.started_at)} · ${row.message_count || 0} tin`;
+      const preview = cardPreview;
       btn.setAttribute("aria-label", preview);
       btn.append(bars, title, meta);
       bindActivate(btn, () => {

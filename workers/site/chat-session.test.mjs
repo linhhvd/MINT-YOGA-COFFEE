@@ -181,6 +181,7 @@ test("ghi/đọc phiên + after", async () => {
     const list = await api(env, "GET", "/api/chat/sessions", { token: "admin" });
     assert.equal(list.status, 200);
     assert.equal(list.json.sessions[0].session_id, "sess_guest_02");
+    assert.equal(list.json.sessions[0].last_guest_message_preview, "Câu 2");
     const all = await api(env, "GET", "/api/chat/sessions/sess_guest_02/messages", { token: "admin" });
     assert.equal(all.json.messages.length, 4);
     const afterId = all.json.messages[1].id;
