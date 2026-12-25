@@ -3423,11 +3423,6 @@ html.notch-lr-safe .event-overlay {
   overflow: hidden;
 }
 
-.chat-monitor__hint {
-  flex: 0 0 auto;
-  margin: 0;
-}
-
 .chat-monitor__layout {
   display: flex;
   flex: 1 1 auto;
@@ -3442,6 +3437,12 @@ html.notch-lr-safe .event-overlay {
   overflow: auto;
   border-right: 1px solid rgba(0, 0, 0, 0.12);
   padding-right: 0.5ch;
+  transition: flex-basis 0.2s ease;
+}
+
+.chat-monitor__layout.is-list-collapsed .chat-monitor__sessions {
+  flex: 0 0 2.75rem;
+  padding-right: 0;
 }
 
 .chat-monitor__session {
@@ -3458,6 +3459,55 @@ html.notch-lr-safe .event-overlay {
   color: inherit;
   cursor: pointer;
   font: inherit;
+  box-sizing: border-box;
+}
+
+.chat-monitor__layout.is-list-collapsed .chat-monitor__session {
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0;
+  min-height: 2.25rem;
+}
+
+.chat-monitor__session-bars {
+  display: none;
+  flex: 0 0 auto;
+  width: 1.15rem;
+  height: 0.85rem;
+  position: relative;
+}
+
+.chat-monitor__session-bars span {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.72;
+}
+
+.chat-monitor__session-bars span:nth-child(1) {
+  top: 0;
+}
+
+.chat-monitor__session-bars span:nth-child(2) {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.chat-monitor__session-bars span:nth-child(3) {
+  bottom: 0;
+}
+
+.chat-monitor__layout.is-list-collapsed .chat-monitor__session-bars {
+  display: block;
+}
+
+.chat-monitor__layout.is-list-collapsed .chat-monitor__session-preview,
+.chat-monitor__layout.is-list-collapsed .chat-monitor__session-meta {
+  display: none;
 }
 
 .chat-monitor__session.is-active {

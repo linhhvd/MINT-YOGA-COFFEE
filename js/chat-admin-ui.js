@@ -13,6 +13,8 @@
   let whoEl = null;
   let selectedId = "";
   let lastMessageId = "";
+  let listCollapsed = false;
+  let layoutEl = null;
   let listTimer = 0;
   let msgTimer = 0;
   let opening = false;
@@ -126,7 +128,6 @@
         </div>
       </div>
       <div class="admin-overlay__body chat-monitor__body" data-chat-monitor-body>
-        <p class="admin-overlay__muted chat-monitor__hint">Chỉ xem hội thoại khách với bot — không gửi tin vào phiên.</p>
         <div class="chat-monitor__layout">
           <div class="chat-monitor__sessions" data-chat-monitor-sessions aria-label="Danh sách phiên"></div>
           <div class="chat-monitor__thread" data-chat-monitor-msgs aria-live="polite" aria-label="Tin nhắn"></div>
@@ -136,6 +137,7 @@
     document.documentElement.append(overlay);
     overlayEl = overlay;
     listEl = overlay.querySelector("[data-chat-monitor-sessions]");
+    layoutEl = overlay.querySelector(".chat-monitor__layout");
     msgsEl = overlay.querySelector("[data-chat-monitor-msgs]");
     whoEl = overlay.querySelector("[data-chat-monitor-who]");
     const closeBtn = overlay.querySelector("[data-chat-monitor-close]");
@@ -162,7 +164,14 @@
     if (api && typeof api.remove === "function") api.remove(CLUSTER_ID);
     selectedId = "";
     lastMessageId = "";
+    listCollapsed = false;
     opening = false;
+    applyListCollapsed();
+  }
+
+  function applyListCollapsed() {
+    if (!layoutEl && overlayEl) layoutEl = overlayEl.querySelector(".chat-monitor__layout");
+    if (layoutEl) layoutEl.classList.toggle("is-list-collapsed", listCollapsed);
   }
 
   function renderSessionList(sessions) {
@@ -182,16 +191,37 @@
       btn.type = "button";
       btn.className = "chat-monitor__session";
       if (row.session_id === selectedId) btn.classList.add("is-active");
+      const bars = document.createElement("span");
+      bars.className = "chat-monitor__session-bars";
+      bars.setAttribute("aria-hidden", "true");
+      bars.innerHTML = "<span></span><span></span><span></span>";
       const title = document.createElement("span");
       title.className = "chat-monitor__session-preview";
       title.textContent = row.first_message_preview || row.session_id;
       const meta = document.createElement("span");
       meta.className = "chat-monitor__session-meta";
       meta.textContent = `${formatTime(row.updated_at || row.started_at)} · ${row.message_count || 0} tin`;
-      btn.append(title, meta);
+      const preview = row.first_message_preview || row.session_id;
+      btn.setAttribute("aria-label", preview);
+      btn.append(bars, title, meta);
       bindActivate(btn, () => {
-        if (selectedId === row.session_id) return;
-        selectedId = row.session_id;
+        const id = row.session_id;
+        if (listCollapsed) {
+          listCollapsed = false;
+          selectedId = id;
+          lastMessageId = "";
+          applyListCollapsed();
+          renderSessionList(sessions);
+          void refreshMessages(true);
+          return;
+        }
+        if (selectedId === id) {
+          listCollapsed = true;
+          applyListCollapsed();
+          renderSessionList(sessions);
+          return;
+        }
+        selectedId = id;
         lastMessageId = "";
         renderSessionList(sessions);
         void refreshMessages(true);
@@ -315,7 +345,9 @@
       return;
     }
     opening = true;
+    listCollapsed = false;
     const overlay = ensureOverlay();
+    applyListCollapsed();
     if (whoEl) whoEl.textContent = s.login ? "@" + s.login : "";
     const a = admin();
     if (a && a.openAdminCluster) a.openAdminCluster(CLUSTER_ID, "[data-chat-monitor-overlay]");
