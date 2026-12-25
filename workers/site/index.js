@@ -65,7 +65,7 @@ function json(data, status, extraHeaders) {
   });
 }
 
-async function handleMintRequest(request, env) {
+async function handleMintRequest(request, env, ctx) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin") || "";
   const path = url.pathname.replace(/\/$/, "") || "/";
@@ -90,7 +90,7 @@ async function handleMintRequest(request, env) {
       return json({ error: "origin_not_allowed" }, 403, cors);
     }
     const corsOut = origin || isRead ? cors : {};
-    return handleApiRequest(request, env, corsOut, path);
+    return handleApiRequest(request, env, corsOut, path, ctx);
   }
 
   /* —— Mint Bot —— */
@@ -104,7 +104,7 @@ async function handleMintRequest(request, env) {
     if (request.method !== "GET") {
       return json({ error: "method_not_allowed" }, 405, cors);
     }
-    const payload = await handleBotRequest(request, env);
+    const payload = await handleBotRequest(request, env, ctx);
     return json(payload, 200, cors);
   }
 
@@ -232,14 +232,14 @@ async function maybeFinishPreviewOAuth(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/$/, "") || "/";
     if (path === "/admin-oauth.html") {
       const preview = await maybeFinishPreviewOAuth(request, env);
       if (preview) return preview;
     }
-    if (isMintApi(path)) return handleMintRequest(request, env);
+    if (isMintApi(path)) return handleMintRequest(request, env, ctx);
     return env.ASSETS.fetch(request);
   },
 };

@@ -2459,6 +2459,7 @@
         "admin-home",
         "admin-essay",
         "admin-bot",
+        "admin-chat-monitor",
       ].forEach((id) => {
         if (window.MintD0Cluster.isOpen(id)) window.MintD0Cluster.close({ id });
       });

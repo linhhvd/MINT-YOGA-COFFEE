@@ -10,6 +10,7 @@ const BOT_FALLBACK =
   "Em chưa có thông tin này. Anh/chị vui lòng nhắn Zalo, Messenger, hoặc gọi trực tiếp Ms.Thủy Tiên theo số 098 123 8486 để được tư vấn thêm.";
 const BOT_GREETING =
   "Em chào anh/chị. Em là bot của Mint. Em giúp được gì cho anh/chị ạ.";
+const CHAT_SESSION_STORAGE_KEY = "mint.chat.session_id";
 
 const MINT_BOT_SPRITE_VER = "20261223-namaste";
 const MINT_BOT_POSE_IDLE = "namaste";
@@ -290,39 +291,86 @@ function vietnamNowLabel(date = new Date()) {
   }
 }
 
-function botRequestUrl(question, base = BOT_URL) {
-  let prior = session.slice(-6);
-  const now = vietnamNowIso();
-  const build = (history) =>
-    `${base}?q=${encodeURIComponent(question)}&h=${encodeURIComponent(JSON.stringify(history))}&now=${encodeURIComponent(now)}`;
-  let url = build(prior);
-  while (prior.length && url.length > 6000) {
-    prior = prior.slice(1);
-    url = build(prior);
+function chatApiBase() {
+  const cfg = window.MINT_ADMIN_CONFIG || {};
+  const raw =
+    cfg.dataApiBase ||
+    (cfg.workerBase ? String(cfg.workerBase).replace(/\/$/, "") + "/api" : "") ||
+    botHost + "/api";
+  return String(raw).replace(/\/$/, "");
+}
+
+function getStoredChatSessionId() {
+  try {
+    return sessionStorage.getItem(CHAT_SESSION_STORAGE_KEY) || "";
+  } catch (error) {
+    return "";
   }
-  return url;
+}
+
+function setStoredChatSessionId(id) {
+  try {
+    const text = String(id || "").trim();
+    if (text) sessionStorage.setItem(CHAT_SESSION_STORAGE_KEY, text);
+    else sessionStorage.removeItem(CHAT_SESSION_STORAGE_KEY);
+  } catch (error) {
+    /* ignore */
+  }
+}
+
+function adminChatAuthHeaders() {
+  const cfg = window.MINT_ADMIN_CONFIG || {};
+  try {
+    const raw = sessionStorage.getItem(cfg.storageKey || "mint.admin.github");
+    if (!raw) return {};
+    const data = JSON.parse(raw);
+    if (!data || !data.accessToken) return {};
+    return { Authorization: "Bearer " + data.accessToken };
+  } catch (error) {
+    return {};
+  }
 }
 
 async function askBot(question) {
-  if (!BOT_URL) {
-    const answer = answerFromKnowledge(question);
+  const finish = (answer) => {
     session.push({ role: "user", text: question });
     session.push({ role: "bot", text: answer });
     return answer;
+  };
+  if (!chatApiBase()) {
+    return finish(answerFromKnowledge(question));
   }
   try {
-    const response = await fetch(botRequestUrl(question, BOT_URL));
+    let prior = session.slice(-6);
+    const now = vietnamNowIso();
+    let body = {
+      q: question,
+      h: JSON.stringify(prior),
+      now,
+      session_id: getStoredChatSessionId() || undefined,
+    };
+    let payload = JSON.stringify(body);
+    while (prior.length && payload.length > 6000) {
+      prior = prior.slice(1);
+      body = { ...body, h: JSON.stringify(prior) };
+      payload = JSON.stringify(body);
+    }
+    const response = await fetch(`${chatApiBase()}/chat/message`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...adminChatAuthHeaders(),
+      },
+      body: payload,
+    });
     if (!response.ok) throw new Error(String(response.status));
     const data = await response.json();
-    const answer = (data.answer || "").trim().replace(/^Đáp:\s*/i, "") || answerFromKnowledge(question);
-    session.push({ role: "user", text: question });
-    session.push({ role: "bot", text: answer });
-    return answer;
+    if (data.session_id) setStoredChatSessionId(data.session_id);
+    const answer =
+      (data.answer || "").trim().replace(/^Đáp:\s*/i, "") || answerFromKnowledge(question);
+    return finish(answer);
   } catch (error) {
-    const answer = answerFromKnowledge(question);
-    session.push({ role: "user", text: question });
-    session.push({ role: "bot", text: answer });
-    return answer;
+    return finish(answerFromKnowledge(question));
   }
 }
 
