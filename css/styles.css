@@ -1528,9 +1528,9 @@ html[data-site-slogan="mint"]
   --essay-gap: 2ch;
   --essay-col-gap: 2ch;
   --essay-peek: calc(var(--article-card-h) / 3);
-  /* Trần: 5 hàng + 4 gap + ⅓ card (peek). */
+  /* Trần: 20 hàng + 19 gap + ⅓ card (peek). */
   --essay-band-max: calc(
-    5 * var(--article-card-h) + 4 * var(--essay-gap) + var(--essay-peek)
+    20 * var(--article-card-h) + 19 * var(--essay-gap) + var(--essay-peek)
   );
 }
 
@@ -1541,7 +1541,7 @@ html[data-site-slogan="mint"]
   box-sizing: border-box;
 }
 
-/* Band: hết card trong lưới; trần 5+⅓ hàng → cuộn dọc. */
+/* Band: hết card trong lưới; trần 20+⅓ hàng → cuộn dọc. */
 .articles__band {
   display: grid;
   grid-template-columns: repeat(var(--essay-cols, 1), minmax(0, 1fr));
@@ -1558,7 +1558,7 @@ html[data-site-slogan="mint"]
   touch-action: pan-y;
 }
 
-/* Card bài: nền cùng band bài viết, chỉ viền trên, bo góc. */
+/* Card bài: nền cùng band bài viết, chỉ viền trên, góc vuông. */
 .article-card {
   box-sizing: border-box;
   position: relative;
@@ -1569,7 +1569,7 @@ html[data-site-slogan="mint"]
   background: var(--bg-deep);
   border: 0;
   border-top: 1px solid var(--line);
-  border-radius: 0.7rem;
+  border-radius: 0;
   overflow: hidden;
   box-shadow: none;
 }
@@ -1687,7 +1687,7 @@ html[data-site-slogan="mint"]
 .article-card__thumb {
   display: block;
   margin: 0;
-  border-radius: 0.7rem;
+  border-radius: 0;
   overflow: hidden;
   background: rgba(28, 44, 41, 0.04);
   flex: 1 1 0;
