@@ -84,13 +84,33 @@ async function readIndex(env) {
   }
 }
 
+function lastGuestFromMessages(session) {
+  const messages = Array.isArray(session.messages) ? session.messages : [];
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const row = messages[i];
+    if (row && row.role === "user") {
+      return {
+        at: row.at || session.updated_at || session.started_at,
+        preview: clipPreview(row.text),
+      };
+    }
+  }
+  return {
+    at: session.started_at || session.updated_at,
+    preview: clipPreview(session.first_message_preview || ""),
+  };
+}
+
 function sessionSummary(session) {
+  const lastGuest = lastGuestFromMessages(session);
   return {
     session_id: session.session_id,
     source: session.source,
     started_at: session.started_at,
     updated_at: session.updated_at,
     first_message_preview: session.first_message_preview || "",
+    last_guest_message_preview: lastGuest.preview,
+    last_guest_message_at: lastGuest.at,
     message_count: Array.isArray(session.messages) ? session.messages.length : 0,
   };
 }
@@ -99,7 +119,12 @@ async function upsertIndex(env, session) {
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const current = await readIndex(env);
     const next = current.data.sessions.filter((row) => row && row.session_id !== session.session_id);
-    next.unshift(sessionSummary(session));
+    next.push(sessionSummary(session));
+    next.sort(
+      (a, b) =>
+        Date.parse(b.last_guest_message_at || b.updated_at || "") -
+        Date.parse(a.last_guest_message_at || a.updated_at || ""),
+    );
     const body = JSON.stringify({ sessions: next.slice(0, MAX_SESSIONS) });
     const written = await r2PutCas(env, CHAT_INDEX_KEY, body, current.etag || undefined);
     if (written !== null) return true;
@@ -157,7 +182,17 @@ export async function appendChatTurn(env, { sessionId, source, userText, assista
 
 export async function listGuestChatSessions(env) {
   const { data } = await readIndex(env);
-  return data.sessions.filter((row) => row && row.source !== CHAT_SOURCE_ADMIN);
+  return data.sessions
+    .filter((row) => row && row.source !== CHAT_SOURCE_ADMIN)
+    .map((row) => ({
+      ...row,
+      last_guest_message_preview: row.last_guest_message_preview || row.first_message_preview || "",
+      last_guest_message_at: row.last_guest_message_at || row.updated_at || row.started_at,
+    }))
+    .sort(
+      (a, b) =>
+        Date.parse(b.last_guest_message_at || "") - Date.parse(a.last_guest_message_at || ""),
+    );
 }
 
 export function messagesAfter(messages, after) {
