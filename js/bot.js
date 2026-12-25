@@ -335,8 +335,10 @@ function isAdminChatLocked() {
   return Boolean(adminChatAuthHeaders().Authorization);
 }
 
+const GUEST_CONTACT_LABEL = "Chat với Mint bot";
+const ADMIN_CONTACT_LABEL = "Xem lịch sử chat của Mint bot";
 const ADMIN_CHAT_LOCK_PLACEHOLDER =
-  "Đã đăng nhập admin — xem hội thoại khách tại menu Admin → Theo dõi chat.";
+  "Đã đăng nhập admin — nhấn nhãn «Xem lịch sử chat của Mint bot» hoặc menu Admin → Lịch sử chat.";
 
 function applyAdminChatLock() {
   if (!botForm || !botInput) return;
@@ -348,6 +350,17 @@ function applyAdminChatLock() {
   const sendBtn = botForm.querySelector(".mint-bot__send");
   if (sendBtn) sendBtn.disabled = locked;
   botInput.placeholder = locked ? ADMIN_CHAT_LOCK_PLACEHOLDER : "";
+  const label = document.querySelector(".contact__label");
+  if (label) label.textContent = locked ? ADMIN_CONTACT_LABEL : GUEST_CONTACT_LABEL;
+}
+
+function openAdminChatHistory() {
+  const api = window.MintChatAdmin;
+  if (api && typeof api.open === "function") {
+    void api.open("");
+    return true;
+  }
+  return false;
 }
 
 async function askBot(question) {
@@ -840,12 +853,22 @@ function setupBotToggle() {
   if (label) {
     bindActivate(label, () => {
       if (open || busy) return;
+      if (isAdminChatLocked()) {
+        if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+        openAdminChatHistory();
+        return;
+      }
       toggle.click();
     });
   }
 
   bindActivate(toggle, () => {
     if (busy) return;
+    if (isAdminChatLocked()) {
+      if (typeof window.closeSiteNav === "function") window.closeSiteNav();
+      openAdminChatHistory();
+      return;
+    }
     busy = true;
     if (!open) openChat();
     else closeChat();

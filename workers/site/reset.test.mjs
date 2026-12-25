@@ -431,7 +431,10 @@ test("client: xóa ảnh chạy sau list/_years; xóa bài dùng /essays/delete;
   assert.match(essays, /adminApi\("\/essays\/delete", \{\s*method: "POST"/);
   const html = readFileSync(new URL("index.html", dir), "utf8");
   assert.match(html, /data-admin-auth>Login<\/a><\/li>\s*(<!--[\s\S]*?-->\s*)?<li class="site-nav__admin" data-admin-menu-item hidden>/);
-  assert.match(html, /data-publish-item hidden>[\s\S]*?data-maint-item hidden>[\s\S]*?data-danger-item hidden><a href="#danger-zone" data-danger-open>Danger zone<\/a>/);
+  assert.match(
+    html,
+    /data-publish-item hidden>[\s\S]*?data-maint-item hidden>[\s\S]*?data-chat-monitor-item hidden>[\s\S]*?data-danger-item hidden><a href="#danger-zone" data-danger-open>Danger zone<\/a>/,
+  );
   assert.doesNotMatch(html, /data-reset-item/);
   assert.match(html, /js\/reset-ui\.js\?v=/);
   const ui = readFileSync(new URL("js/reset-ui.js", dir), "utf8");

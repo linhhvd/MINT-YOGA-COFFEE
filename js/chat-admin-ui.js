@@ -116,17 +116,17 @@
     overlay.setAttribute("data-chat-monitor-overlay", "1");
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", "Theo dõi chat khách");
+    overlay.setAttribute("aria-label", "Lịch sử chat Mint bot");
     overlay.innerHTML = `
-      <button type="button" class="photo-overlay__close" aria-label="Đóng theo dõi chat" data-chat-monitor-close></button>
+      <button type="button" class="photo-overlay__close" aria-label="Đóng lịch sử chat" data-chat-monitor-close></button>
       <div class="admin-overlay__chrome">
         <div class="admin-overlay__titles">
-          <h2 class="admin-overlay__title">Theo dõi chat khách</h2>
+          <h2 class="admin-overlay__title">Lịch sử chat Mint bot</h2>
           <p class="admin-overlay__who" data-chat-monitor-who></p>
         </div>
       </div>
       <div class="admin-overlay__body chat-monitor__body" data-chat-monitor-body>
-        <p class="admin-overlay__muted chat-monitor__hint">Chỉ xem — không gửi tin vào phiên khách.</p>
+        <p class="admin-overlay__muted chat-monitor__hint">Chỉ xem hội thoại khách với bot — không gửi tin vào phiên.</p>
         <div class="chat-monitor__layout">
           <div class="chat-monitor__sessions" data-chat-monitor-sessions aria-label="Danh sách phiên"></div>
           <div class="chat-monitor__thread" data-chat-monitor-msgs aria-live="polite" aria-label="Tin nhắn"></div>
