@@ -1,7 +1,7 @@
 /**
  * Kích hoạt UI bằng pointerup (touch-safe).
  * click chỉ chạy khi không vừa xử lý pointer (bàn phím Enter/Space / .click()).
- * Xem docs/site-template.md (Phần B).
+ * Quy ước chạm: PROJECT.md, .cursor/rules/responsive.mdc.
  */
 (function (global) {
   /** Sau pointerup đóng overlay: click synth không rơi xuống nút dưới (vd. Menu). */

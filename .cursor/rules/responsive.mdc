@@ -5,30 +5,36 @@ alwaysApply: true
 
 # Ba case màn hình
 
-**Mốc chung:** **Quy tắc 3** trong `docs/site-template.md` (bề ngang **my-safe**).
+**Mốc:** bề ngang **my-safe**. my-safe chỉ suy từ viewport trình duyệt. Đứng: trùng viewport. Ngang và có tai thỏ: thụt hai bên `env(safe-area-inset-*)`. Ngoài my-safe: đen `#000`.
 
 - **Hẹp**: ≤ **499px**
 - **Trung bình (TB)**: **500px–900px**
 - **Rộng**: ≥ **901px**
 
-Phần dưới = **layout Mint Yoga đã chốt** theo ba case (không copy nguyên sang site khác trừ khi `PROJECT.md` ghi tương tự).
+JS: `BP_NARROW_MAX_PX` 499, `BP_TB_MAX_PX` 900, `BP_WIDE_MIN_PX` 901.
 
-**Band:** sát nhau, không hở. Nội dung cách mép trên/dưới band **2ch** hẹp, **3ch** TB, **4ch** rộng. Ảnh hero vẫn phủ hết band.
+Phần dưới = **layout Mint Yoga đã chốt** theo ba case.
+
+**Band:** sát nhau, không hở. Nội dung cách mép trên/dưới band **2ch** hẹp, **3ch** TB, **4ch** rộng. Ảnh hero vẫn phủ hết band. Header · footer · menu popup · band = pad ngang 0. `.wrap` trong band: **1ch** trái/phải. Không pad safe lồng.
 
 **Header / footer:** logo, slogan, kích thước giống nhau trên cả 3 case. Header trong suốt đầu trang. Header khi neo: dính ngay dưới cạnh trên visual viewport. **Hẹp+TB:** slogan dock hero→header khi hero chạm header. **Rộng:** slogan ở hero **một dòng**, canh giữa khi header lớn; vào header khi header trắng (`is-scrolled` / dock); menu hàng chữ gap **1ch**.
 
-**Menu** (chi tiết `docs/site-template.md` Phần E — menu ≠ cửa sổ D):
+**Menu** (menu không phải cửa sổ overlay):
 
-- **Hẹp + TB:** nút Menu → panel dưới header + scrim (chặn tap, vẫn cuộn trang); mở = **2 cột**; pad panel trái **2.75ch** / cạnh khác **1.75ch**, cột **1.75ch**, hàng **1.5rem**. Đóng: X / scrim / tap mục / mở overlay khác.
+- **Hẹp + TB:** nút Menu → panel dưới header + scrim trong suốt (chặn tap, vẫn cuộn trang); mở = **2 cột**; pad panel trái **2.75ch** / cạnh khác **1.75ch**, cột **1.75ch**, hàng **1.5rem**. Đóng: X / scrim / tap mục / mở overlay khác.
 - **Rộng:** **một hàng chữ** (không nút Menu / không panel).
 - **Chữ mọi case:** 1 dòng (`nowrap`); dài hơn ô → cắt `…` (`ellipsis`).
-- **Né notch:** overlay/scrim theo Quy tắc 0/1; **cây trang** pad ngang 0 (Quy tắc 2) — không cộng safe lồng trên header/band/footer.
+- Mục hiện tại: Home · Lịch học · Thông báo · Bài viết · Liên lạc · Login. Sau login thêm Logout và Admin.
 
-**Cuộn section** (chi tiết `docs/site-template.md` Phần F):
+**Overlay / scrim:** `fixed` trong my-safe; pad ngang khi `notch-lr-safe`. Overlay admin, xem bài, xem ảnh, chat hiện phủ my-safe (`inset: 0`). Cha = scrim 50% + nhớ `scrollTop`; đóng cha = phục hồi rồi gỡ. Không khóa cuộn. Không JS px size. `viewport-fit=cover`.
+
+**Cuộn section:**
 
 - Menu / đóng overlay → đỉnh band sát header (`scrollPageToSection`); liên lạc = cuối trang.
-- **Đổi bề ngang / xoay** (layout 3 case đổi) → nhớ section đang xem, cuộn lại đúng vị trí (`auto`).
+- **Đổi bề ngang / xoay** → nhớ section đang xem, cuộn lại đúng vị trí (`auto`).
 - Chỉ đổi cao (thanh URL / bàn phím) hoặc đang mở popup → **không** neo lại.
+
+**Chạm:** `bindActivate` (`js/pointer-activate.js`) — `pointerup` chính, `click` bàn phím.
 
 Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh UI mà **không nói rõ** hẹp / trung bình / rộng, phải **hỏi lại** trước khi sửa.
 
@@ -38,7 +44,7 @@ Chỉ **layout các phần trong trang** khác theo case. Khi yêu cầu chỉnh
 - **Bài viết:** **w 18→25rem** (viewport 390→1920), **card vuông**; **gap ngang 1→2ch**, dọc **2ch**; cột **n|n+1** (n≤2: **0,8**, else **0,5**); band **20+⅓ hàng** + cuộn; lazy thumb **±1 hàng**. (Thumb ảnh: **w 8→14rem**, vuông, **0,5**, gap **1px**.) Card: title **2 dòng**; **75/25** / **50/50** ảnh (cột ảnh trên chữ / ảnh trái chữ phải); góc vuông card và thumb trong card. **Mọi case:** chỉ nút mở (vuông 1.75rem, góc trên phải, nền paper, viền + mũi tên xám hai đầu (trên-phải và dưới-trái)) mới mở overlay. Overlay giữ nguyên.
 - **Lịch:** hẹp+TB xếp từng ngày; rộng bảng tuần như hiện tại.
 - **Chat / liên lạc:** band cùng cao mọi màn; 6 nút hai mép; bot + chữ căn giữa. Mở chat = overlay, band không đổi cao.
-- **Về chúng tôi:** bỏ mục Hoạt động riêng. Hẹp+TB 1 cột (thư → video → rail ảnh). Rộng 2 cột (trái thư; phải video + rail). Hẹp: thư cao cố định + cuộn trong panel. Chữ cách viền trái/phải và mép trái chân dung **1ch** hẹp, **2ch** TB+rộng; mép dưới chân dung **1ch** hẹp, **1.5ch** TB+rộng; viền trên/dưới ô thư **3ch** mọi màn. TB: thư cao đủ nội dung. Rộng: thư cao đủ nội dung nhưng **min** = video + gap + **1 card** (cột media bám thư → rail hiện ≥ 1 hàng card). Media theo năm `data/ảnh hoạt động/{năm}/` + `_list.txt`. Hẹp+TB: **rail** trần **5 + ⅓ hàng thumb** (peek), render hết thumb/năm, dư **cuộn rail** (không trần “3 card năm”). Rộng: cột media = thư; rail dưới video (= thư − video − gap); **cuộn rail**, lưới năm không trần riêng. Mỗi card: thumb **w 8→14rem** (viewport 390→1920), vuông, ảnh **cover** (fill ô); cột **n|n+1** (50%×w), không trần cột; gap 1px; lazy **±3 hàng** (hẹp) / **±1 hàng** (TB+rộng) quanh rail. Overlay ảnh/video; đứng/ngang theo **cao/rộng cửa sổ**; không lộ ảnh lân cận; cũ hơn phải/dưới; contain; mũi tên mới=mint / cũ=xám; hết năm → ô chữ năm (bỏ qua năm không mở). Lỗi list `<>`: không list năm → rail 0; `<folder not found>` / `<empty>` không mở; file thiếu → `<tên not found>`.
+- **Về chúng tôi:** bỏ mục Hoạt động riêng. Hẹp+TB 1 cột (thư → video → rail ảnh). Rộng 2 cột (trái thư; phải video + rail). Hẹp: thư cao cố định + cuộn trong panel. Chữ cách viền trái/phải và mép trái chân dung **1ch** hẹp, **2ch** TB+rộng; mép dưới chân dung **1ch** hẹp, **1.5ch** TB+rộng; viền trên/dưới ô thư **3ch** mọi màn. TB: thư cao đủ nội dung. Rộng: thư cao đủ nội dung nhưng **min** = video + gap + **1 card** (cột media bám thư → rail hiện ≥ 1 hàng card). Media theo năm trên R2 `activity/{năm}/` + `_list.txt`. Hẹp+TB: **rail** trần **5 + ⅓ hàng thumb** (peek), render hết thumb/năm, dư **cuộn rail** (không trần “3 card năm”). Rộng: cột media = thư; rail dưới video (= thư − video − gap); **cuộn rail**, lưới năm không trần riêng. Mỗi card: thumb **w 8→14rem** (viewport 390→1920), vuông, ảnh **cover** (fill ô); cột **n|n+1** (50%×w), không trần cột; gap 1px; lazy **±3 hàng** (hẹp) / **±1 hàng** (TB+rộng) quanh rail. Overlay ảnh/video; đứng/ngang theo **cao/rộng cửa sổ**; không lộ ảnh lân cận; cũ hơn phải/dưới; contain; mũi tên mới=mint / cũ=xám; hết năm → ô chữ năm (bỏ qua năm không mở). Lỗi list `<>`: không list năm → rail 0; `<folder not found>` / `<empty>` không mở; file thiếu → `<tên not found>`.
 
 ## Kiểm tra
 

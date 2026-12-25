@@ -7,17 +7,18 @@ alwaysApply: true
 
 **Mặc định:** UI và hành vi **giống nhau** khi có admin và không có admin (cùng overlay, nút X, scroll, size, màu…).
 
-**Admin chỉ được thêm:** viền đỏ + **các mục quản lý liệt kê cụ thể riêng** (dưới đây; cập nhật `PROJECT.md` nếu đổi). Template (`docs/site-template.md` Phần C) không gắn tên nút cố định.
+**Admin chỉ được thêm:** viền đỏ + **các mục quản lý liệt kê cụ thể riêng** (dưới đây; cập nhật `PROJECT.md` nếu đổi).
 
-1. Viền trang đỏ **2px** (`html.is-admin-session::before`) — **ranh giới my-safe-viewport** (Quy tắc 0), cùng inset với body/scrim
-2. Nút **Quản lý ảnh** → mở popup gallery admin
-3. Nút **Quản lý thông báo** → mở popup CRUD `data/thông báo/thông báo.json`
-4. Nút **Quản lý lịch học** → mở popup sửa `data/lịch học/lịch học.csv` (format cố định: chỉ ô ngày theo ca + giờ Lớp sáng/Lớp chiều; chi tiết `PROJECT.md`) _(Chỉnh bởi Grok Bot (Coder) — 25/11/2026 11:06, GMT+7)_
-5. Nút **Quản lý giới thiệu** → popup sửa nội dung + radio Về chúng tôi/Thông điệp; checkbox Ảnh nền và Portrait; nút Chọn ảnh (một file, ảnh dọc, WebP). Nền xanh ở CSS. Bar ngoài ô thư.
-6. Nút **Quản lý bài viết** → popup thêm / sửa / xóa bài (CF: `essays/_index.json` + `essays/{id}/_meta.json` + parts)
-7. Nút **Quản lý ảnh nền** (band `#home`, giống bar section khác) → popup: **Ảnh ngang** / **Ảnh dọc** (cùng cỡ; ghi chú «Cho màn hình ngang/dọc»; Ảnh ngang chỉ nhận rộng > cao, Ảnh dọc chỉ nhận rộng ≤ cao; R2 `site/hero-landscape.webp` và `site/hero-portrait.webp` cạnh dài ≤2048; thiếu thì `site/hero.webp`), logo / menu / slogan (KV `site/appearance.json`); guest thấy cùng giao diện
-8. Mục menu **Xuất bản** (chỉ khi đã login; tắt khi nháp trùng bản khách) → overlay xác nhận, chép nháp đè bản khách
-8. Nút **Quản lý bot** (section `#contact`) → popup: ô **Mô hình Gemini** (KV `bot/model`, mặc định `gemini-3.1-flash-lite`) và nội dung hướng dẫn (KV `bot/prompt`). Lịch học vẫn lấy từ KV `schedule/csv`.
+1. Viền trang đỏ **2px** (`html.is-admin-session::before`) — ranh giới my-safe, cùng inset với body/scrim
+2. Nút **Admin** band ảnh → popup gallery. Ảnh hoạt động trên R2 `activity/{năm}/`
+3. Nút **Admin** thông báo → CRUD KV `news/json`
+4. Nút **Admin** lịch học → sửa KV `schedule/csv` (chỉ ô ngày theo ca + giờ Lớp sáng/Lớp chiều; chi tiết `PROJECT.md`)
+5. Nút **Admin** giới thiệu → nội dung + radio Về chúng tôi/Thông điệp; checkbox Ảnh nền và Portrait; Chọn ảnh dọc. Nền xanh ở CSS. Ảnh R2 `intro/letter-bg.webp`, `intro/portrait.webp`
+6. Nút **Admin** bài viết → thêm / sửa / xóa (R2 `essays/_index.json` + `essays/{id}/_meta.json` + parts). Khi login: nút mắt ẩn/hiện bài đã xuất bản (`essays/_hidden.json`)
+7. Nút **Admin** ảnh nền (band `#home`) → **Ảnh ngang** / **Ảnh dọc** (R2 `site/hero-landscape.webp`, `site/hero-portrait.webp`, cạnh dài ≤2048; thiếu thì `img/hero.jpg`), logo / menu / slogan (KV `site/appearance.json`)
+8. Menu **Admin** (sau login): **Xuất bản**, **Bảo trì**, **Lịch sử chat**. Xuất bản tắt khi nháp trùng bản khách
+9. Nút **Admin** bot (section `#contact`, chỉ `linhhvd`) → **Mô hình 1** KV `bot/model` (mặc định `gemini-3.1-flash-lite`), **Mô hình 2** KV `bot/model2` (chưa lưu = `gemini-3.5-flash-lite`; để trống = không dùng), hướng dẫn KV `bot/prompt`
+10. Menu **Danger zone** (chỉ `linhhvd`): Backup, Restore, Reset từng mục
 
 (Menu **Login** / **Logout** chỉ để vào/ra phiên — không được làm lệch UI trang/guest.)
 
@@ -28,9 +29,9 @@ alwaysApply: true
 
 ## Tiêu đề tin / bài (form admin)
 
-Mốc **90** ký tự; ô không `maxlength`; «Dư N» = lố (ẩn N=0; đỏ N>0); Lưu lố → chặn. Chi tiết `docs/site-template.md` Phần G.
+Mốc **90** ký tự; ô không `maxlength`; «Dư N» = lố (ẩn N=0; đỏ N>0); Lưu lố → chặn. Card bài view: title ≤ 2 dòng + `…`.
 
 ## Cấm
 
 - Đổi kiểu nút X / overlay ảnh / scroll… chỉ vì đang login.
-- Để chrome admin (vd. viền đỏ) **đè** lên UI chung (z-index cao hơn overlay) làm nút/popup nhìn khác.
+- Để chrome admin (vd. viền đỏ) đè lên UI chung (z-index cao hơn overlay) làm nút/popup nhìn khác.
