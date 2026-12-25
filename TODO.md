@@ -9,8 +9,9 @@
 - [x] Bot đọc thông báo (full + còn/hết hạn) và bài viết (tiêu đề trước; `READ_ESSAY:<id>` mới đọc một bài). Chỉ Worker, bản Khách, không sửa `bot/prompt`, không UI. Test `bot-knowledge.test.mjs`. Chi tiết PROJECT.md mục «Bot đọc thông báo và bài viết». _(22/12/2026)_
 - [x] Bot 23/12: siết READ_ESSAY + fallback khớp tiêu đề; trả lời tên bài + ngày, không hiện id; lịch đối chiếu tin còn hạn; đóng `dbg=1`; rate limit `/bot` ~18/phút/IP. Chi tiết PROJECT.md mục «Bot: READ_ESSAY chắc hơn, lịch đối chiếu tin, rate limit». _(23/12/2026)_
 - [x] Bot: trả lời thông báo bằng lời thường; không in nhãn CÒN HẠN / HẾT HẠN hay trường thô id / expires / color. Ngữ cảnh vẫn full. Không lọc câu trả lời. _(23/12/2026)_
-- [x] Chat backend: lưu phiên R2, webhook 1 lần/phiên khách, API admin list/messages + polling `after`. UI xem chat chưa làm. _(25/12/2026)_
-- [ ] Session UI: gửi `session_id` (POST `/api/chat/message` hoặc GET `/bot&session_id=`), gửi Bearer khi admin đang login, màn admin poll tin mới.
+- [x] Chat backend: lưu phiên R2, webhook 1 lần/phiên khách, API admin list/messages + polling `after`. _(25/12/2026)_
+- [x] Session UI: `js/bot.js` POST `/api/chat/message` + `session_id` sessionStorage; Bearer khi admin login; `js/chat-admin-ui.js` menu Theo dõi chat + deep link `#contact?chat_session=`. _(25/12/2026)_
+- [ ] Sếp Linh: sau merge `main` + deploy Worker — cấu hình secret `MINT_ADMIN_WEBHOOK_URL` (+ tuỳ chọn `MINT_ADMIN_WEBHOOK_SECRET`); thử khách (logout/incognito) gửi câu → webhook; admin mở Theo dõi chat / link webhook.
 - [ ] Worker production chỉ có knowledge mới sau khi Sếp Linh bảo merge `preview` → `main`. Preview Pages không deploy Worker.
 
 - [x] Tin + bài: overlay title 1.4rem; card bài nội dung 1rem; ngày đăng 0.7rem mọi card/overlay. _(19/12/2026)_

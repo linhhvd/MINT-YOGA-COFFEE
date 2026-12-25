@@ -3478,6 +3478,111 @@ html.notch-lr-safe .event-overlay {
   overflow: hidden;
 }
 
+.chat-monitor-overlay .admin-overlay__body.chat-monitor__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chat-monitor__hint {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.chat-monitor__layout {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 1ch;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.chat-monitor__sessions {
+  flex: 0 0 min(14rem, 42%);
+  min-width: 0;
+  overflow: auto;
+  border-right: 1px solid rgba(0, 0, 0, 0.12);
+  padding-right: 0.5ch;
+}
+
+.chat-monitor__session {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  margin: 0 0 0.35rem;
+  padding: 0.35rem 0.5ch;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.chat-monitor__session.is-active {
+  border-color: var(--mint, #0d9488);
+  background: rgba(13, 148, 136, 0.08);
+}
+
+.chat-monitor__session-preview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.chat-monitor__session-meta {
+  display: block;
+  font-size: 0.85em;
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-monitor__thread {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.chat-monitor__msg {
+  max-width: 92%;
+  padding: 0.35rem 0.6ch;
+  border-radius: 0.35rem;
+}
+
+.chat-monitor__msg--user {
+  align-self: flex-end;
+  background: rgba(13, 148, 136, 0.12);
+}
+
+.chat-monitor__msg--assistant {
+  align-self: flex-start;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.chat-monitor__msg-time {
+  display: block;
+  font-size: 0.75rem;
+  opacity: 0.65;
+  margin-bottom: 0.15rem;
+}
+
+.chat-monitor__msg-text {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .bot-admin-overlay .intro-admin-form {
   flex: 1 1 auto;
   min-height: 0;
