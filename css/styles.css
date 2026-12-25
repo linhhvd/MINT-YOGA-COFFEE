@@ -3583,6 +3583,14 @@ html.notch-lr-safe .event-overlay {
   word-break: break-word;
 }
 
+.mint-bot__form.is-admin-chat-locked .mint-bot__compose {
+  opacity: 0.72;
+}
+
+.mint-bot__form.is-admin-chat-locked .mint-bot__send {
+  pointer-events: none;
+}
+
 .bot-admin-overlay .intro-admin-form {
   flex: 1 1 auto;
   min-height: 0;

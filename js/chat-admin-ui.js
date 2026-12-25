@@ -320,6 +320,7 @@
     const a = admin();
     if (a && a.openAdminCluster) a.openAdminCluster(CLUSTER_ID, "[data-chat-monitor-overlay]");
     overlay.hidden = false;
+    if (a && a.placeAdminShell) a.placeAdminShell();
     if (a && a.pushAdminWindow) {
       a.pushAdminWindow(CLUSTER_ID, "[data-chat-monitor-overlay]", "[data-chat-monitor-close]", {
         onClose: () => closeOverlay(),

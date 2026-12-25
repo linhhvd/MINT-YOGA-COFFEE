@@ -331,6 +331,25 @@ function adminChatAuthHeaders() {
   }
 }
 
+function isAdminChatLocked() {
+  return Boolean(adminChatAuthHeaders().Authorization);
+}
+
+const ADMIN_CHAT_LOCK_PLACEHOLDER =
+  "Đã đăng nhập admin — xem hội thoại khách tại menu Admin → Theo dõi chat.";
+
+function applyAdminChatLock() {
+  if (!botForm || !botInput) return;
+  const locked = isAdminChatLocked();
+  botForm.classList.toggle("is-admin-chat-locked", locked);
+  botInput.disabled = locked;
+  botInput.readOnly = locked;
+  botInput.setAttribute("aria-disabled", locked ? "true" : "false");
+  const sendBtn = botForm.querySelector(".mint-bot__send");
+  if (sendBtn) sendBtn.disabled = locked;
+  botInput.placeholder = locked ? ADMIN_CHAT_LOCK_PLACEHOLDER : "";
+}
+
 async function askBot(question) {
   const finish = (answer) => {
     session.push({ role: "user", text: question });
@@ -359,7 +378,6 @@ async function askBot(question) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...adminChatAuthHeaders(),
       },
       body: payload,
     });
@@ -842,6 +860,7 @@ async function bootBot() {
   if (!botLog || !botForm || !botInput) return;
   scheduleRows = await loadScheduleRows();
   window.addEventListener("mint-admin-change", () => {
+    applyAdminChatLock();
     loadScheduleRows().then((rows) => {
       scheduleRows = rows;
     });
@@ -864,8 +883,11 @@ async function bootBot() {
   fitBotInput();
   window.addEventListener("resize", fitBotInput);
 
+  applyAdminChatLock();
+
   botForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (isAdminChatLocked()) return;
     const question = botInput.value.trim();
     if (!question) return;
     /* Máy cảm ứng: gửi xong (kể cả bằng Enter) thì bỏ chọn ô nhập để bàn phím ảo tự ẩn, giống bấm nút gửi.

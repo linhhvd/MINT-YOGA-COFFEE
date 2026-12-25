@@ -11,7 +11,8 @@
 - [x] Bot: trả lời thông báo bằng lời thường; không in nhãn CÒN HẠN / HẾT HẠN hay trường thô id / expires / color. Ngữ cảnh vẫn full. Không lọc câu trả lời. _(23/12/2026)_
 - [x] Chat backend: lưu phiên R2, webhook 1 lần/phiên khách, API admin list/messages + polling `after`. _(25/12/2026)_
 - [x] Session UI: `js/bot.js` POST `/api/chat/message` + `session_id` sessionStorage; Bearer khi admin login; `js/chat-admin-ui.js` menu Theo dõi chat + deep link `#contact?chat_session=`. _(25/12/2026)_
-- [ ] Sếp Linh: sau merge `main` + deploy Worker — cấu hình secret `MINT_ADMIN_WEBHOOK_URL` (+ tuỳ chọn `MINT_ADMIN_WEBHOOK_SECRET`); thử khách (logout/incognito) gửi câu → webhook; admin mở Theo dõi chat / link webhook.
+- [x] Webhook + secret CF: test ẩn danh OK, Mint admin nhận tin. _(25/12/2026)_
+- [ ] Sếp Linh: sau push preview — hard refresh, login admin → ô chat khóa; **Admin → Theo dõi chat** thấy list + nội dung phiên khách.
 - [ ] Worker production chỉ có knowledge mới sau khi Sếp Linh bảo merge `preview` → `main`. Preview Pages không deploy Worker.
 
 - [x] Tin + bài: overlay title 1.4rem; card bài nội dung 1rem; ngày đăng 0.7rem mọi card/overlay. _(19/12/2026)_
