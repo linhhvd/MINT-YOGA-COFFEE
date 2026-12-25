@@ -1,5 +1,5 @@
 /**
- * Stack cửa sổ (popup) — docs/site-template.md Phần D.
+ * Stack cửa sổ (popup) — PROJECT.md, .cursor/rules/responsive.mdc.
  * Escape đóng lớp đỉnh; dirty → confirm native; đóng xong focus X lớp dưới.
  */
 (function (global) {

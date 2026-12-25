@@ -44,7 +44,7 @@
   --safe-left: env(safe-area-inset-left, 0px);
   /* Overlay admin + ảnh: pad safe cạnh ngắn bằng CSS (không JS size). */
   --overlay-shell-z: 90000;
-  /* Cửa sổ (popup) — docs/site-template.md Phần D */
+  /* Cửa sổ (popup) — overlay / scrim: PROJECT.md, responsive.mdc */
   --window-scrim: rgba(16, 28, 26, 0.5);
   /* Quy tắc 1. Overlay-scrim-lock: scrim thật (MintD0Cluster); chồng lớp = z riêng. */
   --window-pad: 1ch;

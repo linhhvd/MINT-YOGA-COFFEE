@@ -1,6 +1,6 @@
 /**
  * Quy tắc 1. Overlay và scrim
- * (docs/site-template.md — tên cũ docs: D0).
+ * (tên cũ: D0). Chi tiết: PROJECT.md, .cursor/rules/responsive.mdc.
  *
  * Mở cha: scrim 50% + panel (chặn click/tap) + nhớ scrollTop. Không khóa cuộn.
  * Mở con: cùng scrim và panel, không nhớ scrollTop.

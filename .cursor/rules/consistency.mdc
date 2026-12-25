@@ -20,36 +20,18 @@ Nếu phát hiện (hoặc nghi) đã có định nghĩa / pattern tương tự:
 
 ## Đóng popup → đúng chỗ
 
-Mở popup/overlay **phần nào** thì thoát về **section đó** (không nhảy chỗ khác). Admin F5: ảnh `#photo-rail`, thông báo `#notices`, lịch `#schedule`, giới thiệu `#intro`. Guest: giữ `returnScroll` lúc mở. Cuộn dùng `scrollPageToSection` khi có.
+Mở popup/overlay **phần nào** thì thoát về **section đó**. Lưu/Xóa thành công: tải lại section dưới busy, rồi cuộn đúng chỗ. Không F5. Guest: phục hồi `scrollTop` lúc mở. Cuộn dùng `scrollPageToSection` khi có.
 
 ## Resize / xoay → giữ section
 
-Đổi **bề ngang** hoặc xoay → neo lại section đang xem (`scrollPageToSection(..., "auto")`). Chỉ đổi cao (URL/bàn phím) hoặc scroll đang lock → không. Chi tiết `docs/site-template.md` Phần F.
+Đổi **bề ngang** hoặc xoay → neo lại section đang xem (`scrollPageToSection(..., "auto")`). Chỉ đổi cao (URL/bàn phím) hoặc đang mở popup → không. Chi tiết `.cursor/rules/responsive.mdc`.
 
-## Quy tắc 0. Viewport
+## Quy tắc trang (Mint)
 
-**viewport** = viewport gốc trình duyệt. **visual** = visual viewport trình duyệt. **my-safe** chỉ suy từ viewport, không từ visual. Pad safe chỉ khi notch trái/phải (`notch-lr-safe`). Viền admin = ranh giới my-safe.
+**my-safe:** viewport gốc trình duyệt. visual = visual viewport. my-safe chỉ suy từ viewport. Pad safe chỉ khi notch trái/phải. Viền admin = ranh giới my-safe.
 
-## Quy tắc 1. Overlay-scrim-lock
+**Overlay:** scrim 50% trong my-safe + panel chặn click/tap. Cha nhớ `scrollTop`. Menu = scrim trong suốt. Không `box-shadow` thay scrim. Layout 3 case và section: `.cursor/rules/responsive.mdc`.
 
-(`MintD0Cluster`): scrim **trong viewport** → lock → panel; menu = scrim trong suốt. Chỉ scrim+khóa — không liên quan cỡ.
+**Band:** shell pad ngang 0; khoảng dọc giữa band = 0; band trong suốt; nền page kem. `.wrap` trong band: `1ch` trái/phải.
 
-## Quy tắc 2. Band / pad trang
-
-Shell header · footer · menu · band: **pad ngang 0**; **khoảng cách dọc giữa band = 0**; band trong suốt; nền page theo site. Không pad safe lồng. Mint: kem + ngoại lệ hero · liên lạc xanh.
-
-## Quy tắc 3. Ba case màn
-
-Hẹp ≤499 · TB 500–900 · rộng ≥901 (viewport). Header/footer giống nhau; menu hẹp+TB vs rộng. Layout section → `responsive.mdc`. Chỉnh UI không nói case → hỏi user.
-
-## Quy tắc 4. Pad `.wrap`
-
-Trong band: **1ch** trái/phải, **0** trên/dưới (chỉ `.wrap`).
-
-## Quy tắc 5. Con `.wrap`
-
-Pad mép wrap **0** mặc định; layout khít. Ngoại lệ con + cháu → `PROJECT.md`.
-
-## Admin / guest
-
-Xem **`.cursor/rules/admin-guest-parity.mdc`**: mặc định UI/action giống nhau; admin chỉ thêm theo danh sách trong `PROJECT.md`. Chỉnh không nói “chỉ admin” → áp dụng chung.
+**Admin / guest:** `.cursor/rules/admin-guest-parity.mdc`. Chỉnh không nói “chỉ admin” → áp dụng chung.
