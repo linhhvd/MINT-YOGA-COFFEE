@@ -2085,6 +2085,12 @@
       botOverlay.classList.toggle("admin-overlay--portrait", portrait);
       botOverlay.classList.toggle("admin-overlay--landscape", !portrait);
     }
+    const chatMonitorOverlay = document.querySelector("[data-chat-monitor-overlay]");
+    if (chatMonitorOverlay && !chatMonitorOverlay.hidden) {
+      clearAdminShellInline(chatMonitorOverlay);
+      chatMonitorOverlay.classList.toggle("admin-overlay--portrait", portrait);
+      chatMonitorOverlay.classList.toggle("admin-overlay--landscape", !portrait);
+    }
     /* Hộp thoại Bảo trì (js/maintenance-ui.js). (Chỉnh bởi Grok Bot (Coder) — 14/12/2026) */
     const maintOverlay = document.querySelector("[data-maint-overlay]");
     if (maintOverlay && !maintOverlay.hidden) {
